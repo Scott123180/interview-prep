@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interview prep wireframes</title>
+<meta name="claude:search" content="Interactive low-fidelity wireframes for a local-first, coach-led interview practice app. Click through a pipeline of roles with company research and level calibration, a layered prep plan with a re-plan flow for falling behind, a context inbox, coach-recommended mock interviews (behavioral, system design, coding), feedback, history, a categorized question bank, a story bank and an offers screen. Grey boxes with numbered blue spec annotations.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9ebee,#121417);--frame:light-dark(#fff,#1c1f23);--fill:light-dark(#f2f3f5,#262a2f);--fill2:light-dark(#e3e6ea,#30353b);
+--ink:light-dark(#1d2125,#e7e9ec);--mute:light-dark(#5f6670,#a3aab3);--line:light-dark(#a9afb7,#555c64);--soft:light-dark(#d5d9de,#3a4047);
+--acc:light-dark(#1f5fd6,#7fb0ff);--accbg:light-dark(#e6efff,#1b2a44);--good:light-dark(#1d7a46,#6fd39b);--warn:light-dark(#9a5b00,#f2b75b);--bad:light-dark(#b42318,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code,pre{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px}
+a{color:inherit}button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+h1,h2,h3,h4{margin:0;line-height:1.2}
+
+/* page chrome */
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px 20px;background:var(--frame);border-bottom:1px solid var(--soft)}
+.top h1{font-size:18px;font-weight:700}
+.top .meta{color:var(--mute);font-size:13px}
+.top .sp{flex:1}
+.tog{display:inline-flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;min-height:44px}
+.tog input{width:18px;height:18px;accent-color:var(--acc)}
+.wrap{display:grid;grid-template-columns:210px minmax(0,1fr) 330px;gap:16px;padding:16px;max-width:1700px;margin:0 auto}
+body.nonotes .wrap{grid-template-columns:210px minmax(0,1fr)}
+body.nonotes .notes,body.nonotes .n{display:none}
+.toc{font-size:14px}
+.toc h4{font-size:12px;color:var(--mute);font-weight:600;margin:14px 0 4px}
+.toc a{display:block;padding:7px 10px;border-radius:6px;text-decoration:none}
+.toc a:hover{background:var(--fill)}
+.toc a.on{background:var(--accbg);color:var(--acc);font-weight:600}
+.tocsel{display:none;width:100%;min-height:44px;font-size:16px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--frame)}
+.notes{background:var(--frame);border:1px solid var(--soft);border-radius:10px;padding:16px;align-self:start;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.notes h2{font-size:16px;margin-bottom:2px}
+.notes .why{color:var(--mute);font-size:13px;margin:0 0 12px}
+.notes ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.notes li{display:grid;grid-template-columns:24px 1fr;gap:8px;font-size:14px}
+.notes li b{font-weight:600}
+.notes .q{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);font-size:13px;color:var(--mute)}
+.notes .q b{color:var(--ink)}
+
+/* annotation marker */
+.n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--acc);color:light-dark(#fff,#0b1730);font:700 11px/1 Inter,sans-serif;vertical-align:middle;flex:none;margin:0 4px}
+
+/* app frame */
+.frame{background:var(--frame);border:1.5px solid var(--line);border-radius:12px;overflow:hidden;min-height:720px;display:grid;grid-template-columns:168px minmax(0,1fr)}
+.frame.focus{grid-template-columns:minmax(0,1fr)}
+.frame.focus .anav{display:none}
+.anav{border-right:1.5px solid var(--soft);padding:14px 10px;background:var(--fill);display:flex;flex-direction:column;gap:2px;font-size:14px}
+.anav .logo{display:flex;align-items:center;gap:8px;font-weight:700;padding:4px 8px 14px}
+.anav .logo i{width:22px;height:22px;border:1.5px solid var(--ink);border-radius:6px;display:inline-block}
+.anav a{padding:8px;border-radius:6px;text-decoration:none;color:var(--mute)}
+.anav a.on{background:var(--frame);color:var(--ink);font-weight:600;box-shadow:inset 0 0 0 1px var(--soft)}
+.anav .sp{flex:1}
+.main{padding:22px 24px;display:flex;flex-direction:column;gap:16px}
+.scr{display:none}.scr.on{display:contents}
+
+/* wireframe primitives */
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.col{display:flex;flex-direction:column;gap:10px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.box{border:1.5px solid var(--soft);border-radius:10px;padding:14px;background:var(--frame)}
+.box.dash{border-style:dashed;border-color:var(--line)}
+.box h3{font-size:15px;margin-bottom:8px;display:flex;align-items:center;gap:4px}
+.ttl{font-size:26px;font-weight:700;display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.sub{color:var(--mute);font-size:14px}
+.sm{font-size:13px;color:var(--mute)}
+.sp{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 14px;border:1.5px solid var(--line);border-radius:8px;background:var(--frame);cursor:pointer;text-decoration:none;font-size:14px;font-weight:500}
+.btn:hover{background:var(--fill)}
+.btn.p{background:var(--ink);color:var(--frame);border-color:var(--ink)}
+.btn.p:hover{opacity:.88}
+.btn.big{min-height:56px;padding:12px 22px;font-size:16px;font-weight:600}
+.btn.ghost{border-color:transparent}
+.chip{display:inline-flex;align-items:center;min-height:34px;padding:4px 12px;border:1.5px solid var(--soft);border-radius:999px;font-size:13px;cursor:pointer;background:var(--frame)}
+.chip.on{border-color:var(--ink);background:var(--fill2);font-weight:600}
+.col>.tag{align-self:flex-start}
+.tag{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--fill2);font-size:12px;color:var(--mute)}
+.ph{background:repeating-linear-gradient(135deg,var(--fill) 0 8px,var(--frame) 8px 16px);border:1.5px dashed var(--line);border-radius:8px;display:grid;place-items:center;color:var(--mute);font-size:13px;text-align:center;padding:10px}
+.inp{border:1.5px solid var(--soft);border-radius:8px;padding:8px 12px;min-height:42px;background:var(--frame);font-size:15px;width:100%}
+textarea.inp{min-height:80px;resize:vertical}
+.lbl{font-size:13px;font-weight:600;margin-bottom:6px;display:flex;align-items:center}
+.list{display:flex;flex-direction:column}
+.list>*{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--soft)}
+.list>*:last-child{border-bottom:0}
+.bar{height:10px;background:var(--fill2);border-radius:5px;overflow:hidden;flex:1;min-width:80px}
+.bar i{display:block;height:100%;background:var(--ink);border-radius:5px}
+.bars{display:grid;gap:8px}
+.bars>div{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:14px}
+.ok{color:var(--good);font-weight:600}.wn{color:var(--warn);font-weight:600}.bd{color:var(--bad);font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--mute);font-weight:600;padding:6px 8px;border-bottom:1.5px solid var(--soft)}
+td{padding:9px 8px;border-bottom:1px solid var(--soft);vertical-align:top}
+.kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:12px}
+
+/* chat */
+.chat{display:flex;flex-direction:column;gap:12px;flex:1;min-height:260px}
+.msg{max-width:78%;padding:10px 14px;border-radius:12px;border:1.5px solid var(--soft)}
+.msg.ai{align-self:flex-start;background:var(--fill)}
+.msg.me{align-self:flex-end;background:var(--frame);border-style:dashed}
+.msg .who{font-size:12px;color:var(--mute);font-weight:600;display:flex;gap:8px;align-items:center;margin-bottom:2px}
+.msg.coach{border-color:var(--acc);background:var(--accbg)}
+.mic{width:76px;height:76px;border-radius:50%;border:2px solid var(--ink);background:var(--frame);cursor:pointer;display:grid;place-items:center;flex:none}
+.mic span{width:22px;height:30px;border:2.5px solid var(--ink);border-radius:11px}
+.mic.rec{background:var(--ink)}.mic.rec span{border-color:var(--frame);background:var(--frame)}
+.wave{display:flex;gap:3px;align-items:center;height:30px}
+.wave i{width:4px;background:var(--line);border-radius:2px;height:6px}
+.rec-on .wave i{animation:w 0.9s ease-in-out infinite;background:var(--ink)}
+.wave i:nth-child(2n){animation-delay:.15s}.wave i:nth-child(3n){animation-delay:.3s}
+@keyframes w{50%{height:28px}}
+.star{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.star div{border:1.5px solid var(--soft);border-radius:8px;padding:8px 4px;text-align:center;font-size:12px}
+.star div b{display:block;font-size:18px}
+.star .hit{border-color:var(--good);color:var(--good)}
+.split{display:grid;grid-template-columns:minmax(0,1fr) var(--side,290px);gap:16px;flex:1}
+.split.even{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
+.split3{display:grid;grid-template-columns:200px minmax(0,1fr) 240px;gap:14px;flex:1}
+.phase{display:flex;flex-direction:column;gap:6px}
+.phase button{display:flex;justify-content:space-between;gap:8px;text-align:left;border:1.5px solid var(--soft);background:var(--frame);border-radius:8px;padding:8px 10px;cursor:pointer;font-size:13px;min-height:40px}
+.phase button.cur{border-color:var(--ink);font-weight:600}
+.phase button.done{color:var(--mute);text-decoration:line-through}
+.canvas{position:relative;border:1.5px dashed var(--line);border-radius:10px;min-height:340px;background:radial-gradient(var(--soft) 1px,transparent 1px) 0 0/18px 18px}
+.node{position:absolute;border:1.5px solid var(--ink);background:var(--frame);border-radius:8px;padding:6px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.code{background:var(--fill);border:1.5px solid var(--soft);border-radius:8px;padding:12px;margin:0;line-height:1.6;min-height:260px}
+.steps{display:flex;gap:8px;flex-wrap:wrap}
+.steps span{padding:6px 12px;border-radius:999px;border:1.5px solid var(--soft);font-size:13px}
+.steps span.on{border-color:var(--ink);font-weight:600;background:var(--fill2)}
+.drop{min-height:150px}
+.hl-g{background:light-dark(#dff3e6,#173825);border-radius:3px;padding:0 2px}
+.hl-w{background:light-dark(#fff1d6,#3d2c10);border-radius:3px;padding:0 2px}
+.hl-r{background:light-dark(#fde4e1,#3f1714);border-radius:3px;padding:0 2px}
+details.box summary{cursor:pointer;font-weight:600;list-style:none;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+details.box summary::-webkit-details-marker{display:none}
+details.box[open] summary{margin-bottom:10px}
+.verdict{display:flex;gap:4px;flex-wrap:wrap}
+.verdict span{padding:4px 10px;border:1.5px solid var(--soft);border-radius:6px;font-size:12px;color:var(--mute)}
+.verdict span.on{border-color:var(--ink);background:var(--ink);color:var(--frame);font-weight:600}
+.prog{height:6px;background:var(--fill2);border-radius:3px;overflow:hidden;flex:1}
+.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width 8s linear}
+.matrix td,.matrix th{text-align:center;padding:6px}
+.matrix td:first-child,.matrix th:first-child{text-align:left}
+.gap{background:light-dark(#fde4e1,#3f1714)}
+.flow{display:grid;gap:18px}
+.flow .lane{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.flow a.fb{border:1.5px solid var(--ink);border-radius:8px;padding:8px 12px;text-decoration:none;font-weight:600;font-size:14px;background:var(--frame)}
+.flow a.fb:hover{background:var(--fill)}
+.flow .ar{color:var(--mute)}
+.lanes{display:grid;gap:6px}
+.sb{display:flex;flex-direction:column;gap:12px}
+.tabs{display:inline-flex;gap:2px;border:1.5px solid var(--soft);border-radius:10px;padding:3px}
+.tabs button{border:0;background:none;padding:6px 14px;border-radius:7px;min-height:38px;cursor:pointer;font-weight:500;font-size:14px}
+.tabs button.on{background:var(--ink);color:var(--frame)}
+.board{display:grid;grid-template-columns:repeat(6,minmax(180px,1fr));gap:10px;min-width:1100px}
+.lane2{display:flex;flex-direction:column;gap:8px;background:var(--fill);border-radius:10px;padding:10px;min-height:230px}
+.card{display:flex;flex-direction:column;gap:4px;padding:10px;border:1.5px solid var(--soft);border-radius:8px;background:var(--frame);text-decoration:none;font-size:14px}
+.card:hover{border-color:var(--line)}
+.week{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--soft)}
+.item{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;border:1.5px solid var(--soft);border-radius:8px;font-size:14px}
+.item>*{flex-shrink:0;white-space:nowrap}.item.done{color:var(--mute)}.item.now{border:2px solid var(--ink)}
+details.hist{border-bottom:1px solid var(--soft)}details.hist:last-child{border:0}
+details.hist summary{cursor:pointer;list-style:none;padding:10px 4px}details.hist summary::-webkit-details-marker{display:none}
+@media(min-width:601px){.item,.list>*{flex-wrap:nowrap}}
+@media(max-width:600px){.week{grid-template-columns:minmax(0,1fr)}}
+
+@media(max-width:1200px){.wrap{grid-template-columns:200px minmax(0,1fr)}.notes{grid-column:1/-1;position:static;max-height:none}}
+@media(max-width:860px){.wrap,body.nonotes .wrap{grid-template-columns:minmax(0,1fr);padding:10px}.toc .groups{display:none}.tocsel{display:block}
+.frame{grid-template-columns:minmax(0,1fr)}.anav{display:none}.split,.split.even,.split3{grid-template-columns:minmax(0,1fr)}.main{padding:16px}.msg{max-width:92%}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Interview prep — wireframes</h1>
+  <span class="meta">v0.3.1 · 2026-12-19 · input for /speckit-specify</span>
+  <span class="sp"></span>
+  <label class="tog"><input type="checkbox" id="shownotes" checked> Spec notes</label>
+</header>
+
+<div class="wrap">
+  <nav class="toc" aria-label="Screens">
+    <select class="tocsel" id="tocsel" aria-label="Choose a screen"></select>
+    <div class="groups" id="toc"></div>
+  </nav>
+
+  <div class="frame" id="frame">
+    <nav class="anav" aria-label="App navigation (wireframe)">
+      <div class="logo"><i></i>Prep</div>
+      <a href="#today" data-nav="today">Today</a>
+      <a href="#roles" data-nav="roles role offers">Roles</a>
+      <a href="#plan" data-nav="plan plan-intake catch-up">Prep plan</a>
+      <a href="#setup" data-nav="setup live-behavioral live-system-design live-coding feedback">Practice</a>
+      <a href="#question-bank" data-nav="question-bank question import">Question bank</a>
+      <a href="#story-bank" data-nav="story-bank">Story bank</a>
+      <a href="#history" data-nav="history">History</a>
+      <a href="#coach" data-nav="coach">Coach</a>
+      <a href="#context-inbox" data-nav="context-inbox">Inbox</a>
+      <span class="sp"></span>
+      <a href="#app-settings" data-nav="app-settings">Settings</a>
+    </nav>
+    <main class="main">
+<section class="scr" id="today" data-title="Today" data-group="Coach &amp; plan">
+  <div class="col" style="gap:2px"><div class="ttl">Thursday, Dec 19</div><div class="sub">3 active roles · next: Kestrel recruiter screen, Mon Dec 23</div></div>
+  <a class="box row" href="#catch-up" style="text-decoration:none;border-style:dashed"><b>2 items behind this week.</b><span class="sm">No problem — the coach has a lighter version ready.</span><span class="sp"></span><span class="btn">Re-plan</span><span class="n">1</span></a>
+  <div class="box col" style="border-color:var(--ink);padding:20px">
+    <div class="row"><b>Your coach</b><span class="n">2</span><span class="sp"></span><span class="tag">for Kestrel · counts toward foundation</span></div>
+    <p style="margin:0;font-size:18px;line-height:1.5">Kestrel's recruiter screen is Monday. Tonight: a 20-minute run of your <b>pitch</b> and <b>"why Kestrel"</b>, using what research found about their care-coordination platform. Your Northwind design mock moves to Saturday.</p>
+    <div class="row"><a class="btn p big" href="#live-behavioral">Start recommended session</a><a class="btn" href="#setup">See all options</a><button class="btn ghost" id="shorter">Short on time?</button></div>
+    <div class="sm" id="shortertxt" hidden>Shorter option: 5 minutes — record your 60-second pitch twice and get feedback.</div>
+  </div>
+  <div class="grid2">
+    <div class="box"><h3>Coming up <span class="n">3</span></h3>
+      <div class="list">
+        <a href="#role" style="text-decoration:none"><b style="width:64px">Dec 23</b><span>Kestrel Health · recruiter screen</span><span class="sp"></span><span class="tag">Staff SWE</span></a>
+        <a href="#role" style="text-decoration:none"><b style="width:64px">Jan 14</b><span>Northwind · onsite, 5 rounds</span><span class="sp"></span><span class="tag">Senior EM</span></a>
+        <a href="#roles" style="text-decoration:none"><b style="width:64px">—</b><span>Ferrous Pay · applied Dec 10, no reply</span><span class="sp"></span><span class="tag">EM</span></a>
+      </div></div>
+    <div class="box"><h3>Today's plan <span class="n">4</span></h3>
+      <div class="list">
+        <label><input type="checkbox"> Pitch + "why Kestrel" run <span class="sp"></span><span class="tag">Kestrel</span></label>
+        <label><input type="checkbox"> Rehearse "Mentoring" story <span class="sp"></span><span class="tag">foundation</span></label>
+        <label><input type="checkbox" checked> Read Kestrel research brief <span class="sp"></span><span class="tag">done</span></label>
+      </div><div class="row" style="margin-top:8px"><span class="sp"></span><a class="btn" href="#plan">Open plan</a></div></div>
+  </div>
+  <div class="box"><h3>Readiness by role <span class="n">5</span></h3>
+    <div class="bars">
+      <div><span>Northwind · Senior EM</span><div class="bar"><i style="width:62%"></i></div><b>3.1</b></div>
+      <div><span>Kestrel · Staff SWE</span><div class="bar"><i style="width:72%"></i></div><b>3.6</b></div>
+      <div><span>Foundation</span><div class="bar"><i style="width:66%"></i></div><b>3.3</b></div>
+    </div></div>
+  <div class="sm">Sample data throughout. Company names are fictional.</div>
+</section>
+
+<section class="scr" id="roles" data-title="Roles" data-group="Roles">
+  <div class="row"><div class="ttl">Roles</div><span class="sub">4 active · 1 closed</span><span class="sp"></span><a class="btn" href="#offers">Compare offers</a><a class="btn p" href="#context-inbox">Add role</a><span class="n">1</span></div>
+  <a class="box row" href="#plan" style="text-decoration:none"><b>Foundation</b><span class="sm">Always on · Senior EM + Staff SWE scope · 9 stories · fundamentals</span><span class="sp"></span><b>3.3</b><span class="n">2</span></a>
+  <div class="scroll"><div class="board">
+    <div class="lane2"><div class="lbl">Researching <span class="n">3</span></div>
+      <a class="card" href="#role"><b>Alder Analytics</b><span>Director of Engineering</span><span class="sm">"Director" → Director · <span class="wn">unconfirmed</span></span><span class="sm">Research: running…</span></a></div>
+    <div class="lane2"><div class="lbl">Applied</div>
+      <a class="card" href="#role"><b>Ferrous Pay</b><span>Engineering Manager, Payments</span><span class="sm">"EM II" → EM or Senior EM?</span><span class="sm">Applied Dec 10 · no reply</span></a></div>
+    <div class="lane2"><div class="lbl">Screening</div>
+      <a class="card" href="#role"><b>Kestrel Health</b><span>Staff Software Engineer</span><span class="sm">"L6" → Staff ✓</span><span class="sm">Recruiter screen <b>Dec 23</b></span><div class="bar"><i style="width:72%"></i></div></a></div>
+    <div class="lane2"><div class="lbl">Interviewing</div>
+      <a class="card" href="#role" style="border-color:var(--ink)"><b>Northwind Robotics</b><span>Senior EM, Autonomy Platform</span><span class="sm">"M2" → Senior EM ✓</span><span class="sm">Onsite <b>Jan 14</b> · 5 rounds</span><div class="bar"><i style="width:62%"></i></div></a></div>
+    <div class="lane2"><div class="lbl">Offer</div><div class="ph" style="min-height:90px">None yet</div></div>
+    <div class="lane2"><div class="lbl">Closed</div>
+      <a class="card" href="#role" style="opacity:.7"><b>Quillmark</b><span>Senior EM</span><span class="sm">No offer after onsite, Nov</span><span class="sm">Lesson: design deep dives <span class="n">4</span></span></a></div>
+  </div></div>
+  <div class="sm">Drag a card to change stage, or let the inbox move it when an email says so. <span class="n">5</span></div>
+</section>
+
+<section class="scr" id="role" data-title="Role detail" data-group="Roles" data-tabs>
+  <a class="sm" href="#roles">← Roles</a>
+  <div class="row"><div class="col" style="gap:2px"><div class="ttl">Northwind Robotics</div><div class="sub">Senior Engineering Manager, Autonomy Platform · onsite Jan 14 · 26 days</div></div><span class="sp"></span><span class="tag">Interviewing</span></div>
+  <div class="row"><div class="tabs"><button data-tab="ov">Overview</button><button data-tab="rs">Research</button><button data-tab="pp">Prep</button><button data-tab="tl">Timeline</button></div><span class="n">1</span></div>
+  <div data-pane="ov" class="col" style="gap:14px">
+    <div class="grid2">
+      <div class="box col"><h3>Level <span class="n">2</span></h3>
+        <div class="row"><span>Their title: <b>Senior EM (M2)</b></span></div>
+        <div class="steps"><span>EM</span><span class="on">Senior EM</span><span>Director</span><span>Sr Director</span></div>
+        <div class="sm" style="line-height:1.7">Evidence:<br>• Job description: "lead 2 teams, ~14 engineers" <br>• Northwind's public career ladder: M2 = manager of 2–3 teams (source, 2025)<br>• Matches your pitch as Senior EM</div>
+        <div class="row"><span class="tag">confidence: high</span><span class="sp"></span><button class="btn">Change</button><button class="btn p">Confirmed ✓</button></div>
+        <div class="sm">Effect: interviewers grade at Senior EM, plus Northwind's values in behavioral rounds.</div></div>
+      <div class="box"><h3>Interview process <span class="n">3</span></h3>
+        <div class="list sm">
+          <div><span class="ok">✓</span> Recruiter screen · Dec 2</div>
+          <div><span class="ok">✓</span> Hiring manager · Dec 12</div>
+          <div><b>Jan 14 onsite</b><span class="sp"></span><span class="tag">from recruiter email</span></div>
+          <div style="padding-left:16px">Behavioral (values) · People mgmt · System design: data platform · Coding: practical · VP chat</div>
+        </div></div>
+    </div>
+    <div class="grid2">
+      <div class="box"><h3>From the job description <span class="n">4</span></h3>
+        <div class="sm" style="line-height:1.7">Themes: scaling teams · fleet data pipelines · cross-team delivery · safety culture<br>Must-haves: managed managers? <b>no</b> · on-call ownership · hiring in a growth year</div></div>
+      <div class="box"><h3>People</h3><div class="list sm"><div>Recruiter · J. Okafor</div><div>Hiring manager · P. Rao, VP Eng</div><div>Onsite panel · 4 names from email <span class="sp"></span><a href="#context-inbox">source</a></div></div></div>
+    </div>
+  </div>
+  <div data-pane="rs" class="col" style="gap:14px">
+    <div class="box row"><span class="n">5</span><b>Research</b><span class="sm">5 agents · 38 sources · updated Dec 18</span><span class="sp"></span><button class="btn">Ask a follow-up</button><button class="btn p">Refresh</button></div>
+    <div class="grid2">
+      <div class="box"><h3>Products and strategy</h3><div class="sm" style="line-height:1.7">• Autonomy platform serves 3 robot lines; fleet data is the bottleneck (eng blog, Oct)<br>• Expanding to outdoor logistics in 2027 (press release, Nov)</div><div class="sm" style="margin-top:6px">6 sources</div></div>
+      <div class="box"><h3>Engineering culture and stack</h3><div class="sm" style="line-height:1.7">• Kafka, Flink, Postgres, Kubernetes (job posts, blog)<br>• "Safety reviews" before every fleet rollout (talk, 2025)</div><div class="sm" style="margin-top:6px">9 sources</div></div>
+      <div class="box"><h3>Values and leadership <span class="n">6</span></h3><div class="sm" style="line-height:1.7">• Stated values: Safety first · Own the outcome · Teach what you know<br>→ added to behavioral grading for this role</div><div class="sm" style="margin-top:6px">3 sources</div></div>
+      <div class="box"><h3>Interview reports</h3><div class="sm" style="line-height:1.7">• 7 candidate reports mention a "working session" design round<br>• 12 reported questions → <a href="#question-bank">Northwind collection</a> <span class="wn">unverified</span></div><div class="sm" style="margin-top:6px">11 sources</div></div>
+      <div class="box"><h3>Recent news</h3><div class="sm" style="line-height:1.7">• New VP Eng started Sept (your hiring manager)<br>• Series D, Aug</div><div class="sm" style="margin-top:6px">9 sources</div></div>
+    </div>
+    <div class="sm">Sent to the research provider: company and role name only. Saved to <code>roles/northwind-senior-em/research/</code>.</div>
+  </div>
+  <div data-pane="pp" class="col" style="gap:14px">
+    <div class="grid2">
+      <div class="box"><h3>Readiness for this role <span class="n">7</span></h3><div class="bars">
+        <div><span>Behavioral (values)</span><div class="bar"><i style="width:66%"></i></div><b>3.3</b></div>
+        <div><span>People mgmt</span><div class="bar"><i style="width:60%"></i></div><b>3.0</b></div>
+        <div><span>Design: data platform</span><div class="bar"><i style="width:52%"></i></div><b class="wn">2.6</b></div>
+        <div><span>Coding: practical</span><div class="bar"><i style="width:80%"></i></div><b>4.0</b></div></div></div>
+      <div class="box col"><h3>Role prep</h3><div class="list sm"><div>Design mock: fleet telemetry pipeline <span class="sp"></span><span class="tag">this week</span></div><div>Story: a safety call you made <span class="sp"></span><span class="tag">new</span></div><div>Questions to ask P. Rao <span class="sp"></span><span class="tag">week 4</span></div></div>
+        <a class="btn p" href="#setup">Practice as Northwind</a><span class="sm">Uses their level, values, rounds and research.</span></div>
+    </div>
+  </div>
+  <div data-pane="tl" class="col" style="gap:14px">
+    <div class="box"><h3>Timeline <span class="n">8</span></h3><div class="list sm">
+      <div><b style="width:60px">Dec 2</b> Applied via referral · recruiter screen same week</div>
+      <div><b style="width:60px">Dec 12</b> Hiring manager call — your notes: "cares about on-call health"</div>
+      <div><b style="width:60px">Dec 18</b> Recruiter email: onsite booked Jan 14 <span class="sp"></span><a href="#context-inbox">inbox</a></div>
+      <div><b style="width:60px">Jan 14</b> Onsite</div></div>
+      <input class="inp" style="margin-top:8px" placeholder="Add a note" aria-label="Add a note"></div>
+  </div>
+</section>
+
+<section class="scr" id="context-inbox" data-title="Context inbox" data-group="Roles">
+  <div class="row"><div class="ttl">Inbox</div><span class="sub">Drop anything. The coach sorts it out.</span></div>
+  <div class="grid2">
+    <div class="ph drop" style="min-height:130px">Drop files: job descriptions, recruiter emails (.eml or pasted), offer letters, résumé, performance reviews, notes<br>.pdf · .docx · .eml · .md · .txt <span class="n">1</span></div>
+    <div class="col"><textarea class="inp" style="min-height:90px" placeholder="Paste an email, a job posting, interview notes, or a link to a job posting"></textarea><div class="row"><button class="btn p">Add</button><span class="sm">Watch folder: <code>~/InterviewPrep/inbox/</code> <span class="n">2</span></span></div></div>
+  </div>
+  <div class="lbl" style="margin:0">Needs your OK <span class="n">3</span></div>
+  <div class="box col">
+    <div class="row"><b>Pasted email</b><span class="sm">Northwind recruiter · Dec 18</span><span class="sp"></span><a class="sm" href="#role">Northwind</a></div>
+    <div class="list sm">
+      <div>Onsite booked: Jan 14, 5 rounds <span class="sp"></span><button class="btn">Apply</button><button class="btn ghost">Dismiss</button></div>
+      <div>Panel: 4 interviewers with titles → role contacts <span class="sp"></span><button class="btn">Apply</button><button class="btn ghost">Dismiss</button></div>
+      <div>"Working session" design round → add to process <span class="sp"></span><button class="btn">Apply</button><button class="btn ghost">Dismiss</button></div>
+    </div></div>
+  <div class="box col">
+    <div class="row"><b>kestrel-staff-swe.pdf</b><span class="sm">job description</span></div>
+    <div class="list sm"><div>New role: Kestrel Health · Staff Software Engineer · their level L6 → Staff <span class="sp"></span><a class="btn p" href="#role">Create role</a></div></div></div>
+  <div class="box col">
+    <div class="row"><b>2025-review.pdf</b><span class="sm">performance review</span><span class="n">4</span></div>
+    <div class="list sm"><div>4 story candidates (on-call turnaround, hiring push, …) <span class="sp"></span><a class="btn" href="#story-bank">Review</a></div><div>Stays local. Never sent to research agents.</div></div></div>
+  <div class="lbl" style="margin:0">Done</div>
+  <div class="box sm">Dec 12 · HM call notes → Northwind timeline · Dec 10 · Ferrous posting → new role</div>
+  <div class="box dash sm">Later, optional and off by default: calendar and email connectors. <span class="n">5</span></div>
+</section>
+
+<section class="scr" id="offers" data-title="Offers &amp; negotiation" data-group="Roles">
+  <div class="row"><div class="ttl">Offers</div><span class="tag">later milestone</span><span class="sp"></span><a class="btn" href="#coach">Practice the negotiation</a></div>
+  <div class="scroll"><table>
+    <thead><tr><th><span class="n">1</span></th><th>Northwind · Senior EM</th><th>Ferrous · EM II</th></tr></thead>
+    <tbody>
+      <tr><td>Level on your scale</td><td>Senior EM</td><td>EM <span class="wn">(asked for Senior EM)</span></td></tr>
+      <tr><td>Base</td><td>245,000</td><td>230,000</td></tr>
+      <tr><td>Bonus target</td><td>15%</td><td>10%</td></tr>
+      <tr><td>Equity, 4 years</td><td>600,000 RSU · 1-yr cliff</td><td>0.08% options · strike 4.10</td></tr>
+      <tr><td>Sign-on</td><td>40,000</td><td>—</td></tr>
+      <tr><td>Year 1 total (est.)</td><td><b>471,750</b></td><td><b>253,000</b> + options</td></tr>
+      <tr><td>Team</td><td>Autonomy platform, 14</td><td>Payments core, 9</td></tr>
+      <tr><td>Decide by</td><td>Jan 30</td><td>Jan 24</td></tr>
+    </tbody></table></div>
+  <div class="sm">Sample offers. Typed in or pulled from an offer letter in the inbox. <span class="n">2</span></div>
+  <div class="grid2">
+    <div class="box col"><h3>What matters to you <span class="n">3</span></h3><div class="row"><span class="chip on">Scope</span><span class="chip on">Team</span><span class="chip">Cash</span><span class="chip on">Equity upside</span><span class="chip">Remote</span></div><span class="sm">Coach weighs offers against these, not just money.</span></div>
+    <div class="box col"><h3>Negotiation coach <span class="n">4</span></h3>
+      <div class="list sm"><div>Ferrous deadline is first — ask for a one-week extension <span class="sp"></span><button class="btn">Draft email</button></div>
+        <div>Counter Ferrous on level, not just base <span class="sp"></span><button class="btn">Role-play the call</button></div>
+        <div>Northwind team-match: questions for each team <span class="sp"></span><button class="btn">Open</button></div></div></div>
+  </div>
+</section>
+
+<section class="scr" id="plan-intake" data-title="Getting started" data-group="Coach &amp; plan" data-stepper>
+  <div class="ttl">Let's build your prep plan</div>
+  <div class="steps"><span>1 · Direction</span><span>2 · About you</span><span>3 · Self-check</span><span>4 · Baseline</span><span>5 · Your plan</span></div>
+  <div class="ist">
+    <div class="grid2">
+      <div class="col"><div><div class="lbl">Where you're headed <span class="n">1</span></div><div class="row"><span class="chip on">Engineering manager</span><span class="chip on">Individual contributor</span></div></div>
+        <div><div class="lbl">Target levels, on the app's scale <span class="n">2</span></div><div class="row"><span class="chip">EM</span><span class="chip on">Senior EM</span><span class="chip">Director</span><span class="chip">Senior SWE</span><span class="chip on">Staff SWE</span></div></div>
+        <div><div class="lbl">Timing</div><div class="row" data-single><span class="chip on">Interviewing now</span><span class="chip">In 1–3 months</span><span class="chip">Keeping sharp</span></div></div></div>
+      <div class="col"><div class="lbl">Roles you're pursuing <span class="n">3</span> <span class="sm">&nbsp;optional</span></div>
+        <div class="list sm"><div>Northwind Robotics · Senior EM · onsite Jan 14</div><div>Kestrel Health · Staff SWE · screen Dec 23</div></div>
+        <a class="btn" href="#context-inbox">Add a role from a job description</a>
+        <div class="msg coach" style="max-width:100%">With no roles you get the foundation plan. Each role you add gets its own overlay.</div></div>
+    </div>
+    <div class="row"><button class="btn p" data-inext>Next</button></div>
+  </div>
+  <div class="ist" hidden>
+    <div class="grid2">
+      <div class="col"><div><div class="lbl">Your level today <span class="n">4</span></div><div class="row" data-single><span class="chip on">EM</span><span class="chip">Senior EM</span><span class="chip">Staff SWE</span></div></div>
+        <div><div class="lbl">Current role</div><input class="inp" value="EM, 2 teams, 11 engineers · 5 years managing" aria-label="Current role"></div>
+        <div><div class="lbl">Time you have <span class="n">5</span></div><div class="row" data-single><span class="chip">3 h/week</span><span class="chip on">5 h</span><span class="chip">8 h</span><span class="chip">12 h</span></div>
+          <div class="row" style="margin-top:6px"><span class="chip on">Mon</span><span class="chip">Tue</span><span class="chip on">Wed</span><span class="chip on">Thu</span><span class="chip">Fri</span><span class="chip on">Sat</span><span class="chip">Sun</span></div></div></div>
+      <div class="col"><div class="lbl">Résumé or career notes <span class="n">6</span> <span class="sm">&nbsp;optional</span></div><textarea class="inp" style="min-height:150px" placeholder="Paste your résumé. The coach drafts story starters from it."></textarea></div>
+    </div>
+    <div class="row"><button class="btn p" data-inext>Next</button><button class="btn" data-iback>Back</button></div>
+  </div>
+  <div class="ist" hidden>
+    <div class="lbl">How confident are you? <span class="n">7</span></div>
+    <div class="box"><div class="list">
+      <div><span style="width:160px">Behavioral stories</span><span class="row" data-single><span class="chip">1</span><span class="chip">2</span><span class="chip">3</span><span class="chip on">4</span><span class="chip">5</span></span></div>
+      <div><span style="width:160px">People management</span><span class="row" data-single><span class="chip">1</span><span class="chip">2</span><span class="chip on">3</span><span class="chip">4</span><span class="chip">5</span></span></div>
+      <div><span style="width:160px">System design</span><span class="row" data-single><span class="chip">1</span><span class="chip on">2</span><span class="chip">3</span><span class="chip">4</span><span class="chip">5</span></span></div>
+      <div><span style="width:160px">Coding</span><span class="row" data-single><span class="chip">1</span><span class="chip">2</span><span class="chip on">3</span><span class="chip">4</span><span class="chip">5</span></span></div>
+    </div></div>
+    <div class="row"><button class="btn p" data-inext>Next</button><button class="btn" data-iback>Back</button></div>
+  </div>
+  <div class="ist" hidden>
+    <div class="box col"><h3>Baseline mock <span class="n">8</span></h3>
+      <p style="margin:0">20 minutes: one behavioral question, one people-management question, a 10-minute design warm-up. Self-ratings guess; this measures. The plan is built from both.</p>
+      <div class="row"><a class="btn p" href="#live-behavioral">Start baseline</a><button class="btn" data-inext>Skip for now</button></div></div>
+  </div>
+  <div class="ist" hidden>
+    <div class="box col"><h3>Draft plan · foundation + 2 role overlays · 5 h/week <span class="n">9</span></h3>
+      <div class="list sm">
+        <div><b style="width:120px">Foundation</b> Baseline, 6 core stories, fundamentals at Senior EM / Staff SWE</div><div><b style="width:120px">Northwind</b> Data-platform design, values, safety story → onsite Jan 14</div><div><b style="width:120px">Kestrel</b> Pitch and "why Kestrel" → screen Dec 23</div>
+              </div>
+      <div class="row"><a class="btn p" href="#plan">Accept plan</a><a class="btn" href="#coach">Change it with the coach</a></div></div>
+  </div>
+</section>
+
+<section class="scr" id="plan" data-title="Prep plan" data-group="Coach &amp; plan">
+  <div class="row"><div class="col" style="gap:2px"><div class="ttl">Prep plan</div><div class="sub">Foundation + 2 role overlays · 5 h/week</div></div><span class="sp"></span><a class="btn" href="#coach">Talk to coach</a></div>
+  <div class="grid3">
+    <div class="box col"><b>Foundation <span class="n">1</span></b><span class="sm">Always on. Core stories, fundamentals, delivery. Graded at your scope levels.</span><span class="sm">~40% of time</span></div>
+    <div class="box col" style="border-color:var(--ink)"><b>Northwind · Senior EM</b><span class="sm">Onsite Jan 14. Data-platform design, values, safety story.</span><span class="sm">~45% of time</span></div>
+    <div class="box col"><b>Kestrel · Staff SWE</b><span class="sm">Screen Dec 23. Pitch, "why Kestrel", then pauses until they reply.</span><span class="sm">~15% of time</span></div>
+  </div>
+  <div class="sm">Ferrous Pay: foundation only until they reply. Alder: research only.</div>
+  <div class="box row"><b>This week</b><div class="bar" style="max-width:300px"><i style="width:100%;background:var(--warn)"></i></div><span class="sm">5.5 h planned / 5 h available</span><span class="n">2</span><span class="sp"></span><a class="btn" href="#catch-up">Fit to 5 h</a></div>
+  <div class="msg coach" style="max-width:100%"><b>Coach, Dec 19:</b> Kestrel's screen came up, so I added a pitch run and moved a Northwind design mock to Saturday. <span class="n">3</span></div>
+  <div class="row"><span class="lbl" style="margin:0">Show</span><span class="chip on">All</span><span class="chip">Foundation</span><span class="chip">Northwind</span><span class="chip">Kestrel</span><span class="n">4</span></div>
+  <div class="week"><div><b>Week 1</b><div class="sm">Dec 15–21</div></div><div class="col" style="gap:6px">
+    <div class="item done"><span class="ok">✓</span> Baseline mock <span class="tag">foundation</span><span class="sp"></span><a class="sm" href="#history">report</a></div>
+    <div class="item done"><span class="ok">✓</span> Write 6 core stories <span class="tag">foundation</span><span class="sp"></span><a class="sm" href="#story-bank">6 of 6</a></div>
+    <div class="item now"><span class="tag">Kestrel</span> Pitch + "why Kestrel" run <span class="sp"></span><span class="sm">20 min</span><a class="btn p" href="#live-behavioral">Start</a></div>
+    <div class="item"><span class="tag">Northwind</span> Design mock: fleet telemetry pipeline <span class="tag">also counts: foundation</span><span class="sp"></span><span class="sm">45 min · Sat</span></div>
+    <div class="item"><span class="tag">foundation</span> Rehearse "Mentoring" <span class="sp"></span><span class="sm">5 min</span></div>
+  </div></div>
+  <div class="week"><div><b>Week 2</b><div class="sm">Dec 22–28</div></div><div class="col" style="gap:6px">
+    <div class="item"><span class="tag">Kestrel</span> Recruiter screen · Mon <span class="sp"></span><span class="sm">event</span></div>
+    <div class="item"><span class="tag">Northwind</span> Story: a safety call you made <span class="sp"></span><span class="sm">30 min</span></div>
+    <div class="item"><span class="tag">foundation</span> Estimates ×3 <span class="sp"></span><span class="sm">30 min</span></div>
+  </div></div>
+  <div class="week"><div><b>Weeks 3–4</b><div class="sm">Dec 29–Jan 11</div></div><div class="col" style="gap:6px">
+    <div class="item"><span class="tag">Northwind</span> Full loop as Northwind ×2 <span class="sp"></span><span class="sm">2 h each</span></div>
+    <div class="item"><span class="tag">Kestrel</span> Staff design + coding (if they move you forward) <span class="n">5</span></div>
+  </div></div>
+  <div class="grid2">
+    <div class="box"><h3>What changed <span class="n">6</span></h3>
+      <div class="list sm"><div>Dec 19 · Kestrel screen added; Northwind mock → Sat <span class="sp"></span><button class="btn ghost" style="min-height:28px;padding:0 6px">Undo</button></div>
+        <div>Dec 18 · Northwind onsite booked from inbox email <span class="sp"></span><button class="btn ghost" style="min-height:28px;padding:0 6px">Undo</button></div></div></div>
+    <div class="box sm"><h3>Plan rules <span class="n">7</span></h3>Nearest hard date wins time · shared items count once for every role · foundation never drops below 25%</div>
+  </div>
+</section>
+
+<section class="scr" id="catch-up" data-title="Plan: behind schedule" data-group="Coach &amp; plan">
+  <a class="sm" href="#plan">← Prep plan</a>
+  <div class="ttl">You're a bit behind. Let's re-plan.</div>
+  <div class="sub">4 of 9 items missed in the last 7 days (about 3.5 h). Kestrel screen in 4 days, Northwind onsite in 26. <span class="n">1</span></div>
+  <div class="grid2" data-single>
+    <button class="box chip on col" style="border-radius:10px;text-align:left;align-items:stretch;padding:14px"><span class="tag">coach recommends</span><b>Trim to essentials <span class="n">2</span></b><span class="sm">Keep 6 must-do items, drop 5 lower-impact ones. Still 5 h/week.</span></button>
+    <button class="box chip col" style="border-radius:10px;text-align:left;align-items:stretch;padding:14px"><b>Add time</b><span class="sm">+2 h/week for two weeks. Keeps everything.</span></button>
+    <button class="box chip col" style="border-radius:10px;text-align:left;align-items:stretch;padding:14px"><b>Narrow focus</b><span class="sm">Northwind and foundation only; Kestrel gets the pitch run and nothing else.</span></button>
+    <button class="box chip col" style="border-radius:10px;text-align:left;align-items:stretch;padding:14px"><b>Pause for a week</b><span class="sm">Life happens. Freeze the plan; nothing tied to a hard date moves.</span></button>
+  </div>
+  <div class="box"><h3>What "trim to essentials" changes <span class="n">3</span></h3>
+    <div class="list sm">
+      <div><span class="bd">−</span> Messaging patterns reading <span class="sp"></span><span class="sm">lowest impact on your scores</span></div>
+      <div><span class="bd">−</span> Second rate-limiter mock <span class="sp"></span><span class="sm">covered by the Northwind design mock</span></div>
+      <div><span class="bd">−</span> Coding warm-up ×2 <span class="sp"></span><span class="sm">coding already 4.0</span></div>
+      <div><span class="ok">=</span> Kestrel pitch run · Northwind design mock · safety story <span class="sp"></span><span class="sm">must-do</span></div>
+      <div><span class="wn">→</span> Estimates drill moves to week 3</div>
+    </div></div>
+  <div class="row"><a class="btn p" href="#plan">Apply</a><a class="btn" href="#coach">Talk it through</a><span class="sm">Undo any time from What changed. <span class="n">4</span></span></div>
+</section>
+
+<section class="scr" id="coach" data-title="Coach" data-group="Coach &amp; plan">
+  <div class="row"><div class="ttl">Coach</div><span class="sp"></span><div class="row" data-single><span class="chip on">Ask anything</span><span class="chip">Weekly check-in</span><span class="chip">Debrief a session</span><span class="chip">Prep a question</span><span class="chip">Offers &amp; negotiation</span></div><span class="n">1</span></div>
+  <div class="split" style="--side:290px">
+    <div class="col">
+      <div class="chat">
+        <div class="msg me"><div class="who">You</div>Next week is Christmas. I can only do about three hours.</div>
+        <div class="msg ai"><div class="who">Coach</div>Then keep the one thing that moves your score most — design — and push people-management practice to week 3. Here's the change:</div>
+        <div class="box col" style="align-self:flex-start;max-width:78%"><b>Proposed plan change <span class="n">2</span></b>
+          <div class="sm">Week 2: 5 h → 3 h · remove "coding warm-up" · move "bar raiser mock" to week 3</div>
+          <div class="row"><a class="btn p" href="#plan">Apply</a><button class="btn">Dismiss</button></div></div>
+        <div class="msg me"><div class="who">You</div>Which story for "influenced without authority"?</div>
+        <div class="msg ai"><div class="who">Coach</div>"Pushed back on the rewrite". Lead with the outcome — the VP agreed to a staged migration.</div>
+      </div>
+      <div class="box row"><button class="mic" style="width:56px;height:56px" aria-label="Talk to coach"><span></span></button><input class="inp" placeholder="Or type to the coach" aria-label="Message the coach" style="flex:1"><button class="btn p">Send</button></div>
+    </div>
+    <aside class="sb">
+      <div class="box sm"><h3>The coach can see <span class="n">3</span></h3>
+        <label class="row"><input type="checkbox" checked> Prep plan</label><label class="row"><input type="checkbox" checked> Session reports</label><label class="row"><input type="checkbox" checked> Story bank</label><label class="row"><input type="checkbox" checked> Question bank</label><label class="row"><input type="checkbox"> Résumé</label>
+        <div style="margin-top:6px">Coach runs on Claude · <a href="#app-settings">change</a></div></div>
+      <div class="box sm"><h3>This week</h3>2 of 5 done · next: design mock<br><a href="#plan">Open plan</a></div>
+    </aside>
+  </div>
+</section>
+
+<section class="scr" id="setup" data-title="Practice" data-group="Practice" data-tabs>
+  <div class="row"><div class="ttl">Practice</div><span class="sp"></span><div class="tabs"><button data-tab="pick">Coach's pick</button><button data-tab="all">All options</button></div><span class="n">1</span></div>
+  <div data-pane="pick" class="col" style="gap:14px">
+    <div class="grid3">
+      <div class="box col" style="border-color:var(--ink)"><span class="tag">recommended · from plan</span><b>System design mock</b><span class="sm">Notification service · staff engineer · 35 min</span><span class="sm"><b>Why:</b> lowest round; estimates cost you on Tuesday.</span><span class="sp"></span><a class="btn p" href="#live-system-design">Start</a><span class="n">2</span></div>
+      <div class="box col"><span class="tag">quick · 10 min</span><b>Drill: close with a number</b><span class="sm">3 behavioral questions, feedback after each</span><span class="sm"><b>Why:</b> 2 of 4 answers had no result on Dec 18.</span><span class="sp"></span><a class="btn" href="#live-behavioral">Start</a></div>
+      <div class="box col"><span class="tag">story · 5 min</span><b>Rehearse "Mentoring"</b><span class="sm">New story, never told out loud</span><span class="sm"><b>Why:</b> gap in your story coverage.</span><span class="sp"></span><a class="btn" href="#story-bank">Start</a></div>
+    </div>
+    <div class="row sm">Not what you want? <button class="btn ghost" data-gotab="all">See all options</button> <span class="n">3</span></div>
+  </div>
+  <div data-pane="all" class="col" style="gap:16px">
+  <div class="sm">Prefilled from the coach's pick. Change anything.</div>
+  <div>
+    <div class="lbl">Interview type <span class="n">4</span></div>
+    <div class="grid3" data-single>
+      <button class="box chip" style="border-radius:10px;display:block;text-align:left;padding:12px"><b>Behavioral</b><div class="sm">STAR stories, values, collaboration</div></button>
+      <button class="box chip" style="border-radius:10px;display:block;text-align:left;padding:12px"><b>People management</b><div class="sm">Hiring, performance, org design</div></button>
+      <button class="box chip on" style="border-radius:10px;display:block;text-align:left;padding:12px"><b>System design</b><div class="sm">Requirements → architecture → trade-offs</div></button>
+      <button class="box chip" style="border-radius:10px;display:block;text-align:left;padding:12px"><b>Coding</b><div class="sm">Algorithms, think out loud, tests</div></button>
+      <button class="box chip" style="border-radius:10px;display:block;text-align:left;padding:12px"><b>Open-ended</b><div class="sm">"Tell me about yourself", why us, questions for them</div></button>
+      <button class="box chip" style="border-radius:10px;display:block;text-align:left;padding:12px"><b>Full loop</b><div class="sm">Several rounds back to back</div></button>
+    </div>
+  </div>
+  <div class="grid2">
+    <div><div class="lbl">Role and level</div>
+      <div class="row" data-single><span class="chip">Senior SWE</span><span class="chip">Staff SWE</span><span class="chip">EM</span><span class="chip on">Senior EM</span><span class="chip">Director</span></div></div>
+    <div><div class="lbl">Interviewer <span class="n">5</span></div>
+      <div class="row" data-single><span class="chip">Friendly recruiter</span><span class="chip">Hiring manager</span><span class="chip">Bar raiser</span><span class="chip on">Staff engineer</span></div>
+      <div class="row sm" style="margin-top:8px">Pushback <input type="range" min="1" max="5" value="3" aria-label="Pushback level"> probing</div></div>
+  </div>
+  <div class="grid2">
+    <div><div class="lbl">Questions from <span class="n">6</span></div>
+      <div class="row" data-single><span class="chip on">Category</span><span class="chip">Collection</span><span class="chip">AI-generated</span><span class="chip">Pick specific…</span></div>
+      <div class="row" style="margin-top:8px"><select class="inp" style="width:auto" aria-label="Category"><option>System design › Messaging</option><option>System design › Storage</option></select><span class="sm">never practiced first</span></div></div>
+    <div><div class="lbl">Practice for <span class="n">7</span></div>
+      <div class="row" data-single><span class="chip on">Northwind · Senior EM</span><span class="chip">Kestrel · Staff SWE</span><span class="chip">Generic level only</span></div></div>
+  </div>
+  <div class="grid3">
+    <div><div class="lbl">Length</div><div class="row" data-single><span class="chip">15 min</span><span class="chip on">35</span><span class="chip">45</span><span class="chip">60</span></div></div>
+    <div><div class="lbl">Feedback</div><div class="row" data-single><span class="chip">After each answer</span><span class="chip on">At the end</span><span class="chip">Live coach hints</span></div></div>
+    <div><div class="lbl">Answer by</div><div class="row" data-single><span class="chip on">Push to talk</span><span class="chip">Hands-free</span><span class="chip">Typing</span></div></div>
+  </div>
+  <div class="row"><a class="btn p big" href="#live-system-design">Start interview</a><span class="sm">Northwind level, values and round format · counts toward a plan item</span></div>
+  </div>
+</section>
+
+<section class="scr" id="live-behavioral" data-title="Live: behavioral (voice)" data-group="Practice" data-focus>
+  <div class="row">
+    <b>Behavioral · Hiring manager</b><span class="tag">Question 2 of 4</span><span class="sm">18:42 left</span><span class="n">1</span>
+    <span class="sp"></span><button class="btn ghost">Pause</button><a class="btn" href="#feedback">End interview</a>
+  </div>
+  <div class="split">
+    <div class="col">
+      <div class="chat" id="bchat">
+        <div class="msg ai"><div class="who">Interviewer <button class="btn ghost" style="min-height:28px;padding:0 6px" aria-label="Replay">▶ replay</button><span class="n">2</span></div>Tell me about a time you had to manage an engineer who was underperforming. What did you do?</div>
+      </div>
+      <div class="box row" id="recbar"><span class="n">3</span>
+        <button class="mic" id="mic" aria-label="Start answering"><span></span></button>
+        <div class="col" style="gap:4px;flex:1">
+          <b id="micstate">Click the mic or hold <span class="kbd">Space</span> to answer</b>
+          <div class="row"><div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="sm" id="mictime">0:00</span></div>
+        </div>
+      </div>
+      <div class="box dash col" id="review" hidden><span class="lbl">Review before sending <span class="n">4</span></span>
+        <div id="reviewtxt"></div>
+        <div class="row"><button class="btn p" id="send">Send answer</button><button class="btn" id="rerec">Re-record</button><button class="btn">Edit text</button></div>
+      </div>
+    </div>
+    <aside class="sb">
+      <div class="box"><h3>Answer shape <span class="n">5</span></h3>
+        <div class="star" id="star"><div data-k="s"><b>S</b>Situation</div><div data-k="t"><b>T</b>Task</div><div data-k="a"><b>A</b>Action</div><div data-k="r"><b>R</b>Result</div></div>
+        <div class="sm" style="margin-top:8px">Length <b id="alen">—</b> · target 2–3 min · fillers <b id="afill">—</b></div>
+      </div>
+      <div class="box col"><h3>Coach <span class="n">6</span></h3>
+        <div class="msg coach" style="max-width:100%" id="coachtip">Pick a story with a clear outcome. Your story bank suggests: <b>"On-call engineer turnaround"</b>.</div>
+        <button class="btn">Ask the coach for a hint</button>
+        <div class="sm">Hints are noted in the feedback report.</div>
+      </div>
+      <div class="box"><h3>Scratchpad <span class="n">7</span></h3><textarea class="inp" placeholder="Private notes, not sent to the interviewer"></textarea></div>
+    </aside>
+  </div>
+</section>
+
+<section class="scr" id="live-system-design" data-title="Live: system design" data-group="Practice" data-focus>
+  <div class="row">
+    <b>System design · Staff engineer</b><span class="sm">31:05 left</span><span class="sp"></span><a class="btn" href="#feedback">End interview</a>
+  </div>
+  <div class="box" style="background:var(--fill)"><b>Design a URL shortener</b> that handles 100M redirects a day, with custom aliases and click analytics.</div>
+  <div class="split3">
+    <div class="col"><div class="lbl">Phases <span class="n">1</span></div>
+      <div class="phase" id="phases">
+        <button class="done">Requirements <span>5m</span></button>
+        <button class="cur">Estimates <span>5m</span></button>
+        <button>API <span>5m</span></button>
+        <button>Data model <span>5m</span></button>
+        <button>High-level design <span>10m</span></button>
+        <button>Deep dive <span>10m</span></button>
+        <button>Wrap-up <span>5m</span></button>
+      </div>
+      <div class="sm">Click a phase to mark it done.</div>
+    </div>
+    <div class="col"><div class="row"><span class="lbl" style="margin:0">Diagram <span class="n">2</span></span><span class="sp"></span><button class="btn">Box</button><button class="btn">Arrow</button><button class="btn">Text</button></div>
+      <div class="canvas" aria-label="Diagram canvas (wireframe)">
+        <span class="node" style="left:4%;top:42%">Client</span>
+        <span class="node" style="left:24%;top:42%">Load balancer</span>
+        <span class="node" style="left:45%;top:20%">Redirect svc</span>
+        <span class="node" style="left:47%;top:64%">Write API</span>
+        <span class="node" style="left:78%;top:20%">Cache</span>
+        <span class="node" style="left:78%;top:64%">KV store</span>
+        <svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" aria-hidden="true"><g stroke="currentColor" stroke-width="1.5" opacity=".55"><line x1="15%" y1="48%" x2="24%" y2="48%"/><line x1="42%" y1="46%" x2="50%" y2="26%"/><line x1="42%" y1="50%" x2="50%" y2="70%"/><line x1="68%" y1="26%" x2="78%" y2="26%"/><line x1="66%" y1="70%" x2="78%" y2="70%"/><line x1="83%" y1="32%" x2="83%" y2="64%"/></g></svg>
+      </div>
+    </div>
+    <div class="col"><div class="lbl">Notes <span class="n">3</span></div>
+      <div class="box" style="font-size:13px"><b>Functional</b><br>• shorten, redirect, custom alias<br>• click counts per day<br><b>Non-functional</b><br>• p99 redirect &lt; 50 ms<br>• 99.95% available<br><b>Estimates</b><br>• 1.2k redirects/s avg, ~6k peak<br>• 10:1 read/write</div>
+    </div>
+  </div>
+  <div class="box row"><span class="n">4</span><button class="mic" style="width:56px;height:56px" aria-label="Talk to interviewer"><span></span></button>
+    <div class="col" style="gap:2px;flex:1"><span class="sm">Interviewer said</span><span>"Good. How many bytes per URL, and how much storage over five years?"</span></div>
+    <button class="btn ghost">Transcript</button></div>
+</section>
+
+<section class="scr" id="live-coding" data-title="Live: coding" data-group="Practice" data-focus>
+  <div class="row"><b>Coding · Staff engineer</b><span class="sm">22:10 left</span><span class="sp"></span><a class="btn" href="#feedback">End interview</a></div>
+  <div class="split even">
+    <div class="col">
+      <div class="box"><h3>Merge intervals <span class="tag">medium</span><span class="n">1</span></h3>
+        <p style="margin:0 0 8px">Given a list of intervals, merge all overlapping intervals and return the result sorted by start.</p>
+        <pre style="margin:0">in:  [[1,3],[2,6],[8,10]]
+out: [[1,6],[8,10]]</pre>
+        <div class="sm" style="margin-top:8px">1 ≤ n ≤ 10⁴ · start ≤ end</div></div>
+      <div class="box col"><h3>Hints <span class="n">4</span></h3>
+        <div id="hints" class="col sm"></div>
+        <button class="btn" id="hintbtn">Reveal hint 1 of 3</button></div>
+    </div>
+    <div class="col">
+      <div class="row"><select class="inp" style="width:auto" aria-label="Language"><option>Python</option><option>TypeScript</option></select><span class="n">2</span><span class="sp"></span><button class="btn p" id="runtests">Run tests</button></div>
+<pre class="code">def merge(intervals):
+    intervals.sort(key=lambda x: x[0])
+    out = []
+    for s, e in intervals:
+        if out and s &lt;= out[-1][1]:
+            out[-1][1] = max(out[-1][1], e)
+        else:
+            out.append([s, e])
+    return out</pre>
+      <div class="box" id="testres"><span class="lbl" style="margin:0">Tests <span class="n">3</span></span><span class="sm">Not run yet</span></div>
+    </div>
+  </div>
+  <div class="box row"><span class="n">5</span><button class="mic" style="width:56px;height:56px" aria-label="Talk to interviewer"><span></span></button>
+    <div class="col" style="gap:2px;flex:1"><span class="sm">Interviewer said</span><span>"What's the time complexity, and can you do it without sorting?"</span></div>
+    <span class="tag">Silent 0:40</span></div>
+</section>
+
+<section class="scr" id="feedback" data-title="Feedback report" data-group="Practice">
+  <div class="row"><div class="col" style="gap:2px"><div class="ttl">Behavioral mock — Dec 18</div><div class="sub">Hiring manager · Senior EM · 4 questions · 32 min</div></div></div>
+  <div class="grid2">
+    <div class="box col"><h3>Hiring signal <span class="n">1</span></h3>
+      <div class="verdict"><span>Strong no</span><span>No</span><span>Lean no</span><span class="on">Lean hire</span><span>Hire</span><span>Strong hire</span></div>
+      <p style="margin:0">Clear stories and good ownership. Answers end before the outcome: two of four had no measurable result.</p>
+      <div class="row"><span class="n">3</span><button class="btn p" id="play">▶ Listen to feedback</button><div class="prog"><i id="playbar"></i></div><span class="sm">1:45</span></div>
+    </div>
+    <div class="box"><h3>Rubric <span class="n">2</span></h3>
+      <div class="bars">
+        <div><span>Structure (STAR)</span><div class="bar"><i style="width:80%"></i></div><b>4</b></div>
+        <div><span>Specifics and metrics</span><div class="bar"><i style="width:40%"></i></div><b class="wn">2</b></div>
+        <div><span>Ownership</span><div class="bar"><i style="width:60%"></i></div><b>3</b></div>
+        <div><span>Leadership signal</span><div class="bar"><i style="width:80%"></i></div><b>4</b></div>
+        <div><span>Concision</span><div class="bar"><i style="width:60%"></i></div><b>3</b></div>
+        <div><span>Delivery</span><div class="bar"><i style="width:60%"></i></div><b>3</b></div>
+      </div></div>
+  </div>
+  <details class="box" open><summary>Q2 · Managing an underperformer <span class="wn">2.5/5</span><span class="n">4</span></summary>
+    <p style="margin:0 0 10px;line-height:1.8">"<span class="hl-g">I owned the on-call rotation for our platform team</span> and one engineer was missing pages. <span class="hl-r">So, um, basically, you know,</span> I set up weekly one-on-ones and <span class="hl-g">we agreed on a 30-day plan with three goals</span>… <span class="hl-w">and things got a lot better after that.</span>"</p>
+    <div class="grid2">
+      <div class="msg coach" style="max-width:100%"><b>Coach:</b> "A lot better" hides your result. Say what changed: pages missed, time to acknowledge, whether the engineer stayed.</div>
+      <div class="box dash"><b>Stronger outline</b> <span class="n">5</span><div class="sm">S: 6-person team, 12 missed pages in a month · T: fix it without losing the engineer · A: plan, pairing, runbook · R: 0 missed pages in 60 days; promoted a year later</div></div>
+    </div>
+    <div class="row" style="margin-top:10px"><a class="btn" href="#live-behavioral">Retry this question</a><a class="btn" href="#story-bank">Save as story</a><a class="btn ghost" href="#question">Open question</a></div>
+  </details>
+  <details class="box"><summary>Q1 · Tell me about a team you built <span class="ok">4/5</span></summary><div class="sm">Collapsed by default when the score is 4 or higher.</div></details>
+  <div class="box"><h3>Next steps <span class="n">6</span></h3>
+    <div class="list"><div>Drill 3 questions: close every story with a number <span class="sp"></span><span class="tag">added to plan</span><button class="btn ghost">Undo</button></div>
+      <div>Rehearse "On-call engineer turnaround" story in under 2 min <span class="sp"></span><span class="tag">added to plan</span><button class="btn ghost">Undo</button></div></div>
+    <div class="row" style="margin-top:8px"><a class="btn" href="#coach">Debrief with coach</a></div></div>
+</section>
+
+<section class="scr" id="question-bank" data-title="Question bank" data-group="Content" data-tabs>
+  <div class="row"><div class="ttl">Question bank</div><span class="sub">214 questions</span><span class="sp"></span><a class="btn" href="#import">Import</a><button class="btn">Add question</button></div>
+  <div class="row"><div class="tabs"><button data-tab="cat">Categories</button><button data-tab="col">Collections</button></div><span class="n">1</span><span class="sp"></span><input class="inp" id="qsearch" style="max-width:280px" placeholder="Search all questions" aria-label="Search questions"></div>
+  <div data-pane="cat" class="grid2" id="cats">
+    <div class="box col"><div class="row"><b>Behavioral</b><span class="sm">62</span><span class="sp"></span><div class="bar" style="max-width:90px"><i style="width:68%"></i></div><span class="n">2</span></div>
+      <div class="row"><span class="chip" data-t="beh">Leadership</span><span class="chip" data-t="beh">Conflict</span><span class="chip" data-t="beh">Failure</span><span class="chip" data-t="beh">Ownership</span><span class="chip" data-t="beh">Ambiguity</span><span class="chip" data-t="beh">Collaboration</span></div></div>
+    <div class="box col"><div class="row"><b>People management</b><span class="sm">48</span><span class="sp"></span><div class="bar" style="max-width:90px"><i style="width:60%"></i></div></div>
+      <div class="row"><span class="chip" data-t="ppl">Hiring</span><span class="chip" data-t="ppl">Performance</span><span class="chip" data-t="ppl">Growth &amp; mentoring</span><span class="chip" data-t="ppl">Org design</span><span class="chip" data-t="ppl">Strategy</span><span class="chip" data-t="ppl">Stakeholders</span></div></div>
+    <div class="box col"><div class="row"><b>System design</b><span class="sm">40</span><span class="sp"></span><div class="bar" style="max-width:90px"><i style="width:56%"></i></div></div>
+      <div class="row"><span class="chip" data-t="sd">Storage</span><span class="chip" data-t="sd">Messaging</span><span class="chip" data-t="sd">Real-time</span><span class="chip" data-t="sd">Search</span><span class="chip" data-t="sd">APIs &amp; rate limits</span><span class="chip" data-t="sd">Data pipelines</span></div></div>
+    <div class="box col"><div class="row"><b>Coding</b><span class="sm">51</span><span class="sp"></span><div class="bar" style="max-width:90px"><i style="width:80%"></i></div></div>
+      <div class="row"><span class="chip" data-t="code">Arrays &amp; strings</span><span class="chip" data-t="code">Intervals</span><span class="chip" data-t="code">Trees</span><span class="chip" data-t="code">Graphs</span><span class="chip" data-t="code">DP</span><span class="chip" data-t="code">Concurrency</span></div></div>
+    <div class="box col"><div class="row"><b>Open-ended</b><span class="sm">13</span><span class="sp"></span><div class="bar" style="max-width:90px"><i style="width:74%"></i></div></div>
+      <div class="row"><span class="chip" data-t="open">Intro &amp; pitch</span><span class="chip" data-t="open">Why us</span><span class="chip" data-t="open">Career story</span><span class="chip" data-t="open">Questions for them</span></div></div>
+  </div>
+  <div data-pane="col" class="grid3">
+    <div class="box col"><b>Northwind loop</b><span class="sm">24 · built by coach from the job description</span><span class="n">3</span></div>
+    <div class="box col"><b>Imported: EM interview list</b><span class="sm">42 · imported Dec 19</span></div>
+    <div class="box col"><b>Needs work</b><span class="sm">17 · scored below 3 (smart)</span></div>
+    <div class="box col"><b>Never practiced</b><span class="sm">88 · (smart)</span></div>
+    <div class="box col dash"><b>+ New collection</b><span class="sm">hand-picked or saved filter</span></div>
+  </div>
+  <div class="row"><b id="qcrumb">All questions</b><span class="n">4</span><span class="sp"></span><button class="btn ghost" id="qclear">Clear</button></div>
+  <div class="scroll"><table id="qtable">
+    <thead><tr><th></th><th>Question</th><th>Category</th><th>Source</th><th>Last</th><th>Tries</th></tr></thead>
+    <tbody>
+      <tr data-t="ppl"><td><input type="checkbox" aria-label="Select"></td><td><a href="#question">Tell me about managing an underperformer</a></td><td>People › Performance</td><td>imported</td><td class="wn">2.5</td><td>3</td></tr>
+      <tr data-t="beh"><td><input type="checkbox" aria-label="Select"></td><td><a href="#question">Describe a disagreement with your manager</a></td><td>Behavioral › Conflict</td><td>mine</td><td class="ok">4.0</td><td>2</td></tr>
+      <tr data-t="sd"><td><input type="checkbox" aria-label="Select"></td><td><a href="#question">Design a rate limiter</a></td><td>Design › APIs</td><td>imported</td><td class="wn">2.9</td><td>1</td></tr>
+      <tr data-t="sd"><td><input type="checkbox" aria-label="Select"></td><td><a href="#question">Design a notification service</a></td><td>Design › Messaging</td><td>imported</td><td>—</td><td>0</td></tr>
+      <tr data-t="code"><td><input type="checkbox" aria-label="Select"></td><td><a href="#question">Merge intervals</a></td><td>Coding › Intervals</td><td>imported</td><td class="ok">4.2</td><td>2</td></tr>
+      <tr data-t="open"><td><input type="checkbox" aria-label="Select"></td><td><a href="#question">Why are you leaving your current role?</a></td><td>Open › Career story</td><td>AI</td><td>—</td><td>0</td></tr>
+      <tr data-t="ppl"><td><input type="checkbox" aria-label="Select"></td><td><a href="#question">How do you grow a senior engineer into staff?</a></td><td>People › Growth</td><td>mine</td><td>—</td><td>0</td></tr>
+    </tbody></table></div>
+  <div class="row"><a class="btn p" href="#setup">Practice selected</a><span class="sm">Files live in <code>~/InterviewPrep/questions/&lt;category&gt;/&lt;subcategory&gt;/</code> <span class="n">5</span></span></div>
+</section>
+
+<section class="scr" id="question" data-title="Question detail" data-group="Content">
+  <a class="sm" href="#question-bank">← Question bank</a>
+  <div class="ttl">Tell me about managing an underperformer</div>
+  <div class="row"><span class="tag">People mgmt</span><span class="tag">EM · Senior EM</span><span class="tag">performance</span><span class="sm"><code>questions/people/underperformer.md</code></span><span class="n">1</span></div>
+  <div class="grid2">
+    <div class="box"><h3>What interviewers look for <span class="n">2</span></h3>
+      <div class="sm" style="line-height:1.8">• Diagnosed the cause before acting<br>• Clear, written expectations with dates<br>• Balanced care for the person and the team<br>• Knows when to exit someone, and did it fairly<br>• A concrete outcome</div></div>
+    <div class="box"><h3>Likely follow-ups <span class="n">3</span></h3>
+      <div class="sm" style="line-height:1.8">• What if the plan hadn't worked?<br>• How did the team know what was going on?<br>• Did HR get involved? When?<br>• What would you do differently?</div></div>
+  </div>
+  <div class="grid2">
+    <div class="box"><h3>Stories that fit <span class="n">4</span></h3>
+      <div class="list"><div>On-call engineer turnaround <span class="sp"></span><span class="tag">strong fit</span></div><div>Exiting a senior hire <span class="sp"></span><span class="tag">partial</span></div></div></div>
+    <div class="box"><h3>Your attempts <span class="n">5</span></h3>
+      <div class="list"><a href="#feedback" style="text-decoration:none">Dec 18 · hiring manager <span class="sp"></span><b class="wn">2.5</b></a><a href="#feedback" style="text-decoration:none">Dec 9 · bar raiser <span class="sp"></span><b class="bd">1.8</b></a><a href="#feedback" style="text-decoration:none">Dec 2 · quick drill <span class="sp"></span><b class="wn">2.2</b></a></div></div>
+  </div>
+  <div class="row"><a class="btn p" href="#live-behavioral">Practice this question</a><button class="btn">Edit</button><button class="btn ghost">Delete</button></div>
+</section>
+
+<section class="scr" id="import" data-stepper data-title="Import questions" data-group="Content">
+  <a class="sm" href="#question-bank">← Question bank</a>
+  <div class="ttl">Import questions</div>
+  <div class="steps" id="isteps"><span class="on">1 · Choose source</span><span>2 · Review</span><span>3 · Done</span></div>
+  <div class="ist" data-i="0">
+    <div class="grid2">
+      <div class="col"><div class="lbl">From files <span class="n">1</span></div>
+        <div class="ph drop">Drop .md, .yaml, .json or .csv files or a folder here<br>or <u>browse</u></div>
+        <div class="lbl" style="margin-top:6px">Or paste text <span class="n">2</span></div>
+        <textarea class="inp" placeholder="Paste a list of questions, an article or interview notes. The AI pulls the questions out."></textarea></div>
+      <div class="col"><div class="lbl">File format <span class="n">3</span></div>
+<pre class="code" style="min-height:0">---
+id: people-underperformer
+type: people_management
+levels: [em, senior_em]
+tags: [performance, feedback]
+follow_ups:
+  - What if the plan hadn't worked?
+signals:
+  - Diagnosed the cause before acting
+---
+Tell me about a time you managed an
+engineer who was underperforming.</pre></div>
+    </div>
+    <div class="row"><button class="btn p" data-inext>Read files</button></div>
+  </div>
+  <div class="ist" data-i="1" hidden>
+    <div class="sm">Found 45 questions in 3 files. Check the type, then import. <span class="n">4</span></div>
+    <div class="scroll"><table>
+      <thead><tr><th>Question</th><th>Detected type</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>Tell me about a project that failed</td><td><select class="inp" aria-label="Type"><option>Behavioral</option><option>People mgmt</option></select></td><td class="ok">New</td></tr>
+        <tr><td>Design a distributed cache</td><td><select class="inp" aria-label="Type"><option>System design</option></select></td><td class="ok">New</td></tr>
+        <tr><td>Describe a conflict with a peer manager</td><td><select class="inp" aria-label="Type"><option>Behavioral</option></select></td><td class="wn">Similar to "Describe a disagreement with your manager" — <u>skip</u> · <u>keep both</u></td></tr>
+        <tr><td>Row 31 of questions.csv</td><td>—</td><td class="bd">Missing question text — skipped</td></tr>
+      </tbody></table></div>
+    <div class="row"><button class="btn p" data-inext>Import 42 questions</button><button class="btn" data-iback>Back</button><span class="n">5</span></div>
+  </div>
+  <div class="ist" data-i="2" hidden>
+    <div class="box col"><b>Imported 42 questions.</b><span class="sm">Skipped 2 duplicates and 1 row with errors. Written to <code>~/InterviewPrep/questions/imported/2026-12-19/</code></span>
+      <div class="row"><a class="btn p" href="#question-bank">View in question bank</a><button class="btn" data-ireset>Import more</button></div></div>
+  </div>
+</section>
+
+<section class="scr" id="story-bank" data-title="Story bank" data-group="Content">
+  <div class="row"><div class="ttl">Story bank</div><span class="sub">9 stories</span><span class="sp"></span><button class="btn">New story</button></div>
+  <div class="box"><h3>Coverage <span class="n">1</span></h3>
+    <div class="scroll"><table class="matrix">
+      <thead><tr><th>Story</th><th>Conflict</th><th>Under&shy;performance</th><th>Hiring</th><th>Delivery</th><th>Influence</th><th>Failure</th><th>Tech decision</th></tr></thead>
+      <tbody>
+        <tr><td>On-call engineer turnaround</td><td></td><td>●</td><td></td><td>○</td><td></td><td></td><td></td></tr>
+        <tr><td>Hired 6 in a quarter</td><td></td><td></td><td>●</td><td>○</td><td></td><td></td><td></td></tr>
+        <tr><td>Pushed back on the rewrite</td><td>●</td><td></td><td></td><td></td><td>●</td><td></td><td>●</td></tr>
+        <tr><td>Missed the Q3 launch</td><td></td><td></td><td></td><td>●</td><td></td><td>●</td><td></td></tr>
+        <tr><td><b>Coverage</b></td><td>1</td><td>1</td><td>1</td><td>2</td><td>1</td><td>1</td><td>1</td></tr>
+      </tbody></table></div>
+    <div class="sm">● strong fit · ○ partial. Missing: <b class="bd">Mentoring</b>, <b class="bd">Org design</b>, <b class="bd">Cross-team dependency</b> — <a href="#coach">ask the coach for prompts</a></div>
+  </div>
+  <div class="box col"><h3>On-call engineer turnaround <span class="n">2</span></h3>
+    <div class="grid2">
+      <div><div class="lbl">Situation</div><textarea class="inp">6-person platform team; one engineer missed 12 pages in a month.</textarea></div>
+      <div><div class="lbl">Task</div><textarea class="inp">Fix reliability without losing the engineer.</textarea></div>
+      <div><div class="lbl">Action</div><textarea class="inp">Diagnosed: no runbooks + new to the stack. 30-day plan, pairing, runbook ownership.</textarea></div>
+      <div><div class="lbl">Result</div><textarea class="inp">0 missed pages in 60 days. Promoted a year later.</textarea></div>
+    </div>
+    <div class="row"><a class="btn p" href="#live-behavioral">Rehearse this story <span class="n">3</span></a><span class="sm">Used in 3 sessions · avg 3.4 · best length 2:20</span></div>
+  </div>
+</section>
+
+<section class="scr" id="history" data-title="History" data-group="Record" data-tabs>
+  <div class="row"><div class="ttl">History</div><span class="sp"></span><div class="tabs"><button data-tab="ses">Sessions</button><button data-tab="tr">Trends</button></div><span class="n">1</span></div>
+  <div data-pane="ses" class="col" style="gap:14px">
+    <div class="row"><input class="inp" style="max-width:260px" placeholder="Search transcripts" aria-label="Search transcripts"><span class="chip on">All types</span><span class="chip">Behavioral</span><span class="chip">People</span><span class="chip">Design</span><span class="chip">Coding</span><span class="chip">Coach chats</span><span class="chip">By role ▾</span><span class="n">2</span></div>
+    <div class="lbl" style="margin:0">This week · plan week 1</div>
+    <div class="box col" style="gap:0">
+      <details class="hist" open><summary class="row"><b>Dec 18</b><span>Behavioral · hiring manager · 4 questions · 32 min</span><span class="sp"></span><span class="tag">plan ✓</span><b>Lean hire</b><span class="n">3</span></summary>
+        <div class="list sm" style="padding-left:12px">
+          <div>Q1 Tell me about a team you built <span class="sp"></span><span class="ok">4.0</span><button class="btn ghost" style="min-height:30px">▶ replay</button></div>
+          <div>Q2 Managing an underperformer <span class="sp"></span><span class="wn">2.5</span><span class="tag">3rd try · ↑ from 1.8</span><button class="btn ghost" style="min-height:30px">▶ replay</button></div>
+          <div>Q3 Disagreeing with your manager <span class="sp"></span><span class="ok">4.0</span><button class="btn ghost" style="min-height:30px">▶ replay</button></div>
+        </div>
+        <div class="row" style="padding:6px 0 10px"><a class="btn" href="#feedback">Full report</a><a class="btn ghost" href="#question">Compare attempts</a><span class="n">4</span></div></details>
+      <details class="hist"><summary class="row"><b>Dec 17</b><span>Coach · weekly check-in · 12 min</span><span class="sp"></span><span class="tag">plan changed</span></summary><div class="sm" style="padding:0 0 10px 12px">Moved a design mock forward. <a href="#plan">See change</a></div></details>
+      <details class="hist"><summary class="row"><b>Dec 16</b><span>System design · rate limiter · 45 min</span><span class="sp"></span><span class="tag">plan ✓</span><b>Lean no</b></summary><div class="sm" style="padding:0 0 10px 12px"><a href="#feedback">Full report</a></div></details>
+      <details class="hist"><summary class="row"><b>Dec 15</b><span>Baseline mock · 3 questions · 22 min</span><span class="sp"></span><span class="tag">plan ✓</span></summary><div class="sm" style="padding:0 0 10px 12px"><a href="#feedback">Full report</a></div></details>
+    </div>
+    <div class="lbl" style="margin:0">Earlier · October practice cycle (archived plan)</div>
+    <div class="box sm">11 sessions · <a href="#history">show</a></div>
+  </div>
+  <div data-pane="tr" class="col" style="gap:14px">
+    <div class="grid2">
+      <div class="box"><h3>Average score by type, last 30 days <span class="n">5</span></h3>
+        <div class="bars">
+          <div><span>Behavioral</span><div class="bar"><i style="width:68%"></i></div><b>3.4</b></div>
+          <div><span>People mgmt</span><div class="bar"><i style="width:60%"></i></div><b>3.0</b></div>
+          <div><span>System design</span><div class="bar"><i style="width:56%"></i></div><b>2.8</b></div>
+          <div><span>Coding</span><div class="bar"><i style="width:80%"></i></div><b>4.0</b></div>
+        </div></div>
+      <div class="box"><h3>Weakest rubric items</h3>
+        <div class="list"><div>Specifics and metrics <span class="sp"></span><span class="wn">2.4</span><span class="sm">↑ from 1.9</span></div><div>Capacity estimates <span class="sp"></span><span class="wn">2.9</span><span class="sm">flat</span></div><div>Talking while coding <span class="sp"></span><span class="wn">3.0</span><span class="sm">↑ from 2.5</span></div></div></div>
+    </div>
+    <div class="grid3">
+      <div class="box"><div class="sm">Fillers per minute</div><div class="ttl">4.1</div><div class="sm">down from 6.8</div></div>
+      <div class="box"><div class="sm">Average answer length</div><div class="ttl">3:40</div><div class="sm">target 2–3 min</div></div>
+      <div class="box"><div class="sm">Speaking pace</div><div class="ttl">152 wpm</div><div class="sm">steady</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="scr" id="app-settings" data-title="Settings" data-group="System">
+  <div class="ttl">Settings</div>
+  <div class="box"><h3>AI, per job <span class="n">1</span></h3>
+    <div class="row sm" style="margin-bottom:8px">Claude Code CLI <span class="ok">signed in</span> · Antigravity CLI (Gemini) <span class="ok">signed in</span></div>
+    <div class="scroll"><table>
+      <thead><tr><th>Job</th><th>Provider</th><th>Model</th><th>Effort</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td><b>Interviewer</b></td><td><select class="inp" aria-label="Provider"><option>Claude</option><option>Gemini (agy)</option></select></td><td><select class="inp" aria-label="Interviewer model"><option>Opus 5.5</option><option>Sonnet 5.5</option><option>Haiku 5.5</option><option>Fable 5.2</option></select></td><td><select class="inp" aria-label="Interviewer effort"><option>low</option><option>low</option><option>medium</option><option>high</option><option>xhigh</option><option>max</option></select></td><td class="ok">ready</td></tr>
+        <tr><td><b>Coach and plan</b></td><td><select class="inp" aria-label="Provider"><option>Claude</option><option>Gemini (agy)</option></select></td><td><select class="inp" aria-label="Coach and plan model"><option>Opus 5.5</option><option>Sonnet 5.5</option><option>Haiku 5.5</option><option>Fable 5.2</option></select></td><td><select class="inp" aria-label="Coach and plan effort"><option>medium</option><option>low</option><option>medium</option><option>high</option><option>xhigh</option><option>max</option></select></td><td class="ok">ready</td></tr>
+        <tr><td><b>Grader</b></td><td><select class="inp" aria-label="Provider"><option>Claude</option><option>Gemini (agy)</option></select></td><td><select class="inp" aria-label="Grader model"><option>Opus 5.5</option><option>Sonnet 5.5</option><option>Haiku 5.5</option><option>Fable 5.2</option></select></td><td><select class="inp" aria-label="Grader effort"><option>high</option><option>low</option><option>medium</option><option>high</option><option>xhigh</option><option>max</option></select></td><td class="ok">ready</td></tr>
+        <tr><td><b>Planner</b></td><td><select class="inp" aria-label="Provider"><option>Claude</option><option>Gemini (agy)</option></select></td><td><select class="inp" aria-label="Planner model"><option>Opus 5.5</option><option>Sonnet 5.5</option><option>Haiku 5.5</option><option>Fable 5.2</option></select></td><td><select class="inp" aria-label="Planner effort"><option>high</option><option>low</option><option>medium</option><option>high</option><option>xhigh</option><option>max</option></select></td><td class="ok">ready</td></tr>
+        <tr><td><b>Import and extraction</b></td><td><select class="inp" aria-label="Provider"><option>Claude</option><option>Gemini (agy)</option></select></td><td><select class="inp" aria-label="Import and extraction model"><option>Opus 5.5</option><option>Sonnet 5.5</option><option>Haiku 5.5</option><option>Fable 5.2</option></select></td><td><select class="inp" aria-label="Import and extraction effort"><option>low</option><option>low</option><option>medium</option><option>high</option><option>xhigh</option><option>max</option></select></td><td class="ok">ready</td></tr>
+        <tr><td><b>Company research</b></td><td><select class="inp" aria-label="Provider"><option>Claude</option><option>Gemini (agy)</option></select></td><td><select class="inp" aria-label="Company research model"><option>Opus 5.5</option><option>Sonnet 5.5</option><option>Haiku 5.5</option><option>Fable 5.2</option></select></td><td><select class="inp" aria-label="Company research effort"><option>medium · web tools</option><option>low</option><option>medium</option><option>high</option><option>xhigh</option><option>max</option></select></td><td class="ok">ready</td></tr>
+        <tr><td><b>Speech to text</b></td><td colspan="3">local sidecar · faster-whisper (M5)</td><td class="sm">later</td></tr>
+        <tr><td><b>Voices</b></td><td colspan="3">local sidecar · Piper (M5)</td><td class="sm">later</td></tr>
+      </tbody></table></div>
+    <div class="row sm" style="margin-top:8px"><span class="n">2</span>Cloud jobs send transcripts and plan data, never audio. If a provider fails, the app says so — it never switches provider silently. <span class="sp"></span><button class="btn">Test all</button></div></div>
+  <div class="grid2">
+    <div class="box col"><h3>Voice <span class="n">3</span></h3>
+      <div class="grid2" style="gap:10px"><div><div class="lbl">Interviewer voice</div><select class="inp" aria-label="Interviewer voice"><option>Piper · ryan</option></select></div><div><div class="lbl">Coach voice</div><select class="inp" aria-label="Coach voice"><option>Piper · amy</option></select></div></div>
+      <div class="row sm">Speed <input type="range" min="0.7" max="1.3" step="0.1" value="1" aria-label="Speech speed"></div></div>
+    <div class="box col"><h3>Library <span class="n">4</span></h3>
+      <div><div class="lbl">Library folder</div><input class="inp" value="~/InterviewPrep" aria-label="Library folder"></div>
+      <div class="sm">questions/ · stories/ · plans/ · sessions/ — plain files you can keep in git.</div>
+      <div class="row"><button class="btn">Export everything</button><button class="btn">Re-scan folder</button></div></div>
+    <div class="box col"><h3>Privacy <span class="n">5</span></h3>
+      <label class="row"><input type="checkbox"> Delete recordings after transcription</label>
+      <label class="row"><input type="checkbox" checked> Keep audio for replay in history</label></div>
+  </div>
+</section>
+
+<section class="scr" id="flow" data-title="Flow map" data-group="Overview">
+  <div class="ttl">How the screens connect</div>
+  <div class="flow">
+    <div><div class="lbl">Context in</div><div class="lane"><a class="fb" href="#context-inbox">Inbox: job description, emails, notes</a><span class="ar">→</span><a class="fb" href="#roles">Roles</a><span class="ar">→</span><a class="fb" href="#role">Role: level, process, research</a><span class="ar">→</span><a class="fb" href="#plan">Plan overlay</a></div></div>
+    <div><div class="lbl">Guided practice</div><div class="lane"><a class="fb" href="#plan-intake">Getting started</a><span class="ar">→</span><a class="fb" href="#plan">Prep plan</a><span class="ar">→</span><a class="fb" href="#today">Today: coach's pick</a><span class="ar">→</span><span class="lanes"><a class="fb" href="#live-behavioral">Live: behavioral</a><a class="fb" href="#live-system-design">Live: system design</a><a class="fb" href="#live-coding">Live: coding</a></span><span class="ar">→</span><a class="fb" href="#feedback">Feedback</a><span class="ar">→</span><span class="fb" style="border-style:dashed">plan adapts</span></div></div>
+    <div><div class="lbl">Falling behind</div><div class="lane"><a class="fb" href="#today">Today banner</a><span class="ar">→</span><a class="fb" href="#catch-up">Re-plan options</a><span class="ar">→</span><a class="fb" href="#plan">Plan, change logged</a></div></div>
+    <div><div class="lbl">Self-directed</div><div class="lane"><a class="fb" href="#setup">Practice: all options</a><span class="ar">→</span><span class="fb" style="border-style:dashed">live session</span><span class="ar">→</span><a class="fb" href="#history">History</a></div></div>
+    <div><div class="lbl">Endgame (later)</div><div class="lane"><a class="fb" href="#roles">Role reaches Offer</a><span class="ar">→</span><a class="fb" href="#offers">Compare offers</a><span class="ar">→</span><a class="fb" href="#coach">Negotiation coach</a></div></div>
+  </div>
+  <div class="box col"><h3>What changed in v0.3</h3>
+    <div class="list sm">
+      <div><b>Roles</b> are first-class: a pipeline board and a role screen with level calibration, process, research, prep and timeline.</div>
+      <div>The <b>plan has layers</b>: foundation (always on) plus one overlay per role; shared items count for every role; capacity is visible.</div>
+      <div><b>Falling behind</b> leads to a re-plan screen with four options and a preview, never to a pile of overdue items.</div>
+      <div><b>Levels</b> are mapped from each company's titles to one app scale, with evidence, confirmed by you.</div>
+      <div><b>Research agents</b> build a cited company brief per role; values feed grading.</div>
+      <div>An <b>inbox</b> takes pasted emails, files and notes and turns them into suggestions you accept.</div>
+      <div><b>Offers and negotiation</b> sketched as a later milestone.</div>
+    </div></div>
+  <div class="box col"><h3>v0.2</h3><div class="sm">Coach and prep plan lead · Today screen · Practice opens on the coach's pick · History screen · categorized question bank · a provider per job.</div></div>
+</section>
+
+    </main>
+  </div>
+
+  <aside class="notes" id="notes" aria-live="polite"></aside>
+</div>
+
+<script>
+{
+const NOTES={
+today:{why:"Landing screen across all your roles. The coach says what to do today and why.",n:[
+"<b>Behind banner</b> appears when items were missed; opens the re-plan screen. Calm wording, no streaks or guilt.",
+"<b>Coach's pick</b> names the role it serves and what else it counts toward. The nearest hard date usually wins.",
+"<b>Coming up:</b> next events across all roles (screens, onsites, offer deadlines), plus roles waiting on a reply.",
+"<b>Today's plan items</b> tagged by layer: foundation or a specific role.",
+"<b>Readiness by role</b> (graded against that role's level and rounds) and for the foundation."],
+q:"Should readiness be a number or a label (\"on track\", \"needs work\")? Numbers imply precision the grader may not have."},
+"plan-intake":{why:"Guided setup that produces the foundation plan, plus role overlays for any roles you add. Click through the steps.",n:[
+"<b>Direction:</b> tracks (manager, IC, both).",
+"<b>Target levels</b> on the app's own scale — the foundation is graded against these.",
+"<b>Roles</b> are optional; each one added (usually from a job description in the inbox) gets an overlay with its own date and rounds.",
+"<b>Your level today</b> and current role, team size, years managing.",
+"<b>Time available</b> per week and preferred days. The plan never schedules more than this.",
+"<b>Résumé</b> (optional): story starters for the story bank. Stays local unless the coach runs on a cloud provider (stated on screen).",
+"<b>Self-check:</b> confidence 1–5 per area. A starting guess only.",
+"<b>Baseline mock</b> (skippable): measured scores replace self-ratings.",
+"<b>Draft plan:</b> foundation plus overlays. Accept, or change it with the coach."]},
+plan:{why:"One plan in layers: the foundation plus an overlay for each active role.",n:[
+"<b>Layers:</b> foundation (always on) and one overlay per role with a date. Each shows its share of the week. Roles without a date or reply stay foundation-only.",
+"<b>Capacity:</b> planned vs available hours this week. Over capacity offers \"Fit to N h\" (the re-plan screen).",
+"<b>Coach note</b> explains the latest change in plain words.",
+"<b>Filter</b> by layer. Items carry a layer tag; shared items show everything they count toward.",
+"<b>Conditional items</b> appear only if a role advances (e.g. Kestrel's onsite prep after the screen).",
+"<b>What changed:</b> every automatic, inbox or coach change is logged with a reason and can be undone.",
+"<b>Rules</b> are visible: nearest hard date gets time first, shared items count once for every role, the foundation keeps a minimum share."],
+q:"Should the plan change itself or propose changes? Proposed: small changes apply automatically (logged, undoable); big ones are proposed."},
+coach:{why:"Talk to your coach by voice or text. The coach plans, debriefs and advises; it is a different persona from the interviewer.",n:[
+"<b>Modes:</b> ask anything, weekly check-in (reviews the week, adjusts the plan), debrief a session, prep a specific question, offers and negotiation (later).",
+"<b>Proposed plan changes</b> appear as cards with Apply / Dismiss; applied ones go into the plan's change log.",
+"<b>Context</b> the coach reads is listed and can be switched off per source. Shows which provider the coach runs on."]},
+setup:{why:"Choose what to practice. Opens on the coach's recommendations; every option is one tab away.",n:[
+"<b>Two tabs:</b> Coach's pick (default) and All options. The last-used tab is not remembered — the coach's pick is always first.",
+"<b>Recommendation cards:</b> up to three, each with length, reason and Start. One is marked as the plan's item.",
+"<b>See all options</b> switches tab with the form prefilled from the top recommendation.",
+"<b>Interview types:</b> behavioral, people management, system design, coding, open-ended, full loop.",
+"<b>Interviewer persona</b> and pushback level. Personas are data files.",
+"<b>Question source:</b> a category/subcategory, a collection, AI-generated, or hand-picked.",
+"<b>Practice for</b> a role (its confirmed level, values, round format and research) or at a generic level on the app scale. Sessions that match plan items count toward them."]},
+"live-behavioral":{why:"Voice conversation with the AI interviewer. Used for behavioral, people management and open-ended types. Try the mic: it is scripted.",n:[
+"<b>Session header:</b> type, persona, question count, countdown. Focus mode hides app nav. Ending early still produces a report.",
+"<b>Interviewer turns</b> are spoken aloud (local TTS) and shown as text. Replay and show/hide text are available.",
+"<b>Recording:</b> push-to-talk via button or Space. States: idle → recording (waveform + timer) → transcribing → review. Local speech-to-text, same pattern as the speech-to-text repo.",
+"<b>Review before send:</b> accept, re-record or edit the transcript. Hands-free mode sends automatically after a pause.",
+"<b>Answer shape tracker</b> marks Situation / Task / Action / Result as the model detects them, plus answer length and filler count.",
+"<b>Coach panel</b> (only if feedback timing = live hints, or on request): suggests a story from the story bank and nudges during the answer. Hints used are noted in the report.",
+"<b>Scratchpad:</b> private notes, saved with the session, never sent to the interviewer."],
+q:"Does the interviewer interrupt long answers (realistic) or always wait? Proposed: persona setting."},
+"live-system-design":{why:"System design round: talk through a design while drawing and taking notes.",n:[
+"<b>Phase tracker</b> with suggested time per phase. The interviewer follows the phases and steers back if the user skips one.",
+"<b>Diagram:</b> boxes, arrows, labels. The model reads the diagram (as structured data) when asking questions and grading.",
+"<b>Notes:</b> requirements, estimates and decisions, typed by the user. Also given to the grader.",
+"<b>Voice bar:</b> same push-to-talk as behavioral, compact. Full transcript on demand."],
+q:"v1 diagram: a real canvas, or a text diagram (e.g. Mermaid) the user types? A text diagram is much cheaper and easy for the model to read."},
+"live-coding":{why:"Coding round: solve a problem while explaining out loud.",n:[
+"<b>Problem</b> statement, examples and constraints from the question file.",
+"<b>Editor</b> with language choice (Python and TypeScript in v1).",
+"<b>Run tests</b> executes the question's test cases locally in a sandboxed subprocess with a timeout.",
+"<b>Hint ladder:</b> nudge → approach → pseudocode. Each hint used lowers the problem-solving score and appears in the report.",
+"<b>Voice bar</b> with a silence timer: after about 60 s of silence the interviewer asks what you're thinking. Interviewer asks about complexity and edge cases."],
+q:"Should the interviewer see code live as you type, or only when you run or ask?"},
+feedback:{why:"The payoff screen. Turns a session into specific changes — and into plan updates.",n:[
+"<b>Hiring signal</b> on a six-step scale, plus a two-sentence summary.",
+"<b>Rubric</b> scores (1–5). Each type has its own rubric, stored as data. Behavioral: structure, specifics, ownership, leadership, concision, delivery.",
+"<b>Spoken feedback:</b> the coach reads a short summary aloud (TTS). Try the button.",
+"<b>Per-question review:</b> transcript with highlights (green = strong, amber = vague, red = filler), coach comments and a score. Lower scores open by default. Audio replay if kept.",
+"<b>Stronger answer outline</b> built from the user's own story, not a generic model answer. Actions: retry question, save as story.",
+"<b>Next steps</b> are added to the prep plan automatically (logged in What changed, undoable). 'Debrief with coach' opens the coach with this report as context."],
+q:"Grade with the same model as the interviewer, or a separate grading model? Settings allow both."},
+"question-bank":{why:"Browse questions by category and subcategory, or by collection. All questions are local files.",n:[
+"<b>Two ways in:</b> Categories (a fixed taxonomy) and Collections (curated lists and saved filters). Search covers everything.",
+"<b>Category cards</b> show question count, mastery bar and subcategories. Click a subcategory chip to list its questions. The taxonomy is a data file the user can extend.",
+"<b>Collections:</b> built by the coach (e.g. from a job description), by an import, by hand, or smart (saved filters such as Needs work, Never practiced).",
+"<b>Question list</b> with a breadcrumb of the current category; multi-select then Practice selected.",
+"<b>Storage:</b> folder per category/subcategory; one Markdown file with YAML front matter per question. Collections are small YAML lists of question ids."]},
+question:{why:"Everything about one question, and your history with it.",n:[
+"<b>Metadata</b> and file path. Category, levels and tags come from front matter.",
+"<b>Signals</b> — what a good answer shows. Used by the grader; generated by AI when an imported question has none.",
+"<b>Follow-ups</b> the interviewer may ask. Generated if missing.",
+"<b>Matching stories</b> from the story bank, ranked by fit.",
+"<b>Attempts</b> with scores, each linking to its report. Compare attempts side by side from History."]},
+import:{why:"Bring questions in from files or pasted text. Click through the three steps.",n:[
+"<b>File import:</b> .md (front matter), .yaml, .json, .csv; single files or a folder.",
+"<b>Paste text:</b> the AI extracts questions from a list, an article or notes, and guesses category, subcategory and tags.",
+"<b>File format</b> shown inline so users can write questions by hand. The same schema is the export format.",
+"<b>Review:</b> detected category is editable; near-duplicates of existing questions are flagged (skip or keep both); rows with errors are listed, not silently dropped.",
+"<b>Import</b> writes new files into the library and creates a collection for the batch; nothing changes until the user confirms."],
+q:"Should duplicate detection be exact-text only in v1, or use embeddings for near matches?"},
+"story-bank":{why:"Reusable STAR stories mapped to competencies. Matters most for the manager track.",n:[
+"<b>Coverage matrix:</b> stories × competencies, with gaps called out. Gaps become plan items.",
+"<b>Story editor:</b> Situation, Task, Action, Result fields. Stored as Markdown files in stories/.",
+"<b>Rehearse:</b> the coach asks you to tell the story in under two minutes and grades it like an answer."]},
+history:{why:"The permanent record of every session and coach conversation, grouped by plan week.",n:[
+"<b>Two tabs:</b> Sessions (the record) and Trends (charts).",
+"<b>Filters</b> by type, role, persona, plan, date; full-text search across transcripts. Coach chats are included.",
+"<b>Session row</b> expands to per-question scores, attempt number and change since last try, and audio replay (if kept). Shows whether it satisfied a plan item.",
+"<b>Compare attempts</b> of the same question side by side: transcripts, scores, what changed.",
+"<b>Trends:</b> average by type, weakest rubric items, delivery metrics (fillers/min, answer length, pace). These feed readiness and the coach's picks."],
+q:"Keep history forever, or let the user prune? Proposed: keep everything; export and delete are per session."},
+"app-settings":{why:"Providers per job, voices, library and privacy.",n:[
+"<b>Model and effort per job:</b> interviewer, coach, grader, planner, extraction, research — each behind the provider interface. v1 providers: Claude through the Claude Code CLI (default) and Gemini through the Antigravity CLI (agy), selectable per job. Defaults: Opus 5.5 everywhere, effort low (interviewer, extraction), medium (coach, research), high (grader, planner). Saved to config/ai.yaml. Speech and voices are local sidecars from M5.",
+"<b>What leaves the machine</b> is stated (transcripts, role and plan data go to Claude; audio never does). If the CLI is missing, signed out or fails, the user is told — no silent fallback.",
+"<b>Voices:</b> different Piper voices for interviewer and coach, and speed.",
+"<b>Library folder</b> holds questions/, stories/, plans/, sessions/ as plain files. Export and re-scan.",
+"<b>Privacy:</b> keep audio for replay or delete after transcription."]},
+flow:{why:"Map of the screens and the change list. Click any box to open it.",n:[]},
+roles:{why:"Every role you're pursuing, as a pipeline. Roles are the context that makes prep specific.",n:[
+"<b>Add role</b> goes to the inbox: paste or drop a job description and the role is created from it. Compare offers opens the offers screen.",
+"<b>Foundation</b> sits above the board: general prep that serves every role, always on.",
+"<b>Stages:</b> researching, applied, screening, interviewing, offer, closed. Each card shows their title → your scale (and whether confirmed), next date and readiness.",
+"<b>Closed roles</b> keep their history and a one-line lesson; the lesson feeds the foundation plan.",
+"<b>Stage changes</b> by drag, or suggested by the inbox when an email or note implies one (always confirmed)."]},
+role:{why:"One role: level, process, research, prep and timeline. Click the tabs.",n:[
+"<b>Four tabs:</b> Overview, Research, Prep, Timeline. Stored under roles/&lt;slug&gt;/.",
+"<b>Level calibration:</b> the company's title maps to the app's own scale (EM → Senior EM → Director → Sr Director; Senior → Staff → Senior Staff → Principal). The mapping shows its evidence and a confidence and is confirmed by the user. The confirmed level sets the grading bar for this role's mocks.",
+"<b>Interview process:</b> rounds and dates, each marked with where it came from (job description, recruiter email, research).",
+"<b>Job description</b> distilled into themes and must-haves, which steer question selection and the AI-generated questions.",
+"<b>Research agents</b> (opt-in): products and strategy, engineering culture and stack, values, interview reports, news. Every finding has sources and a date; unverified items are marked. Follow-up questions start a new run. Only company and role names are sent.",
+"<b>Company values</b> become extra rubric items for this role's behavioral grading.",
+"<b>Role prep:</b> readiness by this role's rounds, its overlay items, and Practice as &lt;company&gt; — a mock with their level, values, round format and a persona built from research.",
+"<b>Timeline</b> of events and notes, fed by the inbox and by hand."],
+q:"Should research refresh automatically before each interview date, or only on request?"},
+"context-inbox":{why:"One place to bring in context without integrations. Everything is a suggestion until you accept it.",n:[
+"<b>Drop files:</b> .pdf, .docx, .eml, .md, .txt. Job descriptions, recruiter emails, offer letters, résumé, performance reviews, interview notes.",
+"<b>Paste</b> text or a job-posting link (fetched once). A <b>watch folder</b> picks up anything saved there, e.g. emails exported from a mail client.",
+"<b>Suggestions</b> extracted per item: new role, date changes, rounds, contacts, stage changes, offer terms. Apply or dismiss each; applied changes are logged in the plan's What changed.",
+"<b>Personal documents</b> (reviews, résumé) produce story candidates and stay local; they are never sent to research agents. If extraction runs on a cloud provider, the screen says so.",
+"<b>Connectors</b> (calendar, email) are a later, optional add-on, off by default."]},
+offers:{why:"Later milestone. After offers arrive: compare them and prepare the negotiation.",n:[
+"<b>Side-by-side offers:</b> level on your scale, base, bonus, equity with terms, sign-on, estimated first-year total, team, decide-by date.",
+"<b>Offer terms</b> come from an offer letter dropped in the inbox, or typed in.",
+"<b>What matters to you:</b> the coach compares offers against your priorities, not only money.",
+"<b>Negotiation coach:</b> deadline-ordered next steps, drafted emails, role-play the call with a recruiter persona, team-matching questions."],
+q:"Should the app hold any market compensation data, or only what you enter? Proposed: only what you enter, plus sources the research agents cite."},
+"catch-up":{why:"What happens when you fall behind: a re-plan, not a pile of overdue items.",n:[
+"<b>Trigger:</b> missed items this week, or planned hours over capacity. Shown calmly; missed items never stack up as overdue.",
+"<b>Four ways out:</b> trim to essentials (recommended), add time, narrow focus to fewer roles, or pause. Hard dates (interviews) never move; soft ones can.",
+"<b>Preview</b> of exactly what is dropped, kept and moved, each with a reason. Must-do items are those tied to the nearest interview.",
+"<b>Apply</b> writes one entry to What changed, so the whole re-plan can be undone."]}
+};
+
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const scrs=$$('.scr'),ids=scrs.map(s=>s.id);
+const groups={};scrs.forEach(s=>(groups[s.dataset.group]??=[]).push(s));
+$('#toc').innerHTML=Object.entries(groups).map(([g,l])=>`<h4>${g}</h4>`+l.map(s=>`<a href="#${s.id}" data-id="${s.id}">${s.dataset.title}</a>`).join('')).join('');
+$('#tocsel').innerHTML=scrs.map(s=>`<option value="${s.id}">${s.dataset.title}</option>`).join('');
+$('#tocsel').addEventListener('change',e=>location.hash=e.target.value);
+
+function show(){
+  const id=ids.includes(location.hash.slice(1))?location.hash.slice(1):'today';
+  scrs.forEach(s=>s.classList.toggle('on',s.id===id));
+  const s=$('#'+id);
+  $('#frame').classList.toggle('focus',s.hasAttribute('data-focus'));
+  $$('#toc a').forEach(a=>a.classList.toggle('on',a.dataset.id===id));
+  $('#tocsel').value=id;
+  $$('.anav a').forEach(a=>a.classList.toggle('on',a.dataset.nav.split(' ').includes(id)));
+  const N=NOTES[id];
+  $('#notes').innerHTML=`<h2>${s.dataset.title}</h2><p class="why">${N.why}</p><ol>${N.n.map((t,i)=>`<li><span class="n">${i+1}</span><span>${t}</span></li>`).join('')}</ol>`+(N.q?`<div class="q"><b>Open question:</b> ${N.q}</div>`:'');
+  window.scrollTo({top:0});
+}
+addEventListener('hashchange',show);show();
+
+const nt=$('#shownotes');
+try{if(localStorage.getItem('wf-notes')==='0'){nt.checked=false}}catch(e){}
+const applyNotes=()=>{document.body.classList.toggle('nonotes',!nt.checked);try{localStorage.setItem('wf-notes',nt.checked?'1':'0')}catch(e){}};
+nt.addEventListener('change',applyNotes);applyNotes();
+
+/* single-select chip groups */
+$$('[data-single]').forEach(g=>g.addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c||!g.contains(c))return;[...g.querySelectorAll('.chip')].forEach(x=>x.classList.toggle('on',x===c))}));
+
+
+/* behavioral scripted voice turn */
+const mic=$('#mic'),st=$('#micstate'),tm=$('#mictime'),bar=$('#recbar'),rv=$('#review'),chat=$('#bchat');
+let phase='idle',t0=0,tick=null;
+const ANS="I owned the on-call rotation for our platform team, and one engineer was missing pages — twelve in a month. I set up weekly one-on-ones, found he'd never been given runbooks, and we agreed a 30-day plan with pairing and runbook ownership. Things got a lot better after that.";
+function setIdle(){phase='idle';bar.classList.remove('rec-on');mic.classList.remove('rec');st.innerHTML='Click the mic or hold <span class="kbd">Space</span> to answer';tm.textContent='0:00';mic.setAttribute('aria-label','Start answering')}
+function startRec(){phase='rec';rv.hidden=true;bar.classList.add('rec-on');mic.classList.add('rec');st.textContent='Recording — click again to stop';mic.setAttribute('aria-label','Stop recording');t0=Date.now();tick=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);tm.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`},250)}
+function stopRec(){clearInterval(tick);phase='busy';bar.classList.remove('rec-on');mic.classList.remove('rec');st.textContent='Transcribing locally…';setTimeout(()=>{phase='review';st.textContent='Check your answer';$('#reviewtxt').textContent='"'+ANS+'"';rv.hidden=false},700)}
+mic.addEventListener('click',()=>{if(phase==='idle'||phase==='review')startRec();else if(phase==='rec')stopRec()});
+$('#rerec').addEventListener('click',()=>{rv.hidden=true;setIdle()});
+$('#send').addEventListener('click',()=>{
+  rv.hidden=true;setIdle();
+  const m=document.createElement('div');m.className='msg me';m.innerHTML='<div class="who">You · 2:48</div>';m.append(ANS);chat.append(m);
+  ['s','t','a'].forEach(k=>$(`#star [data-k="${k}"]`).classList.add('hit'));
+  $('#alen').textContent='2:48';$('#afill').textContent='3';
+  $('#coachtip').innerHTML='No <b>Result</b> yet. "A lot better" — say what changed, with a number.';
+  setTimeout(()=>{const f=document.createElement('div');f.className='msg ai';f.innerHTML='<div class="who">Interviewer</div>What did "a lot better" look like? How did you know it worked?';chat.append(f)},900);
+});
+addEventListener('keydown',e=>{if(e.code==='Space'&&location.hash==='#live-behavioral'&&!/INPUT|TEXTAREA|BUTTON|SELECT/.test(document.activeElement.tagName)){e.preventDefault();if(phase==='idle'||phase==='review')startRec()}});
+addEventListener('keyup',e=>{if(e.code==='Space'&&phase==='rec'&&location.hash==='#live-behavioral'&&!/INPUT|TEXTAREA|BUTTON|SELECT/.test(document.activeElement.tagName))stopRec()});
+
+/* system design phases */
+$('#phases').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const all=[...$('#phases').children];const i=all.indexOf(b);all.forEach((x,j)=>{x.classList.toggle('done',j<=i);x.classList.toggle('cur',j===i+1)})});
+
+/* coding */
+const HINTS=["Nudge: what if the intervals were sorted by start?","Approach: after sorting, each interval either extends the last merged one or starts a new one.","Pseudocode: sort; for each, if start ≤ last.end then last.end = max(...) else append."];
+let hi=0;$('#hintbtn').addEventListener('click',()=>{if(hi>=3)return;const d=document.createElement('div');d.textContent=`${hi+1}. ${HINTS[hi]}`;$('#hints').append(d);hi++;$('#hintbtn').textContent=hi<3?`Reveal hint ${hi+1} of 3`:'No more hints';$('#hintbtn').disabled=hi>=3});
+$('#runtests').addEventListener('click',()=>{$('#testres').innerHTML='<span class="lbl" style="margin:0">Tests <span class="n">3</span></span><div class="list sm"><div><span class="ok">✓</span> overlapping pair</div><div><span class="ok">✓</span> no overlap</div><div><span class="ok">✓</span> touching ends [1,4],[4,5]</div><div><span class="ok">✓</span> single interval</div><div><span class="bd">✗</span> 10⁴ intervals — 1.4 s, limit 1 s</div></div><b>4 of 5 passing</b>'});
+
+/* feedback playback */
+$('#play').addEventListener('click',()=>{const b=$('#playbar'),on=b.style.width==='100%';b.style.width=on?'0':'100%';$('#play').textContent=on?'▶ Listen to feedback':'❚❚ Playing coach summary'});
+
+/* question bank: categories → list */
+let qf='all';
+const qfilter=()=>{const q=$('#qsearch').value.toLowerCase();$$('#qtable tbody tr').forEach(r=>{r.hidden=!((qf==='all'||r.dataset.t===qf)&&r.textContent.toLowerCase().includes(q))})};
+$('#cats').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;qf=c.dataset.t;$$('#cats .chip').forEach(x=>x.classList.toggle('on',x===c));$('#qcrumb').textContent=c.closest('.box').querySelector('b').textContent+' › '+c.textContent;qfilter()});
+$('#qclear').addEventListener('click',()=>{qf='all';$$('#cats .chip').forEach(x=>x.classList.remove('on'));$('#qcrumb').textContent='All questions';$('#qsearch').value='';qfilter()});
+$('#qsearch').addEventListener('input',qfilter);
+
+/* steppers (import, plan intake) */
+$$('[data-stepper]').forEach(w=>{let i=0;const panes=[...w.querySelectorAll('.ist')],dots=[...w.querySelectorAll('.steps span')];
+  const go=n=>{i=Math.max(0,Math.min(panes.length-1,n));panes.forEach((p,j)=>p.hidden=j!==i);dots.forEach((d,j)=>d.classList.toggle('on',j===i))};
+  w.addEventListener('click',e=>{if(e.target.closest('[data-inext]'))go(i+1);else if(e.target.closest('[data-iback]'))go(i-1);else if(e.target.closest('[data-ireset]'))go(0);else{const d=e.target.closest('.steps span');if(d)go(dots.indexOf(d))}});go(0)});
+
+/* tabs (practice, question bank, history) */
+$$('[data-tabs]').forEach(w=>{const bs=[...w.querySelectorAll('.tabs button')];
+  const go=k=>{bs.forEach(b=>b.classList.toggle('on',b.dataset.tab===k));w.querySelectorAll('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==k)};
+  w.addEventListener('click',e=>{const b=e.target.closest('.tabs button,[data-gotab]');if(b)go(b.dataset.tab||b.dataset.gotab)});go(bs[0].dataset.tab)});
+
+/* multi-select chips (anywhere not single-select) */
+document.addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c||c.closest('[data-single],#cats,[data-track]')||c.tagName==='BUTTON'&&c.closest('[data-single]'))return;c.classList.toggle('on')});
+
+/* today: shorter option */
+$('#shorter').addEventListener('click',()=>{$('#shortertxt').hidden=!$('#shortertxt').hidden});
+}
+</script>
+</body>
+</html>

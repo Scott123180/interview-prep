@@ -1,0 +1,96 @@
+# Roadmap
+
+The orchestrator (`/orchestrate`) owns this file. It works through the milestones in order, runs
+each feature through the speckit workflow, and stops at each milestone **gate** for your review.
+
+**Feature status:** `todo` → `building` → `done` (or `blocked`)
+**Milestone status:** `todo` → `in-progress` → `awaiting-review` → `approved`
+
+Each feature becomes one spec under `specs/NNN-<slug>/`. "Screens" are wireframe hashes in
+`docs/wireframes/index.html`. Their numbered notes are the screen requirements, and
+`docs/wireframes/README.md` has the cross-screen decisions and the library layout.
+
+---
+
+## M0 — Groundwork · status: approved
+
+Constitution, architecture, roadmap, orchestrator. No app code.
+**Gate:** you review `.specify/memory/constitution.md`, `docs/architecture.md`, this roadmap, and
+`.claude/skills/orchestrate/`.
+
+## M1 — Foundation and question bank · status: in-progress
+
+**Outcome:** the app launches locally. You can browse, search, add, edit and import questions,
+and everything is plain files.
+
+| # | Feature | Scope | Screens | Status |
+|---|---------|-------|---------|--------|
+| 001 | app-shell | Workspaces, Hono server and Vite app, app navigation and empty screens per the wireframes, design tokens, library folder setting, test tooling (`test:changed`, `test:all` with the 5-minute budget, headless Playwright, `screenshots`), lint and typecheck | flow, app-settings (library only) | todo |
+| 002 | content-library | File schemas (question, taxonomy, scale, rubric, persona, collection) with zod; loader, watcher and in-memory index; merge of built-in and user content; validation errors that name file and field; seed content: taxonomy, level scale, about 40 starter questions across all categories | — | todo |
+| 003 | question-bank | Categories and subcategories, collections (hand-made, plus smart "never practiced"), search, list with breadcrumb, question detail, add and edit question (writes the file) | question-bank, question | todo |
+| 004 | question-import | Import .md, .yaml, .json and .csv files or a folder; review step (editable category, normalized-text duplicate detection, errors listed); writes files and creates a collection for the batch | import | todo |
+
+## M2 — AI providers and the first mock interview · status: todo
+
+**Outcome:** a typed mock interview with an AI interviewer, graded with a rubric, kept in history.
+
+| # | Feature | Scope | Screens | Status |
+|---|---------|-------|---------|--------|
+| 005 | llm-providers | `LlmProvider` interface, `ClaudeCliProvider` (`claude -p`) and `AntigravityCliProvider` (`agy -p`, Gemini, locked down as in open-language), each one-shot with JSON schema plus streaming sessions, `FakeProvider`, `config/ai.yaml` per-job provider, model and effort, prompts as files, Settings provider table with status and test button, typed failures, no fallback | app-settings | todo |
+| 006 | text-mock-interview | Practice "All options" tab (type, level, persona, question source, length, feedback timing), live behavioral and open-ended session by typing (streamed interviewer, follow-ups, scratchpad, STAR tracker), session saved as Markdown | setup, live-behavioral | todo |
+| 007 | feedback-report | Grading against rubric files (structured output), hiring signal, per-question review with highlights, stronger outline from your own answer, next steps, retry | feedback | todo |
+| 008 | history | Sessions list grouped by week, filters, transcript search, session detail, compare attempts on a question | history (Sessions tab), question (attempts) | todo |
+
+## M3 — Roles and context · status: todo
+
+**Outcome:** you track several roles, each with its own level and process, fed by pasted emails
+and dropped files.
+
+| # | Feature | Scope | Screens | Status |
+|---|---------|-------|---------|--------|
+| 009 | roles-pipeline | Role files, Roles board with stages, role detail (Overview and Timeline), level scale calibration (AI-suggested with evidence, user-confirmed) | roles, role | todo |
+| 010 | context-inbox | Drop, paste and watch folder; AI extraction into suggestions; apply or dismiss with a change log; new role from a job description; questions extracted from pasted text (completes import) | context-inbox, import | todo |
+| 011 | practice-for-role | Mock tailored to a role: confirmed level, job description themes, rounds; "Practice for" option in Practice | setup, role (Prep tab) | todo |
+
+## M4 — Coach and the layered plan · status: todo
+
+**Outcome:** a guide. The coach builds and adapts a plan across your roles and tells you what to
+do today.
+
+| # | Feature | Scope | Screens | Status |
+|---|---------|-------|---------|--------|
+| 012 | prep-plan | Getting started intake, plan generation (foundation plus role overlays), plan screen with capacity, layer filter, the "what changed" log with undo, plan rules | plan-intake, plan | todo |
+| 013 | today-and-picks | Today screen, coach's pick with reasons, Practice "Coach's pick" tab, readiness by role and round | today, setup | todo |
+| 014 | replan | Behind-schedule detection and the four re-plan options with a preview | catch-up | todo |
+| 015 | coach-chat | Coach modes (ask, check-in, debrief, prep a question), plan-change proposals with Apply, context toggles | coach | todo |
+
+## M5 — Voice · status: todo
+
+**Outcome:** you answer out loud, the interviewer speaks, and the coach reads feedback aloud.
+
+| # | Feature | Scope | Screens | Status |
+|---|---------|-------|---------|--------|
+| 016 | voice-answers | STT interface plus local sidecar (faster-whisper, reusing `~/git/speech-to-text`), push-to-talk then review then send, hands-free mode, delivery metrics (fillers, pace, length) | live-behavioral | todo |
+| 017 | spoken-voice | TTS interface (Piper sidecar), interviewer and coach voices, spoken feedback, audio replay in History, privacy settings | live-behavioral, feedback, history, app-settings | todo |
+
+## M6 — Research and stories · status: todo
+
+| # | Feature | Scope | Screens | Status |
+|---|---------|-------|---------|--------|
+| 018 | company-research | Research agents (CLI with WebSearch and WebFetch), cited and dated briefs per role, values added to grading, persona from research, reported questions collected into a role collection marked unverified | role (Research tab) | todo |
+| 019 | story-bank | STAR stories as files, coverage matrix, story candidates from the inbox, rehearse a story | story-bank | todo |
+
+## M7 — System design and coding rounds · status: todo
+
+| # | Feature | Scope | Screens | Status |
+|---|---------|-------|---------|--------|
+| 020 | system-design-round | Phase tracker, notes, Excalidraw diagram serialized to text for the interviewer and grader, design rubric | live-system-design | todo |
+| 021 | coding-round | CodeMirror editor, local sandboxed test runner, hint ladder, silence nudge | live-coding | todo |
+
+## M8 — Trends, full loop, offers · status: todo
+
+| # | Feature | Scope | Screens | Status |
+|---|---------|-------|---------|--------|
+| 022 | trends | History Trends tab, readiness model, delivery trends | history (Trends tab) | todo |
+| 023 | full-loop | Multi-round sessions, as a role's real loop | setup | todo |
+| 024 | offers | Offers comparison, priorities, negotiation coach (drafts, role-play) | offers | todo |

@@ -1,0 +1,165 @@
+# Architecture (v1 baseline, 2026-12-19)
+
+This document settles the technical decisions the specs build on. The rules come from the
+constitution (`.specify/memory/constitution.md`), and the screens come from `docs/wireframes/`.
+Each feature's `plan.md` may refine these decisions; any change is logged in `docs/decisions.md`.
+
+## Shape
+
+```
+interview-prep/
+  apps/web/            Vite + React front end (routes = wireframe screens)
+  apps/server/         Hono API on @hono/node-server, 127.0.0.1 only
+  packages/shared/     zod schemas + TypeScript types shared by web and server
+  content/             built-in seed content (Markdown/MDX + YAML), versioned in git
+    questions/<category>/<subcategory>/*.md
+    taxonomy.yaml  scale.yaml  rubrics/*.md  personas/*.md
+  prompts/             one Markdown file per AI job and template (front matter = variables)
+  config/ai.yaml       provider, model and effort per AI job
+  e2e/                 Playwright specs (headless)
+  docs/                wireframes, roadmap, decisions, architecture, milestone reviews
+```
+
+The user's own library defaults to `~/InterviewPrep` and has the same folder layout as
+`content/`, plus `roles/`, `inbox/`, `plans/`, `sessions/`, `stories/` and `collections/` (see the
+wireframes README). The app merges built-in and user content. A user file whose id matches a
+built-in file overrides it.
+
+## Why TypeScript end to end
+
+- One language for the front end, the back end and the shared schemas, so a zod schema checks a
+  question file on disk, an API response and an AI structured output alike.
+- Markdown and MDX tooling (gray-matter, remark, MDX) is native to JavaScript.
+- Tests are fast and in one runner: Vitest runs both apps in-process. Hono's `app.request()` tests
+  routes without opening ports.
+- The cost is that local speech models (faster-whisper, Piper) are Python. Voice arrives in M5 as
+  a small local sidecar behind the STT/TTS interfaces, reusing `~/git/speech-to-text`. That
+  sidecar is the only Python in the project.
+
+## Storage: files, plus an in-memory index
+
+- Every entity is a file with front matter, validated by a zod schema when it loads. Errors name
+  the file and the field.
+- At startup the server scans the content and library folders into an in-memory index. A file
+  watcher (chokidar) keeps the index current when someone edits a file by hand or `git pull`s.
+- There is no database in v1. A few hundred to a few thousand small files load in well under a
+  second. If that changes, an SQLite cache can be added later; it must stay rebuildable from the
+  files.
+- Each session is saved as `sessions/<date>-<slug>/session.md`. Front matter holds the metadata
+  and scores, and the body holds the transcript as readable Markdown. Grading output goes in
+  `report.md` next to it.
+
+## AI: Claude and Gemini through their CLIs
+
+Every AI job goes through an `LlmProvider` interface. v1 has two real implementations, each
+running a CLI the user is already signed in to:
+
+- **`ClaudeCliProvider`** runs `claude -p`. It is the default for every job. Pattern proven in
+  `~/git/open-language/backend/app/services/llm/claude_code/`.
+- **`AntigravityCliProvider`** runs `agy -p`, which serves Gemini models. Pattern proven in
+  `~/git/open-language/backend/app/services/llm/antigravity/`.
+
+The details below describe `claude`. `agy` takes the same flags (`--model`, `--effort`,
+`--json-schema`, `--output-format json|stream-json`, `--input-format stream-json`,
+`--disable-slash-commands`) and adds its own lockdown, described after the model table.
+
+- **One-shot jobs** (grading, extraction, planning) run
+  `claude -p --model <id> --effort <level> --output-format json --json-schema <schema>` with the
+  prompt on stdin. The structured result is validated again with zod.
+- **Live interviewer and coach turns** use one long-lived process per session
+  (`--input-format stream-json --output-format stream-json --include-partial-messages`), so each
+  turn avoids process startup and text streams to the UI.
+- **Isolation flags** on every call: `--tools ""` (no tools) unless the job needs them,
+  `--no-session-persistence`, `--disable-slash-commands`, and a replaced `--system-prompt` loaded
+  from `prompts/`. Research is the one job with tools: `--tools "WebSearch,WebFetch"`.
+- **Failures** (CLI missing, not signed in, timeout, schema mismatch) surface as typed errors
+  with a plain message in the UI. The app never falls back to another provider or model.
+- **Tests** use `FakeProvider`, which returns scripted responses from fixtures. No test spawns
+  `claude`.
+- **Billing.** Calls use the user's Claude Code sign-in, so usage counts against that account's
+  Claude Code limits. No API key is involved.
+
+### Models and reasoning per job (`config/ai.yaml` defaults)
+
+Pin full model IDs rather than aliases (`opus`, `sonnet`), because aliases move when a new model
+ships and would change grading without a decision. Effort is `low | medium | high | xhigh | max`
+and controls reasoning depth. On Opus 5.5 thinking is always on, and effort is the lever.
+
+| Job | Default model | Effort | Why |
+|-----|---------------|--------|-----|
+| `interviewer` (live turns, follow-ups) | `claude-opus-5-5` | `low` | Latency matters. A strong model at low effort chats well and keeps follow-ups sharp. |
+| `grader` (rubric scoring, stronger outline) | `claude-opus-5-5` | `high` | Technical judgment is the product. Try `xhigh` if grading looks shallow. |
+| `coach` (chat, debriefs, recommendations) | `claude-opus-5-5` | `medium` | Reasoning over history, at conversational speed. |
+| `planner` (plan generation, re-plan) | `claude-opus-5-5` | `high` | Multi-constraint scheduling, run rarely. |
+| `extraction` (inbox, import, job descriptions) | `claude-opus-5-5` | `low` | Structured extraction is easy and runs often. |
+| `research` (company agents, with web tools) | `claude-opus-5-5` | `medium` | Many tool calls. Higher effort costs time for little gain. |
+
+Alternatives, each a one-line config change:
+- `claude-sonnet-5-5` is faster and cheaper, and suits `interviewer`, `extraction` and
+  `research` if latency or limits bite.
+- `claude-haiku-5-5` is the cheapest, for bulk extraction.
+- `claude-fable-5-2` is the most capable model but slower and pricier, for `grader` on
+  system-design or staff-level answers if you want the best judgment.
+
+Settings shows this table per job with a provider picker and a live status. Changing it writes
+`config/ai.yaml`:
+
+```yaml
+jobs:
+  interviewer: { provider: claude, model: claude-opus-5-5, effort: low }
+  grader:      { provider: claude, model: claude-opus-5-5, effort: high }
+  # e.g. compare graders:  { provider: antigravity, model: gemini-4-hydrogen, effort: high }
+```
+
+### Gemini through the Antigravity CLI (`agy`)
+
+- **Models** come from `agy models` (today: Gemini Helium and Gemini 4 Hydrogen, each at
+  low/medium/high/xhigh). That list reports the model with its effort level, so the adapter maps
+  the configured `model` and `effort` pair to an entry from it. Settings reads the list at
+  runtime instead of hard-coding it.
+- **Lockdown** follows open-language's research. Every call runs in a fresh, empty temporary
+  folder that is deleted afterwards. It also passes `--sandbox`, `--disable-slash-commands`, and
+  `--settings` with a deny list (command, read_file, write_file, read_url, execute_url,
+  download_url, mcp). The prompt goes on stdin, never in argv.
+- **Research** needs web access, so in v1 it stays on Claude. Allowing `read_url` for `agy` is a
+  later option once its behavior is checked.
+- **Same rules as Claude:** typed failures (missing, signed out, quota from `agy usage`,
+  timeout), no silent fallback, and a fake provider in tests.
+
+## System design diagrams: you really draw
+
+The system design wireframe's canvas becomes a real drawing surface: the embedded **Excalidraw**
+React component (MIT license). You drag boxes, arrows and labels as you would on a whiteboard.
+
+The model never sees pixels. On each turn, and at grading, the app turns the Excalidraw scene
+into a compact text description:
+
+```
+Components: Client; Load balancer; Redirect service; Cache (Redis); KV store
+Connections: Client → Load balancer; Load balancer → Redirect service;
+             Redirect service → Cache; Cache ⇢ KV store (on miss)
+Notes on canvas: "p99 < 50 ms"
+```
+
+The interviewer can then ask about what you drew ("what happens on a cache miss?"), and the
+grader scores the design from structure, not a picture. The scene JSON is saved with the session,
+so the drawing reopens in History. A PNG snapshot for the model to look at is an optional later
+step if the text form misses something.
+
+## Code editor and runner (M7)
+
+CodeMirror 6 is the editor (MIT, light). Tests run locally in a child process (Python or Node)
+with a timeout, a temporary directory and no network, decided in the M7 spec.
+
+## Testing setup (constitution II and III)
+
+| Command | What it runs | When |
+|---------|--------------|------|
+| `npm run test:changed` | `vitest related` for changed files | While developing (TDD loop) |
+| `npm test` | All Vitest projects (web + server + shared) | Before a commit |
+| `npm run test:e2e` | Playwright, headless, parallel, against `AI_PROVIDER=fake` and a temporary library | When a screen changes (single spec), and at feature end |
+| `npm run test:all` | typecheck + lint + Vitest + Playwright, prints duration, fails above 300 s | Feature done, milestone gate |
+| `npm run screenshots` | Headless Playwright captures of each screen into `docs/milestones/MN/` | Milestone gate |
+
+Playwright config is `headless: true` with no `--headed` or `--ui` scripts, so it never opens a
+window or takes focus. Feature 001 sets all of this up.
