@@ -913,3 +913,240 @@ details > summary {
 .ai-status-error {
   color: var(--color-danger);
 }
+
+/* Practice setup (feature 006): radio groups shown as chips or cards. */
+.setup-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.setup-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.choice-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.choice-group legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: var(--weight-bold);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.choices-wide {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+}
+
+.choice-track {
+  min-width: 100%;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.choice {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-height: 2.25rem;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.choice input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: inherit;
+}
+
+.choice:has(input:checked) {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent);
+  color: var(--color-accent-soft-text);
+}
+
+.choice:has(input:focus-visible) {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.choice-label {
+  font-weight: var(--weight-medium);
+}
+
+.choice-hint {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.choice:has(input:checked) .choice-hint {
+  color: inherit;
+}
+
+.choice-unavailable {
+  background: var(--color-surface-muted);
+  border-style: dashed;
+  border-color: var(--color-border);
+  cursor: not-allowed;
+}
+
+/* Live interview (focus mode, no app navigation). */
+.live-screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-5);
+}
+
+.live-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.live-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.live-title h1 {
+  font-size: var(--text-xl);
+}
+
+.live-time {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-medium);
+}
+
+.live-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18rem;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.live-main-column,
+.live-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.msg {
+  max-width: 85%;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+.msg-you {
+  align-self: flex-end;
+  background: var(--color-accent-soft);
+  color: var(--color-accent-soft-text);
+  border-color: transparent;
+}
+
+.msg-who {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+
+.msg-text {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.answer-input {
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+}
+
+.live-failure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.live-failure p {
+  margin: 0;
+}
+
+.star {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.star-part {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-2) var(--space-1);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.star-found {
+  border-style: solid;
+  border-color: var(--color-success);
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+@media (max-width: 767.98px) {
+  .live-screen {
+    padding: var(--space-4) var(--space-3);
+  }
+
+  .live-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

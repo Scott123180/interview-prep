@@ -48,6 +48,17 @@ describe('forJob', () => {
     expect(ai.fake!.calls[0]).toMatchObject({ kind: 'conversation', model: 'gemini-helium' });
   });
 
+  it('reports the provider, model and effort a job uses: the fake provider in test mode', async () => {
+    const ai = await runtime();
+    await ai.saveJob('interviewer', { provider: 'claude', model: 'claude-sonnet-5-5', effort: 'medium' });
+    expect(await ai.forJob('interviewer').setting()).toEqual({ provider: 'fake', model: 'claude-sonnet-5-5', effort: 'medium' });
+  });
+
+  it('reports the configured provider outside test mode', async () => {
+    const { ai } = await realRuntime();
+    expect(await ai.forJob('interviewer').setting()).toEqual({ provider: 'claude', model: 'claude-opus-5-5', effort: 'low' });
+  });
+
   it('uses the Claude CLI for a Claude job, with web tools only for research', async () => {
     const { ai, calls } = await realRuntime({ stdout: fixtureLines('claude-schema-ok.json') });
     await ai.forJob('research').complete({ promptId: 'system/test', system: 's', prompt: 'p', schema: Reply });

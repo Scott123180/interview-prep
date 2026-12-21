@@ -3,3 +3,4 @@ export { type CollectionContents, type CollectionStore, createCollectionStore } 
 export { BankError } from './errors.ts';
 export { practicedQuestionIds } from './practice.ts';
 export { type BatchItem, createQuestionWriter, type QuestionWriter } from './questionWriter.ts';
+export { serialized, writableLibrary, writeFileAtomic } from './libraryFs.ts';

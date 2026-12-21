@@ -58,4 +58,19 @@ describe('FakeProvider', () => {
     expect(script.complete).toEqual({ 'system/test': { reply: 'ok' }, 'grading/answer': { reply: 'graded' } });
     expect(script.conversation).toEqual({ 'interview/x': ['Hello.'] });
   });
+
+  it('records each conversation message it is sent', async () => {
+    const fake = createFakeProvider({ conversation: { 'interview/x': ['One.'] } });
+    const conversation = fake.openConversation({ ...choice, promptId: 'interview/x', turnTimeoutMs: 10 });
+    await collect(conversation.send('My answer'));
+    expect(fake.calls.at(-1)).toEqual(expect.objectContaining({ kind: 'send', promptId: 'interview/x', prompt: 'My answer' }));
+  });
+
+  it('fails a conversation turn scripted as a failure with that kind, then plays the next item', async () => {
+    const fake = createFakeProvider({ conversation: { 'interview/x': [{ fail: 'timeout' }, 'After.'] } });
+    const conversation = fake.openConversation({ ...choice, promptId: 'interview/x', turnTimeoutMs: 10 });
+    await expect(collect(conversation.send('Hi'))).rejects.toMatchObject({ kind: 'timeout', source: 'fake' });
+    expect((await collect(conversation.send('Again'))).join('')).toBe('After.');
+  });
 });
+

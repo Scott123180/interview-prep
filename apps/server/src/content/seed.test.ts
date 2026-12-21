@@ -54,4 +54,16 @@ describe('built-in seed content', () => {
       expect(q.path.startsWith(`questions/${q.category}/${q.subcategory}/`), `${q.id} folder matches category`).toBe(true);
     }
   });
+
+  it('has the four wireframe interviewer personas with their pushback (006 FR-030)', () => {
+    const personas = Object.fromEntries(seed.personas.map((p) => [p.id, [p.kind, p.pushback]]));
+
+    expect(personas).toEqual({
+      'bar-raiser': ['interviewer', 'high'],
+      'friendly-recruiter': ['interviewer', 'low'],
+      'hiring-manager': ['interviewer', 'medium'],
+      'staff-engineer': ['interviewer', 'medium'],
+    });
+    for (const p of seed.personas) expect(p.description.length, p.id).toBeGreaterThan(80);
+  });
 });

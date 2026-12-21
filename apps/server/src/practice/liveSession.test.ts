@@ -1,0 +1,351 @@
+import { mkdir, readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import type { PracticeSetup, TurnEvent } from '@interview-prep/shared';
+import { describe, expect, it } from 'vitest';
+import { AiFailure, createPromptLoader, type LlmConversation } from '../ai/index.ts';
+import { createContentLibrary } from '../content/index.ts';
+import { useTempDir } from '../test-helpers.ts';
+import { createInterviewerPrompts } from './interviewerPrompts.ts';
+import { createLiveSession, type PlannedQuestion } from './liveSession.ts';
+import { readSessionText } from './sessionFile.ts';
+import { createSessionStore } from './store.ts';
+
+const tempDir = useTempDir();
+const prompts = createInterviewerPrompts(createPromptLoader());
+
+type Reply = string | AiFailure;
+
+/** A scripted interviewer: replies in order across conversations; records messages, opens and closes. */
+function scriptedInterviewer(replies: Reply[], closeFails = false) {
+  const log = { sent: [] as string[], opened: 0, closed: 0 };
+  return {
+    log,
+    openConversation(): LlmConversation {
+      log.opened += 1;
+      return {
+        async *send(message: string) {
+          log.sent.push(message);
+          const reply = replies.shift();
+          if (reply === undefined) throw new AiFailure('crashed', 'fake', 'no reply scripted');
+          if (reply instanceof AiFailure) throw reply;
+          yield* reply.match(/\S+\s*/g) ?? [];
+        },
+        close: async () => {
+          log.closed += 1;
+          if (closeFails) throw new AiFailure('not_installed', 'fake', 'never opened');
+        },
+      };
+    },
+  };
+}
+
+const question = (n: number): PlannedQuestion => ({ id: `q-${n}`, title: `Question ${n} title`, text: `Tell me about thing ${n}.`, followUps: [`Hint ${n}?`] });
+
+const setup = (length: PracticeSetup['length'] = { kind: 'questions', count: 3 }): PracticeSetup => ({
+  type: 'behavioral',
+  level: 'senior_em',
+  persona: 'bar-raiser',
+  pushback: 'high',
+  source: { kind: 'random' },
+  length,
+  feedback: 'end',
+});
+
+interface SessionOptions {
+  count?: number;
+  length?: PracticeSetup['length'];
+  prompts?: Partial<typeof prompts>;
+  /** Make the n-th session.md write (1-based, counting the first save) fail. */
+  failWrite?: number;
+  closeFails?: boolean;
+}
+
+async function session(replies: Reply[], options: SessionOptions = {}) {
+  const dir = await tempDir();
+  await mkdir(join(dir, 'library'));
+  const content = await createContentLibrary({ builtInDir: join(dir, 'none'), libraryDir: join(dir, 'library') });
+  const realStore = createSessionStore(content);
+  let writes = 0;
+  const store: typeof realStore = {
+    ...realStore,
+    write: async (id, text) => {
+      writes += 1;
+      if (writes === options.failWrite) throw new Error('disk full');
+      return realStore.write(id, text);
+    },
+  };
+  const clock = { now: Date.UTC(2026, 11, 21, 9, 30) };
+  const { id, file } = await store.allocate(new Date(clock.now), 'behavioral', 'bar-raiser');
+  const interviewer = scriptedInterviewer(replies, options.closeFails);
+  const live = createLiveSession(
+    {
+      id,
+      file,
+      setup: setup(options.length),
+      labels: { type: 'Behavioral', level: 'Senior EM', persona: 'Bar raiser' },
+      ai: { provider: 'fake', model: 'claude-opus-5-5', effort: 'low' },
+      questions: Array.from({ length: options.count ?? 3 }, (_, i) => question(i + 1)),
+      system: 'SYSTEM',
+      startedAt: clock.now,
+    },
+    { interviewer, prompts: { ...prompts, ...options.prompts }, store, now: () => clock.now },
+  );
+  await live.persist();
+  const fileRecord = async () => {
+    const read = readSessionText(await readFile(file, 'utf8'), file);
+    if (!read.ok) throw new Error(read.issue.message);
+    return read.record;
+  };
+  return { live, interviewer, clock, file, fileRecord, store, id };
+}
+
+async function drain(events: AsyncIterable<TurnEvent>): Promise<{ text: string; last: TurnEvent | undefined }> {
+  let text = '';
+  let last: TurnEvent | undefined;
+  for await (const event of events) {
+    if (event.type === 'text') text += event.text;
+    last = event;
+  }
+  return { text, last };
+}
+
+const turn = async (live: Awaited<ReturnType<typeof session>>['live'], answer?: string) => drain(await live.startTurn(answer));
+
+describe('a live session: turns', () => {
+  it('opens with the first question, streamed, and records it in the file', async () => {
+    const { live, interviewer, fileRecord } = await session(['Hi there. Tell me about thing 1.']);
+    const { text, last } = await turn(live);
+
+    expect(text).toBe('Hi there. Tell me about thing 1.');
+    expect(last).toMatchObject({ type: 'done', session: { phase: 'answer', questionNumber: 1, questionCount: 3, busy: false } });
+    expect(interviewer.log.sent[0]).toContain('Tell me about thing 1.');
+    const record = await fileRecord();
+    expect(record.frontMatter.questions).toEqual(['q-1']);
+    expect(record.entries).toEqual([{ speaker: 'interviewer', kind: 'question', question: 1, text: 'Hi there. Tell me about thing 1.' }]);
+    expect(record.titles).toEqual(['Question 1 title']);
+  });
+
+  it('saves the answer before the reply starts', async () => {
+    const { live, fileRecord } = await session(['Q1?', '[[FOLLOW_UP]] Why?']);
+    await turn(live);
+    const events = await live.startTurn('My answer.');
+
+    expect((await fileRecord()).entries.at(-1)).toEqual({ speaker: 'you', kind: 'answer', question: 1, text: 'My answer.' });
+    await drain(events);
+  });
+
+  it('keeps the question number on a follow-up and strips the marker', async () => {
+    const { live, fileRecord } = await session(['Q1?', '[[FOLLOW_UP]] Why that?']);
+    await turn(live);
+    const { text, last } = await turn(live, 'Because.');
+
+    expect(text).toBe('Why that?');
+    expect(last).toMatchObject({ session: { questionNumber: 1, followUpsAsked: 1, phase: 'answer' } });
+    expect((await fileRecord()).entries.at(-1)).toEqual({ speaker: 'interviewer', kind: 'follow-up', question: 1, text: 'Why that?' });
+  });
+
+  it('moves on after two follow-ups even if the interviewer asks a third', async () => {
+    const { live, interviewer } = await session(['Q1?', '[[FOLLOW_UP]] F1?', '[[FOLLOW_UP]] F2?', '[[FOLLOW_UP]] Q2 really?']);
+    await turn(live);
+    await turn(live, 'A');
+    await turn(live, 'B');
+    const { last } = await turn(live, 'C');
+
+    expect(interviewer.log.sent[3]).toContain('no more follow-ups');
+    expect(last).toMatchObject({ session: { questionNumber: 2, followUpsAsked: 0 } });
+  });
+
+  it('asks the next question, then closes after the last one and completes the session', async () => {
+    const { live, interviewer, fileRecord } = await session(['Q1?', '[[NEXT]] Q2?', '[[END]] Thanks, bye.'], { count: 2 });
+    await turn(live);
+    expect((await turn(live, 'A1')).last).toMatchObject({ session: { questionNumber: 2 } });
+    const { last } = await turn(live, 'A2');
+
+    expect(interviewer.log.sent[2]).toContain('last question');
+    expect(last).toMatchObject({ session: { phase: 'done', status: 'completed', endedAt: expect.any(String) } });
+    const record = await fileRecord();
+    expect(record.frontMatter).toMatchObject({ status: 'completed', ended: expect.any(String), questions: ['q-1', 'q-2'] });
+    expect(record.entries.at(-1)).toEqual({ speaker: 'interviewer', kind: 'closing', question: null, text: 'Thanks, bye.' });
+    expect(interviewer.log.closed).toBe(1);
+  });
+
+  it('closes instead of asking a new question once a minute length has run out', async () => {
+    const { live, clock, interviewer } = await session(['Q1?', '[[NEXT]] Bye.'], { length: { kind: 'minutes', minutes: 15 }, count: 2 });
+    await turn(live);
+    clock.now += 15 * 60_000;
+    expect(live.view()).toMatchObject({ remainingMs: 0 });
+    const { last } = await turn(live, 'A1');
+
+    expect(interviewer.log.sent[1]).toContain('time for this interview is up');
+    expect(last).toMatchObject({ session: { phase: 'done', status: 'completed' } });
+  });
+
+  it('refuses a second turn while one runs, an answer in the wrong phase, and a missing answer', async () => {
+    const { live } = await session(['Q1?', 'R']);
+    await expect(live.startTurn('too early')).rejects.toMatchObject({ code: 'invalid_request', status: 400 });
+    const first = await live.startTurn();
+    await expect(live.startTurn()).rejects.toMatchObject({ code: 'session_busy', status: 409 });
+    await drain(first);
+    await expect(live.startTurn()).rejects.toMatchObject({ code: 'invalid_request', status: 400 });
+  });
+
+  it('finishes and saves a turn nobody reads (the browser went away)', async () => {
+    const { live, fileRecord } = await session(['Q1?']);
+    await live.startTurn();
+    await live.idle();
+
+    expect(live.view()).toMatchObject({ busy: false, phase: 'answer', questionNumber: 1 });
+    expect((await fileRecord()).entries).toHaveLength(1);
+  });
+
+  it('describes itself in the view', async () => {
+    const { live, file, id, clock } = await session([]);
+    clock.now += 5000;
+    expect(live.view()).toMatchObject({
+      id,
+      file,
+      labels: { type: 'Behavioral', level: 'Senior EM', persona: 'Bar raiser' },
+      ai: { provider: 'fake' },
+      status: 'active',
+      paused: false,
+      phase: 'interviewer',
+      questionNumber: 0,
+      elapsedMs: 5000,
+      remainingMs: null,
+      transcript: [],
+      questions: [],
+      failure: null,
+      startedAt: '2026-12-21T09:30:00.000Z',
+    });
+  });
+});
+
+describe('a live session: pause, end and scratchpad', () => {
+  it('stops the clock while paused and refuses turns until resumed', async () => {
+    const { live, clock, fileRecord } = await session(['Q1?', 'R'], { length: { kind: 'minutes', minutes: 15 } });
+    await turn(live);
+    await live.pause();
+    clock.now += 60_000;
+
+    expect(live.view()).toMatchObject({ paused: true, elapsedMs: 0, remainingMs: 900_000 });
+    await expect(live.startTurn('A')).rejects.toMatchObject({ code: 'session_paused', status: 409 });
+    await live.resume();
+    clock.now += 1000;
+    expect(live.view()).toMatchObject({ paused: false, elapsedMs: 1000 });
+    expect((await fileRecord()).frontMatter.paused_ms).toBe(60_000);
+  });
+
+  it('cannot pause while the interviewer replies', async () => {
+    const { live } = await session(['Q1?']);
+    const events = await live.startTurn();
+    await expect(live.pause()).rejects.toMatchObject({ code: 'session_busy' });
+    await drain(events);
+  });
+
+  it('ends early: records the end, closes the conversation and refuses more turns', async () => {
+    const { live, interviewer, fileRecord } = await session(['Q1?']);
+    await turn(live);
+    const view = await live.end();
+
+    expect(view).toMatchObject({ status: 'ended-early', phase: 'done', endedAt: expect.any(String) });
+    expect(interviewer.log.closed).toBe(1);
+    expect((await fileRecord()).frontMatter).toMatchObject({ status: 'ended-early', ended: expect.any(String) });
+    await expect(live.startTurn('A')).rejects.toMatchObject({ code: 'session_ended', status: 409 });
+    expect(await live.end()).toEqual(view);
+  });
+
+  it('drops the text of a turn still running when the session ends', async () => {
+    const { live, fileRecord } = await session(['Q1?']);
+    const events = await live.startTurn();
+    await live.end();
+    await drain(events);
+
+    expect(live.view().transcript).toEqual([]);
+    expect((await fileRecord()).entries).toEqual([]);
+  });
+
+  it('saves the scratchpad and never sends it to the interviewer', async () => {
+    const { live, interviewer, store, id } = await session(['Q1?', '[[FOLLOW_UP]] F?']);
+    await turn(live);
+    await live.saveScratchpad('SECRET NOTES');
+    await turn(live, 'Answer');
+
+    expect(live.view().scratchpad).toBe('SECRET NOTES');
+    expect(await store.read(id)).toMatchObject({ ok: true, scratchpad: 'SECRET NOTES' });
+    expect(interviewer.log.sent.some((m) => m.includes('SECRET'))).toBe(false);
+  });
+});
+
+describe('a live session: AI failures', () => {
+  it('reports a failed turn with the plain message, keeps the answer once and closes the conversation', async () => {
+    const { live, interviewer, fileRecord } = await session(['Q1?', new AiFailure('timeout', 'fake', 'slow')]);
+    await turn(live);
+    const { last } = await turn(live, 'My answer');
+
+    expect(last).toMatchObject({ type: 'failure', failure: { kind: 'timeout', message: expect.stringContaining("didn't answer in time") }, session: { phase: 'interviewer', busy: false } });
+    expect(interviewer.log.closed).toBe(1);
+    expect((await fileRecord()).entries.filter((e) => e.speaker === 'you')).toHaveLength(1);
+  });
+
+  it('retries the opening on a new conversation with the same message', async () => {
+    const { live, interviewer } = await session([new AiFailure('not_signed_in', 'fake', 'x'), 'Q1?']);
+    expect((await turn(live)).last).toMatchObject({ type: 'failure', session: { failure: { kind: 'not_signed_in' } } });
+    const { last } = await turn(live);
+
+    expect(last).toMatchObject({ type: 'done', session: { questionNumber: 1, failure: null } });
+    expect(interviewer.log.opened).toBe(2);
+    expect(interviewer.log.sent[1]).toBe(interviewer.log.sent[0]);
+  });
+
+  it('retries a later turn with the transcript so far, then carries on', async () => {
+    const { live, interviewer } = await session(['Q1?', new AiFailure('crashed', 'fake', 'x'), '[[FOLLOW_UP]] Why?']);
+    await turn(live);
+    await turn(live, 'My answer');
+    const { last } = await turn(live);
+
+    expect(interviewer.log.sent[2]).toContain('Interviewer: Q1?');
+    expect(interviewer.log.sent[2]).toContain('My answer');
+    expect(last).toMatchObject({ type: 'done', session: { followUpsAsked: 1 } });
+    expect(live.view().transcript.filter((e) => e.speaker === 'you')).toHaveLength(1);
+  });
+
+  it('reports the failure even when closing the broken conversation fails too', async () => {
+    const { live } = await session([new AiFailure('model_not_offered', 'fake', 'x')], { closeFails: true });
+    expect((await turn(live)).last).toMatchObject({ type: 'failure', failure: { kind: 'model_not_offered' }, session: { busy: false } });
+  });
+
+  it('keeps the answer out of the transcript when the turn prompt cannot be rendered', async () => {
+    const broken = { afterAnswer: async () => Promise.reject(new Error('bad prompt')) };
+    const { live } = await session(['Q1?'], { prompts: broken });
+    await turn(live);
+
+    await expect(live.startTurn('My answer')).rejects.toThrow('bad prompt');
+    expect(live.view()).toMatchObject({ phase: 'answer', busy: false });
+    expect(live.view().transcript.filter((e) => e.speaker === 'you')).toHaveLength(0);
+  });
+
+  it('starts no turn when the interview ends while the answer is being recorded', async () => {
+    const { live, interviewer } = await session(['Q1?', 'Never sent']);
+    await turn(live);
+    const starting = live.startTurn('My answer').catch((error: unknown) => error);
+    await live.end();
+
+    expect(await starting).toMatchObject({ code: 'session_ended' });
+    expect(interviewer.log.opened).toBe(1);
+    expect(live.view()).toMatchObject({ status: 'ended-early', phase: 'done' });
+  });
+
+  it('keeps a reply whose save failed, and saves it with the next change', async () => {
+    // Writes: 1 first save, 2 opening reply (fails).
+    const { live, fileRecord } = await session(['Q1?', '[[FOLLOW_UP]] Why?'], { failWrite: 2 });
+    expect((await turn(live)).last).toMatchObject({ type: 'done', session: { phase: 'answer' } });
+    await turn(live, 'My answer');
+
+    expect((await fileRecord()).entries.map((e) => e.text)).toEqual(['Q1?', 'My answer', 'Why?']);
+  });
+
+  it('treats an empty reply as unusable output', async () => {
+    const { live } = await session(['[[NEXT]]']);
+    expect((await turn(live)).last).toMatchObject({ type: 'failure', failure: { kind: 'invalid_output' } });
+  });
+});

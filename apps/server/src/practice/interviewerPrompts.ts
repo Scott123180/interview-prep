@@ -1,0 +1,82 @@
+import { MAX_FOLLOW_UPS, type TranscriptEntry } from '@interview-prep/shared';
+import { PromptError, type PromptLoader } from '../ai/index.ts';
+import type { Step } from './steps.ts';
+
+/** Interviewer behavior lives in prompts/interviewer/ (FR-015, contracts/files.md). */
+export const SYSTEM_PROMPT_ID = 'interviewer/system';
+
+export interface InterviewSetting {
+  personaName: string;
+  personaDescription: string;
+  pushback: string;
+  typeId: string;
+  typeName: string;
+  levelName: string;
+  levelSummary: string;
+  questionCount: number;
+}
+
+export interface PromptQuestion {
+  text: string;
+  followUps: readonly string[];
+}
+
+export interface AfterAnswer {
+  step: Exclude<Step, 'open'>;
+  followUpsLeft: number;
+  current: PromptQuestion;
+  next?: PromptQuestion | undefined;
+  nextNumber?: number | undefined;
+  timeUp?: boolean | undefined;
+}
+
+const bullets = (items: readonly string[]) => (items.length ? items.map((f) => `- ${f}`).join('\n') : '(none)');
+
+/** The transcript as plain lines, for a restarted conversation (research R4). */
+export function plainTranscript(entries: readonly TranscriptEntry[]): string {
+  return entries.map((e) => `${e.speaker === 'you' ? 'Candidate' : 'Interviewer'}: ${e.text}`).join('\n\n');
+}
+
+export function createInterviewerPrompts(loader: PromptLoader) {
+  async function guidance(typeId: string): Promise<string> {
+    try {
+      return await loader.render(`interviewer/types/${typeId}`);
+    } catch (error) {
+      if (error instanceof PromptError && error.field === '(file)') return loader.render('interviewer/types/default');
+      throw error;
+    }
+  }
+
+  async function system(s: InterviewSetting): Promise<string> {
+    return loader.render(SYSTEM_PROMPT_ID, {
+      persona_name: s.personaName,
+      persona_description: s.personaDescription,
+      pushback: s.pushback,
+      type_name: s.typeName,
+      type_guidance: await guidance(s.typeId),
+      level_name: s.levelName,
+      level_summary: s.levelSummary,
+      question_count: String(s.questionCount),
+      max_follow_ups: String(MAX_FOLLOW_UPS),
+    });
+  }
+
+  function instruction(a: AfterAnswer): Promise<string> {
+    const followUps = { follow_ups_left: String(a.followUpsLeft), suggested_follow_ups: bullets(a.current.followUps) };
+    const next = { question_number: String(a.nextNumber ?? ''), question: a.next?.text ?? '' };
+    if (a.step === 'follow-up-or-next') return loader.render('interviewer/step-follow-up-or-next', { ...followUps, ...next });
+    if (a.step === 'next') return loader.render('interviewer/step-next', next);
+    if (a.step === 'follow-up-or-close') return loader.render('interviewer/step-follow-up-or-close', followUps);
+    const reason = a.timeUp ? 'the time for this interview is up.' : 'the last question is done.';
+    return loader.render('interviewer/step-close', { reason: `${reason[0]!.toUpperCase()}${reason.slice(1)}` });
+  }
+
+  return {
+    system,
+    open: (question: PromptQuestion) => loader.render('interviewer/open', { question_number: '1', question: question.text }),
+    afterAnswer: async (answer: string, a: AfterAnswer) => loader.render('interviewer/answer', { answer, instruction: await instruction(a) }),
+    resume: (transcript: string, message: string) => loader.render('interviewer/resume', { transcript, message }),
+  };
+}
+
+export type InterviewerPrompts = ReturnType<typeof createInterviewerPrompts>;

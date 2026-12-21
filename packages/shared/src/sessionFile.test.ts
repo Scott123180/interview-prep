@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest';
+import type { TranscriptEntry } from './practiceApi.ts';
+import { parseTranscript, renderTranscript, SessionFrontMatterSchema } from './sessionFile.ts';
+
+const frontMatter = {
+  id: '2026-12-21-behavioral-hiring-manager',
+  started: '2026-12-21T09:30:00.000Z',
+  ended: '2026-12-21T09:52:10.000Z',
+  status: 'completed',
+  type: 'behavioral',
+  level: 'senior_em',
+  persona: 'hiring-manager',
+  pushback: 'medium',
+  feedback: 'end',
+  length: { minutes: 35 },
+  source: { kind: 'category', subcategory: 'conflict' },
+  ai: { provider: 'claude', model: 'claude-opus-5-5', effort: 'low' },
+  paused_ms: 0,
+  questions: ['behavioral-disagree-with-manager', 'behavioral-cross-team-conflict'],
+};
+
+const fieldOf = (value: unknown) => {
+  const result = SessionFrontMatterSchema.safeParse(value);
+  return result.success ? undefined : result.error.issues[0]!.path.join('.');
+};
+
+describe('SessionFrontMatterSchema', () => {
+  it('accepts the documented example and defaults paused_ms and questions', () => {
+    expect(SessionFrontMatterSchema.safeParse(frontMatter).success).toBe(true);
+    const { paused_ms: _p, questions: _q, ended: _e, ...minimal } = frontMatter;
+    expect(SessionFrontMatterSchema.parse({ ...minimal, status: 'active' })).toMatchObject({ paused_ms: 0, questions: [] });
+  });
+
+  it('names the field of each problem', () => {
+    expect(fieldOf({ ...frontMatter, status: 'paused' })).toBe('status');
+    expect(fieldOf({ ...frontMatter, length: { minutes: 35, questions: 3 } })).toBe('length');
+    expect(fieldOf({ ...frontMatter, source: { kind: 'collection' } })).toBe('source.collection');
+    expect(fieldOf({ ...frontMatter, questions: ['Not An Id'] })).toBe('questions.0');
+    expect(fieldOf({ ...frontMatter, started: 'yesterday' })).toBe('started');
+  });
+});
+
+const entries: TranscriptEntry[] = [
+  { speaker: 'interviewer', kind: 'question', question: 1, text: 'Hi, thanks for joining. Tell me about a time you disagreed with your manager.' },
+  { speaker: 'you', kind: 'answer', question: 1, text: 'At the time our team was small.\n\nSecond paragraph.\n**You:** quoted\n## not a heading\n\\ backslash\n# hash' },
+  { speaker: 'interviewer', kind: 'follow-up', question: 1, text: 'What would you do differently?' },
+  { speaker: 'you', kind: 'answer', question: 1, text: '**Bold start** and more.' },
+  { speaker: 'interviewer', kind: 'question', question: 2, text: 'Thanks. Next: a cross-team conflict?' },
+  { speaker: 'you', kind: 'answer', question: 2, text: 'Sure.' },
+  { speaker: 'interviewer', kind: 'closing', question: null, text: "That's all. Thank you!" },
+];
+const titles = ['Disagreeing with your manager', 'Cross-team conflict'];
+
+describe('transcript', () => {
+  it('renders readable Markdown sections and speakers', () => {
+    const body = renderTranscript('Behavioral', entries, titles);
+    expect(body).toContain('# Behavioral mock interview\n\n## Question 1 · Disagreeing with your manager\n\n**Interviewer:** Hi, thanks');
+    expect(body).toContain('**Interviewer (follow-up):** What would you do differently?');
+    expect(body).toContain('\\**You:** quoted\n\\## not a heading\n\\\\ backslash\n\\# hash');
+    expect(body).toContain("## Closing\n\n**Interviewer:** That's all. Thank you!");
+  });
+
+  it('reads back exactly what it wrote, including text that looks like headings or speakers', () => {
+    expect(parseTranscript(renderTranscript('Behavioral', entries, titles))).toEqual({ ok: true, entries, titles });
+  });
+
+  it('reads an empty transcript (a session that has not started)', () => {
+    expect(parseTranscript(renderTranscript('Behavioral', [], []))).toEqual({ ok: true, entries: [], titles: [] });
+  });
+
+  it('names the line of text outside any message', () => {
+    const result = parseTranscript('# X mock interview\n\n## Question 1 · T\n\nstray text\n');
+    expect(result).toEqual({ ok: false, line: 5, message: expect.stringContaining('outside a message') });
+  });
+
+  it('names the line of a question section out of order and of an answer in the closing', () => {
+    expect(parseTranscript('## Question 2 · T\n')).toMatchObject({ ok: false, line: 1 });
+    expect(parseTranscript('## Closing\n\n**You:** hi\n')).toMatchObject({ ok: false, line: 3 });
+  });
+});

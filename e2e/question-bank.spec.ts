@@ -29,5 +29,5 @@ test('browse a subcategory, search, and open a question', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'What interviewers look for' })).toContainText('Diagnosed the cause before acting');
   await expect(page.getByRole('region', { name: 'Likely follow-ups' })).toContainText("What if the plan hadn't worked?");
   await expect(page.getByText('questions/people-management/performance/people-underperformer.md')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Practice this question' })).toBeDisabled();
+  await expect(page.getByRole('link', { name: 'Practice this question' })).toHaveAttribute('href', '/practice?question=people-underperformer');
 });

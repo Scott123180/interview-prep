@@ -6,7 +6,7 @@ import { checkAntigravity } from './antigravity/status.ts';
 import { createClaudeProvider } from './claude/provider.ts';
 import { checkClaude } from './claude/status.ts';
 import { createFakeProvider, type FakeScript, loadFakeScript } from './fake/provider.ts';
-import { isAiFailure } from './failures.ts';
+import { type FailureSource, isAiFailure } from './failures.ts';
 import { type CliSpawner, nodeSpawner } from './process/spawner.ts';
 import { WORKSPACE_ROOT } from './process/workspace.ts';
 import { createPromptLoader, type PromptLoader, PROMPTS_DIR } from './prompts.ts';
@@ -19,6 +19,14 @@ import { jobRows } from './view.ts';
 export interface JobAi {
   complete<T>(request: { promptId: string; system: string; prompt: string; schema: z.ZodType<T>; timeoutMs?: number }): Promise<T>;
   openConversation(request: { promptId: string; system: string; turnTimeoutMs?: number }): LlmConversation;
+  /** The provider, model and effort this job uses now (`fake` in test mode), e.g. to record in a session file. */
+  setting(): Promise<AiUsed>;
+}
+
+export interface AiUsed {
+  provider: FailureSource;
+  model: string;
+  effort: JobSetting['effort'];
 }
 
 export interface AiRuntime {
@@ -113,6 +121,10 @@ export async function createAiRuntime(options: AiRuntimeOptions): Promise<AiRunt
       async complete(request) {
         const { provider, choice } = await resolve(job);
         return provider.complete({ ...choice, ...request, timeoutMs: request.timeoutMs ?? TIME_LIMITS.completeMs });
+      },
+      async setting() {
+        const { provider, choice } = await resolve(job);
+        return { provider: provider.id, model: choice.model, effort: choice.effort };
       },
       openConversation(request) {
         return lazyConversation(async () => {

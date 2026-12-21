@@ -1,0 +1,52 @@
+import type { PracticeSetup, SessionView } from '@interview-prep/shared';
+import type { ContentLibrary } from '../content/index.ts';
+import type { StoredSession } from './store.ts';
+
+type FrontMatter = (StoredSession & { ok: true })['record']['frontMatter'];
+
+/** The setup a session file records, in the shape Practice uses. */
+function setupOf(fm: FrontMatter): PracticeSetup {
+  const length: PracticeSetup['length'] = 'questions' in fm.length ? { kind: 'questions', count: fm.length.questions } : { kind: 'minutes', minutes: fm.length.minutes };
+  return { type: fm.type, level: fm.level, persona: fm.persona, pushback: fm.pushback, source: fm.source, length, feedback: fm.feedback };
+}
+
+/** Display names for the type, level and persona; the id when one is gone from the content. */
+function labelsOf(fm: FrontMatter, content: ContentLibrary): SessionView['labels'] {
+  const snapshot = content.snapshot();
+  const levels = [...snapshot.scale.tracks.em.levels, ...snapshot.scale.tracks.ic.levels];
+  return {
+    type: snapshot.taxonomy.categories.find((c) => c.id === fm.type)?.name ?? fm.type,
+    level: levels.find((l) => l.id === fm.level)?.name ?? fm.level,
+    persona: snapshot.personas.find((p) => p.id === fm.persona)?.name ?? fm.persona,
+  };
+}
+
+const elapsedOf = (fm: FrontMatter) => (fm.ended === undefined ? 0 : Math.max(0, Date.parse(fm.ended) - Date.parse(fm.started) - fm.paused_ms));
+
+/** A session read back from its file (no live session): status `interrupted` without an end (FR-027). */
+export function fileView(stored: StoredSession & { ok: true }, content: ContentLibrary): SessionView {
+  const { frontMatter: fm, entries, titles } = stored.record;
+  const asked = fm.questions.length;
+  return {
+    id: fm.id,
+    file: stored.file,
+    setup: setupOf(fm),
+    labels: labelsOf(fm, content),
+    ai: fm.ai,
+    status: fm.status === 'active' ? 'interrupted' : fm.status,
+    paused: false,
+    phase: 'done',
+    busy: false,
+    followUpsAsked: 0,
+    remainingMs: null,
+    failure: null,
+    questionNumber: asked,
+    questionCount: asked,
+    startedAt: fm.started,
+    endedAt: fm.ended ?? null,
+    elapsedMs: elapsedOf(fm),
+    transcript: entries,
+    questions: fm.questions.map((id, i) => ({ id, title: titles[i] ?? id })),
+    scratchpad: stored.scratchpad,
+  };
+}

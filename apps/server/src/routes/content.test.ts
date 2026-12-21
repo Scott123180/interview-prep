@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import {
   ApiErrorSchema,
   ContentIssuesSchema,
+  PersonaListSchema,
   QuestionListSchema,
   QuestionSchema,
   ScaleFileSchema,
@@ -11,7 +12,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { stringify } from 'yaml';
 import { createApp } from '../app.ts';
 import { createContentLibrary } from '../content/index.ts';
-import { questionMd, writeBuiltIn, writeTree } from '../content/testing.ts';
+import { markdown, questionMd, writeBuiltIn, writeTree } from '../content/testing.ts';
 import { fakeAi, useTempDir } from '../test-helpers.ts';
 
 const tempDir = useTempDir();
@@ -22,6 +23,9 @@ beforeAll(async () => {
   await writeBuiltIn(join(dir, 'content'), {
     'questions/peer.md': questionMd({ id: 'peer', title: 'Peer conflict', tracks: ['ic'], follow_ups: ['Why?'] }),
     'questions/graph.md': questionMd({ id: 'graph', category: 'coding', subcategory: 'graphs', title: 'Build order' }),
+    'personas/zed.md': markdown({ name: 'Zed the bar raiser', kind: 'interviewer', pushback: 'high' }, 'Probes.'),
+    'personas/ann.md': markdown({ name: 'Ann the manager', kind: 'interviewer' }, 'Asks.'),
+    'personas/coach.md': markdown({ name: 'Coach', kind: 'coach' }, 'Coaches.'),
   });
   await writeTree(join(dir, 'library'), {
     'questions/broken.md': questionMd({ category: 'nope' }),
@@ -110,5 +114,15 @@ describe('taxonomy, scale and issues', () => {
     const body = ContentIssuesSchema.parse(await (await get('/api/content/issues')).json());
 
     expect(body.issues).toEqual([expect.objectContaining({ field: 'category', origin: 'library', file: expect.stringContaining('broken.md') })]);
+  });
+});
+
+describe('GET /api/personas', () => {
+  it('lists interviewer personas only, sorted by name', async () => {
+    const res = await get('/api/personas');
+
+    expect(res.status).toBe(200);
+    const body = PersonaListSchema.parse(await res.json());
+    expect(body.personas.map((p) => [p.id, p.pushback])).toEqual([['ann', 'medium'], ['zed', 'high']]);
   });
 });

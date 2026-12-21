@@ -1,4 +1,4 @@
-import { type Question, type QuestionList, type QuestionQuery, QuestionQuerySchema } from '@interview-prep/shared';
+import { type PersonaList, type Question, type QuestionList, type QuestionQuery, QuestionQuerySchema } from '@interview-prep/shared';
 import { Hono } from 'hono';
 import { type ContentLibrary, type QueryResult, toSummary } from '../content/index.ts';
 import { apiError } from '../errors.ts';
@@ -46,5 +46,9 @@ export function contentRoutes(content: ContentLibrary, smartFilter: SmartFilter 
     })
     .get('/taxonomy', (c) => c.json(content.taxonomy()))
     .get('/scale', (c) => c.json(content.scale()))
+    .get('/personas', (c) => {
+      const personas = content.snapshot().personas.filter((p) => p.kind === 'interviewer');
+      return c.json<PersonaList>({ personas: [...personas].sort((a, b) => a.name.localeCompare(b.name)) });
+    })
     .get('/content/issues', (c) => c.json(content.issues()));
 }

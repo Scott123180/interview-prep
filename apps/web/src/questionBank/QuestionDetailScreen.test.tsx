@@ -52,16 +52,25 @@ describe('QuestionDetailScreen (US1)', () => {
     expect(screen.getByText('Any level')).toBeInTheDocument();
   });
 
-  it('shows practice, stories and attempts as coming later, and Edit as the action', async () => {
+  it('links Practice this question to Practice prefilled, shows stories and attempts as coming later, and Edit', async () => {
     stubApi(undefined, { questions: [full] });
     open('under');
 
     await screen.findByRole('heading', { level: 1 });
-    expect(screen.getByRole('button', { name: 'Practice this question' })).toBeDisabled();
-    expect(screen.getAllByText('Coming in M2').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByRole('link', { name: 'Practice this question' })).toHaveAttribute('href', '/practice?question=under');
+    expect(screen.getAllByText('Coming in M2')).toHaveLength(1);
     expect(screen.getByText('Coming in M6')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Edit' })).toHaveAttribute('href', '/question-bank/questions/under/edit');
     expect(screen.queryByRole('button', { name: /Delete|Revert/ })).not.toBeInTheDocument();
+  });
+
+  it('keeps Practice this question unavailable for coding and system design until M7', async () => {
+    stubApi(undefined, { questions: [question({ id: 'graph', category: 'coding', subcategory: 'graphs' })] });
+    open('graph');
+
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.getByRole('button', { name: 'Practice this question' })).toBeDisabled();
+    expect(screen.getByText('Coming in M7')).toBeInTheDocument();
   });
 
   it('says when no question has the id', async () => {
