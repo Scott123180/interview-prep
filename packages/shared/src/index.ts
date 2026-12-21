@@ -3,3 +3,4 @@ export * from './content.ts';
 export * from './contentApi.ts';
 export * from './questionBankApi.ts';
 export * from './importApi.ts';
+export * from './aiApi.ts';

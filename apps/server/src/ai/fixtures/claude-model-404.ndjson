@@ -1,0 +1,2 @@
+# From open-language's recorded Claude Code fixtures (claude 2.x, 2026-09); failure shape.
+{"type":"result","subtype":"success","is_error":true,"api_error_status":404,"result":"model not found"}

@@ -86,9 +86,10 @@ The details below describe `claude`. `agy` takes the same flags (`--model`, `--e
 - **Live interviewer and coach turns** use one long-lived process per session
   (`--input-format stream-json --output-format stream-json --include-partial-messages`), so each
   turn avoids process startup and text streams to the UI.
-- **Isolation flags** on every call: `--tools ""` (no tools) unless the job needs them,
-  `--no-session-persistence`, `--disable-slash-commands`, and a replaced `--system-prompt` loaded
-  from `prompts/`. Research is the one job with tools: `--tools "WebSearch,WebFetch"`.
+- **Isolation flags** on every call: `--safe-mode`, `--tools ""` (no tools) unless the job needs
+  them, `--no-session-persistence`, `--disable-slash-commands`, and a replaced `--system-prompt`
+  loaded from `prompts/`. Never `--bare` (it switches sign-in to API keys). Each process runs in a
+  fresh private temporary folder (D-070). Research is the one job with tools: `--tools "WebSearch,WebFetch"`.
 - **Failures** (CLI missing, not signed in, timeout, schema mismatch) surface as typed errors
   with a plain message in the UI. The app never falls back to another provider or model.
 - **Tests** use `FakeProvider`, which returns scripted responses from fixtures. No test spawns
@@ -118,8 +119,9 @@ Alternatives, each a one-line config change:
 - `claude-fable-5-2` is the most capable model but slower and pricier, for `grader` on
   system-design or staff-level answers if you want the best judgment.
 
-Settings shows this table per job with a provider picker and a live status. Changing it writes
-`config/ai.yaml`:
+Settings shows this table per job with a provider picker and a live status. `config/ai.yaml` holds
+the documented defaults and is read only; changing a row writes your own `ai.yaml` next to the app
+config (`~/.config/interview-prep/ai.yaml`), which overrides the defaults job by job (D-063):
 
 ```yaml
 jobs:
@@ -131,9 +133,9 @@ jobs:
 ### Gemini through the Antigravity CLI (`agy`)
 
 - **Models** come from `agy models` (today: Gemini Helium and Gemini 4 Hydrogen, each at
-  low/medium/high/xhigh). That list reports the model with its effort level, so the adapter maps
-  the configured `model` and `effort` pair to an entry from it. Settings reads the list at
-  runtime instead of hard-coding it.
+  low/medium/high/xhigh). That list reports each model with its effort level; Settings groups it
+  into families and offers only the listed efforts. Calls pass `--model <family> --effort <level>`
+  like Claude (D-064); `agy` refuses a pair it does not offer before any model call.
 - **Lockdown** follows open-language's research. Every call runs in a fresh, empty temporary
   folder that is deleted afterwards. It also passes `--sandbox`, `--disable-slash-commands`, and
   `--settings` with a deny list (command, read_file, write_file, read_url, execute_url,
@@ -142,6 +144,21 @@ jobs:
   later option once its behavior is checked.
 - **Same rules as Claude:** typed failures (missing, signed out, quota from `agy usage`,
   timeout), no silent fallback, and a fake provider in tests.
+- **No system prompt flag:** the system prompt travels in an `<instructions>` block at the start
+  of the first message, after the text-only preamble in `prompts/system/text-only.md` (D-067).
+
+### The AI module (feature 005)
+
+`apps/server/src/ai/` is the only code that knows the CLIs. Its public interface (`ai/index.ts`) is
+`createAiRuntime(...)`, whose `forJob(job)` returns `complete({ promptId, system, prompt, schema })`
+(one structured answer, validated with zod) and `openConversation({ promptId, system })` (one
+long-lived process; `send(message)` streams text pieces). Command lines are pure functions
+(`claude/command.ts`, `antigravity/command.ts`), processes start through a `CliSpawner` seam, and
+the adapters are tested against recorded output in `ai/fixtures/`. Status checks spend no model
+call (`claude --version`, `claude auth status --json`, `agy --version`, `agy usage`,
+`agy models`) and are cached until "Refresh status". `npm run smoke:ai` is an opt-in live check
+outside `test:all`; set `AI_PROVIDER=fake` (and optionally `AI_FAKE_SCRIPT=<yaml>`) for the fake
+provider.
 
 ## System design diagrams: you really draw
 

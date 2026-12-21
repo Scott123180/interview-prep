@@ -12,7 +12,7 @@ import { stringify } from 'yaml';
 import { createApp } from '../app.ts';
 import { createContentLibrary } from '../content/index.ts';
 import { questionMd, writeBuiltIn, writeTree } from '../content/testing.ts';
-import { useTempDir } from '../test-helpers.ts';
+import { fakeAi, useTempDir } from '../test-helpers.ts';
 
 const tempDir = useTempDir();
 let app: ReturnType<typeof createApp>;
@@ -28,7 +28,7 @@ beforeAll(async () => {
     'collections/loop.yaml': stringify({ name: 'Loop', questions: ['graph'] }),
   });
   const content = await createContentLibrary({ builtInDir: join(dir, 'content'), libraryDir: join(dir, 'library') });
-  app = createApp({ env: {}, homeDir: dir, content });
+  app = createApp({ env: {}, homeDir: dir, content, ai: await fakeAi() });
 });
 
 const get = (path: string) => app.request(path);
