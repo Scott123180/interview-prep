@@ -1,6 +1,8 @@
 import { Hono } from 'hono';
+import type { AiRuntime } from './ai/index.ts';
 import type { ContentLibrary } from './content/index.ts';
 import { apiError } from './errors.ts';
+import { aiRoutes } from './routes/ai.ts';
 import { contentRoutes } from './routes/content.ts';
 import { healthRoutes } from './routes/health.ts';
 import { createCollectionStore, createQuestionWriter } from './questionBank/index.ts';
@@ -20,6 +22,8 @@ export interface AppDeps {
   homeDir: string;
   /** The content index (built-in content plus the library folder). */
   content: ContentLibrary;
+  /** The AI layer (feature 005): providers per job, Settings view, tests. */
+  ai: AiRuntime;
 }
 
 /** Build the API. Routes are tested in-process with `app.request()`; no port is opened. */
@@ -34,6 +38,7 @@ export function createApp(deps: AppDeps): Hono {
   });
   app.route('/api', healthRoutes);
   app.route('/api', libraryRoutes(deps));
+  app.route('/api', aiRoutes(deps.ai));
   const collections = createCollectionStore(deps.content);
   app.route('/api', contentRoutes(deps.content, collections.smartFilter));
   const writer = createQuestionWriter(deps.content);

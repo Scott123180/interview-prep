@@ -1,4 +1,5 @@
 import { destinations, useDocumentTitle } from '../shell/index.ts';
+import { AiSection } from './AiSection.tsx';
 import { LibrarySection } from './LibrarySection.tsx';
 
 const settings = destinations.find((d) => d.id === 'settings')!;
@@ -9,6 +10,7 @@ export function SettingsScreen() {
     <section className="screen" aria-labelledby="screen-title">
       <h1 id="screen-title">{settings.label}</h1>
       <p className="lead">{settings.purpose}</p>
+      <AiSection />
       <LibrarySection />
     </section>
   );
