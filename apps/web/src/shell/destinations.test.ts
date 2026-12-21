@@ -34,7 +34,7 @@ describe('destinations', () => {
       roles: 'M3',
       plan: 'M4',
       practice: 'M2',
-      'question-bank': 'M1',
+      'question-bank': null,
       'story-bank': 'M6',
       history: 'M2',
       coach: 'M4',

@@ -1,6 +1,6 @@
-import { type QuestionList, type QuestionQuery, QuestionQuerySchema } from '@interview-prep/shared';
+import { type Question, type QuestionList, type QuestionQuery, QuestionQuerySchema } from '@interview-prep/shared';
 import { Hono } from 'hono';
-import { type ContentLibrary, toSummary } from '../content/index.ts';
+import { type ContentLibrary, type QueryResult, toSummary } from '../content/index.ts';
 import { apiError } from '../errors.ts';
 
 type ParsedQuery = { ok: true; query: QuestionQuery } | { ok: false; field: string; message: string };
@@ -17,12 +17,25 @@ function parseQuery(params: Record<string, string[] | undefined>): ParsedQuery {
   return { ok: false, field, message: `Invalid value for "${field}": ${issue.message}` };
 }
 
-/** Read-only content routes (specs/002-content-library/contracts/api.md). */
-export function contentRoutes(content: ContentLibrary): Hono {
+/** Membership test of a computed collection (003: "Never practiced"); undefined for other ids. */
+export type SmartFilter = (collectionId: string) => Promise<((question: Question) => boolean) | undefined>;
+
+/** The query's questions; a computed collection is applied here, file collections by the content index. */
+async function listQuestions(content: ContentLibrary, query: QuestionQuery, smartFilter: SmartFilter): Promise<QueryResult> {
+  const smart = query.collection === undefined ? undefined : await smartFilter(query.collection);
+  if (!smart) return content.listQuestions(query);
+  const result = content.listQuestions({ ...query, collection: undefined });
+  return result.ok ? { ok: true, questions: result.questions.filter(smart) } : result;
+}
+
+const noSmartCollections: SmartFilter = async () => undefined;
+
+/** Read-only content routes (specs/002-content-library/contracts/api.md; smart collections from 003). */
+export function contentRoutes(content: ContentLibrary, smartFilter: SmartFilter = noSmartCollections): Hono {
   return new Hono()
-    .get('/questions', (c) => {
+    .get('/questions', async (c) => {
       const parsed = parseQuery(c.req.queries());
-      const result = parsed.ok ? content.listQuestions(parsed.query) : parsed;
+      const result = parsed.ok ? await listQuestions(content, parsed.query, smartFilter) : parsed;
       if (!result.ok) return c.json(apiError('invalid_request', result.message, result.field), 400);
       return c.json<QuestionList>({ questions: result.questions.map(toSummary), total: result.questions.length });
     })

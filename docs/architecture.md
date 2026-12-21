@@ -47,6 +47,11 @@ built-in file overrides it.
   files merge by id), checks cross-file references, and swaps in a new immutable snapshot after
   each debounced rebuild. Its public interface is `createContentLibrary` in `content/index.ts`.
   File formats: `specs/002-content-library/contracts/files.md`.
+- Writes (feature 003) go through the server's `apps/server/src/questionBank/` module, never into
+  `content/`: it renders a question or collection to the documented file format, validates the
+  rendered text with the same parser and reference checks used at load, writes it atomically
+  (temporary file, then rename) into the library folder, and reloads the index before answering.
+  Editing a built-in question or collection writes a library copy with the same id.
 - There is no database in v1. A few hundred to a few thousand small files load in well under a
   second. If that changes, an SQLite cache can be added later; it must stay rebuildable from the
   files.

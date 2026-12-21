@@ -55,6 +55,16 @@ describe('createContentLibrary: reading', () => {
     expect(content.issues().issues).toEqual([expect.objectContaining({ field: 'tracks.0' })]);
     expect(Date.parse(content.issues().loadedAt)).not.toBeNaN();
   });
+
+  it('reports its roots, following a library folder change', async () => {
+    const r = await setup();
+    const content = await createContentLibrary(r);
+    expect(content.roots()).toEqual({ builtInDir: r.builtInDir, libraryDir: r.libraryDir });
+
+    await content.setLibraryDir(join(r.dir, 'other'));
+
+    expect(content.roots()).toEqual({ builtInDir: r.builtInDir, libraryDir: join(r.dir, 'other') });
+  });
 });
 
 describe('createContentLibrary: reloading', () => {

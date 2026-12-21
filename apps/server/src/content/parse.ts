@@ -45,12 +45,17 @@ const BOM = /^\uFEFF/;
 
 const failed = <T>(issues: LoadIssue[]): Parsed<T> => ({ issues });
 
-/** `My Question (v2).md` → `my-question-v2`. May return '' when nothing usable is left. */
-export function idFromFileName(path: string): string {
-  return basename(path, extname(path))
+/** The id rule for names: `Handling a Deadline (v2)` → `handling-a-deadline-v2`; '' when nothing is left. */
+export function slugify(name: string): string {
+  return name
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
+}
+
+/** `My Question (v2).md` → `my-question-v2`. May return '' when nothing usable is left. */
+export function idFromFileName(path: string): string {
+  return slugify(basename(path, extname(path)));
 }
 
 function isMapping(value: unknown): value is Record<string, unknown> {
@@ -66,17 +71,25 @@ function notMapping(src: SourceFile, what: string): LoadIssue {
   return fileIssue(src, WHOLE_FILE, `The ${what} must be a list of "key: value" lines.`);
 }
 
-function readMarkdown(src: SourceFile): Parsed<{ data: Record<string, unknown>; body: string }> {
+export type FrontMatterResult = { ok: true; data: Record<string, unknown>; body: string } | { ok: false; message: string };
+
+/** Split a Markdown file into its YAML front matter (empty values dropped) and trimmed body. */
+export function parseFrontMatter(raw: string): FrontMatterResult {
   // Editors on Windows may save a byte-order mark; matter.test does not skip it.
-  const text = src.text.replace(BOM, '');
-  if (!matter.test(text)) return failed([fileIssue(src, WHOLE_FILE, 'Missing front matter: start the file with a block between two "---" lines.')]);
+  const text = raw.replace(BOM, '');
+  if (!matter.test(text)) return { ok: false, message: 'Missing front matter: start the file with a block between two "---" lines.' };
   try {
     const { data, content } = matter(text, MATTER_OPTIONS);
-    if (!isMapping(data)) return failed([notMapping(src, 'front matter')]);
-    return { value: { data: withoutNulls(data), body: content.trim() }, issues: [] };
+    if (!isMapping(data)) return { ok: false, message: 'The front matter must be a list of "key: value" lines.' };
+    return { ok: true, data: withoutNulls(data), body: content.trim() };
   } catch (error) {
-    return failed([fileIssue(src, WHOLE_FILE, `The front matter is not valid YAML: ${(error as Error).message}`)]);
+    return { ok: false, message: `The front matter is not valid YAML: ${(error as Error).message}` };
   }
+}
+
+function readMarkdown(src: SourceFile): Parsed<{ data: Record<string, unknown>; body: string }> {
+  const parsed = parseFrontMatter(src.text);
+  return parsed.ok ? { value: { data: parsed.data, body: parsed.body }, issues: [] } : failed([fileIssue(src, WHOLE_FILE, parsed.message)]);
 }
 
 function readYaml(src: SourceFile): Parsed<Record<string, unknown>> {

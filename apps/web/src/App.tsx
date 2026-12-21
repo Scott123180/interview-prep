@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router';
+import { QuestionBankScreen, QuestionDetailScreen, QuestionFormScreen } from './questionBank/index.ts';
 import { SettingsScreen } from './settings/index.ts';
 import { AppLayout, destinations, NotFound, PlaceholderScreen } from './shell/index.ts';
 
@@ -12,6 +13,10 @@ export function App() {
         {placeholders.map((d) => (
           <Route key={d.id} path={d.path} element={<PlaceholderScreen destination={d} />} />
         ))}
+        <Route path="/question-bank" element={<QuestionBankScreen />} />
+        <Route path="/question-bank/new" element={<QuestionFormScreen />} />
+        <Route path="/question-bank/questions/:id" element={<QuestionDetailScreen />} />
+        <Route path="/question-bank/questions/:id/edit" element={<QuestionFormScreen />} />
         <Route path="/settings" element={<SettingsScreen />} />
         <Route path="*" element={<NotFound />} />
       </Route>

@@ -2,7 +2,13 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { destinations } from '../apps/web/src/shell/destinations.ts';
 
-const pages = [...destinations.map((d) => ({ path: d.path, heading: d.label })), { path: '/no-such-screen', heading: 'Page not found' }];
+const pages = [
+  ...destinations.map((d) => ({ path: d.path, heading: d.label })),
+  { path: '/question-bank?tab=collections', heading: 'Question bank' },
+  { path: '/question-bank/questions/people-underperformer', heading: 'Managing an underperformer' },
+  { path: '/question-bank/new', heading: 'Add question' },
+  { path: '/no-such-screen', heading: 'Page not found' },
+];
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`${colorScheme} theme`, () => {
@@ -31,3 +37,16 @@ for (const colorScheme of ['light', 'dark'] as const) {
     });
   });
 }
+
+test.describe('at 360 px', () => {
+  test.use({ viewport: { width: 360, height: 740 } });
+
+  test('the question bank and its form do not scroll sideways', async ({ page }) => {
+    for (const { path, heading } of [{ path: '/question-bank', heading: 'Question bank' }, { path: '/question-bank/new', heading: 'Add question' }]) {
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+      expect(overflow, path).toBe(false);
+    }
+  });
+});

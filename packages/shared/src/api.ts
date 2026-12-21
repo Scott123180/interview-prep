@@ -43,8 +43,16 @@ export const ApiErrorCodes = [
   'config_invalid',
   'forbidden_host',
   'internal_error',
+  'validation_failed',
+  'read_only',
+  'no_library',
+  'write_failed',
 ] as const;
 export type ApiErrorCode = (typeof ApiErrorCodes)[number];
+
+/** One invalid field of a submitted form, for errors shown next to the field. */
+export const FieldErrorSchema = z.object({ field: z.string(), message: z.string() });
+export type FieldError = z.infer<typeof FieldErrorSchema>;
 
 /** Every non-2xx API response. `message` is plain language, shown to the user as is. */
 export const ApiErrorSchema = z.object({
@@ -52,6 +60,7 @@ export const ApiErrorSchema = z.object({
     code: z.enum(ApiErrorCodes),
     message: z.string(),
     field: z.string().optional(),
+    fields: z.array(FieldErrorSchema).optional(),
   }),
 });
 export type ApiError = z.infer<typeof ApiErrorSchema>;

@@ -34,9 +34,9 @@ describe('app shell navigation', () => {
   it('marks only the current destination with aria-current', async () => {
     const { user, nav } = renderAt('/today');
 
-    await user.click(within(nav).getByRole('link', { name: 'Question bank' }));
+    await user.click(within(nav).getByRole('link', { name: 'Coach' }));
 
-    expect(within(nav).getByRole('link', { name: 'Question bank' })).toHaveAttribute('aria-current', 'page');
+    expect(within(nav).getByRole('link', { name: 'Coach' })).toHaveAttribute('aria-current', 'page');
     expect(within(nav).getByRole('link', { name: 'Today' })).not.toHaveAttribute('aria-current');
   });
 
@@ -47,11 +47,11 @@ describe('app shell navigation', () => {
   });
 
   it('shows the placeholder heading, purpose and milestone', () => {
-    renderAt('/question-bank');
+    renderAt('/roles');
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Question bank' })).toBeInTheDocument();
-    expect(screen.getByText(/Browse, search, add and import questions/)).toBeInTheDocument();
-    expect(screen.getByText('Coming in M1')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Roles' })).toBeInTheDocument();
+    expect(screen.getByText(/A pipeline of every role/)).toBeInTheDocument();
+    expect(screen.getByText('Coming in M3')).toBeInTheDocument();
   });
 
   it('names the current screen in the document title', () => {
