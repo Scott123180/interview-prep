@@ -5,7 +5,7 @@ import { useDocumentTitle } from '../shell/index.ts';
 import { deleteQuestion, getQuestion, getScale, getTaxonomy } from './api.ts';
 import { categoryLabel } from './bankView.ts';
 import { sourceLabel } from './format.ts';
-import { dataOf, useApi } from './useApi.ts';
+import { dataOf, useApi } from '../api/useApi.ts';
 
 const BANK = '/question-bank';
 

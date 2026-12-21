@@ -1,0 +1,9 @@
+# Two questions in the YAML list format.
+questions:
+  - text: Design a webhook delivery system that retries failed calls for up to a day.
+    category: system-design
+    subcategory: messaging
+    difficulty: hard
+  - question: Tell me about a time you inherited a codebase nobody wanted to own.
+    type: behavioral
+    tags: [legacy]

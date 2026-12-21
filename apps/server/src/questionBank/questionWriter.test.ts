@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { readdir, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { QuestionDraft } from '@interview-prep/shared';
@@ -225,5 +226,117 @@ describe('remove', () => {
     const { writer } = await setup();
 
     expect((await failure(writer.remove('nope'))).status).toBe(404);
+  });
+});
+
+describe('check', () => {
+  it('returns field errors for values the loader would reject, and none for a valid draft', async () => {
+    const { writer } = await setup();
+
+    expect(writer.check(draft())).toEqual([]);
+    expect(writer.check(draft({ levels: ['wizard'] }))).toEqual([{ field: 'levels', message: expect.stringContaining('wizard') }]);
+  });
+
+  it('writes nothing', async () => {
+    const { writer, libraryDir } = await setup();
+
+    writer.check(draft());
+
+    expect(existsSync(libraryDir)).toBe(false);
+  });
+});
+
+describe('createMany', () => {
+  it('writes every item as source imported and reloads once', async () => {
+    const { writer, libraryDir, content } = await setup();
+    let reloads = 0;
+    const reload = content.reload.bind(content);
+    content.reload = async () => {
+      reloads++;
+      return reload();
+    };
+
+    const questions = await writer.createMany([{ draft: draft() }, { draft: draft({ title: 'Peer fight', subcategory: 'conflict' }) }], 'imported');
+
+    expect(questions.map((q) => [q.id, q.source, q.path])).toEqual([
+      ['missed-deadline', 'imported', 'questions/behavioral/failure/missed-deadline.md'],
+      ['peer-fight', 'imported', 'questions/behavioral/conflict/peer-fight.md'],
+    ]);
+    expect(reloads).toBe(1);
+    expect((await frontMatterOf(join(libraryDir, questions[0]!.path))).data.source).toBe('imported');
+  });
+
+  it('gives each item an id free in the index, the batch and on disk, never replacing a question', async () => {
+    const { writer, content } = await setup({ 'questions/x/missed-deadline-2.txt': '', 'questions/behavioral/failure/missed-deadline-3.md': 'not a question' });
+
+    const questions = await writer.createMany([{ draft: draft({ title: 'A' }) }, { draft: draft() }, { draft: draft() }, { draft: draft() }], 'imported');
+
+    expect(questions.map((q) => q.id)).toEqual(['a-2', 'missed-deadline', 'missed-deadline-2', 'missed-deadline-4']);
+    expect(content.getQuestion('a')?.title).toBe('Built-in A');
+  });
+
+  it('uses a well-formed free preferred id, and ignores a malformed one', async () => {
+    const { writer } = await setup();
+
+    const questions = await writer.createMany(
+      [
+        { draft: draft(), preferredId: 'my-id' },
+        { draft: draft({ title: 'Other' }), preferredId: '../../etc/passwd' },
+        { draft: draft({ title: 'Third' }), preferredId: 'a' },
+      ],
+      'imported',
+    );
+
+    expect(questions.map((q) => q.id)).toEqual(['my-id', 'other', 'a-2']);
+  });
+
+  it('caps a long preferred id at 60 characters', async () => {
+    const { writer } = await setup();
+
+    const [question] = await writer.createMany([{ draft: draft(), preferredId: Array.from({ length: 60 }, () => 'word').join('-') }], 'imported');
+
+    expect(question!.id.length).toBeLessThanOrEqual(60);
+  });
+
+  it('takes the whole batch back out when a written question does not load from its own file', async () => {
+    // A library file that does not load (unknown subcategory) already claims the id `clash`, in a folder that sorts first.
+    const { writer, libraryDir, content } = await setup({ 'questions/aaa/clash.md': questionMd({ id: 'clash', subcategory: 'nope' }) });
+
+    const error = await failure(writer.createMany([{ draft: draft({ title: 'Fine one' }) }, { draft: draft(), preferredId: 'clash' }], 'imported'));
+
+    expect(error.code).toBe('write_failed');
+    expect(content.getQuestion('fine-one')).toBeUndefined();
+    expect(existsSync(join(libraryDir, 'questions/behavioral/failure/fine-one.md'))).toBe(false);
+  });
+
+  it('refuses the whole batch when any item is invalid, naming the item and field', async () => {
+    const { writer, libraryDir } = await setup();
+
+    const error = await failure(writer.createMany([{ draft: draft() }, { draft: draft({ subcategory: 'nope' }) }], 'imported'));
+
+    expect(error.code).toBe('validation_failed');
+    expect(error.fields).toEqual([{ field: 'items.1.subcategory', message: expect.stringContaining('nope') }]);
+    expect(existsSync(libraryDir)).toBe(false);
+  });
+
+  it('removes the files it wrote when a later write fails', async () => {
+    const { writer, libraryDir } = await setup({ 'questions/behavioral/conflict': '' });
+
+    const error = await failure(writer.createMany([{ draft: draft() }, { draft: draft({ title: 'Peer', subcategory: 'conflict' }) }], 'imported'));
+
+    expect(error.code).toBe('write_failed');
+    expect(await readdir(join(libraryDir, 'questions', 'behavioral', 'failure'))).toEqual([]);
+  });
+});
+
+describe('removeMany', () => {
+  it('removes library files and reloads', async () => {
+    const { writer, content } = await setup();
+    const questions = await writer.createMany([{ draft: draft() }, { draft: draft({ title: 'Other' }) }], 'imported');
+
+    await writer.removeMany(questions.map((q) => q.id));
+
+    expect(content.getQuestion('missed-deadline')).toBeUndefined();
+    expect(content.getQuestion('other')).toBeUndefined();
   });
 });

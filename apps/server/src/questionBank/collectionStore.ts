@@ -17,11 +17,17 @@ import { practicedQuestionIds } from './practice.ts';
 /** Hand-made collection files plus the computed "Never practiced" collection (FR-024 to FR-031). */
 export interface CollectionStore {
   list(): Promise<CollectionSummary[]>;
-  create(name: string): Promise<CollectionSummary>;
+  /** A new hand-made collection, empty unless `contents` gives its questions (and a description). */
+  create(name: string, contents?: CollectionContents): Promise<CollectionSummary>;
   update(id: string, change: UpdateCollectionRequest): Promise<CollectionSummary>;
   remove(id: string): Promise<{ id: string }>;
   /** The membership test of a computed collection; undefined for any other id. */
   smartFilter(id: string): Promise<((question: Pick<Question, 'id'>) => boolean) | undefined>;
+}
+
+export interface CollectionContents {
+  description?: string | undefined;
+  questions?: string[] | undefined;
 }
 
 const NEVER_PRACTICED = { id: NEVER_PRACTICED_ID, name: 'Never practiced', description: 'Questions no practice session has used yet.', kind: 'smart' } as const;
@@ -95,12 +101,13 @@ export function createCollectionStore(content: ContentLibrary): CollectionStore 
   const nameTaken = (libraryDir: string) => async (id: string) =>
     find(id) !== undefined || (await fileExists(insideLibrary(libraryDir, `collections/${id}.yaml`))) || fileExists(insideLibrary(libraryDir, `collections/${id}.yml`));
 
-  async function create(rawName: string): Promise<CollectionSummary> {
+  async function create(rawName: string, contents: CollectionContents = {}): Promise<CollectionSummary> {
     const name = rawName.trim();
     if (!name) throw validationFailed([{ field: 'name', message: 'Give the collection a name.' }]);
     const libraryDir = await writableLibrary(content.roots());
     const id = await firstFree(baseId(name) || 'collection', nameTaken(libraryDir));
-    await write(libraryDir, `collections/${id}.yaml`, new Document({ name, kind: 'hand', questions: [] }));
+    const description = contents.description ? { description: contents.description } : {};
+    await write(libraryDir, `collections/${id}.yaml`, new Document({ name, ...description, kind: 'hand', questions: contents.questions ?? [] }));
     return summaryOf(id);
   }
 
@@ -137,7 +144,7 @@ export function createCollectionStore(content: ContentLibrary): CollectionStore 
   const serial = serialized();
   return {
     list,
-    create: (name) => serial(() => create(name)),
+    create: (name, contents) => serial(() => create(name, contents)),
     update: (id, change) => serial(() => update(id, change)),
     remove: (id) => serial(() => remove(id)),
     smartFilter,

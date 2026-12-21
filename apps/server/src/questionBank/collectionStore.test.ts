@@ -88,6 +88,17 @@ describe('create', () => {
     expect((await store.create('Loop')).id).toBe('loop-2');
   });
 
+  it('writes a description and the given questions in order when asked', async () => {
+    const { store, libraryDir } = await setup();
+
+    const created = await store.create('Imported: a.csv (2026-12-21)', { description: '2 questions imported from a.csv on 2026-12-21.', questions: ['c', 'a'] });
+
+    expect(created).toMatchObject({ id: 'imported-a-csv-2026-12-21', kind: 'hand', questionCount: 2, description: '2 questions imported from a.csv on 2026-12-21.' });
+    expect(await readFile(join(libraryDir, 'collections/imported-a-csv-2026-12-21.yaml'), 'utf8')).toBe(
+      'name: "Imported: a.csv (2026-12-21)"\ndescription: 2 questions imported from a.csv on 2026-12-21.\nkind: hand\nquestions:\n  - c\n  - a\n',
+    );
+  });
+
   it('rejects an empty name', async () => {
     const { store } = await setup();
 

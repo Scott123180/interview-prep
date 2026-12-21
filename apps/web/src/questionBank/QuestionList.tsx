@@ -5,7 +5,7 @@ import { type BankView, breadcrumb, categoryLabel } from './bankView.ts';
 import { CollectionActions } from './CollectionActions.tsx';
 import { sourceLabel } from './format.ts';
 import { SelectionBar } from './SelectionBar.tsx';
-import type { Loadable } from './useApi.ts';
+import type { Loadable } from '../api/useApi.ts';
 
 interface QuestionListProps {
   view: BankView;

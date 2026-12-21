@@ -6,7 +6,7 @@ import { useDocumentTitle } from '../shell/index.ts';
 import { createQuestion, getQuestion, getScale, getTaxonomy, updateQuestion } from './api.ts';
 import { fieldId, QuestionFormFields } from './QuestionFormFields.tsx';
 import { clientErrors, emptyValues, type Errors, firstInvalid, type FormValues, fromQuestion, serverErrors, toDraft } from './questionForm.ts';
-import { dataOf, useApi } from './useApi.ts';
+import { dataOf, useApi } from '../api/useApi.ts';
 
 const BANK = '/question-bank';
 const detailPath = (id: string) => `${BANK}/questions/${encodeURIComponent(id)}`;
