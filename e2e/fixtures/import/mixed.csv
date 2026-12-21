@@ -1,0 +1,6 @@
+question,category,levels
+why are you LEAVING your current role,open-ended,
+Describe how you would shard a multi-tenant analytics database,system-design,staff
+,coding,
+Describe how you would shard a multi-tenant analytics database!,system-design,
+Walk me through debugging a memory leak in a long-running service,coding,principal_wizard

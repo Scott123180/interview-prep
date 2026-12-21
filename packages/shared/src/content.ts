@@ -61,11 +61,15 @@ export const QuestionFrontMatterSchema = z.object({
 });
 export type QuestionFrontMatter = z.infer<typeof QuestionFrontMatterSchema>;
 
-export const SubcategorySchema = z.object({ id: EntityIdSchema, name: Text });
+/** Words that suggest a category or subcategory, used to guess one for imported questions (D-056). */
+const Keywords = z.array(Text).optional();
+
+export const SubcategorySchema = z.object({ id: EntityIdSchema, name: Text, keywords: Keywords });
 export const CategorySchema = z.object({
   id: EntityIdSchema,
   name: Text,
   description: Text.optional(),
+  keywords: Keywords,
   subcategories: z.array(SubcategorySchema).default([]),
 });
 export type Category = z.infer<typeof CategorySchema>;

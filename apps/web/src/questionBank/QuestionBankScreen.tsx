@@ -10,7 +10,7 @@ import { plural } from './format.ts';
 import { IssuesNotice } from './IssuesNotice.tsx';
 import { QuestionList } from './QuestionList.tsx';
 import { Tabs } from './Tabs.tsx';
-import { dataOf, useApi } from './useApi.ts';
+import { dataOf, useApi } from '../api/useApi.ts';
 
 const TABS = [
   { id: 'categories', label: 'Categories' },
@@ -64,7 +64,10 @@ export function QuestionBankScreen() {
           <h1 id="screen-title">Question bank</h1>
           <p className="lead">{data.taxonomy ? plural(data.taxonomy.total, 'question') : 'Loading…'}</p>
         </div>
-        <Link className="button-primary" to="/question-bank/new">Add question</Link>
+        <div className="header-actions">
+          <Link className="button" to="/question-bank/import">Import</Link>
+          <Link className="button-primary" to="/question-bank/new">Add question</Link>
+        </div>
       </div>
       <IssuesNotice issues={data.issues} />
       <div className="bank-toolbar">

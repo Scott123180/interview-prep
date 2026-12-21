@@ -21,6 +21,7 @@ describe('QuestionBankScreen: browsing (US1)', () => {
 
     expect(await screen.findByText('3 questions')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Add question' })).toHaveAttribute('href', '/question-bank/new');
+    expect(screen.getByRole('link', { name: 'Import' })).toHaveAttribute('href', '/question-bank/import');
     expect(screen.getByRole('tab', { name: 'Categories' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Collections' })).toHaveAttribute('aria-selected', 'false');
   });

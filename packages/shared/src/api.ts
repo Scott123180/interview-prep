@@ -47,6 +47,7 @@ export const ApiErrorCodes = [
   'read_only',
   'no_library',
   'write_failed',
+  'too_large',
 ] as const;
 export type ApiErrorCode = (typeof ApiErrorCodes)[number];
 

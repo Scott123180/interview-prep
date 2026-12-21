@@ -7,6 +7,7 @@ const pages = [
   { path: '/question-bank?tab=collections', heading: 'Question bank' },
   { path: '/question-bank/questions/people-underperformer', heading: 'Managing an underperformer' },
   { path: '/question-bank/new', heading: 'Add question' },
+  { path: '/question-bank/import', heading: 'Import questions' },
   { path: '/no-such-screen', heading: 'Page not found' },
 ];
 
@@ -41,8 +42,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
 test.describe('at 360 px', () => {
   test.use({ viewport: { width: 360, height: 740 } });
 
-  test('the question bank and its form do not scroll sideways', async ({ page }) => {
-    for (const { path, heading } of [{ path: '/question-bank', heading: 'Question bank' }, { path: '/question-bank/new', heading: 'Add question' }]) {
+  test('the question bank, its form and the import screen do not scroll sideways', async ({ page }) => {
+    const screens = [{ path: '/question-bank', heading: 'Question bank' }, { path: '/question-bank/new', heading: 'Add question' }, { path: '/question-bank/import', heading: 'Import questions' }];
+    for (const { path, heading } of screens) {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);

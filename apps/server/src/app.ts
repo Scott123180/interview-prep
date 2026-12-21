@@ -5,6 +5,8 @@ import { contentRoutes } from './routes/content.ts';
 import { healthRoutes } from './routes/health.ts';
 import { createCollectionStore, createQuestionWriter } from './questionBank/index.ts';
 import { libraryRoutes } from './routes/library.ts';
+import { createImporter } from './questionImport/index.ts';
+import { importRoutes } from './routes/import.ts';
 import { questionBankRoutes } from './routes/questionBank.ts';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
@@ -34,7 +36,9 @@ export function createApp(deps: AppDeps): Hono {
   app.route('/api', libraryRoutes(deps));
   const collections = createCollectionStore(deps.content);
   app.route('/api', contentRoutes(deps.content, collections.smartFilter));
-  app.route('/api', questionBankRoutes({ writer: createQuestionWriter(deps.content), collections }));
+  const writer = createQuestionWriter(deps.content);
+  app.route('/api', questionBankRoutes({ writer, collections }));
+  app.route('/api', importRoutes(createImporter({ content: deps.content, writer, collections })));
   app.notFound((c) => c.json(apiError('not_found', `No API route for ${c.req.method} ${c.req.path}.`), 404));
   app.onError((error, c) => {
     console.error(error);

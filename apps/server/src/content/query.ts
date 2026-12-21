@@ -60,10 +60,11 @@ export function taxonomyWithCounts(snapshot: ContentSnapshot): TaxonomyWithCount
     bump(q.category);
     bump(`${q.category}/${q.subcategory}`);
   }
-  const categories = snapshot.taxonomy.categories.map((c) => ({
+  // Keywords only feed the import's category guess (D-056); they are not part of the API.
+  const categories = snapshot.taxonomy.categories.map(({ keywords: _k, ...c }) => ({
     ...c,
     questionCount: counts.get(c.id) ?? 0,
-    subcategories: c.subcategories.map((s) => ({ ...s, questionCount: counts.get(`${c.id}/${s.id}`) ?? 0 })),
+    subcategories: c.subcategories.map(({ keywords: _sk, ...s }) => ({ ...s, questionCount: counts.get(`${c.id}/${s.id}`) ?? 0 })),
   }));
   return { total: snapshot.questions.length, categories };
 }

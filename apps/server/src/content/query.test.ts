@@ -94,6 +94,18 @@ describe('taxonomyWithCounts', () => {
       ['failure', 1],
     ]);
   });
+
+  it('leaves the import keywords out of the response', () => {
+    const withKeywords: ContentSnapshot = {
+      ...snapshot,
+      taxonomy: { categories: [{ id: 'behavioral', name: 'Behavioral', keywords: ['story'], subcategories: [{ id: 'conflict', name: 'Conflict', keywords: ['dispute'] }] }] },
+    };
+
+    const [category] = taxonomyWithCounts(withKeywords).categories;
+
+    expect(category).not.toHaveProperty('keywords');
+    expect(category!.subcategories[0]).not.toHaveProperty('keywords');
+  });
 });
 
 describe('toSummary', () => {
