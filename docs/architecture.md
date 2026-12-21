@@ -13,7 +13,7 @@ interview-prep/
   packages/shared/     zod schemas + TypeScript types shared by web and server
   content/             built-in seed content (Markdown/MDX + YAML), versioned in git
     questions/<category>/<subcategory>/*.md
-    taxonomy.yaml  scale.yaml  rubrics/*.md  personas/*.md
+    taxonomy.yaml  scale.yaml  rubrics/*.yaml  personas/*.md   (D-024)
   prompts/             one Markdown file per AI job and template (front matter = variables)
   config/ai.yaml       provider, model and effort per AI job
   e2e/                 Playwright specs (headless)
@@ -42,6 +42,11 @@ built-in file overrides it.
   the file and the field.
 - At startup the server scans the content and library folders into an in-memory index. A file
   watcher (chokidar) keeps the index current when someone edits a file by hand or `git pull`s.
+- The server's `apps/server/src/content/` module (feature 002) owns this: it reads both roots,
+  merges them (the library taxonomy extends the built-in one, a library scale replaces it, other
+  files merge by id), checks cross-file references, and swaps in a new immutable snapshot after
+  each debounced rebuild. Its public interface is `createContentLibrary` in `content/index.ts`.
+  File formats: `specs/002-content-library/contracts/files.md`.
 - There is no database in v1. A few hundred to a few thousand small files load in well under a
   second. If that changes, an SQLite cache can be added later; it must stay rebuildable from the
   files.

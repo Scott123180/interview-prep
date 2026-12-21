@@ -36,6 +36,28 @@ Playwright is always headless: no script uses headed, UI or debug mode, and noth
 E2E starts its own server (fake AI provider, temporary library) on ports 4417 and 5273, so it
 never touches a running `npm run dev`.
 
+## Content
+
+Built-in questions, the taxonomy and the level scale live in `content/`. Your own files go in the
+library folder with the same layout, for example
+`~/InterviewPrep/questions/behavioral/conflict/my-question.md`:
+
+```markdown
+---
+category: behavioral
+subcategory: conflict
+tracks: [em, ic]
+signals:
+  - Disagreed with data, then committed
+follow_ups:
+  - Who turned out to be right?
+---
+Tell me about a time you disagreed with your manager.
+```
+
+The app picks up edits within a second. Files with mistakes are listed at `/api/content/issues`
+with the file and the field. The full format is in `specs/002-content-library/contracts/files.md`.
+
 ## Layout
 
 `apps/web` (Vite + React), `apps/server` (Hono, 127.0.0.1 only), `packages/shared` (zod

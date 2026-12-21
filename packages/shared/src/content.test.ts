@@ -1,0 +1,174 @@
+import { describe, expect, it } from 'vitest';
+import {
+  CollectionFileSchema,
+  EntityIdSchema,
+  LevelIdSchema,
+  PersonaFrontMatterSchema,
+  QuestionFrontMatterSchema,
+  RubricFileSchema,
+  ScaleFileSchema,
+  TaxonomyFileSchema,
+} from './content.ts';
+
+const level = (id: string) => ({ id, name: id, summary: `Bar for ${id}.` });
+const validScale = {
+  tracks: {
+    em: { name: 'Engineering manager', levels: [level('em'), level('senior_em')] },
+    ic: { name: 'Individual contributor', levels: [level('senior'), level('staff')] },
+  },
+};
+
+function paths(result: { success: boolean; error?: { issues: { path: PropertyKey[] }[] } }) {
+  return result.error?.issues.map((i) => i.path.join('.')) ?? [];
+}
+
+describe('ids', () => {
+  it('accepts lowercase words joined by single hyphens as entity ids', () => {
+    expect(EntityIdSchema.safeParse('people-underperformer').success).toBe(true);
+    expect(EntityIdSchema.safeParse('design-2-cache').success).toBe(true);
+  });
+
+  it('rejects capitals, spaces, underscores and doubled hyphens in entity ids', () => {
+    for (const bad of ['People', 'a b', 'a_b', 'a--b', '-a', '']) expect(EntityIdSchema.safeParse(bad).success).toBe(false);
+  });
+
+  it('accepts underscore-joined level ids like senior_em and rejects hyphens', () => {
+    expect(LevelIdSchema.safeParse('senior_em').success).toBe(true);
+    expect(LevelIdSchema.safeParse('senior-em').success).toBe(false);
+  });
+});
+
+describe('QuestionFrontMatterSchema', () => {
+  it('fills defaults: both tracks, any level, empty lists', () => {
+    const parsed = QuestionFrontMatterSchema.parse({ category: 'behavioral', subcategory: 'conflict' });
+
+    expect(parsed).toMatchObject({ tracks: ['em', 'ic'], levels: [], tags: [], follow_ups: [], signals: [] });
+  });
+
+  it('requires category and subcategory', () => {
+    expect(paths(QuestionFrontMatterSchema.safeParse({}))).toEqual(['category', 'subcategory']);
+  });
+
+  it('rejects a track outside em and ic, naming its position', () => {
+    expect(paths(QuestionFrontMatterSchema.safeParse({ category: 'a', subcategory: 'b', tracks: ['manager'] }))).toEqual(['tracks.0']);
+  });
+
+  it('rejects duplicate tracks and an empty track list', () => {
+    expect(QuestionFrontMatterSchema.safeParse({ category: 'a', subcategory: 'b', tracks: ['em', 'em'] }).success).toBe(false);
+    expect(QuestionFrontMatterSchema.safeParse({ category: 'a', subcategory: 'b', tracks: [] }).success).toBe(false);
+  });
+
+  it('checks difficulty, source, level ids and rubric id formats', () => {
+    const result = QuestionFrontMatterSchema.safeParse({
+      category: 'a',
+      subcategory: 'b',
+      difficulty: 'brutal',
+      source: 'web',
+      levels: ['Senior EM'],
+      rubric: 'Bad Id',
+    });
+
+    expect(paths(result)).toEqual(['levels.0', 'difficulty', 'rubric', 'source']);
+  });
+
+  it('accepts coding fields starter_code and tests', () => {
+    const parsed = QuestionFrontMatterSchema.parse({
+      category: 'coding',
+      subcategory: 'intervals',
+      starter_code: 'def merge(intervals):\n    pass\n',
+      tests: [{ input: '[[1,3],[2,4]]', expected: '[[1,4]]' }],
+    });
+
+    expect(parsed.tests).toHaveLength(1);
+  });
+
+  it('ignores unknown keys instead of failing', () => {
+    const parsed = QuestionFrontMatterSchema.parse({ category: 'a', subcategory: 'b', aliases: ['x'] });
+
+    expect(parsed).not.toHaveProperty('aliases');
+  });
+});
+
+describe('TaxonomyFileSchema', () => {
+  it('parses categories with ordered subcategories', () => {
+    const parsed = TaxonomyFileSchema.parse({
+      categories: [{ id: 'behavioral', name: 'Behavioral', subcategories: [{ id: 'conflict', name: 'Conflict' }] }],
+    });
+
+    expect(parsed.categories[0]?.subcategories[0]?.name).toBe('Conflict');
+  });
+
+  it('reports a duplicate category id and a duplicate subcategory id where they occur', () => {
+    const result = TaxonomyFileSchema.safeParse({
+      categories: [
+        { id: 'a', name: 'A', subcategories: [{ id: 'x', name: 'X' }, { id: 'x', name: 'X2' }] },
+        { id: 'a', name: 'A again' },
+      ],
+    });
+
+    expect(paths(result).sort()).toEqual(['categories.0.subcategories.1.id', 'categories.1.id']);
+  });
+});
+
+describe('ScaleFileSchema', () => {
+  it('parses the em and ic tracks', () => {
+    expect(ScaleFileSchema.parse(validScale).tracks.em.levels.map((l) => l.id)).toEqual(['em', 'senior_em']);
+  });
+
+  it('requires both tracks and at least one level each', () => {
+    const result = ScaleFileSchema.safeParse({ tracks: { em: { name: 'EM', levels: [] } } });
+
+    expect(paths(result)).toEqual(['tracks.em.levels', 'tracks.ic']);
+  });
+
+  it('rejects a level id used in both tracks', () => {
+    const scale: typeof validScale = JSON.parse(JSON.stringify(validScale));
+    scale.tracks.ic.levels[0] = level('em');
+
+    expect(paths(ScaleFileSchema.safeParse(scale))).toEqual(['tracks.ic.levels.0.id']);
+  });
+});
+
+describe('RubricFileSchema', () => {
+  it('needs at least one category and one dimension', () => {
+    expect(paths(RubricFileSchema.safeParse({ name: 'R', categories: [], dimensions: [] }))).toEqual(['categories', 'dimensions']);
+  });
+
+  it('accepts per-level expectations keyed by level id', () => {
+    const parsed = RubricFileSchema.parse({
+      name: 'Behavioral',
+      categories: ['behavioral'],
+      dimensions: [{ id: 'structure', name: 'Structure', description: 'STAR', expectations: { senior_em: 'Crisp.' } }],
+    });
+
+    expect(parsed.dimensions[0]?.expectations).toEqual({ senior_em: 'Crisp.' });
+  });
+});
+
+describe('PersonaFrontMatterSchema', () => {
+  it('defaults pushback to medium and requires a known kind', () => {
+    expect(PersonaFrontMatterSchema.parse({ name: 'Bar raiser', kind: 'interviewer' }).pushback).toBe('medium');
+    expect(paths(PersonaFrontMatterSchema.safeParse({ name: 'X', kind: 'judge' }))).toEqual(['kind']);
+  });
+});
+
+describe('CollectionFileSchema', () => {
+  it('accepts a hand-made list of ids and defaults the kind to hand', () => {
+    expect(CollectionFileSchema.parse({ name: 'Loop', questions: ['a', 'b'] })).toMatchObject({ kind: 'hand', questions: ['a', 'b'] });
+  });
+
+  it('accepts a saved filter', () => {
+    expect(CollectionFileSchema.parse({ name: 'IC design', kind: 'smart', filter: { category: 'system-design', track: 'ic' } }).filter).toEqual({
+      category: 'system-design',
+      track: 'ic',
+    });
+  });
+
+  it('rejects a collection with neither questions nor filter', () => {
+    expect(paths(CollectionFileSchema.safeParse({ name: 'Empty' }))).toEqual(['questions']);
+  });
+
+  it('rejects a collection with both questions and filter', () => {
+    expect(paths(CollectionFileSchema.safeParse({ name: 'Both', questions: [], filter: {} }))).toEqual(['filter']);
+  });
+});

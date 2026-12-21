@@ -1,0 +1,33 @@
+# The app's level scale. A company's titles ("M2", "L6", "EM II") map onto these levels.
+# Each summary is the bar an interviewer holds you to at that level.
+tracks:
+  em:
+    name: Engineering manager
+    levels:
+      - id: em
+        name: EM
+        summary: Runs one team of 5 to 8 engineers well; delivers predictably, hires and grows people, handles performance issues early.
+      - id: senior_em
+        name: Senior EM
+        summary: Runs a larger team or several teams through leads; shapes roadmap with product, fixes cross-team friction, develops managers or tech leads.
+      - id: director
+        name: Director
+        summary: Leads a group of teams through managers; owns org design, headcount and multi-quarter strategy, and is accountable for business outcomes.
+      - id: sr_director
+        name: Sr Director
+        summary: Leads a large organization or function; sets direction across groups, partners with executives, builds the leadership bench.
+  ic:
+    name: Individual contributor
+    levels:
+      - id: senior
+        name: Senior
+        summary: Owns features and services end to end; makes sound design choices within a team and raises the team's quality bar.
+      - id: staff
+        name: Staff
+        summary: Sets technical direction for a team or area; leads designs that span teams and resolves ambiguous, high-stakes problems.
+      - id: senior_staff
+        name: Senior Staff
+        summary: Shapes architecture across an organization; picks which problems matter, aligns many teams and multiplies other senior engineers.
+      - id: principal
+        name: Principal
+        summary: Sets company-wide technical strategy; makes and explains bets that last years and is a trusted voice for executives.

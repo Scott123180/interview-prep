@@ -27,8 +27,8 @@ async function readBody(request: Request): Promise<string | undefined> {
   }
 }
 
-/** GET and PUT /settings/library (specs/001-app-shell/contracts/api.md). The config is read per request. */
-export function libraryRoutes({ env, homeDir }: AppDeps): Hono {
+/** GET and PUT /settings/library (specs/001-app-shell/contracts/api.md). The config is read per request; saving reloads content from the new folder. */
+export function libraryRoutes({ env, homeDir, content }: AppDeps): Hono {
   const configFile = () => resolveConfigPath(env, homeDir);
   return new Hono()
     .get('/settings/library', async (c) => c.json(await toSetting(await readAppConfig(configFile()), homeDir)))
@@ -42,9 +42,11 @@ export function libraryRoutes({ env, homeDir }: AppDeps): Hono {
       if (config.error && !config.document) {
         return c.json(apiError('config_invalid', `Fix or delete ${config.file} first. ${config.error.message}`), 409);
       }
-      const problem = await ensureLibraryFolder(resolveLibraryPath(path, homeDir));
+      const resolvedPath = resolveLibraryPath(path, homeDir);
+      const problem = await ensureLibraryFolder(resolvedPath);
       if (problem) return c.json(apiError(problem.code, problem.message, 'path'), problem.code === 'not_a_directory' ? 400 : 422);
       await writeAppConfig(config.file, setLibrary(config.document, path));
+      await content.setLibraryDir(resolvedPath);
       return c.json(await toSetting(await readAppConfig(config.file), homeDir));
     });
 }
