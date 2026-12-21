@@ -1,0 +1,15 @@
+import { destinations, useDocumentTitle } from '../shell/index.ts';
+import { LibrarySection } from './LibrarySection.tsx';
+
+const settings = destinations.find((d) => d.id === 'settings')!;
+
+export function SettingsScreen() {
+  useDocumentTitle(settings.label);
+  return (
+    <section className="screen" aria-labelledby="screen-title">
+      <h1 id="screen-title">{settings.label}</h1>
+      <p className="lead">{settings.purpose}</p>
+      <LibrarySection />
+    </section>
+  );
+}
