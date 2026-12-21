@@ -1,0 +1,22 @@
+---
+id: design-hardest-technical-decision
+title: The hardest technical decision you made
+category: system-design
+subcategory: deep-dive
+tracks: [ic, em]
+levels: [staff, senior_staff, principal, senior_em, director]
+difficulty: hard
+tags: [deep-dive, decision-making, trade-offs]
+signals:
+  - "The decision was genuinely hard: real options, real risk, incomplete information"
+  - "Used a structured process: criteria, experiments, a written proposal, reviewers"
+  - Considered how reversible it was and how to limit the damage of being wrong
+  - Brought along the people affected
+  - Measured the outcome and revisited the decision
+follow_ups:
+  - What information did you wish you had?
+  - Who disagreed, and what did they argue?
+  - At what point would you have reversed it?
+  - How would you decide it today?
+---
+Tell me about the hardest technical decision you have made or driven. What were the options, how did you decide, and how did it play out?

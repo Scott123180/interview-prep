@@ -18,17 +18,17 @@ Constitution, architecture, roadmap, orchestrator. No app code.
 **Gate:** you review `.specify/memory/constitution.md`, `docs/architecture.md`, this roadmap, and
 `.claude/skills/orchestrate/`.
 
-## M1 — Foundation and question bank · status: in-progress
+## M1 — Foundation and question bank · status: approved
 
 **Outcome:** the app launches locally. You can browse, search, add, edit and import questions,
 and everything is plain files.
 
 | # | Feature | Scope | Screens | Status |
 |---|---------|-------|---------|--------|
-| 001 | app-shell | Workspaces, Hono server and Vite app, app navigation and empty screens per the wireframes, design tokens, library folder setting, test tooling (`test:changed`, `test:all` with the 5-minute budget, headless Playwright, `screenshots`), lint and typecheck | flow, app-settings (library only) | todo |
-| 002 | content-library | File schemas (question, taxonomy, scale, rubric, persona, collection) with zod; loader, watcher and in-memory index; merge of built-in and user content; validation errors that name file and field; seed content: taxonomy, level scale, about 40 starter questions across all categories | — | todo |
-| 003 | question-bank | Categories and subcategories, collections (hand-made, plus smart "never practiced"), search, list with breadcrumb, question detail, add and edit question (writes the file) | question-bank, question | todo |
-| 004 | question-import | Import .md, .yaml, .json and .csv files or a folder; review step (editable category, normalized-text duplicate detection, errors listed); writes files and creates a collection for the batch | import | todo |
+| 001 | app-shell | Workspaces, Hono server and Vite app, app navigation and empty screens per the wireframes, design tokens, library folder setting, test tooling (`test:changed`, `test:all` with the 5-minute budget, headless Playwright, `screenshots`), lint and typecheck | flow, app-settings (library only) | done (suite 6.1 s) |
+| 002 | content-library | File schemas (question, taxonomy, scale, rubric, persona, collection) with zod; loader, watcher and in-memory index; merge of built-in and user content; validation errors that name file and field; seed content: taxonomy, level scale, about 40 starter questions across all categories | — | done (suite 6.7 s) |
+| 003 | question-bank | Categories and subcategories, collections (hand-made, plus smart "never practiced"), search, list with breadcrumb, question detail, add and edit question (writes the file) | question-bank, question | done (suite 10.5 s) |
+| 004 | question-import | Import .md, .yaml, .json and .csv files or a folder; review step (editable category, normalized-text duplicate detection, errors listed); writes files and creates a collection for the batch | import | done (suite 11.2 s) |
 
 ## M2 — AI providers and the first mock interview · status: todo
 

@@ -13,7 +13,7 @@ interview-prep/
   packages/shared/     zod schemas + TypeScript types shared by web and server
   content/             built-in seed content (Markdown/MDX + YAML), versioned in git
     questions/<category>/<subcategory>/*.md
-    taxonomy.yaml  scale.yaml  rubrics/*.md  personas/*.md
+    taxonomy.yaml  scale.yaml  rubrics/*.yaml  personas/*.md   (D-024)
   prompts/             one Markdown file per AI job and template (front matter = variables)
   config/ai.yaml       provider, model and effort per AI job
   e2e/                 Playwright specs (headless)
@@ -42,6 +42,23 @@ built-in file overrides it.
   the file and the field.
 - At startup the server scans the content and library folders into an in-memory index. A file
   watcher (chokidar) keeps the index current when someone edits a file by hand or `git pull`s.
+- The server's `apps/server/src/content/` module (feature 002) owns this: it reads both roots,
+  merges them (the library taxonomy extends the built-in one, a library scale replaces it, other
+  files merge by id), checks cross-file references, and swaps in a new immutable snapshot after
+  each debounced rebuild. Its public interface is `createContentLibrary` in `content/index.ts`.
+  File formats: `specs/002-content-library/contracts/files.md`.
+- Writes (feature 003) go through the server's `apps/server/src/questionBank/` module, never into
+  `content/`: it renders a question or collection to the documented file format, validates the
+  rendered text with the same parser and reference checks used at load, writes it atomically
+  (temporary file, then rename) into the library folder, and reloads the index before answering.
+  Editing a built-in question or collection writes a library copy with the same id.
+- Imports (feature 004) go through the server's `apps/server/src/questionImport/` module. The
+  browser reads the chosen files as text and posts them; the server parses them as plain data
+  (YAML-only front matter, `yaml`, `JSON.parse`, `csv-parse`), with limits of 1 MB per file,
+  5 MB and 200 files per batch, 1,000 questions and 6 MB request bodies. It guesses categories
+  from the taxonomy's names and `keywords`, flags normalized-text duplicates, and checks each
+  question with the `questionBank/` writer's load-time rules. On confirm the writer writes the
+  whole batch (all or nothing, one reload) and a hand-made collection is created for it.
 - There is no database in v1. A few hundred to a few thousand small files load in well under a
   second. If that changes, an SQLite cache can be added later; it must stay rebuildable from the
   files.

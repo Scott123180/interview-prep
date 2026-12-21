@@ -1,0 +1,48 @@
+import { Hono } from 'hono';
+import type { ContentLibrary } from './content/index.ts';
+import { apiError } from './errors.ts';
+import { contentRoutes } from './routes/content.ts';
+import { healthRoutes } from './routes/health.ts';
+import { createCollectionStore, createQuestionWriter } from './questionBank/index.ts';
+import { libraryRoutes } from './routes/library.ts';
+import { createImporter } from './questionImport/index.ts';
+import { importRoutes } from './routes/import.ts';
+import { questionBankRoutes } from './routes/questionBank.ts';
+
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+export type AppEnv = Readonly<Record<string, string | undefined>>;
+
+export interface AppDeps {
+  /** Environment variables (INTERVIEW_PREP_CONFIG, XDG_CONFIG_HOME). Injected so tests stay isolated. */
+  env: AppEnv;
+  /** The user's home folder, used to expand `~`. */
+  homeDir: string;
+  /** The content index (built-in content plus the library folder). */
+  content: ContentLibrary;
+}
+
+/** Build the API. Routes are tested in-process with `app.request()`; no port is opened. */
+export function createApp(deps: AppDeps): Hono {
+  const app = new Hono();
+  // DNS-rebinding guard: the server binds to loopback, so only loopback host names are legitimate.
+  app.use('*', async (c, next) => {
+    if (!LOCAL_HOSTS.has(new URL(c.req.url).hostname)) {
+      return c.json(apiError('forbidden_host', 'This app only answers requests addressed to localhost.'), 403);
+    }
+    await next();
+  });
+  app.route('/api', healthRoutes);
+  app.route('/api', libraryRoutes(deps));
+  const collections = createCollectionStore(deps.content);
+  app.route('/api', contentRoutes(deps.content, collections.smartFilter));
+  const writer = createQuestionWriter(deps.content);
+  app.route('/api', questionBankRoutes({ writer, collections }));
+  app.route('/api', importRoutes(createImporter({ content: deps.content, writer, collections })));
+  app.notFound((c) => c.json(apiError('not_found', `No API route for ${c.req.method} ${c.req.path}.`), 404));
+  app.onError((error, c) => {
+    console.error(error);
+    return c.json(apiError('internal_error', `Something went wrong on the app server: ${error.message}`), 500);
+  });
+  return app;
+}

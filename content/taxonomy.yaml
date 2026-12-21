@@ -1,0 +1,64 @@
+# Question categories and subcategories (the order here is the order in the app).
+# Add your own in taxonomy.yaml in your library folder: same shape, merged by id.
+#
+# `keywords` (optional) help the importer guess a category for questions that do not name one:
+# a keyword matches the start of a word, so "underperform" also matches "underperforming".
+# A category's name, a subcategory's name and its id count as keywords too.
+categories:
+  - id: behavioral
+    name: Behavioral
+    description: STAR stories, values, collaboration
+    keywords: [tell me about a time, describe a time, give an example]
+    subcategories:
+      - { id: leadership, name: Leadership, keywords: [lead, led, influence, inspir, motivat, raised the bar, standard] }
+      - { id: conflict, name: Conflict, keywords: [conflict, disagree, dispute, tension, pushback, push back, argument] }
+      - { id: failure, name: Failure, keywords: [fail, mistake, went wrong, regret, missed] }
+      - { id: ownership, name: Ownership, keywords: [own, inherit, took charge, accountab, initiative, incident] }
+      - { id: ambiguity, name: Ambiguity, keywords: [ambigu, unclear, uncertain, vague, unknown] }
+      - { id: collaboration, name: Collaboration, keywords: [collaborat, cross functional, partner, teamwork, work with] }
+
+  - id: people-management
+    name: People management
+    description: Hiring, performance, org design, strategy
+    keywords: [your team, your reports, direct report, as a manager, managers]
+    subcategories:
+      - { id: hiring, name: Hiring, keywords: [hire, hiring, recruit, interview loop, candidate, onboard] }
+      - { id: performance, name: Performance, keywords: [underperform, performance, low performer, feedback, pip] }
+      - { id: growth-mentoring, name: Growth & mentoring, keywords: [mentor, coach, career growth, promot, grow] }
+      - { id: org-design, name: Org design, keywords: [reorg, org structure, team structure, span of control, split the team, headcount] }
+      - { id: strategy, name: Strategy, keywords: [strategy, roadmap, planning, prioriti, tech debt, technical debt] }
+      - { id: stakeholders, name: Stakeholders, keywords: [stakeholder, executive, exec, product manager, expectation, saying no] }
+
+  - id: system-design
+    name: System design
+    description: Requirements, architecture, trade-offs
+    keywords: [design, architect, scale, scalab, distributed]
+    subcategories:
+      - { id: storage, name: Storage, keywords: [database, storage, store, shard, replicat, cache, schema, blob, file system] }
+      - { id: messaging, name: Messaging, keywords: [queue, messag, pub sub, kafka, event driven, notification, webhook, background job] }
+      - { id: real-time, name: Real-time, keywords: [real time, realtime, live, presence, websocket, chat, collaborative] }
+      - { id: search, name: Search, keywords: [search, typeahead, autocomplete, index, ranking] }
+      - { id: apis-rate-limits, name: APIs & rate limits, keywords: [api, rate limit, throttl, quota, gateway, feature flag] }
+      - { id: data-pipelines, name: Data pipelines, keywords: [pipeline, etl, batch, analytics, warehouse, aggregat, metric] }
+      - { id: deep-dive, name: Technical deep dive, keywords: [deep dive, hardest technical, system you built, system you designed] }
+
+  - id: coding
+    name: Coding
+    description: Algorithms, thinking out loud, tests
+    keywords: [implement, algorithm, function, write a, complexity, big o]
+    subcategories:
+      - { id: arrays-strings, name: Arrays & strings, keywords: [array, string, substring, anagram, palindrome, frequen, characters] }
+      - { id: intervals, name: Intervals, keywords: [interval, meeting room, overlap, calendar] }
+      - { id: trees, name: Trees, keywords: [tree, binary, bst, ancestor, hierarch] }
+      - { id: graphs, name: Graphs, keywords: [graph, shortest path, dependenc, topolog, island, bfs, dfs] }
+      - { id: dp, name: DP, keywords: [dynamic programming, fewest, minimum number of, number of ways, knapsack, coin] }
+      - { id: concurrency, name: Concurrency, keywords: [concurren, thread, parallel, lock, race condition, mutex, semaphore, async] }
+
+  - id: open-ended
+    name: Open-ended
+    description: Tell me about yourself, why us, questions for them
+    subcategories:
+      - { id: intro-pitch, name: Intro & pitch, keywords: [tell me about yourself, introduce yourself, walk me through your background, elevator pitch] }
+      - { id: why-us, name: Why us, keywords: [why do you want, why this, why our, why here, why join] }
+      - { id: career-story, name: Career story, keywords: [leaving, career, next role, job change, why management] }
+      - { id: questions-for-them, name: Questions for them, keywords: [questions for me, questions do you have, ask us, ask me] }
