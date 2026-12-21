@@ -9,7 +9,7 @@ import type { CompleteRequest, ConversationRequest, LlmConversation, LlmProvider
 /** Scripted answers by prompt id (research R10). `{ fail: <kind> }` makes that call fail with the kind. */
 export const FakeScriptSchema = z.object({
   complete: z.record(z.string(), z.unknown()).optional(),
-  conversation: z.record(z.string(), z.array(z.string())).optional(),
+  conversation: z.record(z.string(), z.array(z.union([z.string(), z.object({ fail: FailureKindSchema }).strict()]))).optional(),
 });
 export type FakeScript = z.infer<typeof FakeScriptSchema>;
 
@@ -22,7 +22,7 @@ export const FAKE_GEMINI_MODELS: GeminiModel[] = [
   { id: 'gemini-helium', label: 'Gemini Helium', efforts: FAKE_EFFORTS },
 ];
 
-export type FakeCall = { kind: 'complete' | 'conversation'; promptId: string; model: string; effort: Effort; prompt?: string };
+export type FakeCall = { kind: 'complete' | 'conversation' | 'send'; promptId: string; model: string; effort: Effort; prompt?: string };
 
 const FailSchema = z.object({ fail: FailureKindSchema }).strict();
 
@@ -34,15 +34,19 @@ function answer(script: FakeScript, promptId: string): unknown {
   return entry;
 }
 
-function fakeConversation(replies: string[] | undefined, promptId: string): LlmConversation {
+type ScriptedReply = NonNullable<FakeScript['conversation']>[string][number];
+
+function fakeConversation(replies: ScriptedReply[] | undefined, promptId: string, record: (message: string) => void): LlmConversation {
   let turn = 0;
-  async function* send(): AsyncGenerator<string> {
+  async function* send(message: string): AsyncGenerator<string> {
+    record(message);
     const reply = replies?.[turn];
     turn += 1;
     if (reply === undefined) throw new AiFailure('crashed', 'fake', `No scripted reply ${turn} for ${promptId}`);
+    if (typeof reply !== 'string') throw new AiFailure(reply.fail, 'fake', `Scripted ${reply.fail}`);
     yield* reply.match(/\S+\s*/g) ?? [];
   }
-  return { send: () => send(), close: async () => undefined };
+  return { send: (message) => send(message), close: async () => undefined };
 }
 
 /** The fake provider: tests and `AI_PROVIDER=fake` (constitution II, III). Never starts a process. */
@@ -56,8 +60,9 @@ export function createFakeProvider(script: FakeScript = DEFAULT_FAKE_SCRIPT): Ll
       return parseStructured(request.schema, answer(script, request.promptId), 'fake');
     },
     openConversation(request: ConversationRequest): LlmConversation {
-      calls.push({ kind: 'conversation', promptId: request.promptId, model: request.model, effort: request.effort });
-      return fakeConversation(script.conversation?.[request.promptId], request.promptId);
+      const call = { promptId: request.promptId, model: request.model, effort: request.effort };
+      calls.push({ kind: 'conversation', ...call });
+      return fakeConversation(script.conversation?.[request.promptId], request.promptId, (prompt) => calls.push({ kind: 'send', ...call, prompt }));
     },
   };
 }

@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest';
+import { collections, personas, question, scale, taxonomy } from './fixtures.ts';
+import { defaultSetup, LENGTH_OPTIONS, lengthKey, typeOptions } from './setupForm.ts';
+
+const options = { taxonomy, scale, personas, collections };
+
+describe('typeOptions', () => {
+  it('offers each taxonomy category, with system design and coding in M7 and the full loop in M8', () => {
+    expect(typeOptions(taxonomy).map((t) => [t.id, t.later ?? null])).toEqual([
+      ['behavioral', null],
+      ['people-management', null],
+      ['system-design', 'M7'],
+      ['coding', 'M7'],
+      ['open-ended', null],
+      ['full-loop', 'M8'],
+    ]);
+    expect(typeOptions(taxonomy)[0]!.description).toBe('STAR stories, values, collaboration');
+  });
+});
+
+describe('defaultSetup', () => {
+  it('starts with the first available type, Senior EM, the hiring manager and its pushback, the whole category, 35 minutes and feedback at the end', () => {
+    expect(defaultSetup(options)).toEqual({
+      type: 'behavioral',
+      level: 'senior_em',
+      persona: 'hiring-manager',
+      pushback: 'medium',
+      source: { kind: 'category' },
+      length: { kind: 'minutes', minutes: 35 },
+      feedback: 'end',
+    });
+  });
+
+  it('falls back to the first level and persona when the preferred ones are missing', () => {
+    const fewer = { ...options, personas: [personas[0]!], scale: { tracks: { ...scale.tracks, em: { ...scale.tracks.em, levels: [scale.tracks.em.levels[0]!] } } } };
+    expect(defaultSetup(fewer)).toMatchObject({ level: 'em', persona: 'bar-raiser', pushback: 'high' });
+  });
+
+  it('prefills the type and source from a question to practice', () => {
+    expect(defaultSetup(options, { question: question({ id: 'under', category: 'people-management' }) })).toMatchObject({ type: 'people-management', source: { kind: 'question', question: 'under' } });
+  });
+
+  it('ignores a question whose type is not available yet', () => {
+    expect(defaultSetup(options, { question: question({ id: 'g', category: 'coding' }) })).toMatchObject({ type: 'behavioral', source: { kind: 'category' } });
+  });
+
+  it('takes a whole earlier setup ("Practice again")', () => {
+    const earlier = { ...defaultSetup(options), type: 'open-ended', length: { kind: 'questions', count: 1 } as const };
+    expect(defaultSetup(options, { setup: earlier })).toEqual(earlier);
+  });
+});
+
+describe('length options', () => {
+  it('lists 1, 3 and 5 questions then 15, 35, 45 and 60 minutes, keyed for radios', () => {
+    expect(LENGTH_OPTIONS.map((o) => o.label)).toEqual(['1 question', '3 questions', '5 questions', '15 min', '35 min', '45 min', '60 min']);
+    expect(lengthKey({ kind: 'minutes', minutes: 35 })).toBe('minutes-35');
+  });
+});

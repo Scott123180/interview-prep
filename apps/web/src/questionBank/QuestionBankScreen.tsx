@@ -9,7 +9,7 @@ import { CollectionsPanel } from './CollectionsPanel.tsx';
 import { plural } from './format.ts';
 import { IssuesNotice } from './IssuesNotice.tsx';
 import { QuestionList } from './QuestionList.tsx';
-import { Tabs } from './Tabs.tsx';
+import { Tabs } from '../ui/Tabs.tsx';
 import { dataOf, useApi } from '../api/useApi.ts';
 
 const TABS = [

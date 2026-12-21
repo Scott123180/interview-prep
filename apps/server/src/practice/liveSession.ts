@@ -1,0 +1,277 @@
+import {
+  type AiUsedInfo,
+  MAX_FOLLOW_UPS,
+  type PracticeSetup,
+  type Question,
+  type SessionFrontMatter,
+  type SessionPhase,
+  type SessionView,
+  timeLimitMs,
+  type TranscriptEntry,
+  type TurnEvent,
+  type TurnFailure,
+} from '@interview-prep/shared';
+import { AiFailure, isAiFailure, type LlmConversation } from '../ai/index.ts';
+import { type Channel, createChannel } from './channel.ts';
+import { PracticeError } from './errors.ts';
+import { type InterviewerPrompts, plainTranscript } from './interviewerPrompts.ts';
+import { createMarkerFilter } from './markers.ts';
+import { renderSessionFile } from './sessionFile.ts';
+import { type InterviewerTurnKind, nextStep, type Step, turnKind } from './steps.ts';
+import type { SessionStore } from './store.ts';
+
+export type PlannedQuestion = Pick<Question, 'id' | 'title' | 'text' | 'followUps'>;
+
+export interface LiveSessionInit {
+  id: string;
+  file: string;
+  setup: PracticeSetup;
+  labels: SessionView['labels'];
+  ai: AiUsedInfo;
+  questions: PlannedQuestion[];
+  /** The rendered interviewer system prompt. */
+  system: string;
+  startedAt: number;
+}
+
+export interface LiveSessionDeps {
+  interviewer: { openConversation(request: { promptId: string; system: string }): LlmConversation };
+  prompts: InterviewerPrompts;
+  store: SessionStore;
+  now(): number;
+}
+
+type FileStatus = SessionFrontMatter['status'];
+
+const iso = (ms: number) => new Date(ms).toISOString();
+const fileLength = (length: PracticeSetup['length']): SessionFrontMatter['length'] => (length.kind === 'questions' ? { questions: length.count } : { minutes: length.minutes });
+const refuse = (code: 'session_busy' | 'session_ended' | 'session_paused' | 'invalid_request', message: string) => new PracticeError(code, message, code === 'invalid_request' ? 400 : 409);
+
+/** One session's state machine around one interviewer conversation (data-model.md, research R2-R4). */
+export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) {
+  const { setup, questions } = init;
+  const limit = timeLimitMs(setup.length);
+  const entries: TranscriptEntry[] = [];
+  let asked = 0;
+  let followUps = 0;
+  let phase: SessionPhase = 'interviewer';
+  let status: FileStatus = 'active';
+  let pausedMs = 0;
+  let pausedAt: number | undefined;
+  let endedAt: number | undefined;
+  let pending: { step: Step; message: string } | undefined;
+  let conversation: LlmConversation | undefined;
+  let failure: TurnFailure | null = null;
+  let busy = false;
+  let generation = 0;
+  let running: Promise<void> = Promise.resolve();
+  let scratchpad = '';
+
+  const elapsed = () => {
+    const end = endedAt ?? deps.now();
+    return Math.max(0, end - init.startedAt - pausedMs - (pausedAt === undefined ? 0 : end - pausedAt));
+  };
+  const timeUp = () => limit !== null && elapsed() >= limit;
+
+  function frontMatter(): SessionFrontMatter {
+    return {
+      id: init.id,
+      started: iso(init.startedAt),
+      ...(endedAt === undefined ? {} : { ended: iso(endedAt) }),
+      status,
+      type: setup.type,
+      level: setup.level,
+      persona: setup.persona,
+      pushback: setup.pushback,
+      feedback: setup.feedback,
+      length: fileLength(setup.length),
+      source: setup.source,
+      ai: init.ai,
+      paused_ms: pausedMs,
+      questions: questions.slice(0, asked).map((q) => q.id),
+    };
+  }
+
+  const persist = () => deps.store.write(init.id, renderSessionFile({ frontMatter: frontMatter(), entries, titles: questions.slice(0, asked).map((q) => q.title), typeName: init.labels.type }));
+
+  function view(): SessionView {
+    return {
+      id: init.id,
+      file: init.file,
+      setup,
+      labels: init.labels,
+      ai: init.ai,
+      status,
+      paused: pausedAt !== undefined,
+      phase,
+      busy,
+      questionNumber: asked,
+      questionCount: questions.length,
+      followUpsAsked: followUps,
+      startedAt: iso(init.startedAt),
+      endedAt: endedAt === undefined ? null : iso(endedAt),
+      elapsedMs: elapsed(),
+      remainingMs: limit === null ? null : Math.max(0, limit - elapsed()),
+      transcript: [...entries],
+      questions: questions.slice(0, asked).map((q) => ({ id: q.id, title: q.title })),
+      scratchpad,
+      failure,
+    };
+  }
+
+  async function dropConversation(): Promise<void> {
+    const current = conversation;
+    conversation = undefined;
+    // Closing must never throw: a conversation whose provider failed to open rejects here too.
+    await current?.close().catch((error: unknown) => console.error('Closing the interviewer conversation failed', error));
+  }
+
+  /** The conversation to send on; a new one after a failure gets the transcript first (D-081). */
+  function messageFor(message: string): { to: LlmConversation; text: Promise<string> } {
+    if (conversation) return { to: conversation, text: Promise.resolve(message) };
+    conversation = deps.interviewer.openConversation({ promptId: 'interviewer/system', system: init.system });
+    const lastTurn = entries.findLastIndex((e) => e.speaker === 'interviewer');
+    const text = lastTurn === -1 ? Promise.resolve(message) : deps.prompts.resume(plainTranscript(entries.slice(0, lastTurn + 1)), message);
+    return { to: conversation, text };
+  }
+
+  async function stream(channel: Channel<TurnEvent>, step: Step, message: string, turn: number) {
+    const { to, text } = messageFor(message);
+    const filter = createMarkerFilter();
+    let reply = '';
+    const show = (piece: string) => {
+      reply += piece;
+      if (piece && turn === generation) channel.push({ type: 'text', text: piece });
+    };
+    for await (const piece of to.send(await text)) show(filter.push(piece));
+    show(filter.end());
+    if (!reply.trim()) throw new AiFailure('invalid_output', init.ai.provider, 'The reply was empty');
+    return { kind: turnKind(step, filter.marker()), text: reply.trim() };
+  }
+
+  async function applyTurn(kind: InterviewerTurnKind, text: string): Promise<void> {
+    if (kind === 'question') {
+      asked += 1;
+      followUps = 0;
+    } else if (kind === 'follow-up') followUps += 1;
+    entries.push({ speaker: 'interviewer', kind, question: kind === 'closing' ? null : asked, text });
+    pending = undefined;
+    phase = kind === 'closing' ? 'done' : 'answer';
+    if (kind === 'closing') {
+      status = 'completed';
+      endedAt = deps.now();
+      await dropConversation();
+    }
+    // A failed save must not undo the reply: the next change rewrites the whole file (D-088).
+    await persist().catch((error: unknown) => console.error('Saving the session after a reply failed', error));
+  }
+
+  async function failed(error: unknown): Promise<TurnFailure> {
+    await dropConversation();
+    if (isAiFailure(error)) return { kind: error.kind, message: error.userMessage };
+    console.error('Interviewer turn failed', error);
+    return { kind: 'crashed', message: `Something went wrong on the app server: ${(error as Error).message}` };
+  }
+
+  async function runTurn(channel: Channel<TurnEvent>, step: Step, message: string, turn: number): Promise<void> {
+    try {
+      const reply = await stream(channel, step, message, turn);
+      if (turn !== generation) return;
+      await applyTurn(reply.kind, reply.text);
+      busy = false;
+      channel.push({ type: 'done', session: view() });
+    } catch (error) {
+      if (turn !== generation) return;
+      failure = await failed(error);
+      busy = false;
+      channel.push({ type: 'failure', failure, session: view() });
+    } finally {
+      if (turn === generation) busy = false;
+      channel.close();
+    }
+  }
+
+  function checkCanTurn(answer: string | undefined): void {
+    if (status !== 'active') throw refuse('session_ended', 'This interview has ended.');
+    if (busy) throw refuse('session_busy', 'The interviewer is still replying.');
+    if (pausedAt !== undefined) throw refuse('session_paused', 'The interview is paused. Resume it first.');
+    if (phase === 'answer' && answer === undefined) throw refuse('invalid_request', 'Send your answer.');
+    if (phase === 'interviewer' && answer !== undefined) throw refuse('invalid_request', 'Wait for the interviewer before answering.');
+  }
+
+  /** Record the answer and decide the message for the interviewer's next turn. */
+  async function prepare(answer: string | undefined): Promise<{ step: Step; message: string }> {
+    if (answer === undefined) return pending ?? { step: 'open', message: await deps.prompts.open(questions[0]!) };
+    const late = timeUp();
+    const step = nextStep({ asked, planned: questions.length, followUps, timeUp: late });
+    // Render first: a prompt error must not leave the answer recorded while the client offers it again.
+    const message = await deps.prompts.afterAnswer(answer, { step: step as Exclude<Step, 'open'>, followUpsLeft: MAX_FOLLOW_UPS - followUps, current: questions[asked - 1]!, next: questions[asked], nextNumber: asked + 1, timeUp: late });
+    if (status !== 'active') throw refuse('session_ended', 'This interview has ended.');
+    entries.push({ speaker: 'you', kind: 'answer', question: asked, text: answer });
+    phase = 'interviewer';
+    pending = { step, message };
+    await persist();
+    return pending;
+  }
+
+  /** Start the interviewer's next turn; its events stream from the returned channel (FR-014, FR-022, FR-023). */
+  async function startTurn(answer?: string): Promise<AsyncIterable<TurnEvent>> {
+    checkCanTurn(answer);
+    busy = true;
+    try {
+      pending = await prepare(answer);
+    } catch (error) {
+      busy = false;
+      throw error;
+    }
+    // The interview may have ended while the turn was being prepared.
+    if (status !== 'active') throw refuse('session_ended', 'This interview has ended.');
+    failure = null;
+    generation += 1;
+    const channel = createChannel<TurnEvent>();
+    running = runTurn(channel, pending.step, pending.message, generation).catch((error: unknown) => console.error('Interviewer turn crashed', error));
+    return channel;
+  }
+
+  async function pause(): Promise<SessionView> {
+    if (status !== 'active') throw refuse('session_ended', 'This interview has ended.');
+    if (busy) throw refuse('session_busy', 'Wait for the interviewer to finish before pausing.');
+    pausedAt ??= deps.now();
+    await persist();
+    return view();
+  }
+
+  async function resume(): Promise<SessionView> {
+    if (pausedAt !== undefined) {
+      pausedMs += deps.now() - pausedAt;
+      pausedAt = undefined;
+      await persist();
+    }
+    return view();
+  }
+
+  async function end(): Promise<SessionView> {
+    if (status !== 'active') return view();
+    if (pausedAt !== undefined) await resume();
+    generation += 1;
+    busy = false;
+    status = 'ended-early';
+    phase = 'done';
+    endedAt = deps.now();
+    pending = undefined;
+    failure = null;
+    await dropConversation();
+    await persist();
+    return view();
+  }
+
+  async function saveScratchpad(text: string): Promise<string> {
+    scratchpad = text;
+    await deps.store.writeScratchpad(init.id, text);
+    return iso(deps.now());
+  }
+
+  return { view, persist, startTurn, pause, resume, end, saveScratchpad, idle: () => running };
+}
+
+export type LiveSession = ReturnType<typeof createLiveSession>;

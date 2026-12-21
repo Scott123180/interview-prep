@@ -1,4 +1,4 @@
-import type { Question, Scale, TaxonomyWithCounts } from '@interview-prep/shared';
+import { LATER_TYPES, type Question, type Scale, type TaxonomyWithCounts } from '@interview-prep/shared';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useDocumentTitle } from '../shell/index.ts';
@@ -50,6 +50,18 @@ function Later({ id, title, text, milestone }: { id: string; title: string; text
   );
 }
 
+/** Practice this question: Practice prefilled with it (D-076); system design and coding wait for M7 (FR-011). */
+function PracticeAction({ q }: { q: Question }) {
+  const later = LATER_TYPES[q.category];
+  if (!later) return <Link className="button" to={`/practice?${new URLSearchParams({ question: q.id }).toString()}`}>Practice this question</Link>;
+  return (
+    <>
+      <button type="button" className="button" disabled aria-describedby="practice-later">Practice this question</button>
+      <span id="practice-later" className="badge">Coming in {later}</span>
+    </>
+  );
+}
+
 /** Delete (library question) or revert (library copy of a built-in one), after confirmation (FR-022). */
 function useDelete(q: Question, onError: (message: string) => void) {
   const navigate = useNavigate();
@@ -85,8 +97,7 @@ function Detail({ q, taxonomy, scale }: { q: Question; taxonomy: TaxonomyWithCou
       </div>
       <div className="actions">
         <Link className="button-primary" to={`${BANK}/questions/${encodeURIComponent(q.id)}/edit`}>Edit</Link>
-        <button type="button" className="button" disabled aria-describedby="practice-later">Practice this question</button>
-        <span id="practice-later" className="badge">Coming in M2</span>
+        <PracticeAction q={q} />
         {q.origin === 'library' && <button type="button" className="button-ghost" onClick={() => void remove.run()}>{remove.label}</button>}
       </div>
       <p role="status" className={status.isError ? 'status status-error' : 'status'}>{status.message}</p>

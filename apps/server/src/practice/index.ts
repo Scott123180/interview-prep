@@ -1,0 +1,4 @@
+// Public interface of the practice module (feature 006). Other server code imports from here only.
+export { PracticeError } from './errors.ts';
+export { createPracticeService, type PracticeService, type PracticeServiceOptions } from './service.ts';
+export { readSessionText, type SessionRecord } from './sessionFile.ts';

@@ -65,6 +65,16 @@ built-in file overrides it.
 - Each session is saved as `sessions/<date>-<slug>/session.md`. Front matter holds the metadata
   and scores, and the body holds the transcript as readable Markdown. Grading output goes in
   `report.md` next to it.
+- Practice sessions (feature 006) go through the server's `apps/server/src/practice/` module. It
+  plans the questions (source, level, never practiced first), runs one interviewer conversation
+  per session (`forJob('interviewer')`, prompts in `prompts/interviewer/`), drives each turn with a
+  step instruction and a leading `[[FOLLOW_UP]]`/`[[NEXT]]`/`[[END]]` marker (D-075), and rewrites
+  `session.md` (and `scratchpad.md`) atomically after every change. The transcript format is in
+  `specs/006-text-mock-interview/contracts/files.md` (D-082); `packages/shared/src/sessionFile.ts`
+  renders and parses it. Interviewer turns stream to the browser as NDJSON over the POST that
+  sends the answer (D-079) and run to completion on the server even if the page goes away
+  (D-080). Live sessions are held in memory; after a restart a session reads back from its file
+  as `interrupted`.
 
 ## AI: Claude and Gemini through their CLIs
 

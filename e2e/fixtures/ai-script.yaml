@@ -1,0 +1,7 @@
+# Fake interviewer for the E2E journeys (AI_PROVIDER=fake). Each new conversation replays these
+# replies in order: the opening question, a follow-up, then the closing.
+conversation:
+  interviewer/system:
+    - "Hello, thanks for making the time. Tell me about a time you strongly disagreed with someone at work."
+    - "[[FOLLOW_UP]] What would you do differently next time?"
+    - "[[END]] Thank you, that is all the time we have today."

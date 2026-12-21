@@ -1,0 +1,123 @@
+import { z } from 'zod';
+import { EffortSchema, FailureKindSchema, PROVIDER_IDS } from './aiApi.ts';
+import { EntityIdSchema, LevelIdSchema, PushbackLevels } from './content.ts';
+import { PersonaSchema } from './contentApi.ts';
+
+/** Practice setup, live session view and turn events (specs/006-text-mock-interview/data-model.md). */
+
+export const PushbackSchema = z.enum(PushbackLevels);
+export type Pushback = z.infer<typeof PushbackSchema>;
+
+export const FEEDBACK_TIMINGS = ['end', 'after-each'] as const;
+export const FeedbackTimingSchema = z.enum(FEEDBACK_TIMINGS);
+export type FeedbackTiming = z.infer<typeof FeedbackTimingSchema>;
+
+export const PracticeSourceSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('category'), subcategory: EntityIdSchema.optional() }),
+  z.object({ kind: z.literal('collection'), collection: z.string().min(1) }),
+  z.object({ kind: z.literal('question'), question: EntityIdSchema }),
+  z.object({ kind: z.literal('random') }),
+]);
+export type PracticeSource = z.infer<typeof PracticeSourceSchema>;
+
+export const QUESTION_COUNTS = [1, 3, 5] as const;
+export const SESSION_MINUTES = [15, 35, 45, 60] as const;
+export const SessionLengthSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('questions'), count: z.union(QUESTION_COUNTS.map((n) => z.literal(n))) }),
+  z.object({ kind: z.literal('minutes'), minutes: z.union(SESSION_MINUTES.map((n) => z.literal(n))) }),
+]);
+export type SessionLength = z.infer<typeof SessionLengthSchema>;
+
+export const PracticeSetupSchema = z.object({
+  type: EntityIdSchema,
+  level: LevelIdSchema,
+  persona: EntityIdSchema,
+  pushback: PushbackSchema,
+  source: PracticeSourceSchema,
+  length: SessionLengthSchema,
+  feedback: FeedbackTimingSchema,
+});
+export type PracticeSetup = z.infer<typeof PracticeSetupSchema>;
+
+/** Categories with a typed live screen in M2; the rest wait for their milestone (FR-002). */
+export const LATER_TYPES: Readonly<Record<string, string>> = { 'system-design': 'M7', coding: 'M7' };
+export const MAX_FOLLOW_UPS = 2;
+export const MAX_ANSWER_LENGTH = 20_000;
+export const MAX_SCRATCHPAD_LENGTH = 100_000;
+
+/** One question per started 10 minutes, or the chosen count (D-083). */
+export function plannedQuestionCount(length: SessionLength): number {
+  return length.kind === 'questions' ? length.count : Math.ceil(length.minutes / 10);
+}
+
+export function timeLimitMs(length: SessionLength): number | null {
+  return length.kind === 'minutes' ? length.minutes * 60_000 : null;
+}
+
+export const SPEAKERS = ['interviewer', 'you'] as const;
+export const ENTRY_KINDS = ['question', 'follow-up', 'answer', 'closing'] as const;
+export const TranscriptEntrySchema = z
+  .object({
+    speaker: z.enum(SPEAKERS),
+    kind: z.enum(ENTRY_KINDS),
+    question: z.number().int().min(1).nullable(),
+    text: z.string().min(1),
+  })
+  .refine((e) => (e.kind === 'answer') === (e.speaker === 'you'), { message: 'Only the candidate answers; only the interviewer asks or closes.', path: ['kind'] })
+  .refine((e) => (e.kind === 'closing') === (e.question === null), { message: 'Only the closing has no question number.', path: ['question'] });
+export type TranscriptEntry = z.infer<typeof TranscriptEntrySchema>;
+
+export const AiUsedSchema = z.object({ provider: z.enum([...PROVIDER_IDS, 'fake']), model: z.string(), effort: EffortSchema });
+export type AiUsedInfo = z.infer<typeof AiUsedSchema>;
+
+export const SESSION_STATUSES = ['active', 'completed', 'ended-early', 'interrupted'] as const;
+export const SessionStatusSchema = z.enum(SESSION_STATUSES);
+export type SessionStatus = z.infer<typeof SessionStatusSchema>;
+
+export const SESSION_PHASES = ['interviewer', 'answer', 'done'] as const;
+export type SessionPhase = (typeof SESSION_PHASES)[number];
+
+export const TurnFailureSchema = z.object({ kind: FailureKindSchema, message: z.string() });
+export type TurnFailure = z.infer<typeof TurnFailureSchema>;
+
+export const SessionViewSchema = z.object({
+  id: z.string(),
+  file: z.string(),
+  setup: PracticeSetupSchema,
+  labels: z.object({ type: z.string(), level: z.string(), persona: z.string() }),
+  ai: AiUsedSchema,
+  status: SessionStatusSchema,
+  paused: z.boolean(),
+  phase: z.enum(SESSION_PHASES),
+  busy: z.boolean(),
+  questionNumber: z.number().int().min(0),
+  questionCount: z.number().int().min(0),
+  followUpsAsked: z.number().int().min(0).max(MAX_FOLLOW_UPS),
+  startedAt: z.string(),
+  endedAt: z.string().nullable(),
+  elapsedMs: z.number().int().min(0),
+  remainingMs: z.number().int().min(0).nullable(),
+  transcript: z.array(TranscriptEntrySchema),
+  questions: z.array(z.object({ id: z.string(), title: z.string() })),
+  scratchpad: z.string(),
+  failure: TurnFailureSchema.nullable(),
+});
+export type SessionView = z.infer<typeof SessionViewSchema>;
+
+/** One NDJSON line of POST /api/sessions/:id/turns. */
+export const TurnEventSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('text'), text: z.string() }),
+  z.object({ type: z.literal('done'), session: SessionViewSchema }),
+  z.object({ type: z.literal('failure'), failure: TurnFailureSchema, session: SessionViewSchema }),
+]);
+export type TurnEvent = z.infer<typeof TurnEventSchema>;
+
+export const TurnRequestSchema = z.object({ answer: z.string().trim().min(1, 'Type an answer first.').max(MAX_ANSWER_LENGTH, `Answers are limited to ${MAX_ANSWER_LENGTH.toLocaleString('en')} characters.`).optional() });
+export type TurnRequest = z.infer<typeof TurnRequestSchema>;
+
+export const ScratchpadRequestSchema = z.object({ text: z.string().max(MAX_SCRATCHPAD_LENGTH, `The scratchpad is limited to ${MAX_SCRATCHPAD_LENGTH.toLocaleString('en')} characters.`) });
+export const ScratchpadSavedSchema = z.object({ savedAt: z.string() });
+
+/** GET /api/personas */
+export const PersonaListSchema = z.object({ personas: z.array(PersonaSchema) });
+export type PersonaList = z.infer<typeof PersonaListSchema>;

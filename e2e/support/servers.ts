@@ -33,7 +33,7 @@ export function webServers(opts: { apiPort: number; webPort: number; configFile:
     {
       command: 'node_modules/.bin/tsx apps/server/src/index.ts',
       url: `http://127.0.0.1:${opts.apiPort}/api/health`,
-      env: { PORT: String(opts.apiPort), AI_PROVIDER: 'fake', INTERVIEW_PREP_CONFIG: opts.configFile },
+      env: { PORT: String(opts.apiPort), AI_PROVIDER: 'fake', AI_FAKE_SCRIPT: 'e2e/fixtures/ai-script.yaml', INTERVIEW_PREP_CONFIG: opts.configFile },
       reuseExistingServer: false,
       stdout: 'ignore',
     },
