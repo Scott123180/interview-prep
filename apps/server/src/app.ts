@@ -1,5 +1,7 @@
 import { Hono } from 'hono';
+import type { ContentLibrary } from './content/index.ts';
 import { apiError } from './errors.ts';
+import { contentRoutes } from './routes/content.ts';
 import { healthRoutes } from './routes/health.ts';
 import { libraryRoutes } from './routes/library.ts';
 
@@ -12,6 +14,8 @@ export interface AppDeps {
   env: AppEnv;
   /** The user's home folder, used to expand `~`. */
   homeDir: string;
+  /** The content index (built-in content plus the library folder). */
+  content: ContentLibrary;
 }
 
 /** Build the API. Routes are tested in-process with `app.request()`; no port is opened. */
@@ -26,6 +30,7 @@ export function createApp(deps: AppDeps): Hono {
   });
   app.route('/api', healthRoutes);
   app.route('/api', libraryRoutes(deps));
+  app.route('/api', contentRoutes(deps.content));
   app.notFound((c) => c.json(apiError('not_found', `No API route for ${c.req.method} ${c.req.path}.`), 404));
   app.onError((error, c) => {
     console.error(error);

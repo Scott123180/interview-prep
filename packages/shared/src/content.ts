@@ -1,0 +1,149 @@
+import { z } from 'zod';
+
+/**
+ * Schemas for content files (specs/002-content-library/contracts/files.md). Files use the
+ * wireframes' snake_case keys. Unknown keys are dropped, never errors (D-030).
+ */
+
+export const ENTITY_ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+export const LEVEL_ID_PATTERN = /^[a-z0-9]+(_[a-z0-9]+)*$/;
+
+export const EntityIdSchema = z
+  .string()
+  .regex(ENTITY_ID_PATTERN, 'Use lowercase letters, digits and single hyphens, like "people-underperformer".');
+export const LevelIdSchema = z.string().regex(LEVEL_ID_PATTERN, 'Use a level id from the scale, like "senior_em" or "staff".');
+
+export const Tracks = ['em', 'ic'] as const;
+export const TrackSchema = z.enum(Tracks);
+export type Track = z.infer<typeof TrackSchema>;
+
+export const Difficulties = ['easy', 'medium', 'hard'] as const;
+export const DifficultySchema = z.enum(Difficulties);
+export type Difficulty = z.infer<typeof DifficultySchema>;
+
+export const QuestionSources = ['built-in', 'mine', 'imported', 'ai'] as const;
+export const QuestionSourceSchema = z.enum(QuestionSources);
+export type QuestionSource = z.infer<typeof QuestionSourceSchema>;
+
+const Text = z.string().trim().min(1, 'Must not be empty.');
+const TextList = z.array(Text).default([]);
+
+/** Adds an issue at `[...path, i, 'id']` for every item whose id appeared earlier in `items`. */
+function addDuplicateIdIssues(items: readonly { id: string }[], path: PropertyKey[], ctx: z.RefinementCtx, seen = new Map<string, string>()) {
+  items.forEach((item, i) => {
+    const first = seen.get(item.id);
+    if (first !== undefined) ctx.addIssue({ code: 'custom', path: [...path, i, 'id'], message: `Duplicate id "${item.id}" (first used at ${first}).` });
+    else seen.set(item.id, [...path, i].join('.'));
+  });
+}
+
+const TrackListSchema = z
+  .array(TrackSchema)
+  .min(1, 'List at least one track: em, ic.')
+  .refine((tracks) => new Set(tracks).size === tracks.length, 'List each track once.')
+  .default(['em', 'ic']);
+
+export const QuestionFrontMatterSchema = z.object({
+  id: EntityIdSchema.optional(),
+  title: Text.optional(),
+  category: EntityIdSchema,
+  subcategory: EntityIdSchema,
+  tracks: TrackListSchema,
+  levels: z.array(LevelIdSchema).default([]),
+  difficulty: DifficultySchema.optional(),
+  tags: TextList,
+  follow_ups: TextList,
+  signals: TextList,
+  rubric: EntityIdSchema.optional(),
+  source: QuestionSourceSchema.optional(),
+  starter_code: z.string().optional(),
+  tests: z.array(z.object({ input: z.string(), expected: z.string() })).optional(),
+});
+export type QuestionFrontMatter = z.infer<typeof QuestionFrontMatterSchema>;
+
+export const SubcategorySchema = z.object({ id: EntityIdSchema, name: Text });
+export const CategorySchema = z.object({
+  id: EntityIdSchema,
+  name: Text,
+  description: Text.optional(),
+  subcategories: z.array(SubcategorySchema).default([]),
+});
+export type Category = z.infer<typeof CategorySchema>;
+
+export const TaxonomyFileSchema = z
+  .object({ categories: z.array(CategorySchema) })
+  .superRefine((taxonomy, ctx) => {
+    addDuplicateIdIssues(taxonomy.categories, ['categories'], ctx);
+    taxonomy.categories.forEach((c, i) => addDuplicateIdIssues(c.subcategories, ['categories', i, 'subcategories'], ctx));
+  });
+export type Taxonomy = z.infer<typeof TaxonomyFileSchema>;
+
+export const LevelSchema = z.object({ id: LevelIdSchema, name: Text, summary: Text });
+export type Level = z.infer<typeof LevelSchema>;
+export const TrackDefinitionSchema = z.object({ name: Text, levels: z.array(LevelSchema).min(1, 'List at least one level.') });
+
+export const ScaleFileSchema = z
+  .object({ tracks: z.object({ em: TrackDefinitionSchema, ic: TrackDefinitionSchema }) })
+  .superRefine((scale, ctx) => {
+    const seen = new Map<string, string>();
+    for (const track of Tracks) addDuplicateIdIssues(scale.tracks[track].levels, ['tracks', track, 'levels'], ctx, seen);
+  });
+export type Scale = z.infer<typeof ScaleFileSchema>;
+
+export const RubricDimensionSchema = z.object({
+  id: EntityIdSchema,
+  name: Text,
+  description: Text,
+  expectations: z.record(LevelIdSchema, Text).optional(),
+});
+
+export const RubricFileSchema = z
+  .object({
+    id: EntityIdSchema.optional(),
+    name: Text,
+    description: Text.optional(),
+    categories: z.array(EntityIdSchema).min(1, 'List at least one category this rubric grades.'),
+    dimensions: z.array(RubricDimensionSchema).min(1, 'List at least one dimension.'),
+  })
+  .superRefine((rubric, ctx) => addDuplicateIdIssues(rubric.dimensions, ['dimensions'], ctx));
+export type RubricFile = z.infer<typeof RubricFileSchema>;
+
+export const PersonaKinds = ['interviewer', 'coach'] as const;
+export const PushbackLevels = ['low', 'medium', 'high'] as const;
+export const PersonaFrontMatterSchema = z.object({
+  id: EntityIdSchema.optional(),
+  name: Text,
+  kind: z.enum(PersonaKinds),
+  pushback: z.enum(PushbackLevels).default('medium'),
+  voice: Text.optional(),
+});
+export type PersonaFrontMatter = z.infer<typeof PersonaFrontMatterSchema>;
+
+/** Filter fields shared by the question list query and saved-filter collections. */
+export const QuestionFilterSchema = z.object({
+  category: z.string().optional(),
+  subcategory: z.string().optional(),
+  track: TrackSchema.optional(),
+  level: z.string().optional(),
+  tag: z.string().optional(),
+  difficulty: DifficultySchema.optional(),
+  source: QuestionSourceSchema.optional(),
+  q: z.string().optional(),
+});
+export type QuestionFilter = z.infer<typeof QuestionFilterSchema>;
+
+export const CollectionKinds = ['hand', 'coach', 'import', 'smart'] as const;
+export const CollectionFileSchema = z
+  .object({
+    id: EntityIdSchema.optional(),
+    name: Text,
+    description: Text.optional(),
+    kind: z.enum(CollectionKinds).default('hand'),
+    questions: z.array(EntityIdSchema).optional(),
+    filter: QuestionFilterSchema.optional(),
+  })
+  .superRefine((c, ctx) => {
+    if (c.questions && c.filter) ctx.addIssue({ code: 'custom', path: ['filter'], message: 'Use either questions or filter, not both.' });
+    if (!c.questions && !c.filter) ctx.addIssue({ code: 'custom', path: ['questions'], message: 'Add questions (a list of question ids) or a filter.' });
+  });
+export type CollectionFile = z.infer<typeof CollectionFileSchema>;

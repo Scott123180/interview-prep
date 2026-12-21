@@ -1,8 +1,9 @@
 import { ApiErrorSchema, HealthSchema } from '@interview-prep/shared';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../app.ts';
+import { emptyContent } from '../test-helpers.ts';
 
-const app = createApp({ env: {}, homeDir: '/nonexistent-home' });
+const app = createApp({ env: {}, homeDir: '/nonexistent-home', content: await emptyContent() });
 
 describe('GET /api/health', () => {
   it('reports that the server is running and its version', async () => {

@@ -38,7 +38,8 @@ export function webServers(opts: { apiPort: number; webPort: number; configFile:
       stdout: 'ignore',
     },
     {
-      command: 'node_modules/.bin/vite apps/web --logLevel warn',
+      // --bypass-lock: E2E uses its own ports, so it may run while `npm run dev` is open (Vite 8 locks one dev server per project).
+      command: 'node_modules/.bin/vite apps/web --logLevel warn --bypass-lock',
       url: `http://127.0.0.1:${opts.webPort}`,
       env: { WEB_PORT: String(opts.webPort), API_PORT: String(opts.apiPort) },
       reuseExistingServer: false,

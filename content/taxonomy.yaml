@@ -1,0 +1,56 @@
+# Question categories and subcategories (the order here is the order in the app).
+# Add your own in taxonomy.yaml in your library folder: same shape, merged by id.
+categories:
+  - id: behavioral
+    name: Behavioral
+    description: STAR stories, values, collaboration
+    subcategories:
+      - { id: leadership, name: Leadership }
+      - { id: conflict, name: Conflict }
+      - { id: failure, name: Failure }
+      - { id: ownership, name: Ownership }
+      - { id: ambiguity, name: Ambiguity }
+      - { id: collaboration, name: Collaboration }
+
+  - id: people-management
+    name: People management
+    description: Hiring, performance, org design, strategy
+    subcategories:
+      - { id: hiring, name: Hiring }
+      - { id: performance, name: Performance }
+      - { id: growth-mentoring, name: Growth & mentoring }
+      - { id: org-design, name: Org design }
+      - { id: strategy, name: Strategy }
+      - { id: stakeholders, name: Stakeholders }
+
+  - id: system-design
+    name: System design
+    description: Requirements, architecture, trade-offs
+    subcategories:
+      - { id: storage, name: Storage }
+      - { id: messaging, name: Messaging }
+      - { id: real-time, name: Real-time }
+      - { id: search, name: Search }
+      - { id: apis-rate-limits, name: APIs & rate limits }
+      - { id: data-pipelines, name: Data pipelines }
+      - { id: deep-dive, name: Technical deep dive }
+
+  - id: coding
+    name: Coding
+    description: Algorithms, thinking out loud, tests
+    subcategories:
+      - { id: arrays-strings, name: Arrays & strings }
+      - { id: intervals, name: Intervals }
+      - { id: trees, name: Trees }
+      - { id: graphs, name: Graphs }
+      - { id: dp, name: DP }
+      - { id: concurrency, name: Concurrency }
+
+  - id: open-ended
+    name: Open-ended
+    description: Tell me about yourself, why us, questions for them
+    subcategories:
+      - { id: intro-pitch, name: Intro & pitch }
+      - { id: why-us, name: Why us }
+      - { id: career-story, name: Career story }
+      - { id: questions-for-them, name: Questions for them }

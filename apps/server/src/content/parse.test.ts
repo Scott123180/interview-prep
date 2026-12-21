@@ -1,0 +1,153 @@
+import { describe, expect, it } from 'vitest';
+import { stringify } from 'yaml';
+import { idFromFileName, parseCollection, parsePersona, parseQuestion, parseRubric, parseScale, parseTaxonomy, type SourceFile } from './parse.ts';
+import { markdown, questionMd, SCALE_YAML, TAXONOMY_YAML } from './testing.ts';
+
+function src(path: string, text: string, origin: SourceFile['origin'] = 'library'): SourceFile {
+  return { path, file: `/root/${path}`, origin, text };
+}
+
+describe('idFromFileName', () => {
+  it('turns a file name into an id', () => {
+    expect(idFromFileName('questions/x/My Question (v2).md')).toBe('my-question-v2');
+    expect(idFromFileName('questions/x/underperformer.md')).toBe('underperformer');
+  });
+});
+
+describe('parseQuestion', () => {
+  it('reads a file that starts with a byte-order mark', () => {
+    const { value, issues } = parseQuestion(src('questions/behavioral/conflict/q.md', `\uFEFF${questionMd({ id: 'q-bom' })}`));
+
+    expect(issues).toEqual([]);
+    expect(value?.id).toBe('q-bom');
+  });
+
+  it('never evaluates non-YAML front matter', () => {
+    const marker = '__frontMatterEvaluated';
+    const text = `---js\n{ id: (globalThis.${marker} = true, 'q-js') }\n---\nText.\n`;
+
+    const { value, issues } = parseQuestion(src('questions/behavioral/conflict/q.md', text));
+
+    expect(value).toBeUndefined();
+    expect(issues).toHaveLength(1);
+    expect((globalThis as Record<string, unknown>)[marker]).toBeUndefined();
+  });
+
+  it('reads front matter and text into a question with camelCase fields', () => {
+    const text = questionMd({ id: 'q-1', follow_ups: ['Why?'], signals: ['Owns it'], starter_code: 'x', tests: [{ input: '1', expected: '2' }] });
+
+    const { value, issues } = parseQuestion(src('questions/behavioral/conflict/q.md', text));
+
+    expect(issues).toEqual([]);
+    expect(value).toMatchObject({
+      id: 'q-1',
+      category: 'behavioral',
+      subcategory: 'conflict',
+      tracks: ['em', 'ic'],
+      followUps: ['Why?'],
+      signals: ['Owns it'],
+      starterCode: 'x',
+      tests: [{ input: '1', expected: '2' }],
+      text: 'Tell me about a time you disagreed with your manager.',
+      origin: 'library',
+      path: 'questions/behavioral/conflict/q.md',
+      file: '/root/questions/behavioral/conflict/q.md',
+    });
+  });
+
+  it('takes the id from the file name when the front matter has none', () => {
+    expect(parseQuestion(src('questions/a/Rate Limiter.md', questionMd())).value?.id).toBe('rate-limiter');
+  });
+
+  it('takes the title from the first line of the text, without heading marks, when there is no title', () => {
+    const { value } = parseQuestion(src('questions/q.md', questionMd({}, '\n## Design a rate limiter\n\nFor a public API.')));
+
+    expect(value?.title).toBe('Design a rate limiter');
+  });
+
+  it('shortens a long first line to 120 characters for the title', () => {
+    const { value } = parseQuestion(src('questions/q.md', questionMd({}, 'word '.repeat(60))));
+
+    expect(value?.title).toHaveLength(120);
+    expect(value?.title.endsWith('…')).toBe(true);
+  });
+
+  it('prefers an explicit title', () => {
+    expect(parseQuestion(src('questions/q.md', questionMd({ title: 'Short' }))).value?.title).toBe('Short');
+  });
+
+  it('defaults the source to mine for library files and built-in for built-in files', () => {
+    expect(parseQuestion(src('questions/q.md', questionMd())).value?.source).toBe('mine');
+    expect(parseQuestion(src('questions/q.md', questionMd(), 'built-in')).value?.source).toBe('built-in');
+    expect(parseQuestion(src('questions/q.md', questionMd({ source: 'imported' }))).value?.source).toBe('imported');
+  });
+
+  it('treats empty YAML values as missing', () => {
+    const text = '---\ncategory: behavioral\nsubcategory: conflict\ntags:\n---\nQuestion?\n';
+
+    expect(parseQuestion(src('questions/q.md', text)).value?.tags).toEqual([]);
+  });
+
+  it('reports an empty question text on the field text', () => {
+    const { value, issues } = parseQuestion(src('questions/q.md', questionMd({}, '   ')));
+
+    expect(value).toBeUndefined();
+    expect(issues).toEqual([expect.objectContaining({ file: '/root/questions/q.md', field: 'text' })]);
+  });
+
+  it('reports a file without front matter', () => {
+    const { issues } = parseQuestion(src('questions/q.md', 'Just a question?'));
+
+    expect(issues).toEqual([expect.objectContaining({ field: '(file)', message: expect.stringContaining('front matter') })]);
+  });
+
+  it('reports front matter that is not valid YAML', () => {
+    const { issues } = parseQuestion(src('questions/q.md', '---\ncategory: [behavioral\n---\nText\n'));
+
+    expect(issues).toEqual([expect.objectContaining({ field: '(file)', message: expect.stringContaining('not valid YAML') })]);
+  });
+
+  it('reports front matter that is a list instead of key: value pairs', () => {
+    expect(parseQuestion(src('questions/q.md', '---\n- a\n- b\n---\nText\n')).issues[0]?.field).toBe('(file)');
+  });
+
+  it('reports every schema problem plus an id that cannot be derived', () => {
+    const { issues } = parseQuestion(src('questions/---.md', questionMd({ tracks: ['manager'], difficulty: 'x' })));
+
+    expect(issues.map((i) => i.field)).toEqual(['tracks.0', 'difficulty', 'id']);
+  });
+});
+
+describe('YAML files', () => {
+  it('parses the taxonomy and the scale', () => {
+    expect(parseTaxonomy(src('taxonomy.yaml', TAXONOMY_YAML)).value?.categories).toHaveLength(2);
+    expect(parseScale(src('scale.yaml', SCALE_YAML)).value?.tracks.ic.levels).toHaveLength(2);
+  });
+
+  it('reports a YAML file that cannot be parsed', () => {
+    expect(parseTaxonomy(src('taxonomy.yaml', 'categories: [\n')).issues[0]).toMatchObject({ field: '(file)' });
+  });
+
+  it('reports an empty YAML file on the whole file', () => {
+    expect(parseScale(src('scale.yaml', '')).issues[0]).toMatchObject({ field: '(file)' });
+  });
+
+  it('parses a rubric with its id from the file name', () => {
+    const text = stringify({ name: 'Behavioral', categories: ['behavioral'], dimensions: [{ id: 'structure', name: 'Structure', description: 'STAR.' }] });
+
+    expect(parseRubric(src('rubrics/behavioral.yaml', text)).value).toMatchObject({ id: 'behavioral', name: 'Behavioral', path: 'rubrics/behavioral.yaml' });
+  });
+
+  it('parses a collection with defaults and reports a missing name', () => {
+    expect(parseCollection(src('collections/loop.yaml', stringify({ name: 'Loop', questions: ['a'] }))).value).toMatchObject({ id: 'loop', kind: 'hand' });
+    expect(parseCollection(src('collections/loop.yaml', stringify({ questions: ['a'] }))).issues[0]).toMatchObject({ field: 'name', message: 'Required.' });
+  });
+});
+
+describe('parsePersona', () => {
+  it('reads front matter and keeps the body as the description', () => {
+    const text = markdown({ name: 'Bar raiser', kind: 'interviewer', pushback: 'high' }, 'Probes every claim.');
+
+    expect(parsePersona(src('personas/bar-raiser.md', text)).value).toMatchObject({ id: 'bar-raiser', pushback: 'high', description: 'Probes every claim.' });
+  });
+});

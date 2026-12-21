@@ -2,6 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach } from 'vitest';
+import { type ContentLibrary, createContentLibrary } from './content/index.ts';
 
 /** A fresh temporary folder per call, removed after the test. */
 export function useTempDir(): () => Promise<string> {
@@ -14,4 +15,9 @@ export function useTempDir(): () => Promise<string> {
     dirs.push(dir);
     return dir;
   };
+}
+
+/** A content library with no built-in content and no library, for tests that do not read content. */
+export async function emptyContent(): Promise<ContentLibrary> {
+  return createContentLibrary({ builtInDir: join(tmpdir(), 'interview-prep-no-content') });
 }
