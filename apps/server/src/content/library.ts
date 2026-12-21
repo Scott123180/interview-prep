@@ -11,6 +11,8 @@ export interface ContentLibrary {
   taxonomy(): TaxonomyWithCounts;
   scale(): Scale;
   issues(): ContentIssues;
+  /** The folders content is read from; writers use `libraryDir` (feature 003). */
+  roots(): ContentRoots;
   /** The whole current snapshot (rubrics, personas, collections) for later features. */
   snapshot(): ContentSnapshot;
   /** Rebuild from the files; one build at a time, with at most one more queued. */
@@ -77,6 +79,7 @@ export async function createContentLibrary(options: ContentLibraryOptions): Prom
     scale: () => current.scale,
     issues: () => ({ issues: [...current.issues], loadedAt: current.loadedAt.toISOString() }),
     snapshot: () => current,
+    roots: () => ({ builtInDir, libraryDir }),
     reload,
     async setLibraryDir(dir) {
       libraryDir = dir;

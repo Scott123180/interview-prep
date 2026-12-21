@@ -1,6 +1,6 @@
-import type { ApiError, ApiErrorCode } from '@interview-prep/shared';
+import type { ApiError, ApiErrorCode, FieldError } from '@interview-prep/shared';
 
-/** Build the JSON body for an API error response. */
-export function apiError(code: ApiErrorCode, message: string, field?: string): ApiError {
-  return { error: field === undefined ? { code, message } : { code, message, field } };
+/** Build the JSON body for an API error response; `fields` lists invalid form fields. */
+export function apiError(code: ApiErrorCode, message: string, field?: string, fields?: FieldError[]): ApiError {
+  return { error: { code, message, ...(field === undefined ? {} : { field }), ...(fields === undefined ? {} : { fields }) } };
 }

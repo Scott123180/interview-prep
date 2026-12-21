@@ -88,7 +88,16 @@ programmatically after navigation and shows no ring.
 | `.field`, `.input`, `.hint` | Label, input and help text |
 | `.button-primary` | The screen's single primary action |
 | `.status`, `.status-success`, `.status-error` | Live feedback after an action (`role="status"`) |
-| `.notice-warning` | A problem the user should fix (e.g. invalid settings file) |
+| `.notice-warning` | A problem the user should fix (e.g. invalid settings file); also a `<details>` disclosure |
+| `.button`, `.button-ghost`, `.link-button` | Secondary and quiet actions; a heading-sized text button |
+| `.tabs`, `.tab` | WAI-ARIA tabs (`Tabs.tsx`): roving tab stop, arrow/Home/End keys |
+| `.card-grid`, `.category-card`, `.collection-card`, `.card-muted` | Card grids; a pressed collection card uses accent-soft; muted cards for "coming later" placeholders |
+| `.chips`, `.chip` | Pill toggle buttons (`aria-pressed`) with a count |
+| `.table-wrap`, `.question-table` | A table that scrolls inside its own box at narrow widths |
+| `.selection-bar` | Sticky bar of actions on selected rows |
+| `.tag-list`, `.tag`, `.plain-list` | Metadata tags and simple bullet lists |
+| `.field-error`, `.field-row`, `.checkbox-group`, `.checkbox` | Inline field errors (linked by `aria-describedby`), two-up fields, checkbox groups in a `fieldset` |
+| `.visually-hidden` | Text for screen readers only |
 
 ## Adding to the system
 

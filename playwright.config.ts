@@ -20,5 +20,10 @@ export default defineConfig({
     baseURL: `http://127.0.0.1:${WEB_PORT}`,
     trace: 'retain-on-failure',
   },
+  // The settings journey switches the shared library folder, so it runs after every other spec (D-044).
+  projects: [
+    { name: 'main', testIgnore: 'settings.spec.ts' },
+    { name: 'settings', testMatch: 'settings.spec.ts', dependencies: ['main'] },
+  ],
   webServer: webServers({ apiPort: API_PORT, webPort: WEB_PORT, configFile: env.configFile }),
 });

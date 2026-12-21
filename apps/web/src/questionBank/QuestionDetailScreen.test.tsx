@@ -1,0 +1,129 @@
+import { screen, within } from '@testing-library/react';
+import { Route } from 'react-router';
+import { describe, expect, it, vi } from 'vitest';
+import { QuestionBankScreen } from './QuestionBankScreen.tsx';
+import { QuestionDetailScreen } from './QuestionDetailScreen.tsx';
+import { question, renderAt, stubApi } from './testing.tsx';
+
+const ROUTE = '/question-bank/questions/:id';
+const open = (id: string) => renderAt(`/question-bank/questions/${id}`, ROUTE, <QuestionDetailScreen />, <Route path="/question-bank" element={<QuestionBankScreen />} />);
+
+const full = question({
+  id: 'under',
+  title: 'Managing an underperformer',
+  text: 'Tell me about an engineer who was underperforming.',
+  category: 'people-management',
+  subcategory: 'performance',
+  tracks: ['em'],
+  levels: ['em', 'senior_em'],
+  difficulty: 'medium',
+  tags: ['feedback', 'coaching'],
+  signals: ['Diagnosed the cause before acting'],
+  followUps: ['What if the plan had not worked?'],
+  path: 'questions/people-management/performance/under.md',
+});
+
+describe('QuestionDetailScreen (US1)', () => {
+  it('shows everything about the question', async () => {
+    stubApi(undefined, { questions: [full] });
+    open('under');
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Managing an underperformer' })).toBeInTheDocument();
+    expect(screen.getByText('Tell me about an engineer who was underperforming.')).toBeInTheDocument();
+    const facts = screen.getByRole('list', { name: 'About this question' });
+    for (const text of ['People management › Performance', 'EM track', 'EM · Senior EM', 'medium', 'feedback', 'coaching', 'built-in']) {
+      expect(within(facts).getByText(text)).toBeInTheDocument();
+    }
+    expect(screen.getByText('questions/people-management/performance/under.md')).toBeInTheDocument();
+    expect(screen.getByText(/Built-in question/)).toBeInTheDocument();
+    const signals = screen.getByRole('region', { name: 'What interviewers look for' });
+    expect(within(signals).getByText('Diagnosed the cause before acting')).toBeInTheDocument();
+    const followUps = screen.getByRole('region', { name: 'Likely follow-ups' });
+    expect(within(followUps).getByText('What if the plan had not worked?')).toBeInTheDocument();
+  });
+
+  it('shows empty states for missing signals and follow-ups, and any level', async () => {
+    stubApi(undefined, { questions: [question()] });
+    open('peer');
+
+    await screen.findByRole('heading', { level: 1, name: 'Peer conflict' });
+    expect(within(screen.getByRole('region', { name: 'What interviewers look for' })).getByText(/None yet/)).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Likely follow-ups' })).getByText(/None yet/)).toBeInTheDocument();
+    expect(screen.getByText('Any level')).toBeInTheDocument();
+  });
+
+  it('shows practice, stories and attempts as coming later, and Edit as the action', async () => {
+    stubApi(undefined, { questions: [full] });
+    open('under');
+
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.getByRole('button', { name: 'Practice this question' })).toBeDisabled();
+    expect(screen.getAllByText('Coming in M2').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText('Coming in M6')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Edit' })).toHaveAttribute('href', '/question-bank/questions/under/edit');
+    expect(screen.queryByRole('button', { name: /Delete|Revert/ })).not.toBeInTheDocument();
+  });
+
+  it('says when no question has the id', async () => {
+    stubApi();
+    open('gone');
+
+    expect(await screen.findByText('No question with id "gone".')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to the question bank' })).toHaveAttribute('href', '/question-bank');
+  });
+
+  it('announces the status the previous screen left', async () => {
+    stubApi(undefined, { questions: [full] });
+    renderAt({ pathname: '/question-bank/questions/under', state: { status: 'Saved.' } }, ROUTE, <QuestionDetailScreen />);
+
+    expect(await screen.findByText('Saved.')).toHaveAttribute('role', 'status');
+  });
+});
+
+describe('QuestionDetailScreen: delete (US7)', () => {
+  const mine = question({ id: 'mine', title: 'My question', source: 'mine', origin: 'library' });
+  const copy = question({ id: 'peer', origin: 'library', source: 'built-in' });
+
+  it('deletes a library question after confirmation and returns to the bank', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const { calls } = stubApi((call) => (call.method === 'DELETE' ? { body: { id: 'mine', restored: null } } : undefined), { questions: [mine] });
+    const { user } = open('mine');
+
+    await user.click(await screen.findByRole('button', { name: 'Delete' }));
+
+    expect(calls.some((c) => c.method === 'DELETE' && c.url === '/api/questions/mine')).toBe(true);
+    expect(await screen.findByText('Deleted "My question".')).toBeInTheDocument();
+    expect(screen.getByTestId('location').textContent).toBe('/question-bank');
+  });
+
+  it('keeps the question when the confirmation is cancelled', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const { calls } = stubApi(undefined, { questions: [mine] });
+    const { user } = open('mine');
+
+    await user.click(await screen.findByRole('button', { name: 'Delete' }));
+
+    expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
+  });
+
+  it('offers Revert to built-in for a copy of a built-in question', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    stubApi((call) => (call.method === 'DELETE' ? { body: { id: 'peer', restored: 'built-in' } } : undefined), { questions: [copy] });
+    const { user } = open('peer');
+
+    expect(await screen.findByText(/Your copy of a built-in question/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Revert to built-in' }));
+
+    expect(await screen.findByText('Reverted "Peer conflict" to the built-in version.')).toBeInTheDocument();
+  });
+
+  it('reports a failed delete', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    stubApi((call) => (call.method === 'DELETE' ? { status: 422, body: { error: { code: 'not_writable', message: 'Cannot write.' } } } : undefined), { questions: [mine] });
+    const { user } = open('mine');
+
+    await user.click(await screen.findByRole('button', { name: 'Delete' }));
+
+    expect(await screen.findByText('Cannot write.')).toBeInTheDocument();
+  });
+});
