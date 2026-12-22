@@ -48,6 +48,16 @@ function roundPart(c: Candidate, today: string): number {
   return days >= 0 && days <= PICK_LIMITS.horizonDays ? (PICK_LIMITS.horizonDays + 1 - days) * 3 : 0;
 }
 
+const STALE_MAX = 10;
+const GAP = 8;
+
+/** Never rehearsed: 10; rehearsed 14+ days ago: min(10, floor((days − 14) / 3) + 5) (D-311). */
+function stalePart(c: Candidate): number {
+  if (!c.story || !('days' in c.story)) return 0;
+  const { days } = c.story;
+  return days === null ? STALE_MAX : Math.min(STALE_MAX, Math.floor((days - 14) / 3) + 5);
+}
+
 /** The named parts of a candidate's score; zero parts are left out. */
 export function partsOf(c: Candidate, sc: ScoreContext, ctx: PickContext): Parts {
   const weakest = weakestReadiness(readinessRows(c, ctx.plan.readiness));
@@ -59,6 +69,8 @@ export function partsOf(c: Candidate, sc: ScoreContext, ctx: PickContext): Parts
     dimension: c.dimension ? (3 - c.dimension.score) * 10 : 0,
     balance: c.source === 'plan' && sc.belowFloor && countsTowardFoundation(c) ? BALANCE : 0,
     variety: c.type !== null && c.type === sc.latestType ? VARIETY : 0,
+    stale: stalePart(c),
+    gap: c.story && 'gap' in c.story ? GAP : 0,
   };
   return Object.fromEntries(Object.entries(all).filter(([, v]) => v !== 0)) as Parts;
 }

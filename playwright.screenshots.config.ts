@@ -1,11 +1,11 @@
 import { defineConfig, devices } from '@playwright/test';
-import { e2eEnvironment, FAKE_MEDIA_ARGS, FIXTURE_LIBRARY, FIXTURE_PLAN_LIBRARY, webServers } from './e2e/support/servers.ts';
+import { e2eEnvironment, FAKE_MEDIA_ARGS, FIXTURE_LIBRARY, FIXTURE_PLAN_LIBRARY, FIXTURE_STORY_LIBRARY, webServers } from './e2e/support/servers.ts';
 
 // Headless only (constitution III). Run through `npm run screenshots -- M<n>`.
 const API_PORT = 4418;
 const WEB_PORT = 5274;
 // The fixture plan is seeded here only: the E2E journeys build their own plan (D-184).
-const env = e2eEnvironment('shots', { seed: [FIXTURE_LIBRARY, FIXTURE_PLAN_LIBRARY] });
+const env = e2eEnvironment('shots', { seed: [FIXTURE_LIBRARY, FIXTURE_PLAN_LIBRARY, FIXTURE_STORY_LIBRARY] });
 
 export default defineConfig({
   testDir: 'e2e/screenshots',

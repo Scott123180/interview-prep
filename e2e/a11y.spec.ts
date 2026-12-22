@@ -8,6 +8,7 @@ const pages = [
   { path: '/question-bank/questions/people-underperformer', heading: 'Managing an underperformer' },
   { path: '/question-bank/new', heading: 'Add question' },
   { path: '/question-bank/import', heading: 'Import questions' },
+  { path: '/story-bank/new', heading: 'New story' },
   { path: '/no-such-screen', heading: 'Page not found' },
 ];
 

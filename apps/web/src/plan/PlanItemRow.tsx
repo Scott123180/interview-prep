@@ -1,14 +1,14 @@
 import type { ItemState, ItemView, LayerView } from '@interview-prep/shared';
 import { Link } from 'react-router';
 import { itemFacts } from './format.ts';
-import { practiceLink } from './links.ts';
+import { linkLabel, practiceLink, storyLink } from './links.ts';
 
 export type SetStatus = (id: string, status: ItemState) => void;
 
 /** An item's practice link, for its role only when that role is still active. */
 export function itemLink(item: ItemView, layers: readonly LayerView[]): string | null {
   const layer = layers.find((l) => l.id === item.layer);
-  return practiceLink(item, layer?.roleState === 'active' || layer?.kind === 'foundation');
+  return storyLink(item) ?? practiceLink(item, layer?.roleState === 'active' || layer?.kind === 'foundation');
 }
 
 function State({ item, link, busy, onStatus }: { item: ItemView; link: string | null; busy: boolean; onStatus: SetStatus }) {
@@ -31,7 +31,7 @@ function State({ item, link, busy, onStatus }: { item: ItemView; link: string | 
   }
   return (
     <span className="item-state">
-      {link && <Link to={link} className="button button-small" aria-label={`Practice: ${item.title}`}>Practice</Link>}
+      {link && <Link to={link} className="button button-small" aria-label={`${linkLabel(item)}: ${item.title}`}>{linkLabel(item)}</Link>}
       <button type="button" className="button button-small" disabled={busy} onClick={() => onStatus(item.id, 'done')} aria-label={`Mark done: ${item.title}`}>Done</button>
       <button type="button" className="button button-small" disabled={busy} onClick={() => onStatus(item.id, 'skipped')} aria-label={`Skip: ${item.title}`}>Skip</button>
     </span>

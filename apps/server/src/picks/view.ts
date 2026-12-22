@@ -38,6 +38,6 @@ export function pickView(r: Ranked, ctx: PickContext): PickView {
     facts: [PLAN_KIND_LABELS[r.kind], r.minutes ? durationText(r.minutes) : null].filter(Boolean).join(' · '),
     forRole: r.layer === FOUNDATION ? null : { slug: r.layer, name: layerName(ctx, r.layer) },
     counts: r.also.filter((l) => l !== r.layer).map((l) => layerName(ctx, l)),
-    fromPlan: r.source === 'plan', round: r.round, reasons: r.reasons, practice: r.practice, score: r.score,
+    fromPlan: r.source === 'plan', round: r.round, reasons: r.reasons, practice: r.practice, ...(r.start ? { start: r.start } : {}), score: r.score,
   };
 }

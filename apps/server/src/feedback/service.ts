@@ -10,6 +10,7 @@ import type { RoleValues } from './companyValues.ts';
 import { type GradingContext, gradingContext } from './context.ts';
 import { FEEDBACK_FILE, type FeedbackRead, readFeedbackText, renderFeedbackFile } from './feedbackFile.ts';
 import { createGraderPrompts, GRADER_PROMPT_ID } from './graderPrompts.ts';
+import { checkStoryPoints, type GradingStory } from './storyPoints.ts';
 
 /** One grader call may take minutes at high effort (D-094). */
 export const GRADING_TIMEOUT_MS = 300_000;
@@ -21,6 +22,8 @@ export interface FeedbackServiceOptions {
   practice: Pick<PracticeService, 'get'>;
   /** A role's accepted company values (018, D-296); undefined when the role or its values are gone. */
   roleValues?: (slug: string) => Promise<RoleValues | undefined>;
+  /** A rehearsed story's key points (019); undefined when the story is gone. */
+  story?: (slug: string) => Promise<GradingStory | undefined>;
   now?: () => number;
 }
 
@@ -102,7 +105,8 @@ export function createFeedbackService(options: FeedbackServiceOptions) {
     const level = { id: ctx.level.id, name: ctx.level.name };
     const gradedAt = new Date(now()).toISOString();
     const values = ctx.values ? { values: { company: ctx.values.company, names: ctx.values.values.map((v) => v.name) } } : {};
-    return { session: ctx.view.id, graded: gradedAt, level, rubric: { id: rubric.id, name: rubric.name }, ai: setting, signal: graded.signal, summary: graded.summary, ...checked, ...values, nextSteps: graded.nextSteps };
+    const story = ctx.story ? { story: checkStoryPoints(ctx.story, graded.storyPoints) } : {};
+    return { session: ctx.view.id, graded: gradedAt, level, rubric: { id: rubric.id, name: rubric.name }, ai: setting, signal: graded.signal, summary: graded.summary, ...checked, ...values, ...story, nextSteps: graded.nextSteps };
   }
 
   /** The grading task: runs to its end whatever happens to its readers (FR-008). */
@@ -159,7 +163,8 @@ export function createFeedbackService(options: FeedbackServiceOptions) {
     try {
       const session = await practice.get(id);
       const role = session.setup.role ? await options.roleValues?.(session.setup.role.slug) : undefined;
-      const ctx = gradingContext(session, content.snapshot(), role);
+      const story = session.setup.story ? await options.story?.(session.setup.story.slug).catch(() => undefined) : undefined;
+      const ctx = gradingContext(session, content.snapshot(), role, story);
       if (ctx.blocked) throw new PracticeError(ctx.blocked.code, ctx.blocked.message, 409);
       const file = fileOf(session);
       if (!replace && (await readReport(file)) !== undefined) {

@@ -24,7 +24,7 @@ export const destinations: readonly Destination[] = [
   destination('plan', 'Prep plan', 'Your week-by-week plan: a foundation for every role plus an overlay per role, with what changed and why.', null),
   destination('practice', 'Practice', "Mock interviews: start the coach's pick, or choose the type, level, persona and length yourself.", null, ['/live', '/feedback']),
   destination('question-bank', 'Question bank', 'Browse, search, add and import questions by category, subcategory and collection, all stored as plain files.', null),
-  destination('story-bank', 'Story bank', 'Reusable STAR stories mapped to competencies, with a coverage matrix and rehearsal.', 'M6'),
+  destination('story-bank', 'Story bank', 'Reusable STAR stories mapped to competencies, with a coverage matrix and rehearsal.', null),
   destination('history', 'History', 'Every session by week, with filters, transcript search, the full transcript and attempt comparison.', null),
   destination('coach', 'Coach', 'Talk with your coach by voice or text: ask, check in, debrief, and apply the plan changes it proposes.', null),
   destination('inbox', 'Inbox', 'Drop or paste job descriptions, emails and notes, and apply or dismiss the suggestions taken from them.', null),

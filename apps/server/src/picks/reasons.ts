@@ -33,7 +33,14 @@ function mainReason(c: Candidate, parts: Parts, ctx: PickContext): string | null
     const typeName = ctx.catalog.categories.find((t) => t.id === c.type)?.name ?? c.type;
     return `${c.dimension.name} scored ${c.dimension.score} of 5 in your ${typeName} session on ${shortDay(c.dimension.day)}.`;
   }
+  if (c.source === 'story') return storyReason(c);
   return c.source === 'question' ? 'You haven’t practiced this question yet.' : null;
+}
+
+function storyReason(c: Candidate): string | null {
+  if (!c.story) return null;
+  if ('gap' in c.story) return `Gap in your story coverage: no story shows ${c.story.gap} yet.`;
+  return c.story.days === null ? 'You haven’t rehearsed this story yet.' : `You last rehearsed this story ${c.story.days} days ago.`;
 }
 
 function readinessReason(row: ReadinessView | null): string | null {

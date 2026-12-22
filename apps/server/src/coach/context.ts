@@ -20,7 +20,8 @@ import {
  * Pure: the data comes from `sources.ts`.
  */
 
-export const BUDGETS = { subject: 9000, plan: 6000, roles: 4000, sessions: 3000, inbox: 2000 } as const;
+export const BUDGETS = { subject: 9000, plan: 6000, roles: 4000, sessions: 3000, inbox: 2000, stories: 3000 } as const;
+const STORY_PART_CHARS = 160;
 const MAX_SESSIONS = 10;
 const MAX_INBOX = 5;
 const MAX_ANSWERS = 3;
@@ -41,6 +42,16 @@ export interface SessionLine {
   weakest: string[];
 }
 
+/** One story as the coach sees it (019): competency names, strength, last rehearsed and the STAR parts, cut. */
+export interface StoryLine {
+  title: string;
+  competencies: string[];
+  strength: number | null;
+  lastRehearsed: string | null;
+  draft: boolean;
+  parts: { label: string; text: string }[];
+}
+
 export interface ContextInput {
   mode: CoachMode;
   sources: CoachSources;
@@ -52,6 +63,8 @@ export interface ContextInput {
   sessions: SessionLine[];
   /** Newest first. */
   inbox: InboxItem[];
+  /** The story bank (019), by title; empty when the source is off. */
+  stories?: StoryLine[];
 }
 
 interface Section {
@@ -218,7 +231,20 @@ function inboxSection(input: ContextInput): Section {
   };
 }
 
-const STORIES: ContextPart = { id: 'stories', label: 'Story bank', on: false, available: false, detail: 'coming with the story bank', left: null };
+function storyUnit(s: StoryLine): string {
+  const facts = [s.competencies.join(', ') || 'no competencies', s.strength === null ? 'strength not rated' : `strength ${s.strength}/5`, s.lastRehearsed ? `last rehearsed ${s.lastRehearsed}` : 'never rehearsed', ...(s.draft ? ['draft'] : [])];
+  const parts = s.parts.filter((p) => p.text.trim()).map((p) => `${p.label}: ${cut(p.text.replace(/\s+/g, ' '), STORY_PART_CHARS)}`);
+  return [`- "${s.title}" · ${facts.join(' · ')}`, ...parts.map((p) => `  ${p}`)].join('\n');
+}
+
+function storiesSection(input: ContextInput): Section {
+  const on = input.sources.stories;
+  const stories = input.stories ?? [];
+  return {
+    part: { id: 'stories', label: 'Story bank', on, available: true, detail: on ? plural(stories.length, 'story', 'stories') : '' }, heading: 'Story bank', units: on ? stories.map(storyUnit) : [],
+    budget: BUDGETS.stories, leftText: (n) => `${plural(n, 'story', 'stories')} left out`,
+  };
+}
 
 /** The summary sentence (FR-009): the parts that send text, or only the messages. */
 export function summaryLine(sent: readonly ContextPart[]): string {
@@ -228,7 +254,7 @@ export function summaryLine(sent: readonly ContextPart[]): string {
 
 /** The sections, their summary parts and the exact text (empty when nothing is sent). */
 export function buildContext(input: ContextInput): BuiltContext {
-  const sections = [...(input.subject ? [subjectSection(input.subject)] : []), planSection(input), rolesSection(input), sessionsSection(input), inboxSection(input)];
+  const sections = [...(input.subject ? [subjectSection(input.subject)] : []), planSection(input), rolesSection(input), sessionsSection(input), inboxSection(input), storiesSection(input)];
   const texts: string[] = [];
   const sent: ContextPart[] = [];
   const parts: ContextPart[] = sections.map((s) => {
@@ -241,5 +267,5 @@ export function buildContext(input: ContextInput): BuiltContext {
     }
     return part;
   });
-  return { parts: [...parts, STORIES], text: texts.join('\n\n'), line: summaryLine(sent) };
+  return { parts, text: texts.join('\n\n'), line: summaryLine(sent) };
 }

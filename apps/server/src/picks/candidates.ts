@@ -21,6 +21,10 @@ export interface Candidate {
   day: Weekday | null;
   practice: Record<string, string>;
   dimension: { name: string; score: number; day: string } | null;
+  /** A story candidate (019): days since last rehearsed (null: never), or the competency with no story. */
+  story?: { days: number | null } | { gap: string } | undefined;
+  /** Where Start goes instead of Practice (019). */
+  start?: string | undefined;
 }
 
 const practicable = (type: string | null | undefined): type is string => typeof type === 'string' && LATER_TYPES[type] === undefined;
@@ -39,6 +43,8 @@ function fromItem(ctx: PickContext, item: ItemView): Candidate | null {
   return {
     key: `item:${item.id}`, source: 'plan', title: item.title, kind: item.kind, minutes: item.minutes, type, layer: item.layer, also: item.also,
     roundName: item.round, round: datedRound(ctx, item.layer, item.round), planItem: item.id, day: item.day, practice, dimension: null,
+    // A story item's Start goes where the plan's own link goes (D-310): its story, else the story bank.
+    ...(item.kind === 'story' ? { start: item.story ? `/story-bank/${encodeURIComponent(item.story)}` : '/story-bank' } : {}),
   };
 }
 
@@ -102,11 +108,39 @@ export function questionCandidates(ctx: PickContext, dimensions: readonly Candid
     });
 }
 
+const STALE_AFTER = 14;
+const storyBase = { ...base, source: 'story', kind: 'story', type: null, layer: FOUNDATION } as const;
+
+/** The story that most needs rehearsing: never rehearsed first, else the longest ago (14+ days); ties by title. */
+function staleStory(ctx: PickContext): Candidate[] {
+  const aged = (ctx.stories?.stories ?? [])
+    .map((s) => ({ s, days: s.lastRehearsed ? daysBetween(s.lastRehearsed, ctx.today) : null }))
+    .filter((x) => x.days === null || x.days >= STALE_AFTER)
+    .sort((a, b) => (b.days ?? Infinity) - (a.days ?? Infinity) || a.s.title.localeCompare(b.s.title));
+  const first = aged[0];
+  if (!first) return [];
+  const path = `/story-bank/${encodeURIComponent(first.s.slug)}`;
+  return [{ ...storyBase, key: `story:${first.s.slug}`, title: `Rehearse “${first.s.title}”`, practice: { story: first.s.slug }, story: { days: first.days }, start: path }];
+}
+
+/** The first competency with no story. */
+function gapStory(ctx: PickContext): Candidate[] {
+  const gap = ctx.stories?.gaps[0];
+  if (!gap) return [];
+  const path = `/story-bank/new?${new URLSearchParams({ competency: gap.id }).toString()}`;
+  return [{ ...storyBase, key: `gap:${gap.id}`, title: `Write a story for ${gap.name}`, practice: { gap: gap.id }, story: { gap: gap.name }, start: path }];
+}
+
+/** (e) The story bank (019, D-311): the stalest story and the first coverage gap. */
+export function storyCandidates(ctx: PickContext): Candidate[] {
+  return [...staleStory(ctx), ...gapStory(ctx)];
+}
+
 /** Every candidate, in source order (research R2). */
 export function candidatesOf(ctx: PickContext): Candidate[] {
   const plan = planCandidates(ctx);
   const dimensions = dimensionCandidates(ctx);
-  return [...plan, ...roundCandidates(ctx, plan), ...dimensions, ...questionCandidates(ctx, dimensions)];
+  return [...plan, ...roundCandidates(ctx, plan), ...dimensions, ...questionCandidates(ctx, dimensions), ...storyCandidates(ctx)];
 }
 
 export const daysUntil = (today: string, day: string) => daysBetween(today, day);

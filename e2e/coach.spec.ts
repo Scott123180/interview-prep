@@ -15,8 +15,8 @@ test('ask the coach with nothing shared, then resume and delete the conversation
 
   const panel = page.getByRole('complementary', { name: 'The coach can see' });
   await expect(panel.getByText(/^Coach runs on the fake provider/)).toBeVisible();
-  await expect(panel.getByRole('checkbox', { name: /Story bank/ })).toBeDisabled();
-  for (const name of ['Prep plan', 'Roles', 'Recent sessions and reports']) {
+  await expect(panel.getByRole('checkbox', { name: 'Story bank' })).toBeChecked();
+  for (const name of ['Prep plan', 'Roles', 'Recent sessions and reports', 'Story bank']) {
     const box = panel.getByRole('checkbox', { name, exact: true });
     if (await box.isChecked()) await box.uncheck();
   }

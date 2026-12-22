@@ -5,7 +5,9 @@ import type { HistoryService, SessionFact } from '../history/index.ts';
 import type { Inbox } from '../inbox/index.ts';
 import type { PlanService } from '../plan/index.ts';
 import type { RoleService } from '../roles/index.ts';
-import type { ContextInput, SessionLine, SubjectData } from './context.ts';
+import type { StoryService } from '../stories/index.ts';
+import { keyPointsOf } from '@interview-prep/shared';
+import type { ContextInput, SessionLine, StoryLine, SubjectData } from './context.ts';
 
 /**
  * Reads what the coach may be sent from the other modules' public interfaces, on every message
@@ -18,6 +20,8 @@ export interface SourceDeps {
   history: Pick<HistoryService, 'list' | 'facts' | 'attempts'>;
   feedback: Pick<FeedbackService, 'view'>;
   inbox: Pick<Inbox, 'view'>;
+  /** The story bank (019); without it the story source sends nothing. */
+  stories?: Pick<StoryService, 'list' | 'competencies'>;
 }
 
 const isActive = (r: { archived: boolean; stage: string }) => !r.archived && r.stage !== 'closed';
@@ -80,12 +84,23 @@ export function createSources(deps: SourceDeps) {
     return view.items.filter((i) => i.status !== 'dismissed').sort((a, b) => b.received.localeCompare(a.received));
   }
 
+  /** Every story by title, with competency names (D-309). */
+  async function storyLines(): Promise<StoryLine[]> {
+    if (!deps.stories) return [];
+    const [stories, competencies] = await Promise.all([deps.stories.list(), deps.stories.competencies()]);
+    const names = new Map(competencies.map((c) => [c.id, c.name]));
+    return [...stories].sort((a, b) => a.title.localeCompare(b.title)).map((s) => ({
+      title: s.title, competencies: s.competencies.map((c) => names.get(c) ?? c), strength: s.strength, lastRehearsed: s.lastRehearsed, draft: s.draft,
+      parts: keyPointsOf(s).map((p) => ({ label: p.label, text: p.text })),
+    }));
+  }
+
   /** The context data for one message: only the sources that are on are read. */
   async function gather(mode: CoachMode, sources: CoachSources, value: CoachSubject | null): Promise<ContextInput> {
-    const [subjectData, planData, roles, sessions, inbox] = await Promise.all([
-      subject(value), sources.plan ? plan(mode) : null, roleDetails(sources.roles), sources.sessions ? sessionLines() : [], sources.inbox ? inboxItems() : [],
+    const [subjectData, planData, roles, sessions, inbox, stories] = await Promise.all([
+      subject(value), sources.plan ? plan(mode) : null, roleDetails(sources.roles), sources.sessions ? sessionLines() : [], sources.inbox ? inboxItems() : [], sources.stories ? storyLines() : [],
     ]);
-    return { mode, sources, subject: subjectData, plan: planData, roles, sessions, inbox };
+    return { mode, sources, subject: subjectData, plan: planData, roles, sessions, inbox, stories };
   }
 
   return { activeRoles, recentSessions, subject, gather };

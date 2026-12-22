@@ -35,6 +35,36 @@ complete:
   # company-values dimension; every other session gets the plain grade.
   grader/system:
     cases:
+      # A story rehearsal (019) also judges the story's numbered key points; the points are the
+      # story e2e/story-bank.spec.ts saves: 1 Situation, 2 Task, 3 Action, 4 Result.
+      - when: "# Story rehearsal"
+        answer:
+          signal: lean-hire
+          summary: You told the launch story in order and kept it short.
+          dimensions:
+            - { id: structure, score: 4, comment: Situation, task, action and result in order., evidence: [] }
+            - { id: specifics, score: 3, comment: One number; name the data too., evidence: [] }
+            - { id: ownership, score: 4, comment: You say what you decided., evidence: ["I decided to bring data."] }
+            - { id: leadership, score: 3, comment: Bring the team in earlier., evidence: [] }
+            - { id: concision, score: 4, comment: Well under two minutes., evidence: [] }
+            - { id: delivery, score: 4, comment: Plain sentences., evidence: [] }
+          questions:
+            - number: 1
+              score: 4
+              comment: Close with the two weeks you saved.
+              strengths: [Clear order]
+              gaps: [The result came late]
+              highlights: []
+              outline:
+                - { label: Situation, text: Disagreement about a launch date }
+                - { label: Result, text: Shipped two weeks sooner }
+          storyPoints:
+            - { number: 1, landed: true, note: Clear setup. }
+            - { number: 3, landed: true, note: You named the data. }
+            - { number: 4, landed: false, note: Say the two weeks out loud. }
+          nextSteps:
+            - Rehearse it once more and end on the number.
+            - Add a second conflict story.
       - when: "# Company values"
         answer:
           signal: lean-hire
@@ -119,6 +149,14 @@ complete:
           role: null
           suggestions:
             - { kind: new-role, quote: "Senior Engineering Manager, Fleet Software (M3)", company: Osprey Mobility, title: "Senior Engineering Manager, Fleet Software", track: em, levelName: M3, jobDescription: true }
+
+      # A personal document (019): one story candidate, with one competency the app does not know.
+      - when: "Performance review 2025"
+        answer:
+          summary: A performance review with one story worth keeping.
+          role: null
+          suggestions:
+            - { kind: story-candidate, quote: "cut weekly on-call pages from 40 to 6", title: Cutting on-call pages, situation: "On-call paged the team 40 times a week.", task: null, action: "Rebuilt the alerts with the team.", result: "Pages fell from 40 to 6 a week.", competencies: [ownership, made-up-skill] }
 
   # Fake question extraction for the Import paste box (010), quotes from e2e/inbox.spec.ts.
   extraction/questions-system:

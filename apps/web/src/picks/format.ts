@@ -1,7 +1,8 @@
 import { type AiUsedInfo, PROVIDER_LABELS, type PickView } from '@interview-prep/shared';
 
 /** Where Start goes: Practice prefilled for the pick. */
-export const practicePath = (pick: Pick<PickView, 'practice'>) => `/practice?${new URLSearchParams(pick.practice).toString()}`;
+/** Where a pick's Start goes: its own path (a story, 019), else Practice prefilled. */
+export const practicePath = (pick: Pick<PickView, 'practice'> & { start?: string | undefined }) => pick.start ?? `/practice?${new URLSearchParams(pick.practice).toString()}`;
 
 /** "Claude · claude-opus-5-5 · medium". */
 export const aiText = (ai: AiUsedInfo) => `${ai.provider === 'fake' ? 'Fake provider' : PROVIDER_LABELS[ai.provider]} · ${ai.model} · ${ai.effort}`;

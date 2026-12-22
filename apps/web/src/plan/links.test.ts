@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { practiceLink } from './links.ts';
+import { linkLabel, practiceLink, storyLink } from './links.ts';
+
+describe('storyLink (019, D-310)', () => {
+  it('opens the item’s story to rehearse it, or the story bank, and nothing for other kinds', () => {
+    expect(storyLink({ kind: 'story', story: 'on-call' })).toBe('/story-bank/on-call');
+    expect(storyLink({ kind: 'story' })).toBe('/story-bank');
+    expect(storyLink({ kind: 'drill' })).toBeNull();
+    expect([linkLabel({ kind: 'story', story: 'x' }), linkLabel({ kind: 'story' }), linkLabel({ kind: 'mock' })]).toEqual(['Rehearse', 'Story bank', 'Practice']);
+  });
+});
 
 const base = { layer: 'foundation', question: null, category: null, round: null };
 

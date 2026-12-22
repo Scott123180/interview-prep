@@ -2,6 +2,7 @@ import type { Rubric, TranscriptEntry } from '@interview-prep/shared';
 import type { PromptLoader } from '../ai/index.ts';
 import { companyValuesText } from './companyValues.ts';
 import type { AnsweredQuestion, GradingContext } from './context.ts';
+import { storyText } from './storyPoints.ts';
 
 export const GRADER_PROMPT_ID = 'grader/system';
 const SESSION_PROMPT_ID = 'grader/session';
@@ -42,6 +43,7 @@ export function createGraderPrompts(prompts: PromptLoader) {
         persona_name: ctx.view.labels.persona,
         rubric: ctx.rubric ? rubricText(ctx.rubric, ctx.level) : '',
         company_values: companyValuesText(ctx.values),
+        story: storyText(ctx.story),
         questions: questionsText(ctx.answered),
       }),
   };

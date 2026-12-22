@@ -14,6 +14,8 @@ export interface SessionFact {
   questions: string[];
   role: string | null;
   round: string | null;
+  /** The story a rehearsal session told (019). */
+  story: string | null;
   /** At least one answer was given. */
   answered: boolean;
   /** Mean of the report's dimension scores (1-5), null without a readable report. */
@@ -47,6 +49,7 @@ export function factsOf(sessions: readonly ValidSession[], running: (id: string)
       questions: fm.questions,
       role: fm.role ?? null,
       round: fm.round ?? null,
+      story: fm.story ?? null,
       answered: entries.some((e) => e.speaker === 'you'),
       score: scoreOf(session),
       dimensions: dimensionsOf(session),

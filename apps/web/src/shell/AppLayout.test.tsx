@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode } from 'react';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { App } from '../App.tsx';
 
 function renderAt(path: string) {
@@ -46,12 +46,13 @@ describe('app shell navigation', () => {
     expect(within(nav).getByRole('link', { name: 'Roles' })).toHaveAttribute('aria-current', 'page');
   });
 
-  it('shows the placeholder heading, purpose and milestone', () => {
+  it('opens the Story bank, the last placeholder until 019, as a real screen', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: { code: 'unreachable', message: 'Down.' } }), { status: 503 })));
     renderAt('/story-bank');
 
     expect(screen.getByRole('heading', { level: 1, name: 'Story bank' })).toBeInTheDocument();
-    expect(screen.getByText(/Reusable STAR stories/)).toBeInTheDocument();
-    expect(screen.getByText('Coming in M6')).toBeInTheDocument();
+    expect(screen.queryByText(/Coming in/)).toBeNull();
+    vi.unstubAllGlobals();
   });
 
   it('names the current screen in the document title', () => {

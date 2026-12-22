@@ -8,11 +8,11 @@ import { DaySchema, IsoSchema } from './roles.ts';
 
 /** The coach's pick and Today (specs/013-today-and-picks/data-model.md, contracts/files.md). */
 
-export const PICK_SOURCES = ['plan', 'round', 'dimension', 'question'] as const;
+export const PICK_SOURCES = ['plan', 'round', 'dimension', 'question', 'story'] as const;
 export const PickSourceSchema = z.enum(PICK_SOURCES);
 export type PickSource = z.infer<typeof PickSourceSchema>;
-export const PICK_BASE: Readonly<Record<PickSource, number>> = { plan: 50, round: 40, dimension: 30, question: 20 };
-export const PICK_PARTS = ['base', 'day', 'round', 'readiness', 'dimension', 'balance', 'variety'] as const;
+export const PICK_BASE: Readonly<Record<PickSource, number>> = { plan: 50, round: 40, dimension: 30, question: 20, story: 25 };
+export const PICK_PARTS = ['base', 'day', 'round', 'readiness', 'dimension', 'balance', 'variety', 'stale', 'gap'] as const;
 export type PickPart = (typeof PICK_PARTS)[number];
 export const PICK_LIMITS = { horizonDays: 14, recentDays: 30, recentGraded: 5, weakScore: 2, reasons: 3, reasonLength: 160, shown: 3, failure: 300 } as const;
 export const WORDINGS = ['coach', 'template'] as const;
@@ -51,6 +51,8 @@ export const PickViewSchema = z.object({
   round: z.object({ name: z.string(), date: z.string() }).nullable(),
   reasons: z.array(z.string()),
   practice: z.record(z.string(), z.string()),
+  /** Where Start goes when it is not Practice (019, D-311): a story, or a new story for a competency. */
+  start: z.string().optional(),
   score: z.number(),
 });
 export type PickView = z.infer<typeof PickViewSchema>;

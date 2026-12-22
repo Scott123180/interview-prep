@@ -215,9 +215,11 @@ const ready = (setup: PracticeSetup) => setup.persona !== '' && !(setup.source.k
 export function SetupForm({ options, prefill, roles }: { options: SetupOptions; prefill: Prefill; roles: readonly RoleSummary[] }) {
   const navigate = useNavigate();
   // The answer mode is chosen fresh each time, not carried over from an earlier setup (D-243).
+  // A story rehearsal (019) starts from the story bank only: this form has no story control, so a
+  // hidden story would turn any session into a rehearsal, or fail once the story is deleted.
   const [start0] = useState(() => {
     const first = initial(options, prefill);
-    const { answerBy: _earlier, ...setup } = first.setup;
+    const { answerBy: _earlier, story: _story, ...setup } = first.setup;
     return { ...first, setup };
   });
   const [setup, setSetup] = useState<PracticeSetup>(start0.setup);

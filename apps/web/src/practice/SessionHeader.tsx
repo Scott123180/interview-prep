@@ -43,6 +43,7 @@ export function SessionHeader({ view, viewAt, busy, onPause, onResume, onEnd }: 
         <span className="live-time">{time}</span>
       </div>
       <p className="hint">Interviewer: {view.ai.provider === 'fake' ? 'fake provider (test mode)' : view.ai.provider === 'claude' ? 'Claude' : 'Gemini'} · {view.ai.model} · effort {view.ai.effort} · {view.labels.level}{view.labels.role && ` · For ${view.labels.role}`}</p>
+      {view.labels.story && <p className="notice-info">{`Rehearsing: ${view.labels.story} · tell it in under two minutes`}</p>}
       {active && (
         <div className="actions">
           {view.paused ? (

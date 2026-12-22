@@ -14,7 +14,7 @@ function api(writes: (call: Call) => Reply | undefined = () => undefined, home =
 }
 
 const open = (path = '/coach') => renderRoute(path, '/coach/:id?', <CoachScreen />);
-const OFF = { plan: false, roles: null, sessions: false, inbox: false };
+const OFF = { plan: false, roles: null, sessions: false, inbox: false, stories: false };
 
 describe('Coach', () => {
   it('shows the modes, what the coach can see, and who it runs on', async () => {
@@ -27,13 +27,13 @@ describe('Coach', () => {
     const panel = screen.getByRole('complementary', { name: 'The coach can see' });
     expect(within(panel).getByRole('checkbox', { name: 'Prep plan' })).toBeChecked();
     expect(within(panel).getByRole('checkbox', { name: 'Inbox items' })).not.toBeChecked();
-    expect(within(panel).getByRole('checkbox', { name: /Story bank/ })).toBeDisabled();
+    expect(within(panel).getByRole('checkbox', { name: 'Story bank' })).toBeChecked();
     expect(within(within(panel).getByRole('group', { name: 'Which roles' })).getByRole('checkbox', { name: 'Northwind Robotics · Senior EM' })).toBeChecked();
     expect(await within(panel).findByText('Sent with your next message: prep plan (week 1 of 2).')).toBeInTheDocument();
     expect(within(panel).getByText('See exactly what is sent')).toBeInTheDocument();
     expect(within(panel).getByText(/Coach runs on the fake provider · fake-model · medium effort/)).toBeInTheDocument();
     await user.click(within(panel).getByRole('checkbox', { name: 'Roles' }));
-    expect(calls.filter((c) => c.url === '/api/coach/context').at(-1)!.body).toMatchObject({ mode: 'ask', sources: { plan: true, roles: null, sessions: true, inbox: false } });
+    expect(calls.filter((c) => c.url === '/api/coach/context').at(-1)!.body).toMatchObject({ mode: 'ask', sources: { plan: true, roles: null, sessions: true, inbox: false, stories: true } });
   });
 
   it('sends your message, streams the reply and opens the saved conversation', async () => {
@@ -41,7 +41,7 @@ describe('Coach', () => {
     const calls = api((call) => (call.url === '/api/coach/conversations' ? { lines: [{ type: 'conversation', conversation: { ...view, messages: view.messages.slice(0, 1), busy: true } }, { type: 'text', text: 'Stories ' }, { type: 'text', text: 'first.' }, { type: 'done', conversation: view }] } : undefined));
     const { user } = open();
     const panel = await screen.findByRole('complementary', { name: 'The coach can see' });
-    for (const name of ['Prep plan', 'Roles', 'Recent sessions and reports']) await user.click(within(panel).getByRole('checkbox', { name }));
+    for (const name of ['Prep plan', 'Roles', 'Recent sessions and reports', 'Story bank']) await user.click(within(panel).getByRole('checkbox', { name }));
     await user.type(screen.getByLabelText('Message the coach'), 'How should I plan?');
     await user.click(screen.getByRole('button', { name: 'Send' }));
     const log = await screen.findByRole('log', { name: 'Conversation' });

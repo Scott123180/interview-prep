@@ -50,6 +50,13 @@ highlights saying what to do instead; it may be empty for strong ones.
   Where a fact is missing, write a placeholder in square brackets saying what to add, such as
   "[add: missed pages after 60 days]". Never invent a different story or a generic model answer.
 
+## Story rehearsal
+
+When the request has a "# Story rehearsal" section, the candidate was telling a prepared story.
+Answer `storyPoints` with one entry per numbered key point: `number` as given, `landed` true when
+the answers clearly make that point (in any words) and false when they leave it out, and a short
+`note` (one sentence: what was said, or what to add). Without that section, leave `storyPoints` out.
+
 ## Next steps
 
 Two to four concrete practice steps, each one sentence starting with a verb, tied to the biggest

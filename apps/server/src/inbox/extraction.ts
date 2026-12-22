@@ -17,10 +17,15 @@ export function rolesText(roles: readonly RoleLine[]): string {
   return roles.map((r) => `- ${r.slug}: ${r.company} · ${r.title} (stage: ${r.stage}${r.levelName ? `; their level: ${r.levelName}` : ''})`).join('\n');
 }
 
-/** The request for one item: its title, source, today, the roles and the text (FR-010). */
-export function extractionRequest(prompts: PromptLoader, item: InboxItem, roles: readonly RoleLine[], today: string): Promise<string> {
+/** A competency a story candidate may name (019). */
+export type CompetencyLine = { id: string; name: string };
+
+const competenciesText = (list: readonly CompetencyLine[]) => (list.length === 0 ? '(none)' : list.map((c) => `- ${c.id}: ${c.name}`).join('\n'));
+
+/** The request for one item: its title, source, today, the roles, the story competencies and the text (FR-010). */
+export function extractionRequest(prompts: PromptLoader, item: InboxItem, roles: readonly RoleLine[], today: string, competencies: readonly CompetencyLine[] = []): Promise<string> {
   const source = `${SOURCE_WORDS[item.source]}${item.fileName ? ` (${item.fileName})` : ''}`;
-  return prompts.render(REQUEST_PROMPT_ID, { title: item.title, source, today, roles: rolesText(roles), text: item.text });
+  return prompts.render(REQUEST_PROMPT_ID, { title: item.title, source, today, roles: rolesText(roles), competencies: competenciesText(competencies), text: item.text });
 }
 
 export interface CheckedAnswer {
@@ -49,8 +54,13 @@ function checked(s: AiSuggestion, text: string): { suggestion: AiSuggestion | nu
   return quote === undefined ? { suggestion: null, dropped: 1 } : { suggestion: { ...s, quote }, dropped: 0 };
 }
 
+/** A story candidate keeps only known competency ids, each once (a repeated id would make the draft story file invalid). */
+export function withKnownCompetencies<S extends AiSuggestion>(s: S, competencyIds: ReadonlySet<string>): S {
+  return s.kind === 'story-candidate' ? { ...s, competencies: [...new Set(s.competencies.filter((c) => competencyIds.has(c)))] } as S : s;
+}
+
 /** Keep what the text supports (FR-012): quotes found, a known role, no new role once one matched. */
-export function checkAnswer(answer: ExtractionAnswer, text: string, roleSlugs: ReadonlySet<string>, firstId: number): CheckedAnswer {
+export function checkAnswer(answer: ExtractionAnswer, text: string, roleSlugs: ReadonlySet<string>, firstId: number, competencyIds: ReadonlySet<string> = new Set()): CheckedAnswer {
   const roleQuote = answer.role && roleSlugs.has(answer.role.slug) ? findQuote(text, answer.role.quote) : undefined;
   const role = answer.role && roleQuote !== undefined ? { slug: answer.role.slug, quote: roleQuote } : null;
   let dropped = 0;
@@ -58,7 +68,7 @@ export function checkAnswer(answer: ExtractionAnswer, text: string, roleSlugs: R
   for (const s of answer.suggestions) {
     if (s === null) { dropped += 1; continue; }
     if (s.kind === 'new-role' && role) continue;
-    const result = checked(s, text);
+    const result = checked(withKnownCompetencies(s, competencyIds), text);
     dropped += result.dropped;
     if (result.suggestion) kept.push(result.suggestion);
   }
@@ -71,8 +81,8 @@ export function createExtraction(ai: AiRuntime) {
   const job = ai.forJob('extraction');
   return {
     setting: () => job.setting(),
-    async extract(item: InboxItem, roles: readonly RoleLine[], today: string): Promise<ExtractionAnswer> {
-      const [system, prompt] = await Promise.all([ai.prompts.render(INBOX_PROMPT_ID), extractionRequest(ai.prompts, item, roles, today)]);
+    async extract(item: InboxItem, roles: readonly RoleLine[], today: string, competencies: readonly CompetencyLine[] = []): Promise<ExtractionAnswer> {
+      const [system, prompt] = await Promise.all([ai.prompts.render(INBOX_PROMPT_ID), extractionRequest(ai.prompts, item, roles, today, competencies)]);
       return job.complete({ promptId: INBOX_PROMPT_ID, system, prompt, schema: ExtractionAnswerSchema, timeoutMs: EXTRACTION_TIMEOUT_MS });
     },
   };

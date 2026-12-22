@@ -52,7 +52,7 @@ function RoleChoices({ sources, onChange, home, disabled }: Pick<Props, 'sources
 export function ContextPanel(props: Props) {
   const { sources, onChange, home, disabled } = props;
   const summary = useSummary(props);
-  const flag = (key: 'plan' | 'sessions' | 'inbox', label: string) => (
+  const flag = (key: 'plan' | 'sessions' | 'inbox' | 'stories', label: string) => (
     <label className="check">
       <input type="checkbox" checked={sources[key]} disabled={disabled} onChange={(e) => onChange({ ...sources, [key]: e.target.checked })} /> {label}
     </label>
@@ -68,9 +68,7 @@ export function ContextPanel(props: Props) {
       <RoleChoices sources={sources} onChange={onChange} home={home} disabled={disabled} />
       {flag('sessions', 'Recent sessions and reports')}
       {flag('inbox', 'Inbox items')}
-      <label className="check">
-        <input type="checkbox" checked={false} disabled aria-describedby="coach-stories-later" /> Story bank <span id="coach-stories-later" className="hint">coming with the story bank</span>
-      </label>
+      {flag('stories', 'Story bank')}
       {summary && (
         <>
           <p className="coach-sent">{summary.line}</p>

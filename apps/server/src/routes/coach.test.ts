@@ -16,7 +16,7 @@ const ITEM = { layer: 'foundation', also: [], kind: 'drill', minutes: 30, day: '
 const PLANNER = { note: 'Start.', foundation: 'Core.', overlays: [], weeks: [{ week: 1, theme: 'One', items: [{ ...ITEM, title: 'Drill' }] }], readiness: [] };
 const INPUT = { tracks: ['em'], targetLevels: { em: 'senior_em' }, weeks: 2, weeklyHours: 3, days: ['mon', 'thu'], roles: [], selfRatings: {} };
 const BLOCK = { summary: 'Practice the result', changes: [{ op: 'add', week: 1, title: 'Retell it with the result', kind: 'drill', minutes: 30, layer: 'foundation', category: 'behavioral', day: 'thu' }] };
-const OFF = { plan: false, roles: null, sessions: false, inbox: false };
+const OFF = { plan: false, roles: null, sessions: false, inbox: false, stories: false };
 
 const SCRIPT: FakeScript = {
   complete: { 'planner/system': PLANNER },

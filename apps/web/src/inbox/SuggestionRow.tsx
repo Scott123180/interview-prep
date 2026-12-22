@@ -50,6 +50,7 @@ export function SuggestionRow({ item, suggestion: s, busy, act, primary }: Props
       {s.state === 'applied' && (
         <div className="actions">
           <span className="suggestion-outcome">Applied</span>
+          {s.kind === 'story-candidate' && <Link to="/story-bank">Open in Story bank</Link>}
           {s.change && <button type="button" className="button-ghost" disabled={busy} aria-label={`Undo ${sentence}`} onClick={() => void act(() => undoChange(s.change!), `Undid: ${sentence}.`)}>Undo</button>}
         </div>
       )}
