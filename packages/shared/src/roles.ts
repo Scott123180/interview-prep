@@ -116,16 +116,24 @@ export const RoleFileSchema = z.object({
 });
 export type RoleFile = z.infer<typeof RoleFileSchema>;
 
+/** The inbox item a change came from (feature 010), on any event. */
+export const VIA_MAX = 160;
+const event = { at: IsoSchema, via: z.string().trim().min(1).max(VIA_MAX).optional() };
+
 /** One line of `timeline.jsonl`; the same shape is sent to the browser. */
 export const TimelineEventSchema = z.discriminatedUnion('kind', [
-  z.object({ at: IsoSchema, kind: z.literal('created'), stage: StageSchema }),
-  z.object({ at: IsoSchema, kind: z.literal('stage'), from: StageSchema, to: StageSchema }),
-  z.object({ at: IsoSchema, kind: z.literal('note'), text: text(ROLE_LIMITS.note) }),
-  z.object({ at: IsoSchema, kind: z.literal('level-suggested'), level: LevelIdSchema, confidence: ConfidenceSchema }),
-  z.object({ at: IsoSchema, kind: z.literal('level-confirmed'), level: LevelIdSchema, by: SetBySchema }),
-  z.object({ at: IsoSchema, kind: z.literal('edited'), fields: z.array(z.string()) }),
-  z.object({ at: IsoSchema, kind: z.literal('archived') }),
-  z.object({ at: IsoSchema, kind: z.literal('restored') }),
+  z.object({ ...event, kind: z.literal('created'), stage: StageSchema }),
+  z.object({ ...event, kind: z.literal('stage'), from: StageSchema, to: StageSchema }),
+  z.object({ ...event, kind: z.literal('note'), text: text(ROLE_LIMITS.note) }),
+  z.object({ ...event, kind: z.literal('level-suggested'), level: LevelIdSchema, confidence: ConfidenceSchema }),
+  z.object({ ...event, kind: z.literal('level-confirmed'), level: LevelIdSchema, by: SetBySchema }),
+  z.object({ ...event, kind: z.literal('edited'), fields: z.array(z.string()) }),
+  z.object({ ...event, kind: z.literal('archived') }),
+  z.object({ ...event, kind: z.literal('restored') }),
+  /** A change applied from the inbox with no event kind of its own (round, contact, level name). */
+  z.object({ ...event, kind: z.literal('applied'), text: text(ROLE_LIMITS.note) }),
+  /** An inbox change reverted by Undo. */
+  z.object({ ...event, kind: z.literal('undone'), text: text(ROLE_LIMITS.note) }),
 ]);
 export type TimelineEvent = z.infer<typeof TimelineEventSchema>;
 export type TimelineEventKind = TimelineEvent['kind'];

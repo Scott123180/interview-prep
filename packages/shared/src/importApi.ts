@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { QuestionDraftSchema, CollectionSummarySchema } from './questionBankApi.ts';
+import { AiUsedSchema } from './practiceApi.ts';
 
 /** Import API shapes (specs/004-question-import/data-model.md). */
 
@@ -86,3 +87,21 @@ export const ImportResultSchema = z.object({
   folders: z.array(z.string()),
 });
 export type ImportResult = z.infer<typeof ImportResultSchema>;
+
+/** POST /api/import/paste body (010): text the AI pulls questions out of. */
+export const PasteRequestSchema = z.object({
+  text: z.string().trim().min(1, 'Paste some text first.').max(200_000, 'Paste at most 200,000 characters.'),
+});
+export type PasteRequest = z.infer<typeof PasteRequestSchema>;
+
+/** POST /api/import/paste response: review rows, questions left out for quotes not in the text, the AI used. */
+export const PastePreviewSchema = z.object({
+  preview: PreviewResponseSchema,
+  dropped: z.number().int().min(0),
+  ai: AiUsedSchema,
+});
+export type PastePreview = z.infer<typeof PastePreviewSchema>;
+
+/** GET /api/import/paste (010): where Find questions sends the text, named next to the paste box. */
+export const PasteInfoSchema = z.object({ extraction: AiUsedSchema });
+export type PasteInfo = z.infer<typeof PasteInfoSchema>;

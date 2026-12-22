@@ -1,7 +1,6 @@
-import type { Grade, Highlight, ReportDimension, ReportQuestion, Rubric } from '@interview-prep/shared';
+import { findQuote, type Grade, type Highlight, type ReportDimension, type ReportQuestion, type Rubric } from '@interview-prep/shared';
 import { AiFailure, type AiUsed } from '../ai/index.ts';
 import type { AnsweredQuestion } from './context.ts';
-import { findQuote } from './quotes.ts';
 
 export interface CheckedGrade {
   dimensions: ReportDimension[];

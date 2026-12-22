@@ -11,6 +11,8 @@ interface Props {
   onChoose: (row: ImportRow, choice: Choice) => void;
   onImport: () => void;
   onBack: () => void;
+  /** What was read, when not files (pasted text, an inbox item). */
+  summary?: string;
 }
 
 const valueOf = (choice: Choice | undefined) => (choice ? `${choice.category}/${choice.subcategory}` : '');
@@ -68,11 +70,11 @@ function ProblemRow({ row }: { row: ImportRow }) {
 }
 
 /** Step 2: every question found, with its category, duplicate status or problem (FR-013 to FR-018). */
-export function ReviewStep({ preview, review, taxonomy, busy, onToggle, onChoose, onImport, onBack }: Props) {
+export function ReviewStep({ preview, review, taxonomy, busy, onToggle, onChoose, onImport, onBack, summary }: Props) {
   const count = checkedCount(review);
   return (
     <div className="import-review">
-      <p>{`Found ${plural(preview.questionCount, 'question')} in ${plural(preview.fileCount, 'file')}.`} Check the categories, then import.</p>
+      <p>{summary ?? `Found ${plural(preview.questionCount, 'question')} in ${plural(preview.fileCount, 'file')}.`} Check the categories, then import.</p>
       <div className="table-wrap">
         <table className="question-table import-table" aria-label="Questions found">
           <thead>

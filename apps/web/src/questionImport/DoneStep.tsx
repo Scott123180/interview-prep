@@ -6,6 +6,8 @@ interface Props {
   result: ImportResult;
   skipped: { duplicates: number; errors: number; unchecked: number; skippedFiles: number };
   onMore: () => void;
+  /** Shown when the questions came from an inbox item. */
+  backToInbox?: boolean;
 }
 
 /** "A, B and C." */
@@ -23,7 +25,7 @@ export function skippedSentence({ duplicates, errors, unchecked, skippedFiles }:
 }
 
 /** Step 3: what was imported, where it went, and the batch's collection (FR-022, FR-023). */
-export function DoneStep({ result, skipped, onMore }: Props) {
+export function DoneStep({ result, skipped, onMore, backToInbox }: Props) {
   const sentence = skippedSentence(skipped);
   const collection = `/question-bank?${new URLSearchParams({ tab: 'collections', collection: result.collection.id }).toString()}`;
   return (
@@ -35,6 +37,7 @@ export function DoneStep({ result, skipped, onMore }: Props) {
       </ul>
       <div className="actions">
         <Link className="button-primary" to={collection}>View in question bank</Link>
+        {backToInbox && <Link className="button" to="/inbox">Back to inbox</Link>}
         <button type="button" className="button" onClick={onMore}>Import more</button>
       </div>
     </div>

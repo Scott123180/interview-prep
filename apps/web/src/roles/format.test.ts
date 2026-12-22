@@ -43,6 +43,12 @@ describe('eventSentence', () => {
     expect(eventSentence(event, name)).toBe(sentence);
   });
 
+  it('shows inbox changes, undos and where a change came from', () => {
+    expect(eventSentence({ at: AT, kind: 'applied', text: 'Contact added: Dana Ruiz' }, name)).toBe('Contact added: Dana Ruiz');
+    expect(eventSentence({ at: AT, kind: 'undone', text: 'Undid: Moved to Screening' }, name)).toBe('Undid: Moved to Screening');
+    expect(eventSentence({ at: AT, kind: 'stage', from: 'applied', to: 'screening', via: 'Re: Phone screen' }, name)).toBe('Moved from Applied to Screening · from the inbox: Re: Phone screen');
+  });
+
   it('falls back to the level id when the scale lacks it', () => {
     expect(eventSentence({ at: AT, kind: 'level-confirmed', level: 'gone', by: 'ai' }, name)).toBe('Level confirmed: gone');
   });

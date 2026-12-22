@@ -71,8 +71,15 @@ describe('TimelineEventSchema', () => {
     { at: AT, kind: 'edited', fields: ['title'] },
     { at: AT, kind: 'archived' },
     { at: AT, kind: 'restored' },
+    { at: AT, kind: 'applied', text: 'Contact added: Dana Ruiz', via: 'Re: Phone screen' },
+    { at: AT, kind: 'undone', text: 'Undid: Moved to Screening' },
   ])('accepts a $kind event', (event) => {
     expect(TimelineEventSchema.safeParse(event).success).toBe(true);
+  });
+
+  it('keeps the inbox label on any kind and refuses one over 160 characters', () => {
+    expect(TimelineEventSchema.parse({ at: AT, kind: 'stage', from: 'applied', to: 'screening', via: 'Re: Phone screen' })).toMatchObject({ via: 'Re: Phone screen' });
+    expect(TimelineEventSchema.safeParse({ at: AT, kind: 'archived', via: 'x'.repeat(161) }).success).toBe(false);
   });
 
   it('rejects an unknown kind and a missing time', () => {

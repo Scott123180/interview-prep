@@ -105,6 +105,20 @@ built-in file overrides it.
   beside a confirmed level (D-124); only the person's confirmation sets `status: confirmed`. AI
   failures answer 502 `ai_failed` and change nothing (D-127). Contracts:
   `specs/009-roles-pipeline/contracts/`.
+- The context inbox (feature 010) goes through `apps/server/src/inbox/`. Each item is
+  `inbox/<date>-<slug>.md` (YAML front matter: title, source, received, status, role, extraction,
+  suggestions with their state; the raw text as body). Pasted text and dropped `.txt`, `.md`,
+  `.eml` (postal-mime) and `.pdf` (unpdf) files become items; files saved into `inbox/` are
+  adopted on the next list or when the chokidar watcher (depth 0, injectable like 002's) settles,
+  and their originals move to `inbox/done/` (D-135, D-138). Extract runs only on press: one
+  `forJob('extraction').complete` call per item (prompts in `prompts/extraction/`), the answer
+  checked against a schema and every suggestion's quote looked up in the text with the shared
+  `findQuote` (D-139); suggestions without their quote are dropped and counted. Applying a
+  suggestion writes through the roles module (`applyChange`, `create`, D-140) with `via` on the
+  timeline event, and appends a line to `inbox/changes.jsonl`; Undo reverts it, or refuses when
+  the role changed since (D-132, D-146). Questions in an item, and text pasted in Import
+  (`POST /api/import/paste`), go through 004's review step (D-145). Contracts:
+  `specs/010-context-inbox/contracts/`.
 
 ## AI: Claude and Gemini through their CLIs
 

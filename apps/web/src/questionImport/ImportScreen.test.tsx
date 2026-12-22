@@ -37,13 +37,19 @@ interface Call {
   body: unknown;
 }
 
-function stubFetch(confirm: Reply = { status: 201, body: result }, previewReply: Reply = { body: preview }) {
+const AI = { provider: 'claude', model: 'claude-opus-5-5', effort: 'low' };
+const INBOX_PREVIEW = '/api/inbox/items/2026-12-21-hi/suggestions/s4/preview';
+
+function stubFetch(confirm: Reply = { status: 201, body: result }, previewReply: Reply = { body: preview }, pasteReply: Reply = { body: { preview, dropped: 2, ai: AI } }) {
   const calls: Call[] = [];
   const json = ({ status = 200, body }: Reply) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     calls.push({ url, body: init?.body ? JSON.parse(String(init.body)) : undefined });
     if (url === '/api/taxonomy') return json({ body: taxonomy });
     if (url === '/api/import/preview') return json(previewReply);
+    if (url === '/api/import/paste') return json(init?.method === 'POST' ? pasteReply : { body: { extraction: AI } });
+    if (url === INBOX_PREVIEW) return json({ body: { source: 'Re: Phone screen', preview } });
+    if (url.endsWith('/imported')) return json({ body: {} });
     return json(confirm);
   }));
   return calls;
@@ -56,11 +62,11 @@ function LocationProbe() {
   return <div data-testid="location">{`${location.pathname}${location.search}`}</div>;
 }
 
-function open() {
+function open(entry = '/question-bank/import') {
   // applyAccept off: the picker's accept list is a hint; a person can still choose "All files".
   const user = userEvent.setup({ applyAccept: false });
   render(
-    <MemoryRouter initialEntries={['/question-bank/import']}>
+    <MemoryRouter initialEntries={[entry]}>
       <Routes>
         <Route path="/question-bank/import" element={<ImportScreen />} />
         <Route path="*" element={<p>Elsewhere</p>} />
@@ -93,8 +99,42 @@ describe('ImportScreen: choose source (US1)', () => {
     expect(screen.getByLabelText('Choose files')).toHaveAttribute('multiple');
     expect(screen.getByLabelText('Choose a folder')).toHaveAttribute('webkitdirectory');
     expect(screen.getByRole('region', { name: 'File format' })).toHaveTextContent('follow_ups');
-    expect(screen.getByText(/Pasting text .* arrives in M3/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'Or paste text' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Find questions' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Read files' })).toBeDisabled();
+  });
+
+  it('finds questions in pasted text and opens the review with the left-out note (010)', async () => {
+    const calls = stubFetch();
+    const user = open();
+    expect(await screen.findByText('Find questions sends the text to Claude (claude-opus-5-5, low effort). Nothing is sent until you press Find questions.')).toBeInTheDocument();
+    await user.type(screen.getByRole('textbox', { name: 'Paste text' }), 'They asked about conflict.');
+    await user.click(screen.getByRole('button', { name: 'Find questions' }));
+    expect(await screen.findByText(/Found 5 questions in pasted text\. 2 were left out because their quotes are not in the text\./)).toBeInTheDocument();
+    expect(calls.find((c) => c.url === '/api/import/paste' && c.body)?.body).toEqual({ text: 'They asked about conflict.' });
+    await user.click(screen.getByRole('button', { name: /^Import \d+ questions?$/ }));
+    await screen.findByRole('heading', { name: /Imported/ });
+    expect(calls.find((c) => c.url === '/api/import')?.body).toMatchObject({ source: 'pasted text' });
+  });
+
+  it('keeps step 1 with the message when finding questions fails (010)', async () => {
+    stubFetch(undefined, undefined, { status: 502, body: { error: { code: 'ai_failed', message: 'Sign in to Claude, then try again.' } } });
+    const user = open();
+    await user.type(screen.getByRole('textbox', { name: 'Paste text' }), 'Notes');
+    await user.click(screen.getByRole('button', { name: 'Find questions' }));
+    expect(await screen.findByText('Sign in to Claude, then try again.')).toBeInTheDocument();
+    expect(steps()[0]).toHaveAttribute('aria-current', 'step');
+  });
+
+  it('opens an inbox suggestion at the review step and records the import there (010)', async () => {
+    const calls = stubFetch();
+    const user = open('/question-bank/import?inbox=2026-12-21-hi&suggestion=s4');
+    expect(await screen.findByText(/Found 5 questions in “Re: Phone screen”\./)).toBeInTheDocument();
+    expect(steps()[1]).toHaveAttribute('aria-current', 'step');
+    await user.click(screen.getByRole('button', { name: /^Import \d+ questions?$/ }));
+    expect(await screen.findByRole('link', { name: 'Back to inbox' })).toHaveAttribute('href', '/inbox');
+    expect(calls.find((c) => c.url === '/api/import')?.body).toMatchObject({ source: 'Re: Phone screen' });
+    expect(calls.find((c) => c.url.endsWith('/imported'))).toEqual({ url: '/api/inbox/items/2026-12-21-hi/suggestions/s4/imported', body: { collection: result.collection.id } });
   });
 
   it('lists the chosen files without hidden ones, and Clear empties the list', async () => {

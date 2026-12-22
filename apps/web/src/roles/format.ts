@@ -29,8 +29,13 @@ export const levelNameIn = (track: ScaleTrack) => (id: string) => track.levels.f
 
 const FIELD_WORDS: Record<string, string> = { levelName: 'level name', jobDescription: 'job description', applied: 'applied date', next: 'next date' };
 
-/** A readable sentence per timeline event (data-model.md TimelineEvent). */
+/** A readable sentence per timeline event (data-model.md TimelineEvent), naming the inbox item it came from (010). */
 export function eventSentence(event: TimelineEvent, levelName: (id: string) => string): string {
+  const sentence = sentenceOf(event, levelName);
+  return event.via ? `${sentence} · from the inbox: ${event.via}` : sentence;
+}
+
+function sentenceOf(event: TimelineEvent, levelName: (id: string) => string): string {
   switch (event.kind) {
     case 'created':
       return `Role added in ${STAGE_LABELS[event.stage]}`;
@@ -48,5 +53,8 @@ export function eventSentence(event: TimelineEvent, levelName: (id: string) => s
       return 'Archived';
     case 'restored':
       return 'Restored';
+    case 'applied':
+    case 'undone':
+      return event.text;
   }
 }

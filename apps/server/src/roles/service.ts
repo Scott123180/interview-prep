@@ -105,7 +105,7 @@ export function createRoleService(options: RoleServiceOptions) {
     return { roles, issues, library: content.roots().libraryDir !== undefined };
   }
 
-  function create(input: RoleInput): Promise<RoleDetail> {
+  function create(input: RoleInput, options: { via?: string } = {}): Promise<RoleDetail> {
     return queue(async () => {
       const root = rolesRoot(await writableLibrary(content.roots()));
       const taken = new Set(await readdir(root).catch(() => [] as string[]));
@@ -113,7 +113,9 @@ export function createRoleService(options: RoleServiceOptions) {
       const folder = join(root, slug);
       await mkdir(folder, { recursive: true });
       const at = iso();
-      return detail(await save(folder, newRole(slug, input, at), at));
+      const created = newRole(slug, input, at);
+      const events = options.via ? created.events.map((e) => ({ ...e, via: options.via })) : created.events;
+      return detail(await save(folder, { role: created.role, events }, at));
     });
   }
 
@@ -152,6 +154,8 @@ export function createRoleService(options: RoleServiceOptions) {
       change(slug, (role, at) => (role.archived === archived ? null : { role: { ...role, archived }, events: [{ at, kind: archived ? 'archived' : 'restored' }] })),
     suggestLevel,
     confirmLevel,
+    /** Any change through the write path (D-140): `rule` gets the role from disk; `null` writes nothing. */
+    applyChange: change,
   };
 }
 
