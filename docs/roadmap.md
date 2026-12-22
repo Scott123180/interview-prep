@@ -70,8 +70,8 @@ do today.
 
 | # | Feature | Scope | Screens | Status |
 |---|---------|-------|---------|--------|
-| 016 | voice-answers | STT interface plus local sidecar (faster-whisper, reusing `~/git/speech-to-text`), push-to-talk then review then send, hands-free mode, delivery metrics (fillers, pace, length) | live-behavioral | building |
-| 017 | spoken-voice | TTS interface (Piper sidecar), interviewer and coach voices, spoken feedback, audio replay in History, privacy settings | live-behavioral, feedback, history, app-settings | todo |
+| 016 | voice-answers | STT interface plus local sidecar (faster-whisper, reusing `~/git/speech-to-text`), push-to-talk then review then send, hands-free mode, delivery metrics (fillers, pace, length) | live-behavioral | done (suite 26.7 s) |
+| 017 | spoken-voice | TTS interface (Piper sidecar), interviewer and coach voices, spoken feedback, audio replay in History, privacy settings | live-behavioral, feedback, history, app-settings | building |
 
 ## M6 — Research and stories · status: todo
 
