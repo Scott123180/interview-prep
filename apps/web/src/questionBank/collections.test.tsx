@@ -43,7 +43,7 @@ describe('collections (US5, US6)', () => {
 
     expect(await screen.findByText(/Created the collection "Onsite"/)).toBeInTheDocument();
     expect(writes(calls)).toEqual([{ method: 'POST', url: '/api/collections', body: { name: 'Onsite' } }]);
-    expect(screen.getByTestId('location').textContent).toBe('/question-bank?tab=collections&collection=onsite');
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/question-bank?tab=collections&collection=onsite'));
   });
 
   it('shows a name problem next to the new collection field', async () => {
