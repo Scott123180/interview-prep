@@ -30,7 +30,7 @@ and everything is plain files.
 | 003 | question-bank | Categories and subcategories, collections (hand-made, plus smart "never practiced"), search, list with breadcrumb, question detail, add and edit question (writes the file) | question-bank, question | done (suite 10.5 s) |
 | 004 | question-import | Import .md, .yaml, .json and .csv files or a folder; review step (editable category, normalized-text duplicate detection, errors listed); writes files and creates a collection for the batch | import | done (suite 11.2 s) |
 
-## M2 — AI providers and the first mock interview · status: awaiting-review
+## M2 — AI providers and the first mock interview · status: approved
 
 **Outcome:** a typed mock interview with an AI interviewer, graded with a rubric, kept in history.
 
