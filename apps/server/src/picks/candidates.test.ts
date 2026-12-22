@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest';
+import { candidatesOf } from './candidates.ts';
+import { context, fact, item, layer, planBody, roleRounds, row, week } from './testing.ts';
+
+const keys = (ctx: Parameters<typeof candidatesOf>[0]) => candidatesOf(ctx).map((c) => c.key);
+
+describe('plan item candidates', () => {
+  it('takes this week’s to-do items with a question or a practicable type', () => {
+    const plan = planBody([
+      item('i1', { category: 'behavioral' }),
+      item('i2', { status: 'done' }),
+      item('i3', { status: 'skipped' }),
+      item('i4', { kind: 'story', category: null }),
+      item('i5', { category: 'system-design' }),
+      item('i6', { category: null, question: 'design-notification-service' }),
+      item('i7', { category: null, question: 'behavioral-conflict' }),
+    ]);
+    expect(keys(context({ plan }))).toEqual(['item:i1', 'item:i7']);
+  });
+
+  it('skips other weeks, and every item when no week is current', () => {
+    const plan = planBody([], { weeks: [week(1, []), week(2, [item('i9')], { current: false })] });
+    expect(keys(context({ plan }))).toEqual([]);
+    expect(keys(context({ plan: planBody([item('i1')], { currentWeek: null, weeks: [week(1, [item('i1')], { current: false })] }) }))).toEqual([]);
+  });
+
+  it('keeps role items only while the role is active, prefilled for the role and round', () => {
+    const plan = planBody([item('i1', { layer: 'kestrel', round: 'Recruiter screen', question: 'behavioral-conflict' }), item('i2', { layer: 'northwind' })], {
+      layers: [layer('foundation'), layer('kestrel'), layer('northwind', { roleState: 'closed' })],
+    });
+    const ctx = context({ plan, roles: [roleRounds('kestrel', [{ name: 'Recruiter screen', date: '2026-12-23', done: false }])] });
+    const [candidate, ...rest] = candidatesOf(ctx);
+    expect(rest.filter((c) => c.source === 'plan')).toEqual([]);
+    expect(candidate).toMatchObject({ key: 'item:i1', source: 'plan', layer: 'kestrel', type: 'behavioral', planItem: 'i1', round: { name: 'Recruiter screen', date: '2026-12-23' } });
+    expect(candidate!.practice).toEqual({ role: 'kestrel', round: 'Recruiter screen', question: 'behavioral-conflict' });
+  });
+});
+
+describe('round candidates', () => {
+  const rounds = (list: { name: string; date: string | null; done?: boolean }[]) => [roleRounds('kestrel', list.map((r) => ({ done: false, ...r })))];
+
+  it('offers dated rounds of active roles from today to 14 days ahead', () => {
+    const ctx = context({ roles: rounds([{ name: 'Recruiter screen', date: '2026-12-23' }, { name: 'Onsite', date: '2027-01-05' }, { name: 'Final', date: '2027-01-06' }, { name: 'Past', date: '2026-12-21' }, { name: 'Chat', date: null }]) });
+    expect(keys(ctx)).toEqual(['round:kestrel:Recruiter screen', 'round:kestrel:Onsite']);
+    expect(candidatesOf(ctx)[0]).toMatchObject({ title: 'Practice for Kestrel Health: Recruiter screen', kind: 'mock', type: 'open-ended', practice: { role: 'kestrel', round: 'Recruiter screen' } });
+  });
+
+  it('leaves out done rounds, rounds that name only later types, and rounds a to-do plan item covers', () => {
+    const plan = planBody([item('i1', { layer: 'kestrel', round: 'Onsite' })]);
+    const ctx = context({ plan, roles: rounds([{ name: 'Onsite', date: '2026-12-24' }, { name: 'System design', date: '2026-12-24' }, { name: 'Screen', date: '2026-12-24', done: true }]) });
+    expect(keys(ctx)).toEqual(['item:i1']);
+  });
+});
+
+describe('weak dimension candidates', () => {
+  const dims = (specifics: number) => [{ id: 'specifics', name: 'Specifics', score: specifics }, { id: 'structure', name: 'Structure', score: 4 }];
+
+  it('offers a drill per weak dimension of the latest score, for the session’s type and active role', () => {
+    const facts = [
+      fact('old', { day: '2026-12-01', started: '2026-12-01T10:00:00.000Z', type: 'behavioral', score: 2, dimensions: dims(1) }),
+      fact('new', { day: '2026-12-20', started: '2026-12-20T10:00:00.000Z', type: 'behavioral', role: 'kestrel', score: 3, dimensions: dims(2) }),
+    ];
+    const [candidate, ...rest] = candidatesOf(context({ facts }));
+    expect(rest.map((c) => c.source)).toEqual(['question']);
+    expect(candidate).toMatchObject({ key: 'dimension:behavioral:specifics', title: 'Behavioral drill: Specifics', layer: 'kestrel', dimension: { name: 'Specifics', score: 2, day: '2026-12-20' } });
+    expect(candidate!.practice).toEqual({ role: 'kestrel', round: '', type: 'behavioral' });
+  });
+
+  it('ignores feedback older than 30 days, beyond the newest 5 graded, of later types or of a score above 2', () => {
+    const graded = (id: string, day: string, extra = {}) => fact(id, { day, started: `${day}T10:00:00.000Z`, score: 3, dimensions: [{ id: `d-${id}`, name: id, score: 1 }], ...extra });
+    const facts = [
+      graded('old', '2026-11-21'), graded('six', '2026-12-10'), graded('a', '2026-12-15'), graded('b', '2026-12-16'), graded('c', '2026-12-17'), graded('d', '2026-12-18'),
+      graded('e', '2026-12-19', { type: 'system-design' }), fact('ok', { score: 4, dimensions: [{ id: 'x', name: 'X', score: 3 }] }),
+    ];
+    const dimensionKeys = keys(context({ facts })).filter((k) => k.startsWith('dimension:'));
+    expect(dimensionKeys).toEqual(['dimension:people-management:d-d', 'dimension:people-management:d-c', 'dimension:people-management:d-b']);
+  });
+});
+
+describe('never-practiced question candidates', () => {
+  it('offers the first never-practiced question of each weak category', () => {
+    const plan = planBody([], { readiness: [row({ category: 'behavioral', label: 'needs-work' }), row({ category: 'people-management', label: 'on-track' }), row({ category: 'system-design', label: 'needs-work' })] });
+    const facts = [fact('s1', { questions: ['behavioral-conflict'] })];
+    expect(keys(context({ plan, facts }))).toEqual(['question:behavioral-led-incident']);
+  });
+
+  it('counts a category with a weak dimension as weak', () => {
+    const facts = [fact('s1', { type: 'people-management', score: 2, dimensions: [{ id: 'clarity', name: 'Clarity', score: 2 }] })];
+    expect(keys(context({ facts }))).toContain('question:people-underperformer');
+  });
+});

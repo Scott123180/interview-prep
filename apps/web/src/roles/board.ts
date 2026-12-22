@@ -1,4 +1,4 @@
-import { type RoleSummary, type Stage, STAGE_LABELS, STAGES } from '@interview-prep/shared';
+import { type ReadinessView, type RoleSummary, type Stage, STAGE_LABELS, STAGES, weakestReadiness } from '@interview-prep/shared';
 
 export interface Lane {
   stage: Stage;
@@ -22,4 +22,10 @@ export function lanesOf(roles: readonly RoleSummary[]): Lane[] {
 export function countsOf(roles: readonly RoleSummary[]) {
   const shown = roles.filter((r) => !r.archived);
   return { active: shown.filter((r) => r.stage !== 'closed').length, closed: shown.filter((r) => r.stage === 'closed').length, archived: roles.length - shown.length };
+}
+
+/** The weakest readiness row per plan layer (D-200): role slugs and `foundation`. */
+export function readinessByLayer(rows: readonly ReadinessView[]): ReadonlyMap<string, ReadinessView> {
+  const layers = new Set(rows.map((r) => r.layer));
+  return new Map([...layers].map((layer) => [layer, weakestReadiness(rows.filter((r) => r.layer === layer))!]));
 }

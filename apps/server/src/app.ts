@@ -23,6 +23,10 @@ import { inboxRoutes } from './routes/inbox.ts';
 import type { Timers, WatchSource } from './content/index.ts';
 import { createPlanService } from './plan/index.ts';
 import { planRoutes } from './routes/plan.ts';
+import { createPickService } from './picks/index.ts';
+import { createTodayService } from './today/index.ts';
+import { pickRoutes } from './routes/picks.ts';
+import { todayRoutes } from './routes/today.ts';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
@@ -76,7 +80,12 @@ export function createApp(deps: AppDeps): Hono {
   app.route('/api', roleRoutes(roles));
   const inbox = createInbox({ content: deps.content, ai: deps.ai, roles, importer, now: deps.inbox?.now ?? deps.roles?.now, ...deps.inbox });
   app.route('/api', inboxRoutes(inbox));
-  app.route('/api', planRoutes(createPlanService({ content: deps.content, ai: deps.ai, roles, history, inbox, now: deps.plan?.now ?? deps.roles?.now })));
+  const planNow = deps.plan?.now ?? deps.roles?.now;
+  const plans = createPlanService({ content: deps.content, ai: deps.ai, roles, history, inbox, now: planNow });
+  app.route('/api', planRoutes(plans));
+  const picks = createPickService({ content: deps.content, ai: deps.ai, plans, roles, history, now: planNow });
+  app.route('/api', pickRoutes(picks));
+  app.route('/api', todayRoutes(createTodayService({ plans, roles, history, inbox })));
   app.notFound((c) => c.json(apiError('not_found', `No API route for ${c.req.method} ${c.req.path}.`), 404));
   app.onError((error, c) => {
     console.error(error);

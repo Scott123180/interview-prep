@@ -150,6 +150,22 @@ built-in file overrides it.
   `before` patch only while the plan still holds its `after` (else 409 `overtaken`). What changed
   merges `inbox.changes()` into the plan's log without moving files (D-172); facts come from
   `history.facts()` (D-182). Contracts: `specs/012-prep-plan/contracts/`.
+- The coach's pick (feature 013) goes through `apps/server/src/picks/`. Candidates are computed in
+  code from the plan view (012's item states and readiness, never re-derived), active roles'
+  dated rounds, `history.facts()` (with rubric dimension scores, D-198) and the library:
+  this week's to-do items with a Practice prefill, rounds in the next 14 days not covered by an
+  item, weak rubric dimensions of the newest 5 graded sessions of the last 30 days, and the first
+  never-practiced question of a weak category (`candidates.ts`). `score.ts` scores them with the
+  formula of D-195 (the parts are stored per pick) and merges candidates that open the same
+  Practice prefill. The top 3 are worded by one `forJob('coach').complete` call
+  (`prompts/coach/picks*`, 120 s) that answers by number and may only reorder them (D-197); a
+  failure keeps the template reasons from `reasons.ts` and records the message. The result is
+  cached in `plans/main/picks.yaml` with the day, `generated_at` and a basis hash of the inputs
+  (`file.ts`, D-196); `GET /api/picks` never calls the AI and says `pending` when the cache is
+  out of date, and the screens then ask `POST /api/picks/refresh` (single-flight, D-191). Not
+  today is stored for the day in the same file (D-192). Today (`apps/server/src/today/`,
+  `GET /api/today`) owns no file: it reads the plan view, roles, history and the inbox. Contracts:
+  `specs/013-today-and-picks/contracts/`.
 
 ## AI: Claude and Gemini through their CLIs
 

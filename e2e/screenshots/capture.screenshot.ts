@@ -10,6 +10,7 @@ destinations.forEach((destination, index) => {
     await page.goto(destination.path);
     await expect(page.getByRole('heading', { level: 1, name: destination.label })).toBeVisible();
     await expect(page.getByText(/^Loading/)).toHaveCount(0);
+    await expect(page.getByText(/^Your coach is writing/)).toHaveCount(0);
     await page.screenshot({ path: join(outDir, screenshotFileName(index, destination.id)), fullPage: true });
   });
 });
@@ -40,6 +41,19 @@ async function showReadinessNumber(page: Page) {
   await card.scrollIntoViewIfNeeded();
 }
 
+/** Practice's Coach's pick tab once the coach has worded the picks (013). */
+async function waitForPicks(page: Page) {
+  await expect(page.getByRole('list', { name: 'Recommendations' })).toBeVisible();
+  await expect(page.getByText(/^Your coach is writing/)).toHaveCount(0);
+}
+
+/** Today with the nearest round's readiness number shown (013). */
+async function showComingUpNumber(page: Page) {
+  const coming = page.getByRole('region', { name: 'Coming up' });
+  await coming.getByRole('button', { name: /On track|Almost there|Needs work|Not measured yet/ }).first().click();
+  await expect(page.getByText(/^Your coach is writing/)).toHaveCount(0);
+}
+
 /** Sub-screens of built screens: question bank (003), session page, feedback and attempts (007, 008). */
 const subScreens: SubScreen[] = [
   { id: 'question-bank-collections', path: '/question-bank?tab=collections', heading: 'Question bank' },
@@ -59,6 +73,9 @@ const subScreens: SubScreen[] = [
   // The fixture plan (012, e2e/fixtures/plan-library/): Prep plan is captured with the nav screens above.
   { id: 'plan-intake', path: '/plan/start', heading: "Let's build your prep plan" },
   { id: 'role-prep-readiness', path: `/roles/${NORTHWIND}?tab=prep`, heading: 'Northwind Robotics', prepare: showReadinessNumber },
+  // The coach's pick for the fixture plan (013): Today and Roles are captured with the nav screens above.
+  { id: 'practice-coach-pick', path: '/practice', heading: 'Practice', prepare: waitForPicks },
+  { id: 'today-coming-up', path: '/today', heading: 'Today', prepare: showComingUpNumber },
 ];
 
 subScreens.forEach((screen, index) => {

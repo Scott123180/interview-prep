@@ -328,6 +328,17 @@ a.button-primary:hover {
   border-color: var(--color-border);
 }
 
+/* `button button-primary` (012, 013) is the primary action, not a secondary button. */
+.button.button-primary {
+  background: var(--color-accent);
+  border: 0;
+  color: var(--color-text-on-accent);
+}
+
+.button.button-primary:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+}
+
 .link-button {
   padding: 0;
   background: none;
@@ -2018,4 +2029,81 @@ details > summary {
 .readiness-needs-work {
   background: var(--color-warning-soft);
   border-color: var(--color-warning);
+}
+
+/* Coach's pick and Today (013) */
+.pick-card {
+  border-color: var(--color-text);
+  gap: var(--space-3);
+}
+
+.pick-card h2,
+.pick-option h3 {
+  margin: 0;
+}
+
+.pick-label {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.pick-reasons {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.pick-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pick-option {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.pick-option .tag-list {
+  align-items: center;
+}
+
+.pick-option .button {
+  align-self: flex-start;
+  margin-top: auto;
+}
+
+.pick-option-first {
+  border-color: var(--color-text);
+}
+
+.today-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: var(--space-4);
+}
+
+.today-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.today-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.role-card .readiness {
+  align-self: flex-start;
 }
