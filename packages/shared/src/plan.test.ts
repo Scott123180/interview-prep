@@ -134,3 +134,30 @@ describe('time text', () => {
     expect([hoursText(300), hoursText(270), hoursText(20)]).toEqual(['5 h', '4.5 h', '0.3 h']);
   });
 });
+
+describe('re-plan additions (014)', () => {
+  it('reads extra minutes on a week and the rolled mark on an item, and gives the week capacity', async () => {
+    const { weekCapacity } = await import('./plan.ts');
+    const parsed = PlanFileSchema.parse({ ...plan, weeks: [{ theme: 'x', extra_minutes: 120, items: [{ ...item, rolled: true }] }] });
+    expect(parsed.weeks[0]?.items[0]?.rolled).toBe(true);
+    expect(weekCapacity(parsed, 0)).toBe(420);
+    expect(weekCapacity(PlanFileSchema.parse(plan), 0)).toBe(300);
+  });
+
+  it('refuses extra minutes outside 0-1,200', () => {
+    const bad = { ...plan, weeks: [{ theme: 'x', extra_minutes: 1500, items: [] }] };
+    expect(PlanFileSchema.safeParse(bad).error?.issues[0]?.path).toEqual(['weeks', 0, 'extra_minutes']);
+  });
+
+  it('reads a re-plan line with its details', () => {
+    const line = { id: 'p3', at: '2026-12-21T09:00:00.000Z', source: 're-plan', summary: 'Re-plan', before: { plan: null }, after: { generated: '2026-12-21T09:00:00.000Z' }, details: ['Dropped “x”'] };
+    expect(ChangeLineSchema.parse(line).details).toEqual(['Dropped “x”']);
+  });
+
+  it('reads a rebuild proposal and refuses a bad basis', async () => {
+    const { ProposalFileSchema } = await import('./plan.ts');
+    const proposal = { option: 'rebuild', basis: '0123456789abcdef', made: '2026-12-22T10:00:00.000Z', ai: { provider: 'fake', model: 'x', effort: 'high' }, plan, notes: { i1: 'Why.' }, warnings: [] };
+    expect(ProposalFileSchema.parse(proposal).notes).toEqual({ i1: 'Why.' });
+    expect(ProposalFileSchema.safeParse({ ...proposal, basis: 'xyz' }).error?.issues[0]?.path).toEqual(['basis']);
+  });
+});

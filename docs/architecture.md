@@ -166,6 +166,19 @@ built-in file overrides it.
   today is stored for the day in the same file (D-192). Today (`apps/server/src/today/`,
   `GET /api/today`) owns no file: it reads the plan view, roles, history and the inbox. Contracts:
   `specs/013-today-and-picks/contracts/`.
+- Re-planning (feature 014) lives in the same module, `apps/server/src/plan/`, and shares the
+  plan's queue, files and change log. The schedule state (on track, slightly behind, behind, at
+  risk) is computed in code from item states, due days and dated rounds (D-212). When a plan is
+  only slightly behind, the plan read rolls missed items forward once (`rolled: true`) and logs
+  an `auto-adjust` line with Undo. The four catch-up options (Trim to essentials, Add time, Narrow
+  focus, Pause for a week) and the "Fit to N h" week options are deterministic. They use one value
+  score and one placement routine (D-214, D-215). Rebuild makes one `planner` call
+  (`prompts/planner/replan.md`). Its answer goes through 012's `checkAnswer` and `enforcePlan`
+  with per-week capacities, and the result is kept in `plans/main/proposal.yaml` until Apply.
+  Previews carry a basis hash of the plan, the item states and the day. Apply refuses a stale
+  basis (409 `stale`), then writes one `re-plan` line that holds the whole previous plan, so one
+  Undo reverts it (D-218). `diffOf` and the `PlanDiff` component are public, so 015's proposals
+  can reuse them. Contracts: `specs/014-replan/contracts/`.
 
 ## AI: Claude and Gemini through their CLIs
 

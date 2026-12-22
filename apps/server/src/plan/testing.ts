@@ -1,4 +1,5 @@
 import type { PlanFile, PlanItemFile, RoleDetail } from '@interview-prep/shared';
+import type { ReplanContext } from './context.ts';
 import type { SessionFact } from '../history/index.ts';
 
 /** Test-only builders for plans, items, session facts and role details. */
@@ -37,3 +38,19 @@ export function roleDetail(slug: string, extra: Partial<RoleDetail['role']> = {}
     calibration: { provider: 'fake', model: 'x', effort: 'medium' }, themes: null, themesIssue: null, themesStale: false, extraction: { provider: 'fake', model: 'x', effort: 'low' }, ...more,
   };
 }
+
+/**
+ * A re-plan context (014) with a fixed day: states default to the items' hand states, names to
+ * "Foundation" and "Northwind", categories to the built-in names used in fixtures.
+ */
+export function replanContext(plan: PlanFile, today: string, extra: Partial<ReplanContext> = {}): ReplanContext {
+  return {
+    plan, today, states: new Map(), readiness: [],
+    names: new Map([['foundation', 'Foundation'], ['northwind', 'Northwind'], ['kestrel', 'Kestrel']]),
+    categories: new Map([['behavioral', 'Behavioral'], ['system-design', 'System design'], ['coding', 'Coding'], ['people-management', 'People management']]),
+    ...extra,
+  };
+}
+
+/** Item ids per week. */
+export const idsByWeek = (plan: PlanFile) => plan.weeks.map((w) => w.items.map((i) => i.id));

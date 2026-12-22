@@ -1,6 +1,6 @@
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { ApiErrorSchema, IntakeViewSchema, PlanViewSchema } from '@interview-prep/shared';
+import { ApiErrorSchema, CatchUpViewSchema, IntakeViewSchema, PlanViewSchema, ReplanPreviewSchema } from '@interview-prep/shared';
 import { describe, expect, it } from 'vitest';
 import { createAiRuntime } from '../ai/index.ts';
 import { createApp } from '../app.ts';
@@ -58,5 +58,20 @@ describe('plan routes', () => {
     const undone = PlanViewSchema.parse(await (await send('POST', '/plan/changes/p2/undo')).json());
     expect(undone.plan!.weeks[0]!.items[0]!.day).toBe('mon');
     expect((await errorOf(await send('POST', '/plan/changes/p2/undo'))).code).toBe('already_undone');
+  });
+
+  it('answers the catch-up view, previews an option and applies it once', async () => {
+    const { send } = await setup();
+    expect(CatchUpViewSchema.parse(await (await send('GET', '/plan/catch-up')).json())).toMatchObject({ hasPlan: false });
+    await send('POST', '/plan', INPUT);
+    const view = CatchUpViewSchema.parse(await (await send('GET', '/plan/catch-up')).json());
+    expect(view.options.map((o) => o.id)).toEqual(['trim', 'add-time', 'narrow', 'pause']);
+    expect((await errorOf(await send('GET', '/plan/catch-up?week=x'))).fields).toEqual([{ field: 'week', message: 'Pick a week of the plan.' }]);
+    expect((await errorOf(await send('POST', '/plan/catch-up/preview', { option: 'add-time', extraHours: 30 }))).fields?.[0]?.field).toBe('extraHours');
+    const preview = ReplanPreviewSchema.parse(await (await send('POST', '/plan/catch-up/preview', { option: 'pause' })).json());
+    expect((await errorOf(await send('POST', '/plan/catch-up/apply', { option: 'pause' }))).fields?.[0]?.field).toBe('basis');
+    expect((await errorOf(await send('POST', '/plan/catch-up/apply', { option: 'pause', basis: '0000000000000000' }))).code).toBe('stale');
+    const applied = PlanViewSchema.parse(await (await send('POST', '/plan/catch-up/apply', { option: 'pause', basis: preview.basis })).json());
+    expect(applied.changes[0]).toMatchObject({ source: 're-plan', summary: expect.stringMatching(/^Re-plan: Pause for a week/) });
   });
 });

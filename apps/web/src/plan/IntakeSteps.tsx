@@ -1,7 +1,7 @@
-import { PROVIDER_LABELS, type RoleSummary, type Track, WEEKDAY_LABELS, WEEKDAYS } from '@interview-prep/shared';
+import { type RoleSummary, type Track, WEEKDAY_LABELS, WEEKDAYS } from '@interview-prep/shared';
 import type { FormEvent, ReactNode } from 'react';
 import { Link } from 'react-router';
-import { shortDate } from './format.ts';
+import { aiText, shortDate } from './format.ts';
 import type { IntakeOptions } from './IntakeScreen.tsx';
 import { type IntakeErrors, intakeFieldId, type IntakeValues } from './intakeForm.ts';
 
@@ -108,10 +108,6 @@ export function DirectionStep(props: StepProps) {
       <RolesField {...props} />
     </Step>
   );
-}
-
-function aiText(planner: IntakeOptions['intake']['planner']) {
-  return `${planner.provider === 'fake' ? 'Fake provider' : PROVIDER_LABELS[planner.provider]} · ${planner.model} · ${planner.effort}`;
 }
 
 function AboutFields({ values, errors, onChange, options }: Omit<StepProps, 'onNext'>) {

@@ -1,4 +1,4 @@
-import { type ChangeEntry, durationText, hoursText, type PlanKind, PLAN_KIND_LABELS, WEEKDAY_LABELS, type Weekday } from '@interview-prep/shared';
+import { type AiUsedInfo, type ChangeEntry, durationText, hoursText, PROVIDER_LABELS, type PlanKind, PLAN_KIND_LABELS, WEEKDAY_LABELS, type Weekday } from '@interview-prep/shared';
 
 /** Plan screen wording (specs/012-prep-plan/contracts/ui.md). */
 
@@ -41,5 +41,11 @@ export function itemFacts(item: { kind: PlanKind; minutes: number; day: Weekday 
 
 export const layerNext = (next: { name: string; date: string } | null, currentYear?: number) => (next ? `${next.name} · ${shortDate(next.date, currentYear)}` : 'No date yet');
 
-const SOURCES: Record<ChangeEntry['source'], string> = { generation: 'Built', revision: 'Revised', rules: 'Rules', 'auto-adjust': 'Auto-adjust', inbox: 'Inbox' };
+const SOURCES: Record<ChangeEntry['source'], string> = { generation: 'Built', revision: 'Revised', rules: 'Rules', 'auto-adjust': 'Auto-adjust', 're-plan': 'Re-plan', inbox: 'Inbox' };
 export const sourceLabel = (source: ChangeEntry['source']) => SOURCES[source];
+
+/** "Claude · claude-opus-5-5 · high" for the AI job a screen names. */
+export const aiText = (ai: AiUsedInfo) => `${ai.provider === 'fake' ? 'Fake provider' : PROVIDER_LABELS[ai.provider]} · ${ai.model} · ${ai.effort}`;
+
+/** "4.5 h of 5 h". */
+export const hoursOf = (planned: number, available: number) => `${hoursText(planned)} of ${hoursText(available)}`;

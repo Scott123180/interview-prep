@@ -54,11 +54,21 @@ describe('Prep plan', () => {
     expect(within(weekSection(1)).queryByRole('button', { name: /Not done/ })).toBeNull();
   });
 
-  it('shows over-capacity and rule flags', async () => {
-    api(planView({ plan: planBody({ weeks: [week(1, [item('i1', { minutes: 240 })], { plannedMinutes: 330, flags: [{ kind: 'over-capacity', message: 'Over by 30 min.' }] })] }) }));
+  it('shows over-capacity and rule flags, with Fit to N h on this week and later ones only', async () => {
+    const over = { plannedMinutes: 330, flags: [{ kind: 'over-capacity' as const, message: 'Over by 30 min.' }] };
+    api(planView({ plan: planBody({ currentWeek: 2, weeks: [week(1, [item('i1', { minutes: 240 })], over), week(2, [item('i2', { minutes: 240 })], { ...over, current: true })] }) }));
     open();
-    expect(await screen.findByText('Over by 30 min.')).toBeInTheDocument();
-    expect(screen.getByText('Fitting a week to your time arrives with re-planning later in M4.')).toBeInTheDocument();
+    expect(await screen.findAllByText('Over by 30 min.')).toHaveLength(2);
+    expect(within(weekSection(1)).queryByRole('link', { name: /Fit/ })).toBeNull();
+    expect(within(weekSection(2)).getByRole('link', { name: 'Fit week 2 to 5 h' })).toHaveAttribute('href', '/plan/catch-up?week=2');
+    expect(within(weekSection(2)).getByRole('link', { name: 'Fit week 2 to 5 h' })).toHaveTextContent('Fit to 5 h');
+    expect(screen.queryByText(/arrives with re-planning/)).toBeNull();
+  });
+
+  it('shows the status of a re-plan applied on the catch-up screen', async () => {
+    api();
+    renderRoute({ pathname: '/plan', state: { status: 'Applied: Keep 1 must-do item.' } }, '/plan', <PlanScreen />);
+    expect(await screen.findByText('Applied: Keep 1 must-do item.')).toBeInTheDocument();
   });
 
   it('undoes a plan change and an inbox change through the inbox', async () => {

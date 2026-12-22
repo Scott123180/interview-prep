@@ -2,6 +2,7 @@ import type { PicksView, TodayView } from '@interview-prep/shared';
 import { Link } from 'react-router';
 import { useApi } from '../api/useApi.ts';
 import { PickCard, usePicks } from '../picks/index.ts';
+import { ScheduleBanner } from '../plan/index.ts';
 import { useDocumentTitle } from '../shell/index.ts';
 import { getToday } from './api.ts';
 import { greeting, longDate, rolesLine } from './format.ts';
@@ -19,7 +20,7 @@ function Body({ view }: { view: TodayView }) {
   if (!view.library) return <p>Choose a library folder in Settings to keep your plan and roles. <Link to="/settings">Open Settings</Link></p>;
   return (
     <>
-      {/* The behind-schedule banner (014) goes here. */}
+      {view.plan && <ScheduleBanner schedule={view.plan.schedule} />}
       <Nudges view={view} />
       <Pick />
       <div className="today-grid">

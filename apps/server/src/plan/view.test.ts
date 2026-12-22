@@ -70,7 +70,30 @@ describe('buildPlanBody', () => {
   });
 });
 
+describe('buildPlanBody with re-plan additions (014)', () => {
+  it('gives the schedule state from item states, with layer names in its reasons', () => {
+    const behind = planWith([[planItem('i1', { minutes: 120, day: 'mon' })], [planItem('i2')]], { layers: [{ id: 'foundation', summary: 'Core.', rounds: [] }, { id: 'northwind', summary: 'Design.', rounds: [{ name: 'Onsite', date: '2027-01-01' }] }] });
+    expect(buildPlanBody(input({ plan: behind, today: '2026-12-29' })).schedule).toMatchObject({ state: 'behind', reasons: ['1 item missed (2 h) over 2 weeks.', "Northwind Robotics's Onsite is in 3 days."] });
+    const practiced = planWith([[planItem('i1', { minutes: 120, day: 'mon', category: 'behavioral' })], [planItem('i2')]]);
+    expect(buildPlanBody(input({ plan: practiced, today: '2026-12-29', facts: [fact('s1', { day: '2026-12-21', type: 'behavioral' })] })).schedule.state).toBe('on-track');
+  });
+
+
+  it('counts added time in a week’s available minutes and its capacity flag', () => {
+    const extra = planWith([[planItem('i1', { minutes: 330 })]]);
+    extra.weeks[0]!.extra_minutes = 60;
+    const body = buildPlanBody(input({ plan: extra }));
+    expect(body.weeks[0]).toMatchObject({ availableMinutes: 360, flags: [] });
+  });
+});
+
 describe('mergeChanges', () => {
+  it('lists a re-plan line’s details', () => {
+    const line = { id: 'p2', at: '2026-12-22T09:00:00.000Z', source: 're-plan', summary: 'Re-plan: Trim to essentials (1 dropped)', before: { plan: null }, after: { generated: plan.generated }, details: ['Dropped “x” (research can wait)'] };
+    const [entry] = mergeChanges(readPlanLog(JSON.stringify(line), 'c'), []);
+    expect(entry).toMatchObject({ source: 're-plan', details: ['Dropped “x” (research can wait)'] });
+  });
+
   it('says what the answer check left out', () => {
     const log = readPlanLog(JSON.stringify({ ...LOG.lines[0], checks: { dropped: 1, cleared: 2 } }), 'c');
     expect(mergeChanges(log, [])[0]!.details).toEqual([

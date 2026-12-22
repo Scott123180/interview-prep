@@ -14,6 +14,7 @@ import {
 } from './plan.ts';
 import { AiUsedSchema } from './practiceApi.ts';
 import { FileIssueSchema } from './rolesApi.ts';
+import { ScheduleViewSchema } from './schedule.ts';
 
 /** Prep plan API objects (specs/012-prep-plan/data-model.md, contracts/api.md), camelCase. */
 
@@ -177,6 +178,8 @@ export const PlanBodySchema = z.object({
   weeks: z.array(WeekViewSchema),
   readiness: z.array(ReadinessViewSchema),
   notInPlan: z.array(z.object({ slug: z.string(), name: z.string() })),
+  /** Where the plan stands against today (014). */
+  schedule: ScheduleViewSchema,
 });
 export type PlanBody = z.infer<typeof PlanBodySchema>;
 

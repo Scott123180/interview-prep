@@ -1,4 +1,4 @@
-import type { IntakeView, ItemView, PlanBody, PlanView, RoleSummary, Scale, TaxonomyWithCounts, WeekView } from '@interview-prep/shared';
+import { type CatchUpView, type IntakeView, type OptionView, REPLAN_LABELS, type ReplanOption, type ReplanPreview, type ItemView, ON_TRACK_SCHEDULE, type PlanBody, type PlanView, type RoleSummary, type Scale, type ScheduleView, type TaxonomyWithCounts, type WeekView } from '@interview-prep/shared';
 
 /** Test-only data for the plan screens. */
 
@@ -56,6 +56,7 @@ export function planBody(overrides: Partial<PlanBody> = {}): PlanBody {
     ],
     readiness: [{ layer: 'northwind', layerName: 'Northwind Robotics', round: 'Onsite', category: 'behavioral', categoryName: 'Behavioral', target: 3.5, mean: 3.2, sessions: 2, label: 'almost' }],
     notInPlan: [],
+    schedule: ON_TRACK_SCHEDULE,
     ...overrides,
   };
 }
@@ -68,3 +69,42 @@ export function planView(overrides: Partial<PlanView> = {}): PlanView {
     ...overrides,
   };
 }
+
+/** A plan that is behind (014): two missed items and a round in nine days. */
+export const BEHIND: ScheduleView = {
+  state: 'behind', label: 'Behind', headline: '2 items behind (1.5 h).', reasons: ['2 items missed (1.5 h) over 2 weeks.', "Northwind Robotics's Onsite is in 9 days."],
+  missed: { items: 2, minutes: 90, weeks: 2 }, rounds: [],
+};
+
+export function preview(option: ReplanOption, extra: Partial<ReplanPreview> = {}): ReplanPreview {
+  return {
+    option, label: REPLAN_LABELS[option], summary: `${REPLAN_LABELS[option]} summary.`, basis: '0123456789abcdef', input: { option },
+    changes: [], weeks: [{ number: 2, plannedBefore: 330, plannedAfter: 270, availableBefore: 300, availableAfter: 300 }], readiness: [], warnings: [], ...extra,
+  };
+}
+
+export const TRIM = preview('trim', {
+  summary: 'Keep 1 must-do item, drop 1 lower-impact one. Still 5 h/week.',
+  changes: [
+    { kind: 'drop', id: 'i4', title: 'Read the blog', layerName: 'Kestrel Health', fromWeek: 2, toWeek: null, reason: 'research can wait' },
+    { kind: 'keep', id: 'i2', title: 'Pitch run', layerName: 'Kestrel Health', fromWeek: 2, toWeek: 2, reason: "must-do for Kestrel Health's Screen (Dec 31)" },
+    { kind: 'move', id: 'i3', title: 'Estimates drill', layerName: 'Foundation', fromWeek: 2, toWeek: 3, reason: 'no room in week 2' },
+  ],
+  readiness: [{ layerName: 'Kestrel Health', round: 'Screen', categoryName: 'Behavioral', label: 'needs-work', minutesBefore: 60, minutesAfter: 0 }],
+});
+
+const option = (id: ReplanOption, extra: Partial<OptionView> = {}): OptionView => {
+  const p = id === 'trim' ? TRIM : preview(id);
+  return { id, label: REPLAN_LABELS[id], summary: p.summary, recommended: id === 'trim', available: true, note: null, input: { option: id }, preview: p, ...extra };
+};
+
+export function catchUpView(extra: Partial<CatchUpView> = {}): CatchUpView {
+  return {
+    library: true, hasPlan: true, today: '2026-12-29', schedule: BEHIND, week: null, ended: false, weeksLeft: 2,
+    roles: [{ id: 'northwind', name: 'Northwind Robotics' }, { id: 'kestrel', name: 'Kestrel Health' }],
+    options: [option('trim'), option('add-time', { input: { option: 'add-time', extraHours: 2, weeks: 2 } }), option('narrow', { input: { option: 'narrow', role: 'kestrel' } }), option('pause')],
+    rebuild: { planner: PLANNER, proposal: null }, ...extra,
+  };
+}
+
+export const weekOptions = (week: number) => [option('week-trim', { input: { option: 'week-trim', week }, preview: preview('week-trim', { input: { option: 'week-trim', week } }) }), option('week-move', { input: { option: 'week-move', week } })];

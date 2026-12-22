@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ScheduleViewSchema } from './schedule.ts';
 import { HiringSignalSchema } from './feedback.ts';
 import { ITEM_STATES, PlanKindSchema } from './plan.ts';
 import { ReadinessViewSchema } from './planApi.ts';
@@ -85,6 +86,8 @@ export const TodayPlanSchema = z.object({
   plannedMinutes: z.number().int(),
   availableMinutes: z.number().int(),
   items: z.array(TodayItemSchema),
+  /** The plan's schedule state, for the behind banner (014). */
+  schedule: ScheduleViewSchema,
 });
 export type TodayPlan = z.infer<typeof TodayPlanSchema>;
 

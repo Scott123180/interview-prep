@@ -8,6 +8,8 @@ import {
   type PlanFile,
   planFileProblem,
   PlanFileSchema,
+  type ProposalFile,
+  ProposalFileSchema,
   type UndoLine,
   UndoLineSchema,
 } from '@interview-prep/shared';
@@ -18,6 +20,8 @@ import type { z } from 'zod';
 export const INTAKE_FILE = 'intake.yaml';
 export const PLAN_FILE = 'plan.yaml';
 export const PLAN_CHANGES_FILE = 'changes.jsonl';
+/** The rebuild proposal waiting for Apply (014). */
+export const PROPOSAL_FILE = 'proposal.yaml';
 
 const WHOLE_FILE = '(file)';
 type Read<K extends string, T> = ({ ok: true } & Record<K, T>) | { ok: false; issue: FileIssue };
@@ -49,6 +53,12 @@ export function readPlanText(text: string, file: string): Read<'plan', PlanFile>
 const render = (value: unknown) => stringify(value, { lineWidth: 0 });
 export const renderIntakeFile = (intake: IntakeFile): string => render(intake);
 export const renderPlanFile = (plan: PlanFile): string => render(plan);
+export const renderProposalFile = (proposal: ProposalFile): string => render(proposal);
+
+export function readProposalText(text: string, file: string): Read<'proposal', ProposalFile> {
+  const read = readYaml(text, file, ProposalFileSchema);
+  return read.ok ? { ok: true, proposal: read.value } : read;
+}
 
 export interface PlanLog {
   lines: ChangeLine[];

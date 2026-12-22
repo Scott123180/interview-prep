@@ -13,6 +13,7 @@ import {
   type PlanView,
   type Rules,
   type RulesFile,
+  weekOf,
   weeksForHorizon,
 } from '@interview-prep/shared';
 import { type AiRuntime, isAiFailure } from '../ai/index.ts';
@@ -28,8 +29,11 @@ import { appendPlanLine, INTAKE_FILE, PLAN_CHANGES_FILE, PLAN_FILE, type PlanLog
 import { intakeFile, intakeProblems, intakeView } from './intake.ts';
 import { applyPatch, matchesPatch, positionsOf } from './patches.ts';
 import { progressOf } from './progress.ts';
-import { buildSummary, rulesSummary, shiftSummary } from './summaries.ts';
-import { buildPlanBody, mergeChanges } from './view.ts';
+import { createRebuild } from './rebuild.ts';
+import { createReplan } from './replan.ts';
+import { rollForward } from './roll.ts';
+import { buildSummary, rollSummary, rulesSummary, shiftSummary } from './summaries.ts';
+import { buildPlanBody, contextFor, mergeChanges } from './view.ts';
 
 export interface PlanServiceOptions {
   content: ContentLibrary;
@@ -102,12 +106,25 @@ export function createPlanService(options: PlanServiceOptions) {
     return result.plan;
   }
 
-  /** The plan on disk now, reconciled with the roles, and its log. Run inside the queue. */
+  /** Small slips roll forward, logged with Undo (014, D-006, D-213). */
+  async function roll(dir: string, plan: PlanFile): Promise<PlanFile> {
+    const states = new Map([...progressOf(plan, await history.facts())].map(([id, p]) => [id, p.status]));
+    const result = rollForward({ plan, today: today(), states, readiness: [], names: new Map(), categories: new Map() });
+    if (!result) return plan;
+    await savePlan(dir, result.plan);
+    await append(dir, {
+      at: iso(), source: 'auto-adjust', summary: rollSummary(result.moves, weekOf(plan.start, today())), reason: 'You were slightly behind, so missed items moved to days with room.',
+      before: { items: result.moves.map((m) => m.before) }, after: { generated: plan.generated, items: result.moves.map((m) => m.after) },
+    });
+    return result.plan;
+  }
+
+  /** The plan on disk now, reconciled with the roles and rolled forward, and its log. Run inside the queue. */
   async function current(dir: string): Promise<Current> {
     const file = join(dir, PLAN_FILE);
     const text = await readOrNone(file);
     const read = text === undefined ? undefined : readPlanText(text, file);
-    const plan = read?.ok ? await reconcile(dir, read.plan) : null;
+    const plan = read?.ok ? await roll(dir, await reconcile(dir, read.plan)) : null;
     return { dir, plan, issue: read && !read.ok ? read.issue : null, log: await readLog(dir) };
   }
 
@@ -223,7 +240,8 @@ export function createPlanService(options: PlanServiceOptions) {
       if (!line) throw new BankError('not_found', `There is no change "${changeId}" in the plan's change log.`, 404);
       if (state.log.undone.has(changeId)) throw conflict('already_undone', 'This change was already undone.');
       if (!matchesPatch(state.plan, line.after)) throw conflict('overtaken', 'A later change moved these items. Undo it first.');
-      const next = applyPatch(state.plan, line.before);
+      const restored = applyPatch(state.plan, line.before);
+      const next = line.source === 're-plan' && restored && state.plan ? keepDoneMarks(restored, state.plan) : restored;
       if (next === null) await rm(join(state.dir, PLAN_FILE), { force: true });
       else await savePlan(state.dir, next);
       await appendPlanLine(join(state.dir, PLAN_CHANGES_FILE), { id: state.log.nextId, at: iso(), undo: changeId });
@@ -231,7 +249,27 @@ export function createPlanService(options: PlanServiceOptions) {
     });
   }
 
-  return { view, intake, build, setStatus, saveRules, undo };
+  /** The re-plan (014): catch-up, previews and Apply share the queue, the reconcile and the log. */
+  const rebuild = createRebuild({
+    ai: options.ai, snapshot: () => content.snapshot(), facts: () => history.facts(), iso,
+    roles: async (slugs) => (await Promise.all(slugs.map((s) => roles.get(s).catch(() => undefined)))).filter((d) => d !== undefined),
+  });
+  const replan = createReplan<Current>({
+    queue, folder, writableFolder, current, viewOf, savePlan, append, iso, today, planner: () => planner.setting(),
+    contextOf: async (state) => {
+      const [list, facts] = await Promise.all([roles.list(), history.facts()]);
+      return contextFor({ plan: state.plan, today: today(), roles: list.roles, snapshot: content.snapshot(), facts, log: state.log });
+    },
+    rebuild: { make: (ctx, dir, basis) => rebuild.make(ctx, dir, basis).catch((error: unknown) => { throw aiFailed(error); }), saved: rebuild.saved },
+  });
+
+  return { view, intake, build, setStatus, saveRules, undo, catchUp: replan.catchUp, preview: replan.preview, apply: replan.apply };
+}
+
+/** Undoing a re-plan keeps the items marked done by hand since (research R8). */
+function keepDoneMarks(restored: PlanFile, now: PlanFile): PlanFile {
+  const done = new Set(now.weeks.flatMap((w) => w.items).filter((i) => i.status === 'done').map((i) => i.id));
+  return { ...restored, weeks: restored.weeks.map((w) => ({ ...w, items: w.items.map((i) => (done.has(i.id) ? { ...i, status: 'done' as const } : i)) })) };
 }
 
 export type PlanService = ReturnType<typeof createPlanService>;

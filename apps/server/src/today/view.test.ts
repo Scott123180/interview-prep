@@ -1,4 +1,4 @@
-import type { HistoryEntry, RoleSummary } from '@interview-prep/shared';
+import { type HistoryEntry, ON_TRACK_SCHEDULE, type RoleSummary } from '@interview-prep/shared';
 import { describe, expect, it } from 'vitest';
 import { item, planBody, roleRounds, row, TODAY, week } from '../picks/testing.ts';
 import { todayView, type TodayInput } from './view.ts';
@@ -23,9 +23,14 @@ describe('todayView', () => {
       weeks: [week(1, [item('i1', { status: 'done', day: 'tue' }), item('i2', { status: 'skipped' }), item('i3', { day: 'tue', layer: 'kestrel' }), item('i4', { day: 'sat' })], { plannedMinutes: 120 })],
     });
     expect(todayView(input({ plan })).plan).toEqual({
-      week: 1, ended: false, done: 1, planned: 3, plannedMinutes: 120, availableMinutes: 300,
+      week: 1, ended: false, done: 1, planned: 3, plannedMinutes: 120, availableMinutes: 300, schedule: ON_TRACK_SCHEDULE,
       items: [{ id: 'i1', title: 'Item i1', layer: 'foundation', layerName: 'Foundation', kind: 'drill', minutes: 30, status: 'done' }, { id: 'i3', title: 'Item i3', layer: 'kestrel', layerName: 'Kestrel Health', kind: 'drill', minutes: 30, status: 'todo' }],
     });
+  });
+
+  it('passes the plan’s schedule state on for the behind banner (014)', () => {
+    const schedule = { ...ON_TRACK_SCHEDULE, state: 'behind' as const, label: 'Behind', headline: '3 items behind (2.5 h).' };
+    expect(todayView(input({ plan: planBody([], { schedule }) })).plan?.schedule).toEqual(schedule);
   });
 
   it('says when the plan has no current week', () => {

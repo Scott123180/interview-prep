@@ -88,3 +88,8 @@ A revision line's `before` holds `{ "plan": <the previous plan file as JSON> }`.
   `behavioral-led-incident`).
 - `e2e/fixtures/plan-library/plans/main/` (screenshots only): intake, plan (start 2026-12-21,
   Northwind and Kestrel overlays, readiness targets) and changes (generation, auto-adjust).
+
+## Later additions
+
+Feature 014 (re-plan) adds `rolled` to items, `extra_minutes` to weeks, the `re-plan` change
+source with `details`, and `plans/main/proposal.yaml`. See `specs/014-replan/contracts/files.md`.

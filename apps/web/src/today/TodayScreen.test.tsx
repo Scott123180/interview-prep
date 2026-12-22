@@ -1,4 +1,5 @@
-import type { TodayView } from '@interview-prep/shared';
+import { ON_TRACK_SCHEDULE, type TodayView } from '@interview-prep/shared';
+import { BEHIND } from '../plan/fixtures.ts';
 import { screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { picksView } from '../picks/fixtures.ts';
@@ -13,7 +14,7 @@ function todayView(extra: Partial<TodayView> = {}): TodayView {
   return {
     library: true, today: '2026-12-22',
     roles: { active: 3, next: { slug: 'kestrel', company: 'Kestrel Health', name: 'Recruiter screen', date: '2026-12-23' } },
-    plan: { week: 2, ended: false, done: 2, planned: 5, plannedMinutes: 270, availableMinutes: 300, items: [{ id: 'i1', title: 'Pitch run', layer: 'kestrel', layerName: 'Kestrel Health', kind: 'mock', minutes: 30, status: 'todo' }, { id: 'i2', title: 'Stories', layer: 'foundation', layerName: 'Foundation', kind: 'story', minutes: 60, status: 'done' }] },
+    plan: { week: 2, ended: false, done: 2, planned: 5, plannedMinutes: 270, availableMinutes: 300, items: [{ id: 'i1', title: 'Pitch run', layer: 'kestrel', layerName: 'Kestrel Health', kind: 'mock', minutes: 30, status: 'todo' }, { id: 'i2', title: 'Stories', layer: 'foundation', layerName: 'Foundation', kind: 'story', minutes: 60, status: 'done' }], schedule: ON_TRACK_SCHEDULE },
     upcoming: [{ slug: 'kestrel', company: 'Kestrel Health', title: 'Staff SWE', name: 'Recruiter screen', date: '2026-12-23', days: 1, readiness: READY }],
     lastSession: { id: 's1', startedAt: '2026-12-18T12:00:00.000Z', type: 'Behavioral', signal: 'lean-hire', graded: true },
     inbox: { new: 2 }, unconfirmed: [{ slug: 'ferrous', company: 'Ferrous Pay' }], readiness: [READY, { ...READY, layer: 'foundation', layerName: 'Foundation', round: null, label: 'on-track' }], ...extra,
@@ -28,6 +29,22 @@ function open(today: TodayView = todayView(), picks = picksView()) {
 const region = (name: string) => screen.getByRole('region', { name });
 
 describe('Today', () => {
+  it('shows the behind banner with a Re-plan link when behind, and nothing when on track (014)', async () => {
+    const base = todayView();
+    open(todayView({ plan: { ...base.plan!, schedule: BEHIND } }));
+    const banner = await screen.findByRole('complementary', { name: 'Behind schedule' });
+    expect(banner).toHaveTextContent('2 items behind (1.5 h).');
+    expect(banner).toHaveTextContent('No problem — the coach has a lighter version ready.');
+    expect(within(banner).getByRole('link', { name: 'Re-plan' })).toHaveAttribute('href', '/plan/catch-up');
+  });
+
+  it('shows no banner when on track or only slightly behind', async () => {
+    const base = todayView();
+    open(todayView({ plan: { ...base.plan!, schedule: { ...BEHIND, state: 'slightly-behind', label: 'Slightly behind' } } }));
+    await screen.findByText('Week 2 · 2 of 5 done');
+    expect(screen.queryByRole('complementary', { name: 'Behind schedule' })).toBeNull();
+  });
+
   it('greets with the date and the roles line, and shows the pick as the one primary action', async () => {
     open();
     expect(screen.getByRole('heading', { level: 1, name: 'Today' })).toBeInTheDocument();

@@ -21,5 +21,10 @@ export default defineConfig({
     colorScheme: 'light',
     baseURL: `http://127.0.0.1:${WEB_PORT}`,
   },
+  projects: [
+    { name: 'main', testIgnore: '**/behind.screenshot.ts' },
+    // The behind-schedule shots rewrite the fixture plan, so they run after every other shot (014).
+    { name: 'behind', testMatch: '**/behind.screenshot.ts', dependencies: ['main'] },
+  ],
   webServer: webServers({ apiPort: API_PORT, webPort: WEB_PORT, configFile: env.configFile }),
 });
