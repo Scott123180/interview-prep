@@ -1,4 +1,4 @@
-import { HistoryListSchema, RoleDetailSchema, RoleListSchema, type Stage, TaxonomyWithCountsSchema, type ThemesInput } from '@interview-prep/shared';
+import { HistoryListSchema, PlanViewSchema, RoleDetailSchema, RoleListSchema, type Stage, TaxonomyWithCountsSchema, type ThemesInput } from '@interview-prep/shared';
 import { jsonBody, request } from '../api/request.ts';
 import type { toInput } from './roleForm.ts';
 
@@ -8,6 +8,8 @@ type RoleBody = ReturnType<typeof toInput>;
 const roleUrl = (slug: string) => `/api/roles/${encodeURIComponent(slug)}`;
 
 export const getRoles = () => request(RoleListSchema, '/api/roles');
+/** The plan's readiness for the board (specs/013-today-and-picks/contracts/ui.md). */
+export const getPlanReadiness = () => request(PlanViewSchema, '/api/plan');
 export const getRole = (slug: string) => request(RoleDetailSchema, roleUrl(slug));
 export const createRole = (input: RoleBody) => request(RoleDetailSchema, '/api/roles', jsonBody('POST', input));
 export const updateRole = (slug: string, input: RoleBody) => request(RoleDetailSchema, roleUrl(slug), jsonBody('PUT', input));

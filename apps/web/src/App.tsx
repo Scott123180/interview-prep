@@ -8,6 +8,7 @@ import { LiveSessionScreen, PracticeScreen } from './practice/index.ts';
 import { ImportScreen } from './questionImport/index.ts';
 import { RoleFormScreen, RoleScreen, RolesScreen } from './roles/index.ts';
 import { SettingsScreen } from './settings/index.ts';
+import { TodayScreen } from './today/index.ts';
 import { AppLayout, destinations, NotFound, PlaceholderScreen } from './shell/index.ts';
 
 const placeholders = destinations.filter((d) => d.milestone !== null);
@@ -22,6 +23,7 @@ export function App() {
         {placeholders.map((d) => (
           <Route key={d.id} path={d.path} element={<PlaceholderScreen destination={d} />} />
         ))}
+        <Route path="/today" element={<TodayScreen />} />
         <Route path="/question-bank" element={<QuestionBankScreen />} />
         <Route path="/question-bank/new" element={<QuestionFormScreen />} />
         <Route path="/question-bank/import" element={<ImportScreen />} />

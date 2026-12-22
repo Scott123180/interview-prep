@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { IntakeInputSchema, ItemStatusInputSchema, PlanViewSchema, RulesInputSchema } from './planApi.ts';
+import { IntakeInputSchema, ItemStatusInputSchema, PlanViewSchema, type ReadinessView, RulesInputSchema, weakestReadiness } from './planApi.ts';
 
 const input = { tracks: ['em'], targetLevels: { em: 'senior_em' }, weeks: 4, weeklyHours: 5, days: ['mon', 'sat'], roles: [], selfRatings: {} };
 
@@ -64,5 +64,20 @@ describe('PlanViewSchema', () => {
     };
     const change = { key: 'plan:p1', id: 'p1', at: '2026-12-21T09:00:00.000Z', source: 'generation', summary: 'Built', reason: null, details: [], undoneAt: null };
     expect(PlanViewSchema.parse({ library: true, file: '/x/plan.yaml', issue: null, today: '2026-12-22', planner, plan, changes: [change], changeIssues: [] }).plan?.weeks).toHaveLength(1);
+  });
+});
+
+describe('weakestReadiness', () => {
+  const row = (label: ReadinessView['label']) => ({ label }) as ReadinessView;
+
+  it('picks needs work, then almost there, then not measured yet, then on track', () => {
+    expect(weakestReadiness([row('on-track'), row('almost'), row('not-measured')])?.label).toBe('almost');
+    expect(weakestReadiness([row('on-track'), row('not-measured')])?.label).toBe('not-measured');
+    expect(weakestReadiness([row('almost'), row('needs-work')])?.label).toBe('needs-work');
+    expect(weakestReadiness([row('on-track')])?.label).toBe('on-track');
+  });
+
+  it('is null without rows', () => {
+    expect(weakestReadiness([])).toBeNull();
   });
 });

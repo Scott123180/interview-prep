@@ -1,11 +1,12 @@
-import { type RoleSummary, type Stage, STAGE_LABELS, STAGES } from '@interview-prep/shared';
+import { type ReadinessView, type RoleSummary, type Stage, STAGE_LABELS, STAGES } from '@interview-prep/shared';
 import { Link } from 'react-router';
+import { ReadinessLabel } from '../ui/ReadinessLabel.tsx';
 import { levelLine, nextLine } from './format.ts';
 
 export const DRAG_TYPE = 'text/plain';
 
-/** One role on the board: link, level line, next date, lesson and a stage select (FR-008, FR-009). */
-export function RoleCard({ role, onMove }: { role: RoleSummary; onMove: (role: RoleSummary, stage: Stage) => void }) {
+/** One role on the board: link, level line, next date, readiness (013), lesson and a stage select (FR-008, FR-009). */
+export function RoleCard({ role, readiness, onMove }: { role: RoleSummary; readiness?: ReadinessView | undefined; onMove: (role: RoleSummary, stage: Stage) => void }) {
   const level = levelLine(role);
   const closed = role.stage === 'closed';
   return (
@@ -21,6 +22,7 @@ export function RoleCard({ role, onMove }: { role: RoleSummary; onMove: (role: R
       <span>{role.title}</span>
       {level && <span className="hint">{level}</span>}
       {role.next && <span className="hint">{nextLine(role.next)}</span>}
+      {readiness && <ReadinessLabel readiness={readiness} />}
       {closed && role.lesson && <span className="hint">{`Lesson: ${role.lesson}`}</span>}
       <select className="input select role-card-stage" aria-label={`Stage for ${role.company}`} value={role.stage} onChange={(e) => onMove(role, e.target.value as Stage)}>
         {STAGES.map((s) => <option key={s} value={s}>{STAGE_LABELS[s]}</option>)}

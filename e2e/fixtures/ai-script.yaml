@@ -98,3 +98,23 @@ complete:
           - { title: Managing an underperformer, layer: foundation, also: [], kind: drill, minutes: 45, day: wed, category: people-management, question: people-underperformer, collection: null, round: null, condition: null, reason: People management is part of every EM loop. }
     readiness:
       - { layer: heron-labs-senior-em, round: Onsite, category: behavioral, target: 3.5 }
+
+  # Fake coach wording of today's picks (013). The coach answers each numbered candidate once,
+  # so the case is chosen by how many candidates the request lists (first match wins).
+  coach/picks-system:
+    cases:
+      - when: "## 3."
+        answer:
+          picks:
+            - { number: 1, reasons: ["This is the nearest date on your calendar, so it comes first today.", "It is already on this week's plan."] }
+            - { number: 2, reasons: ["A good second choice if you have a little more time."] }
+            - { number: 3, reasons: ["Keeps your weaker areas moving."] }
+      - when: "## 2."
+        answer:
+          picks:
+            - { number: 1, reasons: ["This is the nearest date on your calendar, so it comes first today.", "It is already on this week's plan."] }
+            - { number: 2, reasons: ["A good second choice if you have a little more time."] }
+      - when: "## 1."
+        answer:
+          picks:
+            - { number: 1, reasons: ["This is the nearest date on your calendar, so it comes first today."] }

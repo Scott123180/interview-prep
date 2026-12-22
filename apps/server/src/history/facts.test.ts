@@ -25,6 +25,14 @@ describe('factsOf', () => {
     expect(fact!.score).toBe(4);
   });
 
+  it('lists the report’s dimension scores, and none without a report', async () => {
+    const graded = await facts({ [`${ID}/session.md`]: sessionMd({ id: ID }), [`${ID}/feedback.md`]: feedbackMd(ID) });
+    expect(graded[0]!.dimensions.length).toBeGreaterThan(0);
+    expect(graded[0]!.dimensions[0]).toEqual({ id: expect.any(String), name: expect.any(String), score: expect.any(Number) });
+    const [plain] = await facts({ [`${ID}/session.md`]: sessionMd({ id: ID }) });
+    expect(plain!.dimensions).toEqual([]);
+  });
+
   it('marks a session without an answer and a stale active one as interrupted', async () => {
     const entries = [{ speaker: 'interviewer' as const, kind: 'question' as const, question: 1, text: 'Hello?' }];
     const [fact] = await facts({ [`${ID}/session.md`]: sessionMd({ id: ID, status: 'active', ended: null, entries }) });

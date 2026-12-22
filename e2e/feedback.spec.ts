@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test';
 // fake provider's scripted answer in e2e/fixtures/ai-script.yaml; no CLI is started.
 
 test('end a mock, read the graded report with highlights and next steps, then retry the question', async ({ page }) => {
-  await page.goto('/practice');
+  await page.goto('/practice?tab=all');
   await page.getByRole('radio', { name: '1 question' }).check();
   await page.getByRole('combobox', { name: 'Subcategory' }).selectOption({ label: 'Conflict' });
   await page.getByRole('button', { name: 'Start interview' }).click();

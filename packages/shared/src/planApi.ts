@@ -192,3 +192,15 @@ export const PlanViewSchema = z.object({
   changeIssues: z.array(FileIssueSchema),
 });
 export type PlanView = z.infer<typeof PlanViewSchema>;
+
+/** Labels from most to least concerning, for one summary over several rows (013 D-200). */
+export const READINESS_CONCERN: readonly ReadinessLabel[] = ['needs-work', 'almost', 'not-measured', 'on-track'];
+
+/** The row with the most concerning label (the first such row), or null without rows. */
+export function weakestReadiness<T extends Pick<ReadinessView, 'label'>>(rows: readonly T[]): T | null {
+  for (const label of READINESS_CONCERN) {
+    const row = rows.find((r) => r.label === label);
+    if (row) return row;
+  }
+  return null;
+}

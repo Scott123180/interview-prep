@@ -1,8 +1,9 @@
-import { localDay, type PracticeSetup, type Question, upcomingRounds } from '@interview-prep/shared';
+import { localDay, type PickView, type PracticeSetup, type Question, upcomingRounds } from '@interview-prep/shared';
 import type { Result } from '../api/request.ts';
 import { useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import { dataOf, useApi } from '../api/useApi.ts';
+import { PickCards, usePicks } from '../picks/index.ts';
 import { useDocumentTitle } from '../shell/index.ts';
 import { Tabs } from '../ui/Tabs.tsx';
 import { getCollections, getPersonas, getQuestion, getRole, getRoles, getScale, getTaxonomy } from './api.ts';
@@ -15,17 +16,8 @@ const TABS = [
   { id: 'all', label: 'All options' },
 ];
 
-function CoachsPick({ onSeeAll }: { onSeeAll: () => void }) {
-  return (
-    <div className="card card-muted">
-      <p>Recommendations from your coach arrive in M4, once your prep plan exists.</p>
-      <p className="badge">Coming in M4</p>
-      <div className="actions">
-        <button type="button" className="button" onClick={onSeeAll}>See all options</button>
-      </div>
-    </div>
-  );
-}
+/** Address keys that prefill All options (a plan link, a pick's Start, `tab=all`). */
+const PREFILL_KEYS = ['question', 'type', 'role'] as const;
 
 type RolePrefill = NonNullable<Prefill['role']>;
 
@@ -70,17 +62,47 @@ function AllOptions() {
   return <SetupForm options={options} roles={roleList} prefill={{ question: dataOf(prefill.state), setup: earlier, role: dataOf(rolePrefill.state), type }} />;
 }
 
-/** Practice (wireframe `setup`): Coach's pick (M4) and All options (FR-001). */
+function CoachsPick({ picks, onSeeAll }: { picks: ReturnType<typeof usePicks>; onSeeAll: (top: PickView | null) => void }) {
+  if (picks.state.kind === 'error') return <p role="alert" className="status status-error">{picks.state.error.message}</p>;
+  if (picks.state.kind === 'loading') return <p className="hint">Loading the coach’s pick…</p>;
+  return <PickCards view={picks.state.data} busy={picks.busy} onRetry={picks.retry} onSeeAll={onSeeAll} />;
+}
+
+/**
+ * Practice (wireframe `setup`): Coach's pick and All options (FR-022, FR-023). A prefill in the
+ * address or an earlier setup opens All options; otherwise Coach's pick when a plan exists (research R7).
+ */
 export function PracticeScreen() {
   useDocumentTitle('Practice');
-  const [tab, setTab] = useState('all');
+  const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const earlier = (location.state as { setup?: PracticeSetup } | null)?.setup;
+  const prefilled = params.get('tab') === 'all' || PREFILL_KEYS.some((k) => params.has(k)) || earlier !== undefined;
+  const [chosen, setChosen] = useState<string | null>(prefilled ? 'all' : null);
+  // A new address on this screen (a pick's Start, See all options) picks the tab again.
+  const [seenKey, setSeenKey] = useState(location.key);
+  if (seenKey !== location.key) {
+    setSeenKey(location.key);
+    setChosen(prefilled ? 'all' : null);
+  }
+  const picks = usePicks();
+  const hasPlan = picks.state.kind === 'ok' && picks.state.data.hasPlan;
+  const tab = chosen ?? (picks.state.kind === 'loading' ? null : hasPlan ? 'pick' : 'all');
+  function seeAll(top: PickView | null) {
+    if (top) setParams(top.practice);
+    setChosen('all');
+  }
   return (
     <section className="screen" aria-labelledby="screen-title">
       <h1 id="screen-title">Practice</h1>
-      <Tabs label="Practice" idPrefix="practice" tabs={TABS} selected={tab} onSelect={setTab} />
-      <div role="tabpanel" id={`practice-panel-${tab}`} aria-labelledby={`practice-tab-${tab}`}>
-        {tab === 'pick' ? <CoachsPick onSeeAll={() => setTab('all')} /> : <AllOptions />}
-      </div>
+      {tab === null ? <p className="hint">Loading the coach’s pick…</p> : (
+        <>
+          <Tabs label="Practice" idPrefix="practice" tabs={TABS} selected={tab} onSelect={setChosen} />
+          <div role="tabpanel" id={`practice-panel-${tab}`} aria-labelledby={`practice-tab-${tab}`}>
+            {tab === 'pick' ? <CoachsPick picks={picks} onSeeAll={seeAll} /> : <AllOptions />}
+          </div>
+        </>
+      )}
     </section>
   );
 }
