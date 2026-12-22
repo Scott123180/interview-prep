@@ -1,0 +1,14 @@
+# Speech to text (feature 016, D-247). Read only: the app never writes it.
+# Your choices from Settings › Speech to text are saved to stt.yaml next to the app config
+# (~/.config/interview-prep/stt.yaml by default) and override these key by key.
+#
+# Speech to text runs on this computer (a local faster-whisper sidecar). Audio never leaves it.
+#
+# model:           tiny | base | small | medium | large-v3   (base is faster on computers without an NVIDIA GPU)
+# device:          auto (GPU first, else CPU) | cuda (GPU only) | cpu
+# start_at_launch: start the sidecar when the app starts, instead of at the first recording
+# keep_audio:      keep the audio of your answers in the session folder (for replay); off = transcript only
+model: small
+device: auto
+start_at_launch: false
+keep_audio: false

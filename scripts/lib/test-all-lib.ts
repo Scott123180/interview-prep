@@ -32,3 +32,14 @@ export function budgetVerdict(totalMs: number): { ok: boolean; message: string }
     : `Full suite took ${formatDuration(totalMs)}, over the ${formatDuration(BUDGET_MS)} budget. Speed it up before any more feature work.`;
   return { ok, message };
 }
+
+/** Where `uv` is: on PATH, else its default install folders (the speech sidecar's tests need it, 016). */
+export function findUvPath(env: Record<string, string | undefined>, home: string, exists: (file: string) => boolean): string | undefined {
+  const dirs = [...(env.PATH ?? '').split(':').filter(Boolean), `${home}/.local/bin`, `${home}/.cargo/bin`];
+  return dirs.map((dir) => `${dir}/uv`).find(exists);
+}
+
+/** Skipped tests in pytest's summary line ("28 passed, 1 skipped in 0.2s"). */
+export function countPytestSkipped(output: string): number {
+  return Number(/(\d+) skipped/.exec(output)?.[1] ?? 0);
+}

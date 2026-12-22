@@ -1,0 +1,4 @@
+# Filler words and phrases counted in voice answers (feature 016, D-250).
+# Lower-case, whole words; phrases count once ("you know" is one filler). Edit freely:
+# "like" is also a verb ("I'd like to…"), remove it if that count bothers you.
+fillers: [um, uh, er, ah, hmm, like, you know, i mean, sort of, kind of, basically, actually, literally]
