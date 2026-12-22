@@ -42,7 +42,7 @@ const reads: Record<string, unknown> = {
 export function stubApi(handler: Handler = () => undefined, overrides: Record<string, unknown> = {}) {
   const calls: Call[] = [];
   const fetchMock = vi.fn(async (input: string, init?: RequestInit) => {
-    const call: Call = { method: init?.method ?? 'GET', url: input, body: init?.body ? JSON.parse(String(init.body)) : undefined };
+    const call: Call = { method: init?.method ?? 'GET', url: input, body: typeof init?.body === 'string' ? JSON.parse(init.body) : (init?.body ?? undefined) };
     calls.push(call);
     const reply = handler(call);
     if (reply?.lines) return ndjson(reply.lines, reply.gate);

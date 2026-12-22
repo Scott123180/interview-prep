@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import { e2eEnvironment, FIXTURE_LIBRARY, FIXTURE_PLAN_LIBRARY, webServers } from './e2e/support/servers.ts';
+import { e2eEnvironment, FAKE_MEDIA_ARGS, FIXTURE_LIBRARY, FIXTURE_PLAN_LIBRARY, webServers } from './e2e/support/servers.ts';
 
 // Headless only (constitution III). Run through `npm run screenshots -- M<n>`.
 const API_PORT = 4418;
@@ -17,6 +17,8 @@ export default defineConfig({
   use: {
     ...devices['Desktop Chrome'],
     headless: true,
+    launchOptions: { args: FAKE_MEDIA_ARGS },
+    permissions: ['microphone'],
     viewport: { width: 1280, height: 800 },
     colorScheme: 'light',
     baseURL: `http://127.0.0.1:${WEB_PORT}`,

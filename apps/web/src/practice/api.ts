@@ -44,6 +44,7 @@ const LOST: RequestError = { code: 'unreachable', message: 'The connection to th
  * Start the interviewer's next turn and pass each event to `onEvent` as it streams (FR-013, research R1).
  * Resolves when the stream ends; a refusal before streaming comes back as an error.
  */
-export function streamTurn(id: string, answer: string | undefined, onEvent: (event: TurnEvent) => void): Promise<Result<null>> {
-  return postNdjson(`${sessionUrl(id)}/turns`, answer === undefined ? {} : { answer }, TurnEventSchema, onEvent, LOST);
+export function streamTurn(id: string, answer: string | undefined, onEvent: (event: TurnEvent) => void, recording?: string): Promise<Result<null>> {
+  const body = answer === undefined ? {} : recording === undefined ? { answer } : { answer, recording };
+  return postNdjson(`${sessionUrl(id)}/turns`, body, TurnEventSchema, onEvent, LOST);
 }

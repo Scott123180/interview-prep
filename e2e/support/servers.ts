@@ -40,7 +40,15 @@ export function webServers(opts: { apiPort: number; webPort: number; configFile:
     {
       command: 'node_modules/.bin/tsx apps/server/src/index.ts',
       url: `http://127.0.0.1:${opts.apiPort}/api/health`,
-      env: { PORT: String(opts.apiPort), AI_PROVIDER: 'fake', AI_FAKE_SCRIPT: 'e2e/fixtures/ai-script.yaml', INTERVIEW_PREP_CONFIG: opts.configFile },
+      env: {
+        PORT: String(opts.apiPort),
+        AI_PROVIDER: 'fake',
+        AI_FAKE_SCRIPT: 'e2e/fixtures/ai-script.yaml',
+        // Speech to text is the fake too: no sidecar, no model, no microphone (016, D-252).
+        STT_PROVIDER: 'fake',
+        STT_FAKE_SCRIPT: 'e2e/fixtures/stt-script.yaml',
+        INTERVIEW_PREP_CONFIG: opts.configFile,
+      },
       reuseExistingServer: false,
       stdout: 'ignore',
     },
@@ -53,3 +61,9 @@ export function webServers(opts: { apiPort: number; webPort: number; configFile:
     },
   ];
 }
+
+/**
+ * Chromium's fake microphone (a tone) with the permission granted, so voice answers record in
+ * headless runs without a real device or a prompt (016, D-252).
+ */
+export const FAKE_MEDIA_ARGS = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'];

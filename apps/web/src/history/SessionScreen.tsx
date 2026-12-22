@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router';
 import { useApi } from '../api/useApi.ts';
 import { screenTitle, SessionFacts } from '../feedback/index.ts';
 import { useDocumentTitle } from '../shell/index.ts';
+import { SessionDelivery } from '../voice/index.ts';
 import { getSession } from './api.ts';
 import { DeleteSession } from './DeleteSession.tsx';
 import { TranscriptSections } from './TranscriptSections.tsx';
@@ -37,6 +38,7 @@ function Loaded({ view }: { view: FeedbackView }) {
     <>
       <SessionFacts session={session} />
       <ReportCard view={view} />
+      <SessionDelivery session={session} />
       <h2>Transcript</h2>
       <TranscriptSections session={session} report={view.report} missing={view.missingQuestions} />
       <section className="card" aria-labelledby="scratchpad-title">

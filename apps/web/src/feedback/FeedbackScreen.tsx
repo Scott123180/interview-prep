@@ -5,6 +5,7 @@ import { Blocked, FailurePanel, GradeAgain, GradePrompt, GradingPanel } from './
 import { QuestionReview } from './QuestionReview.tsx';
 import { NextSteps, ReportSource, RubricPanel, SignalPanel } from './ReportPanels.tsx';
 import { screenTitle, SessionFacts } from './SessionFacts.tsx';
+import { SessionDelivery } from '../voice/index.ts';
 import { type FeedbackState, useFeedback } from './useFeedback.ts';
 
 type Grade = (replace: boolean) => void;
@@ -59,6 +60,7 @@ function Loaded({ state, grade }: { state: FeedbackState & { view: FeedbackView 
   return (
     <>
       <SessionFacts session={state.view.session} />
+      <SessionDelivery session={state.view.session} />
       <Body state={state} grade={grade} />
     </>
   );

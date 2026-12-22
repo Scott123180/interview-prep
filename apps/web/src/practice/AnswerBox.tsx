@@ -6,16 +6,7 @@ interface AnswerBoxProps {
   onSend: (answer: string) => Promise<boolean>;
 }
 
-function VoiceLater() {
-  return (
-    <>
-      <button type="button" className="button" disabled aria-describedby="mic-later">Answer by voice</button>
-      <span id="mic-later" className="badge">Voice answers arrive in M5</span>
-    </>
-  );
-}
-
-/** The typed answer: Send answer or Ctrl/Cmd+Enter; a disabled mic until M5 (FR-016, FR-017). */
+/** The typed answer: Send answer or Ctrl/Cmd+Enter (FR-016, FR-017); always available beside voice (016). */
 export function AnswerBox({ blocked, onSend, draft, setDraft }: AnswerBoxProps & { draft: string; setDraft: (text: string) => void }) {
   const [sending, setSending] = useState(false);
   const disabled = blocked !== undefined || sending;
@@ -37,7 +28,6 @@ export function AnswerBox({ blocked, onSend, draft, setDraft }: AnswerBoxProps &
       </div>
       <div className="actions">
         <button type="button" className="button-primary" disabled={disabled || draft.trim() === ''} onClick={() => void send()}>Send answer</button>
-        <VoiceLater />
       </div>
     </div>
   );

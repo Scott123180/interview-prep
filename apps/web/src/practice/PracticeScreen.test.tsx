@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { RoleDetail } from '@interview-prep/shared';
 import { detail, summary } from '../roles/fixtures.ts';
@@ -93,9 +93,24 @@ describe('Practice screen', () => {
     expect(radio(/^At the end/)).toBeChecked();
     expect(radio(/^After each answer.*later feature/)).toBeDisabled();
     expect(radio(/^Live coach hints.*Coming later/)).toBeDisabled();
+    expect(await screen.findByText(/Voice answers need speech to text/)).toBeInTheDocument();
     expect(radio(/^Typing/)).toBeChecked();
-    expect(radio(/^Push to talk.*M5/)).toBeDisabled();
+    expect(radio(/^Push to talk.*Unavailable/)).toBeDisabled();
+    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings#speech-title');
     expect(screen.getByText(/typed answers go to the AI provider set for the Interviewer job/)).toBeInTheDocument();
+  });
+
+  it('offers voice answers when speech to text is available, push to talk first, and sends the choice (016)', async () => {
+    const stt = { testMode: true, status: { state: 'stopped', message: 'Stopped.', model: 'small', device: null, available: true }, settings: { model: 'small', device: 'auto', startAtLaunch: false, keepAudio: false }, models: [], personalFile: '/x', configErrors: [], fillers: [] };
+    const { calls } = stubApi((call) => (call.method === 'POST' ? { status: 201, body: sessionView({ id: 's-9' }) } : undefined), { '/api/settings/stt': stt });
+    const { user } = open();
+
+    await waitFor(() => expect(radio(/^Push to talk/)).toBeChecked());
+    expect(screen.getByText(/Voice is transcribed on this computer; only the text you send goes to the AI provider\./)).toBeInTheDocument();
+    await user.click(radio(/^Hands-free/));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Subcategory' }), 'conflict');
+    await user.click(screen.getByRole('button', { name: 'Start interview' }));
+    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ answerBy: 'hands-free' });
   });
 
   it("sets the pushback to the persona's own when the persona changes", async () => {
@@ -131,7 +146,7 @@ describe('Practice screen', () => {
 
     expect(calls.find((c) => c.method === 'POST')?.body).toEqual({
       type: 'behavioral', level: 'senior_em', persona: 'hiring-manager', pushback: 'medium',
-      source: { kind: 'category', subcategory: 'conflict' }, length: { kind: 'questions', count: 1 }, feedback: 'end',
+      source: { kind: 'category', subcategory: 'conflict' }, length: { kind: 'questions', count: 1 }, feedback: 'end', answerBy: 'typing',
     });
     expect(screen.getByTestId('location')).toHaveTextContent('/live/s-9');
   });

@@ -23,3 +23,5 @@ export * from './picks.ts';
 export * from './schedule.ts';
 export * from './replan.ts';
 export * from './coach.ts';
+export * from './delivery.ts';
+export * from './stt.ts';
