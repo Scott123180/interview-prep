@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { destinations } from '../../apps/web/src/shell/destinations.ts';
 import { parseMilestone, screenshotFileName } from '../../scripts/lib/screenshots-lib.ts';
 
@@ -14,11 +14,32 @@ destinations.forEach((destination, index) => {
   });
 });
 
-/** Sub-screens of built screens (003): question detail and the add-question form. */
-const subScreens = [
+interface SubScreen {
+  id: string;
+  path: string;
+  heading: string | RegExp;
+  /** Extra steps before the capture (e.g. selecting two attempts). */
+  prepare?: (page: Page) => Promise<void>;
+}
+
+/** Two graded fixture sessions (e2e/fixtures/library/, seeded by the config) ask this question. */
+const GRADED = '2026-12-09-behavioral-hiring-manager';
+
+async function compareTwoAttempts(page: Page) {
+  const card = page.getByRole('region', { name: 'Your attempts' });
+  await card.getByRole('checkbox').first().check();
+  await card.getByRole('checkbox').last().check();
+  await expect(page.getByRole('region', { name: 'Comparison' })).toBeVisible();
+}
+
+/** Sub-screens of built screens: question bank (003), session page, feedback and attempts (007, 008). */
+const subScreens: SubScreen[] = [
   { id: 'question-bank-collections', path: '/question-bank?tab=collections', heading: 'Question bank' },
   { id: 'question-detail', path: '/question-bank/questions/people-underperformer', heading: 'Managing an underperformer' },
   { id: 'question-add', path: '/question-bank/new', heading: 'Add question' },
+  { id: 'history-session', path: `/history/${GRADED}`, heading: /^Behavioral mock — / },
+  { id: 'feedback-report', path: `/feedback/${GRADED}`, heading: /^Behavioral mock — / },
+  { id: 'question-attempts', path: '/question-bank/questions/behavioral-led-incident', heading: 'Leading a production incident', prepare: compareTwoAttempts },
 ];
 
 subScreens.forEach((screen, index) => {
@@ -26,6 +47,7 @@ subScreens.forEach((screen, index) => {
     await page.goto(screen.path);
     await expect(page.getByRole('heading', { level: 1, name: screen.heading })).toBeVisible();
     await expect(page.getByText(/^Loading/)).toHaveCount(0);
+    await screen.prepare?.(page);
     await page.screenshot({ path: join(outDir, screenshotFileName(destinations.length + index, screen.id)), fullPage: true });
   });
 });

@@ -36,7 +36,7 @@ describe('destinations', () => {
       practice: null,
       'question-bank': null,
       'story-bank': 'M6',
-      history: 'M2',
+      history: null,
       coach: 'M4',
       inbox: 'M3',
       settings: null,

@@ -102,6 +102,7 @@ export function stubApi(handler: Handler = () => undefined, data: { questions?: 
     const url = new URL(input, 'http://app');
     const read = call.method === 'GET' ? reads[url.pathname] : undefined;
     if (read) return json({ body: read(url) });
+    if (call.method === 'GET' && url.pathname.endsWith('/attempts')) return json({ body: { attempts: [] } });
     const id = decodeURIComponent(url.pathname.replace('/api/questions/', ''));
     const found = call.method === 'GET' && all.find((x) => x.id === id);
     if (found) return json({ body: found });

@@ -25,7 +25,7 @@ export const destinations: readonly Destination[] = [
   destination('practice', 'Practice', "Mock interviews: start the coach's pick, or choose the type, level, persona and length yourself.", null, ['/live', '/feedback']),
   destination('question-bank', 'Question bank', 'Browse, search, add and import questions by category, subcategory and collection, all stored as plain files.', null),
   destination('story-bank', 'Story bank', 'Reusable STAR stories mapped to competencies, with a coverage matrix and rehearsal.', 'M6'),
-  destination('history', 'History', 'Every session and coach chat by week and role, with replay, attempt comparison and transcript search.', 'M2'),
+  destination('history', 'History', 'Every session by week, with filters, transcript search, the full transcript and attempt comparison.', null),
   destination('coach', 'Coach', 'Talk with your coach by voice or text: ask, check in, debrief, and apply the plan changes it proposes.', 'M4'),
   destination('inbox', 'Inbox', 'Drop or paste job descriptions, emails and notes, and apply or dismiss the suggestions taken from them.', 'M3'),
   destination('settings', 'Settings', 'Where your library lives. AI providers, voices and privacy settings arrive in later milestones.', null),

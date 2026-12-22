@@ -101,9 +101,19 @@ export function createPracticeService(options: PracticeServiceOptions) {
     return new Date(now()).toISOString();
   }
 
+  const isRunning = (id: string) => sessions.get(id)?.view().status === 'active';
+
+  /** Before the session's folder is deleted: refuse while it runs, forget it once ended (D-112). */
+  function release(id: string): void {
+    if (isRunning(id)) throw new PracticeError('session_active', 'This interview is still running. End it before deleting it.', 409);
+    sessions.delete(id);
+  }
+
   return {
     create,
     get,
+    isRunning,
+    release,
     saveScratchpad,
     turn: async (id: string, answer?: string): Promise<AsyncIterable<TurnEvent>> => (await live(id)).startTurn(answer),
     pause: async (id: string) => (await live(id)).pause(),
