@@ -107,7 +107,7 @@ describe('collections (US5, US6)', () => {
 
     expect(await screen.findByText('Deleted the collection "Northwind loop".')).toBeInTheDocument();
     expect(writes(calls)).toEqual([{ method: 'DELETE', url: '/api/collections/loop', body: undefined }]);
-    expect(screen.getByTestId('location').textContent).toBe('/question-bank?tab=collections');
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/question-bank?tab=collections'));
   });
 
   it('offers no collection changes for read-only collections', async () => {
