@@ -84,8 +84,8 @@ do today.
 
 | # | Feature | Scope | Screens | Status |
 |---|---------|-------|---------|--------|
-| 020 | system-design-round | Phase tracker, notes, Excalidraw diagram serialized to text for the interviewer and grader, design rubric | live-system-design | building |
-| 021 | coding-round | CodeMirror editor, local sandboxed test runner, hint ladder, silence nudge | live-coding | todo |
+| 020 | system-design-round | Phase tracker, notes, Excalidraw diagram serialized to text for the interviewer and grader, design rubric | live-system-design | done (suite 33.8 s) |
+| 021 | coding-round | CodeMirror editor, local sandboxed test runner, hint ladder, silence nudge | live-coding | building |
 
 ## M8 — Trends, full loop, offers · status: todo
 
