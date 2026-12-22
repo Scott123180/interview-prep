@@ -42,6 +42,17 @@ describe('QuestionDetailScreen (US1)', () => {
     expect(within(followUps).getByText('What if the plan had not worked?')).toBeInTheDocument();
   });
 
+  it('marks a reported research question unverified with its source (018)', async () => {
+    stubApi(undefined, { questions: [question({ id: 'r1', title: 'Why Northwind?', source: 'research', origin: 'library', verified: false, sourceUrl: 'https://reports.example/q' })] });
+    open('r1');
+    await screen.findByRole('heading', { level: 1, name: 'Why Northwind?' });
+    expect(within(screen.getByRole('list', { name: 'About this question' })).getByText('Unverified')).toBeInTheDocument();
+    expect(screen.getByText(/Reported by candidates, not verified\./)).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: 'https://reports.example/q' });
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noreferrer');
+  });
+
   it('shows empty states for missing signals and follow-ups, and any level', async () => {
     stubApi(undefined, { questions: [question()] });
     open('peer');

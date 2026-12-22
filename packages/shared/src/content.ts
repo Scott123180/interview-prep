@@ -21,11 +21,13 @@ export const Difficulties = ['easy', 'medium', 'hard'] as const;
 export const DifficultySchema = z.enum(Difficulties);
 export type Difficulty = z.infer<typeof DifficultySchema>;
 
-export const QuestionSources = ['built-in', 'mine', 'imported', 'ai'] as const;
+export const QuestionSources = ['built-in', 'mine', 'imported', 'ai', 'research'] as const;
 export const QuestionSourceSchema = z.enum(QuestionSources);
 export type QuestionSource = z.infer<typeof QuestionSourceSchema>;
 
 const Text = z.string().trim().min(1, 'Must not be empty.');
+/** A web address (http or https), e.g. where a reported question or persona came from (018). */
+export const WebUrlSchema = z.url({ protocol: /^https?$/, message: 'Use a web address starting with http:// or https://.' });
 const TextList = z.array(Text).default([]);
 
 /** Adds an issue at `[...path, i, 'id']` for every item whose id appeared earlier in `items`. */
@@ -56,6 +58,10 @@ export const QuestionFrontMatterSchema = z.object({
   signals: TextList,
   rubric: EntityIdSchema.optional(),
   source: QuestionSourceSchema.optional(),
+  /** false for questions reported by candidates and collected by research (018). */
+  verified: z.boolean().optional(),
+  /** Where a reported question was found (018). */
+  source_url: WebUrlSchema.optional(),
   starter_code: z.string().optional(),
   tests: z.array(z.object({ input: z.string(), expected: z.string() })).optional(),
 });
@@ -128,6 +134,10 @@ export const PersonaFrontMatterSchema = z.object({
   voice: Text.optional(),
   /** Words naming this interviewer in a role's round names (011, D-163). */
   rounds: Keywords,
+  /** A persona built from company research (018): the role it belongs to and its sources. */
+  source: z.enum(['research']).optional(),
+  role: EntityIdSchema.optional(),
+  sources: z.array(WebUrlSchema).optional(),
 });
 export type PersonaFrontMatter = z.infer<typeof PersonaFrontMatterSchema>;
 

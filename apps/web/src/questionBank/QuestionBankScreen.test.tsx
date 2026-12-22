@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { QuestionBankScreen } from './QuestionBankScreen.tsx';
-import { renderAt, stubApi } from './testing.tsx';
+import { question, renderAt, stubApi } from './testing.tsx';
 
 const open = (query = '') => renderAt(`/question-bank${query}`, '/question-bank', <QuestionBankScreen />);
 
@@ -48,6 +48,16 @@ describe('QuestionBankScreen: browsing (US1)', () => {
     expect(within(rows()[1]!).getByText('mine')).toBeInTheDocument();
     expect(within(rows()[2]!).getByText('built-in (your copy)')).toBeInTheDocument();
     expect(within(rows()[0]!).getByRole('link')).toHaveAttribute('href', '/question-bank/questions/peer');
+  });
+
+  it('marks reported research questions Unverified (018)', async () => {
+    stubApi(undefined, { questions: [question({ id: 'r1', title: 'Why Northwind?', source: 'research', origin: 'library', verified: false, sourceUrl: 'https://reports.example/q' }), question()] });
+    open();
+    await loaded();
+    const row = rows().find((r) => within(r).queryByText('Why Northwind?'))!;
+    expect(within(row).getByText('Unverified')).toBeInTheDocument();
+    expect(within(row).getByText('research')).toBeInTheDocument();
+    expect(rows().filter((r) => within(r).queryByText('Unverified'))).toHaveLength(1);
   });
 
   it('lists a subcategory with its breadcrumb when its chip is chosen, and Clear returns to all', async () => {

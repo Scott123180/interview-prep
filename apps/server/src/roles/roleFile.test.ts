@@ -22,6 +22,7 @@ const full: Role = {
   rounds: [{ name: 'Screen', date: '2026-12-02', done: true }, { name: 'Onsite', date: null, done: false }],
   contacts: [{ name: 'J. Okafor', relation: 'Recruiter', email: 'j@example.com' }, { name: 'P. Rao', relation: null, email: null }],
   links: [{ label: 'Posting', url: 'https://example.com/job' }],
+  values: [],
   jobDescription: 'Lead two teams.\nHire.',
   notes: 'Referral.',
   lesson: null,
@@ -56,9 +57,16 @@ describe('renderRoleFile', () => {
     expect(readRoleText(renderRoleFile(full), FILE, 'acme-em')).toEqual({ ok: true, role: full });
   });
 
+  it('round-trips accepted company values with their sources', () => {
+    const values = [{ name: 'Safety first', description: 'Stop the line.', sources: ['https://x.example/values'] }, { name: 'Own it', sources: ['https://x.example/a'] }];
+    const text = renderRoleFile({ ...full, values });
+    expect(text).toContain('values:\n  - name: Safety first');
+    expect(readRoleText(text, FILE, 'acme-em')).toEqual({ ok: true, role: { ...full, values } });
+  });
+
   it('leaves out empty optional keys and uses snake_case', () => {
     const text = renderRoleFile({ ...full, level: null, suggestion: null, next: null, rounds: [], contacts: [], links: [], jobDescription: null, notes: null, applied: null, levelName: null });
-    expect(text).not.toMatch(/level:|suggestion:|next:|rounds:|contacts:|links:|job_description:|notes:|applied:|level_name:/);
+    expect(text).not.toMatch(/level:|suggestion:|next:|rounds:|contacts:|links:|values:|job_description:|notes:|applied:|level_name:/);
     expect(text).toContain('company: Acme');
   });
 });

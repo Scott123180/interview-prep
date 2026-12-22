@@ -20,6 +20,7 @@ async function setupApp(options: { library?: boolean; script?: FakeScript } = {}
     'questions/g1.md': questionMd({ id: 'g1', title: 'Graph', category: 'coding', subcategory: 'graphs' }),
     'personas/bar-raiser.md': markdown({ name: 'Bar raiser', kind: 'interviewer', pushback: 'high' }, 'Probes.'),
     'personas/coach.md': markdown({ name: 'Coach', kind: 'coach' }, 'Coaches.'),
+    'personas/northwind-safety-hm.md': markdown({ name: 'Safety HM', kind: 'interviewer', source: 'research', role: 'northwind', sources: ['https://x.example'] }, 'Calm.'),
   });
   const libraryDir = options.library === false ? undefined : join(dir, 'library');
   if (libraryDir) await mkdir(libraryDir);
@@ -74,6 +75,7 @@ describe('POST /api/sessions', () => {
       [{ type: 'nope' }, 'type', /no interview type/],
       [{ level: 'cto' }, 'level', /no level/],
       [{ persona: 'coach' }, 'persona', /no interviewer persona/],
+      [{ persona: 'northwind-safety-hm' }, 'persona', /only for practice for its role/],
       [{ feedback: 'after-each' }, 'feedback', /later feature/],
       [{ source: { kind: 'category', subcategory: 'failure' } }, 'source', /No questions match/],
     ];

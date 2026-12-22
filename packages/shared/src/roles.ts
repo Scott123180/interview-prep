@@ -94,6 +94,15 @@ export const ContactSchema = z.object({ name: text(ROLE_LIMITS.short), relation:
 export const LinkSchema = z.object({ label: text(ROLE_LIMITS.short), url: UrlSchema });
 export const NextSchema = z.object({ date: DaySchema, label: text(ROLE_LIMITS.short) });
 
+/** An accepted company value on the role (018, role.yaml `values`). */
+export const CompanyValueSchema = z.object({
+  name: text(80),
+  description: text(300).optional(),
+  sources: z.array(UrlSchema).min(1, 'Give at least one source address.').max(6, 'Give at most six source addresses.'),
+});
+export type CompanyValue = z.infer<typeof CompanyValueSchema>;
+export const ROLE_VALUES_MAX = 12;
+
 export const RoleFileSchema = z.object({
   company: text(ROLE_LIMITS.company),
   title: text(ROLE_LIMITS.title),
@@ -107,6 +116,8 @@ export const RoleFileSchema = z.object({
   rounds: z.array(RoundSchema).max(ROLE_LIMITS.rounds).default([]),
   contacts: z.array(ContactSchema).max(ROLE_LIMITS.contacts).default([]),
   links: z.array(LinkSchema).max(ROLE_LIMITS.links).default([]),
+  /** Company values accepted from research (018). */
+  values: z.array(CompanyValueSchema).max(ROLE_VALUES_MAX, `List at most ${ROLE_VALUES_MAX} values.`).default([]),
   job_description: text(ROLE_LIMITS.jobDescription).optional(),
   notes: text(ROLE_LIMITS.notes).optional(),
   lesson: OneLineSchema.optional(),
@@ -135,6 +146,10 @@ export const TimelineEventSchema = z.discriminatedUnion('kind', [
   /** An inbox change reverted by Undo. */
   z.object({ ...event, kind: z.literal('undone'), text: text(ROLE_LIMITS.note) }),
   /** A practice session for this role ended (011): the session id, the type's name and the round. */
+  /** A research brief was saved (018). */
+  z.object({ ...event, kind: z.literal('researched'), sources: z.number().int().min(0), file: text(80) }),
+  /** A research suggestion was accepted, dismissed, restored or removed (018). */
+  z.object({ ...event, kind: z.literal('research'), action: z.enum(['accepted', 'dismissed', 'restored', 'removed']), finding: z.enum(['values', 'persona', 'questions', 'level', 'process']), text: text(ROLE_LIMITS.note) }),
   z.object({ ...event, kind: z.literal('practiced'), session: z.string().regex(ENTITY_ID_PATTERN), mock: text(ROLE_LIMITS.short), round: text(ROLE_LIMITS.short).optional() }),
 ]);
 export type TimelineEvent = z.infer<typeof TimelineEventSchema>;

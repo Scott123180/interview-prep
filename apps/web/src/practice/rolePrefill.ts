@@ -1,5 +1,5 @@
 import { LATER_TYPES, type PracticeSetup, type Role, roundPersona, roundTypes } from '@interview-prep/shared';
-import type { SetupOptions } from './setupForm.ts';
+import { generalPersona, personasFor, type SetupOptions } from './setupForm.ts';
 
 /** What the form says next to a role's prefill (contracts/ui.md, FR-002, FR-005). */
 export interface RoleNotes {
@@ -18,15 +18,22 @@ function levelFor(role: RoleFacts, setup: PracticeSetup, options: SetupOptions):
   return levels.some((l) => l.id === setup.level) ? setup.level : (levels[0]?.id ?? setup.level);
 }
 
-/** The type and interviewer the round names (research R4); unchanged when it names neither. */
-function roundHints(round: string, setup: PracticeSetup, options: SetupOptions): { change: Partial<PracticeSetup>; laterType?: RoleNotes['laterType'] } {
-  const first = roundTypes(round, options.taxonomy.categories, LATER_TYPES)[0];
+/**
+ * The type and interviewer the round names (research R4); without a named interviewer, the role's
+ * research persona (018, D-291). Unchanged when there is neither.
+ */
+function roundHints(round: string | undefined, setup: PracticeSetup, options: SetupOptions, slug: string): { change: Partial<PracticeSetup>; laterType?: RoleNotes['laterType'] } {
+  const first = round ? roundTypes(round, options.taxonomy.categories, LATER_TYPES)[0] : undefined;
   const change: Partial<PracticeSetup> = {};
   if (first && !first.later && first.id !== setup.type) {
     change.type = first.id;
     if (setup.source.kind === 'category' || setup.source.kind === 'question') change.source = { kind: 'category' };
   }
-  const persona = options.personas.find((p) => p.id === roundPersona(round, options.personas));
+  const available = personasFor(options.personas, slug);
+  const named = round ? available.find((p) => p.id === roundPersona(round, available)) : undefined;
+  // Another role's research persona is not offered here: fall back to a general one.
+  const kept = available.some((p) => p.id === setup.persona) ? undefined : generalPersona(options.personas);
+  const persona = named ?? available.find((p) => p.role === slug) ?? kept;
   if (persona) Object.assign(change, { persona: persona.id, pushback: persona.pushback });
   return { change, laterType: first?.later ? { name: first.name, later: first.later } : undefined };
 }
@@ -36,14 +43,16 @@ function roundHints(round: string, setup: PracticeSetup, options: SetupOptions):
  * round names, and the role itself. Every field stays editable afterwards.
  */
 export function applyRole(setup: PracticeSetup, options: SetupOptions, role: RoleFacts, round: string | undefined): { setup: PracticeSetup; notes: RoleNotes } {
-  const hints = round ? roundHints(round, setup, options) : { change: {} };
+  const hints = roundHints(round, setup, options, role.slug);
   const next: PracticeSetup = { ...setup, ...hints.change, level: levelFor(role, setup, options), role: round ? { slug: role.slug, round } : { slug: role.slug } };
   const level = role.level && next.level === role.level.id ? role.level.status : 'none';
   return { setup: next, notes: { level, laterType: hints.laterType } };
 }
 
-/** General practice: the role is dropped, every other choice is kept (FR-006). */
-export function clearRole(setup: PracticeSetup): PracticeSetup {
+/** General practice: the role is dropped, every other choice is kept (FR-006) but a role's own research persona (018). */
+export function clearRole(setup: PracticeSetup, options?: SetupOptions): PracticeSetup {
   const { role: _role, ...rest } = setup;
-  return rest;
+  const tied = options?.personas.find((p) => p.id === setup.persona)?.role !== undefined;
+  const persona = tied ? generalPersona(options!.personas) : undefined;
+  return persona ? { ...rest, persona: persona.id, pushback: persona.pushback } : rest;
 }

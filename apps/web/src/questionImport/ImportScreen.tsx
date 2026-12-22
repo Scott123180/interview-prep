@@ -1,10 +1,11 @@
-import type { ImportResult, ImportRow, PreviewResponse } from '@interview-prep/shared';
+import type { ConfirmItem, ImportResult, ImportRow, PreviewResponse, ResearchQuestionsResult } from '@interview-prep/shared';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import type { RequestError } from '../api/request.ts';
+import type { RequestError, Result } from '../api/request.ts';
 import { dataOf, useApi } from '../api/useApi.ts';
 import { useDocumentTitle } from '../shell/index.ts';
 import { getQuestionsPreview, markImported, privacyLine } from '../inbox/index.ts';
+import { confirmReportedQuestions, getReportedQuestions } from '../roles/index.ts';
 import { confirmImport, getPasteInfo, getTaxonomy, previewImport, previewPasted } from './api.ts';
 import { ChooseSourceStep } from './ChooseSourceStep.tsx';
 import { DoneStep } from './DoneStep.tsx';
@@ -30,8 +31,23 @@ function refusal(error: RequestError, rows: ImportRow[]): string {
   return error.code === 'validation_failed' ? ['Nothing was imported.', ...details].join(' ') : error.message;
 }
 
-/** Where the questions under review came from: files, pasted text (010), or an inbox suggestion (010). */
-type Origin = { kind: 'files' } | { kind: 'paste'; dropped: number } | { kind: 'inbox'; item: string; suggestion: string; source: string };
+/** Where the questions under review came from: files, pasted text (010), an inbox suggestion (010) or a role's research (018). */
+type Origin = { kind: 'files' } | { kind: 'paste'; dropped: number } | { kind: 'inbox'; item: string; suggestion: string; source: string } | { kind: 'research'; slug: string; source: string };
+
+const researchTab = (slug: string) => `/roles/${encodeURIComponent(slug)}?tab=research`;
+
+/** The research endpoint answers with the questions it wrote; the done step lists their folders. */
+function asImportResult(result: ResearchQuestionsResult): ImportResult {
+  const folders = [...new Set(result.questions.map((q) => q.path.split('/').slice(0, -1).join('/')))];
+  return { collection: result.collection, questions: result.questions, folders };
+}
+
+/** Confirm the checked rows where they came from: the research endpoint marks them unverified (D-292). */
+async function confirmFrom(origin: Origin, source: string, items: ConfirmItem[]): Promise<Result<ImportResult>> {
+  if (origin.kind !== 'research') return confirmImport({ source, items });
+  const response = await confirmReportedQuestions(origin.slug, items);
+  return response.ok ? { ok: true, data: asImportResult(response.data) } : response;
+}
 
 /** The import flow's state and actions: chosen files or pasted text, preview, review, result. */
 function useImportFlow() {
@@ -96,6 +112,15 @@ function useImportFlow() {
     toReview(response.data.preview, { kind: 'inbox', item, suggestion, source: response.data.source });
   }
 
+  /** Open a role's reported questions at the review step (018 FR-021). */
+  async function fromResearch(slug: string) {
+    setBusy(true);
+    const response = await getReportedQuestions(slug);
+    setBusy(false);
+    if (!response.ok) return fail(response.error.message);
+    toReview(response.data.preview, { kind: 'research', slug, source: response.data.source });
+  }
+
   async function importChecked() {
     const rows = preview?.rows ?? [];
     const items = confirmItems(rows, review);
@@ -103,7 +128,7 @@ function useImportFlow() {
     setBusy(true);
     setStatus({ message: `Importing ${plural(items.length, 'question')}…`, isError: false });
     const source = origin.kind === 'files' ? sourceLabel(files) : origin.kind === 'paste' ? 'pasted text' : origin.source;
-    const response = await confirmImport({ source, items });
+    const response = await confirmFrom(origin, source, items);
     const recorded = response.ok && origin.kind === 'inbox' ? await markImported(origin.item, origin.suggestion, response.data.collection.id) : undefined;
     setBusy(false);
     if (!response.ok) return fail(refusal(response.error, confirmedRows));
@@ -122,14 +147,14 @@ function useImportFlow() {
 
   const onToggle = (row: ImportRow, checked: boolean) => setReview((r) => toggle(r, row, checked));
   const onChoose = (row: ImportRow, choice: Choice) => setReview((r) => choose(r, row, choice));
-  return { step, setStep, files, add, clear: () => setFiles([]), preview, review, result, status, busy, origin, read, find, fromInbox, importChecked, restart, onToggle, onChoose };
+  return { step, setStep, files, add, clear: () => setFiles([]), preview, review, result, status, busy, origin, read, find, fromInbox, fromResearch, importChecked, restart, onToggle, onChoose };
 }
 
 /** The review summary for questions that did not come from files. */
 function summaryOf(origin: Origin, preview: PreviewResponse): string | undefined {
   if (origin.kind === 'files') return undefined;
   const found = `Found ${plural(preview.questionCount, 'question')} in ${origin.kind === 'paste' ? 'pasted text' : `“${origin.source}”`}.`;
-  if (origin.kind === 'inbox' || origin.dropped === 0) return found;
+  if (origin.kind !== 'paste' || origin.dropped === 0) return found;
   return `${found} ${origin.dropped} ${origin.dropped === 1 ? 'was' : 'were'} left out because ${origin.dropped === 1 ? 'its quote is' : 'their quotes are'} not in the text.`;
 }
 
@@ -141,14 +166,17 @@ export function ImportScreen() {
   const [search] = useSearchParams();
   const inboxItem = search.get('inbox');
   const inboxSuggestion = search.get('suggestion');
+  const researchSlug = search.get('research');
   const taxonomy = dataOf(useApi(getTaxonomy).state);
   const pasteInfo = dataOf(useApi(getPasteInfo).state);
   useEffect(() => {
     if (inboxItem && inboxSuggestion) void flow.fromInbox(inboxItem, inboxSuggestion);
-    // Opened once per inbox link.
+    else if (researchSlug) void flow.fromResearch(researchSlug);
+    // Opened once per inbox or research link.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inboxItem, inboxSuggestion]);
-  const fromInbox = flow.origin.kind === 'inbox';
+  }, [inboxItem, inboxSuggestion, researchSlug]);
+  const { origin } = flow;
+  const back = origin.kind === 'inbox' ? { to: '/inbox', label: 'Back to inbox' } : origin.kind === 'research' ? { to: researchTab(origin.slug), label: 'Back to research' } : undefined;
   const heading = useRef<HTMLHeadingElement>(null);
   const first = useRef(true);
   useEffect(() => {
@@ -172,9 +200,9 @@ export function ImportScreen() {
       )}
       {flow.step === 'review' && flow.preview && (
         <ReviewStep preview={flow.preview} review={flow.review} taxonomy={taxonomy} busy={flow.busy} onToggle={flow.onToggle} onChoose={flow.onChoose}
-          summary={summaryOf(flow.origin, flow.preview)} onImport={() => void flow.importChecked()} onBack={() => (fromInbox ? void navigate('/inbox') : flow.setStep('choose'))} />
+          summary={summaryOf(flow.origin, flow.preview)} onImport={() => void flow.importChecked()} onBack={() => (back ? void navigate(back.to) : flow.setStep('choose'))} />
       )}
-      {flow.step === 'done' && flow.result && flow.preview && <DoneStep result={flow.result} skipped={doneCounts(flow.preview.rows, flow.review)} onMore={flow.restart} backToInbox={fromInbox} />}
+      {flow.step === 'done' && flow.result && flow.preview && <DoneStep result={flow.result} skipped={doneCounts(flow.preview.rows, flow.review)} onMore={flow.restart} back={back} />}
       <p role="status" className={flow.status.isError ? 'status status-error' : 'status'}>{flow.status.message}</p>
     </section>
   );

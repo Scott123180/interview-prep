@@ -132,7 +132,7 @@ function titleFrom(text: string): string {
 }
 
 function toQuestion(src: SourceFile, id: string, fm: QuestionFrontMatter, text: string): Question {
-  const { follow_ups, starter_code, title, ...rest } = fm;
+  const { follow_ups, starter_code, title, source_url, ...rest } = fm;
   const question: Question = {
     ...rest,
     id,
@@ -143,6 +143,7 @@ function toQuestion(src: SourceFile, id: string, fm: QuestionFrontMatter, text: 
     ...located(src),
   };
   if (starter_code !== undefined) question.starterCode = starter_code;
+  if (source_url !== undefined) question.sourceUrl = source_url;
   return question;
 }
 

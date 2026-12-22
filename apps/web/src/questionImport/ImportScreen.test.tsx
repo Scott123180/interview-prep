@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { researchView } from '../roles/research/fixtures.ts';
 import { ImportScreen } from './ImportScreen.tsx';
 
 const taxonomy: TaxonomyWithCounts = {
@@ -39,6 +40,7 @@ interface Call {
 
 const AI = { provider: 'claude', model: 'claude-opus-5-5', effort: 'low' };
 const INBOX_PREVIEW = '/api/inbox/items/2026-12-21-hi/suggestions/s4/preview';
+const RESEARCH_QUESTIONS = '/api/roles/northwind-senior-em/research/questions';
 
 function stubFetch(confirm: Reply = { status: 201, body: result }, previewReply: Reply = { body: preview }, pasteReply: Reply = { body: { preview, dropped: 2, ai: AI } }) {
   const calls: Call[] = [];
@@ -50,6 +52,8 @@ function stubFetch(confirm: Reply = { status: 201, body: result }, previewReply:
     if (url === '/api/import/paste') return json(init?.method === 'POST' ? pasteReply : { body: { extraction: AI } });
     if (url === INBOX_PREVIEW) return json({ body: { source: 'Re: Phone screen', preview } });
     if (url.endsWith('/imported')) return json({ body: {} });
+    if (url === RESEARCH_QUESTIONS && init?.method !== 'POST') return json({ body: { source: 'Northwind Robotics research', preview } });
+    if (url === RESEARCH_QUESTIONS) return json({ status: 201, body: { collection: { ...result.collection, id: 'reported-northwind', name: 'Reported: Northwind Robotics' }, questions: result.questions, research: researchView() } });
     return json(confirm);
   }));
   return calls;
@@ -135,6 +139,19 @@ describe('ImportScreen: choose source (US1)', () => {
     expect(await screen.findByRole('link', { name: 'Back to inbox' })).toHaveAttribute('href', '/inbox');
     expect(calls.find((c) => c.url === '/api/import')?.body).toMatchObject({ source: 'Re: Phone screen' });
     expect(calls.find((c) => c.url.endsWith('/imported'))).toEqual({ url: '/api/inbox/items/2026-12-21-hi/suggestions/s4/imported', body: { collection: result.collection.id } });
+  });
+
+  it("opens a role's reported questions at the review step and imports them through research (018)", async () => {
+    const calls = stubFetch();
+    const user = open('/question-bank/import?research=northwind-senior-em');
+    expect(await screen.findByText(/Found 5 questions in “Northwind Robotics research”\./)).toBeInTheDocument();
+    expect(steps()[1]).toHaveAttribute('aria-current', 'step');
+    await user.click(screen.getByRole('button', { name: /^Import \d+ questions?$/ }));
+    expect(await screen.findByText(/Added to the collection “Reported: Northwind Robotics”/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to research' })).toHaveAttribute('href', '/roles/northwind-senior-em?tab=research');
+    expect(screen.getByText('questions/behavioral/failure')).toBeInTheDocument();
+    expect(calls.find((c) => c.url === '/api/import')).toBeUndefined();
+    expect(calls.filter((c) => c.url === RESEARCH_QUESTIONS).at(-1)?.body).toMatchObject({ items: expect.any(Array) });
   });
 
   it('lists the chosen files without hidden ones, and Clear empties the list', async () => {

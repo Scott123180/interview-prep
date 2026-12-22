@@ -30,10 +30,15 @@ test('filter and search History, read a session and its report, then delete anot
   await expect(page.getByRole('heading', { level: 1, name: 'History' })).toBeVisible();
   await expect(page.getByRole('link', { name: day(GRADED_START) })).toBeVisible();
 
+  // Each filter writes the address; wait for it before the next, so none is lost under load.
   await page.getByRole('combobox', { name: 'Type' }).selectOption({ label: 'Behavioral' });
+  await expect(page).toHaveURL(/type=behavioral/);
   await page.getByRole('combobox', { name: 'Grading' }).selectOption({ label: 'Lean hire' });
+  await expect(page).toHaveURL(/grading=lean-hire/);
   await page.getByLabel('From', { exact: true }).fill('2026-12-01');
+  await expect(page).toHaveURL(/from=2026-12-01/);
   await page.getByLabel('To', { exact: true }).fill(localDate('2026-12-14T12:00:00.000Z'));
+  await expect(page).toHaveURL(/to=2026-12-14/);
   await page.getByRole('searchbox', { name: 'Search transcripts' }).fill('canary rollout');
   await page.getByRole('button', { name: 'Search' }).click();
 

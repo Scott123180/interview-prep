@@ -65,11 +65,22 @@ export interface Prefill {
   type?: string | undefined;
 }
 
+/** The interviewers offered: general personas, and research personas only for their own role (018, D-291). */
+export function personasFor(personas: readonly Persona[], roleSlug: string | undefined): Persona[] {
+  return personas.filter((p) => p.role === undefined || p.role === roleSlug);
+}
+
+/** The interviewer a general session starts with. */
+export function generalPersona(personas: readonly Persona[]): Persona | undefined {
+  const general = personasFor(personas, undefined);
+  return general.find((p) => p.id === PREFERRED_PERSONA) ?? general[0];
+}
+
 /** The form's starting values: an earlier setup, a question to practice, or the defaults. */
 export function defaultSetup(options: SetupOptions, prefill: Prefill = {}): PracticeSetup {
   if (prefill.setup) return prefill.setup;
   const available = typeOptions(options.taxonomy).filter((t) => !t.later);
-  const persona = options.personas.find((p) => p.id === PREFERRED_PERSONA) ?? options.personas[0];
+  const persona = generalPersona(options.personas);
   const q = prefill.question;
   const practiceQuestion = q && available.some((t) => t.id === q.category) ? q : undefined;
   return {

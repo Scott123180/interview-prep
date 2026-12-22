@@ -1,0 +1,19 @@
+{
+  "sections": [
+    { "id": "products", "findings": [
+      { "text": "The autonomy platform serves three robot lines.", "sources": [{ "url": "https://northwind.example/blog", "title": "Blog", "published": null }] },
+      { "text": "Rumor: an IPO is coming.", "sources": [] }
+    ] },
+    { "id": "news", "findings": [] }
+  ],
+  "values": [
+    { "name": "Safety first", "description": "Stop the line.", "sources": [] }
+  ],
+  "persona": { "name": "Unsourced interviewer", "pushback": "high", "description": "Made up.", "rounds": [], "sources": [] },
+  "questions": [
+    { "text": "Why Northwind?", "category": "unknown-category", "sources": [{ "url": "https://reports.example/n", "title": "Reports", "published": null }] },
+    { "text": "An unsourced question?", "category": null, "sources": [] }
+  ],
+  "level_hint": null,
+  "process_hint": { "text": "No source here.", "sources": [] }
+}

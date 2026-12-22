@@ -6,7 +6,12 @@ const day = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 
 /** Constitution VI: the grade is AI-inferred, with its rubric and model (FR-016). */
 export function ReportSource({ report }: { report: FeedbackReport }) {
   const { ai } = report;
-  return <p className="ai-label">AI-inferred · Rubric: {report.rubric.name} · Graded by {ai.model} ({ai.provider}, {ai.effort} effort) on {day(report.graded)}</p>;
+  return (
+    <>
+      <p className="ai-label">AI-inferred · Rubric: {report.rubric.name} · Graded by {ai.model} ({ai.provider}, {ai.effort} effort) on {day(report.graded)}</p>
+      {report.values && <p className="ai-label">{`Graded with ${report.values.company}'s values: ${report.values.names.join(' · ')}`}</p>}
+    </>
+  );
 }
 
 /** The six-step hiring signal, marked in text as well as colour (FR-015). */

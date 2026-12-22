@@ -1,0 +1,31 @@
+{
+  "sections": [
+    { "id": "products", "findings": [
+      { "text": "The autonomy platform serves three robot lines; fleet data is the bottleneck.", "sources": [{ "url": "https://northwind.example/blog/fleet-data#intro", "title": "Fleet data at Northwind", "published": "Oct 2026" }] },
+      { "text": "Northwind plans to expand to outdoor logistics in 2027.", "sources": [{ "url": "https://news.example/northwind-outdoor", "title": "Northwind goes outdoors", "published": "Nov 2026" }] }
+    ] },
+    { "id": "culture", "findings": [
+      { "text": "Kafka, Flink, Postgres and Kubernetes appear across job posts.", "sources": [{ "url": "https://northwind.example/blog/fleet-data", "title": "Fleet data at Northwind", "published": null }, { "url": "https://northwind.example/careers", "title": "Careers", "published": null }] }
+    ] },
+    { "id": "values", "findings": [
+      { "text": "Stated values: Safety first, Own the outcome, Teach what you know.", "sources": [{ "url": "https://northwind.example/careers/values", "title": "Our values", "published": null }] }
+    ] },
+    { "id": "interviews", "findings": [
+      { "text": "Candidates report a working-session design round.", "sources": [{ "url": "https://reports.example/northwind", "title": "Northwind interview reports", "published": "2026" }] }
+    ] },
+    { "id": "news", "findings": [
+      { "text": "A new VP of Engineering started in September.", "sources": [{ "url": "https://news.example/northwind-vp", "title": "Northwind names VP Eng", "published": "Sep 2026" }] }
+    ] }
+  ],
+  "values": [
+    { "name": "Safety first", "description": "Stop the line when a rollout looks unsafe.", "sources": [{ "url": "https://northwind.example/careers/values", "title": "Our values", "published": null }] },
+    { "name": "Own the outcome", "description": "Follow work through to results.", "sources": [{ "url": "https://northwind.example/careers/values", "title": "Our values", "published": null }] }
+  ],
+  "persona": { "name": "Safety-minded hiring manager", "pushback": "medium", "description": "Calm and methodical; digs into the trade-offs behind every safety call.", "rounds": ["hiring manager"], "sources": [{ "url": "https://reports.example/northwind", "title": "Northwind interview reports", "published": "2026" }] },
+  "questions": [
+    { "text": "Tell me about a time you stopped a launch for safety reasons.", "category": "behavioral", "sources": [{ "url": "https://reports.example/northwind", "title": "Northwind interview reports", "published": "2026" }] },
+    { "text": "How would you design a fleet telemetry pipeline?", "category": "system-design", "sources": [{ "url": "https://reports.example/northwind", "title": "Northwind interview reports", "published": "2026" }] }
+  ],
+  "level_hint": { "text": "Northwind's ladder puts M2 at two to three teams.", "sources": [{ "url": "https://northwind.example/careers/ladder", "title": "Engineering ladder", "published": null }] },
+  "process_hint": { "text": "Candidates report five onsite rounds including a working session.", "sources": [{ "url": "https://reports.example/northwind", "title": "Northwind interview reports", "published": "2026" }] }
+}

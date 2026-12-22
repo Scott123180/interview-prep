@@ -109,4 +109,6 @@ export const subScreens: SubScreen[] = [
     await expect(player).toBeVisible();
     await player.scrollIntoViewIfNeeded();
   } },
+  // M6: the Research tab with the fixture brief (018).
+  { id: 'role-research', path: `/roles/${NORTHWIND}?tab=research`, heading: 'Northwind Robotics', prepare: (page) => expect(page.getByRole('region', { name: 'Suggestions from research' })).toBeVisible() },
 ];

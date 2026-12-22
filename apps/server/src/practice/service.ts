@@ -43,6 +43,8 @@ function resolveSetup(content: ContentLibrary, setup: PracticeSetup): Resolved {
   if (!level) throw invalidSetup('level', `There is no level "${setup.level}" on the scale.`);
   const persona = content.snapshot().personas.find((p) => p.id === setup.persona && p.kind === 'interviewer');
   if (!persona) throw invalidSetup('persona', `There is no interviewer persona "${setup.persona}".`);
+  // A persona built from research belongs to one role (018, D-291).
+  if (persona.role !== undefined && persona.role !== setup.role?.slug) throw invalidSetup('persona', `${persona.name} is from research and only for practice for its role.`);
   if (setup.feedback === 'after-each') throw invalidSetup('feedback', 'Feedback after each answer arrives in a later feature.');
   return { typeName: category.name, level, persona };
 }

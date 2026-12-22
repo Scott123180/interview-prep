@@ -47,6 +47,13 @@ describe('eventSentence', () => {
 
   it('shows inbox changes, undos and where a change came from', () => {
     expect(eventSentence({ at: AT, kind: 'applied', text: 'Contact added: Dana Ruiz' }, name)).toBe('Contact added: Dana Ruiz');
+    expect(eventSentence({ at: AT, kind: 'researched', sources: 7, file: '2026-12-22-brief.md' }, name)).toBe('Researched the company (7 sources)');
+    expect(eventSentence({ at: AT, kind: 'research', action: 'accepted', finding: 'values', text: 'Safety first' }, name)).toBe('Research: added company values to grading — Safety first');
+    expect(eventSentence({ at: AT, kind: 'research', action: 'removed', finding: 'values', text: 'Safety first' }, name)).toBe('Research: removed company values from grading');
+    expect(eventSentence({ at: AT, kind: 'research', action: 'accepted', finding: 'persona', text: 'HM' }, name)).toBe('Research: added the persona HM');
+    expect(eventSentence({ at: AT, kind: 'research', action: 'accepted', finding: 'questions', text: '2 reported questions to Reported: N' }, name)).toBe('Research: added 2 reported questions to Reported: N');
+    expect(eventSentence({ at: AT, kind: 'research', action: 'dismissed', finding: 'level', text: 'Two teams' }, name)).toBe('Research: dismissed the level hint — Two teams');
+    expect(eventSentence({ at: AT, kind: 'research', action: 'restored', finding: 'persona', text: 'HM' }, name)).toBe('Research: brought back the interviewer persona');
     expect(eventSentence({ at: AT, kind: 'undone', text: 'Undid: Moved to Screening' }, name)).toBe('Undid: Moved to Screening');
     expect(eventSentence({ at: AT, kind: 'stage', from: 'applied', to: 'screening', via: 'Re: Phone screen' }, name)).toBe('Moved from Applied to Screening · from the inbox: Re: Phone screen');
   });
