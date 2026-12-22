@@ -6,7 +6,7 @@ import { expect, type Page, test } from '@playwright/test';
 // opening question, one follow-up, closing. No CLI is ever started (constitution II, III).
 
 async function savedSession(page: Page): Promise<{ file: string; text: string }> {
-  await expect(page.getByRole('heading', { level: 1, name: 'Session saved' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /^Behavioral mock — / })).toBeVisible();
   const file = (await page.locator('code').first().textContent()) ?? '';
   expect(file).toMatch(/sessions\/\d{4}-\d{2}-\d{2}-behavioral-[a-z0-9-]+\/session\.md$/);
   return { file, text: readFileSync(file, 'utf8') };
@@ -43,7 +43,7 @@ test('set up a behavioral mock, answer a question and its follow-up, and find th
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
   expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([]);
 
-  await page.getByRole('link', { name: 'See your session' }).click();
+  await page.getByRole('link', { name: 'See your feedback' }).click();
   const { file, text } = await savedSession(page);
   expect(text).toContain('status: completed');
   expect(text).toMatch(/questions:\n {2}- behavioral-/);
@@ -68,4 +68,5 @@ test('practice one question from its detail page and end early', async ({ page }
   expect(text).toContain('status: ended-early');
   expect(text).toContain('questions:\n  - behavioral-project-that-failed');
   await expect(page.getByText('Ended early')).toBeVisible();
+  await expect(page.getByText('Nothing to grade: no question was answered in this session.')).toBeVisible();
 });

@@ -143,6 +143,27 @@ describe('RubricFileSchema', () => {
 
     expect(parsed.dimensions[0]?.expectations).toEqual({ senior_em: 'Crisp.' });
   });
+
+  it('accepts the tracks it serves and observable signals per dimension, defaulting signals to none', () => {
+    const parsed = RubricFileSchema.parse({
+      name: 'Behavioral',
+      categories: ['behavioral'],
+      tracks: ['em'],
+      dimensions: [
+        { id: 'structure', name: 'Structure', description: 'STAR', signals: ['States the result'] },
+        { id: 'ownership', name: 'Ownership', description: 'I, not we' },
+      ],
+    });
+
+    expect(parsed.tracks).toEqual(['em']);
+    expect(parsed.dimensions.map((d) => d.signals)).toEqual([['States the result'], []]);
+  });
+
+  it('rejects an unknown track', () => {
+    const result = RubricFileSchema.safeParse({ name: 'R', categories: ['behavioral'], tracks: ['pm'], dimensions: [{ id: 'a', name: 'A', description: 'A' }] });
+
+    expect(paths(result)).toEqual(['tracks.0']);
+  });
 });
 
 describe('PersonaFrontMatterSchema', () => {

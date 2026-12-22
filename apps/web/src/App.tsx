@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router';
 import { QuestionBankScreen, QuestionDetailScreen, QuestionFormScreen } from './questionBank/index.ts';
-import { LiveSessionScreen, PracticeScreen, SessionSavedScreen } from './practice/index.ts';
+import { FeedbackScreen } from './feedback/index.ts';
+import { LiveSessionScreen, PracticeScreen } from './practice/index.ts';
 import { ImportScreen } from './questionImport/index.ts';
 import { SettingsScreen } from './settings/index.ts';
 import { AppLayout, destinations, NotFound, PlaceholderScreen } from './shell/index.ts';
@@ -23,7 +24,7 @@ export function App() {
         <Route path="/question-bank/questions/:id" element={<QuestionDetailScreen />} />
         <Route path="/question-bank/questions/:id/edit" element={<QuestionFormScreen />} />
         <Route path="/practice" element={<PracticeScreen />} />
-        <Route path="/feedback/:id" element={<SessionSavedScreen />} />
+        <Route path="/feedback/:id" element={<FeedbackScreen />} />
         <Route path="/settings" element={<SettingsScreen />} />
         <Route path="*" element={<NotFound />} />
       </Route>

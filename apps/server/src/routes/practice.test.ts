@@ -74,7 +74,7 @@ describe('POST /api/sessions', () => {
       [{ type: 'nope' }, 'type', /no interview type/],
       [{ level: 'cto' }, 'level', /no level/],
       [{ persona: 'coach' }, 'persona', /no interviewer persona/],
-      [{ feedback: 'after-each' }, 'feedback', /feedback report/],
+      [{ feedback: 'after-each' }, 'feedback', /later feature/],
       [{ source: { kind: 'category', subcategory: 'failure' } }, 'source', /No questions match/],
     ];
     for (const [change, field, message] of cases) {

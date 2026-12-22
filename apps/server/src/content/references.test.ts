@@ -59,7 +59,7 @@ describe('rubricProblems', () => {
     id: 'r',
     name: 'R',
     categories: ['behavioral'],
-    dimensions: [{ id: 'd', name: 'D', description: 'x', expectations: { em: 'ok' } }],
+    dimensions: [{ id: 'd', name: 'D', description: 'x', expectations: { em: 'ok' }, signals: [] }],
     ...where,
     ...fields,
   });
@@ -69,7 +69,7 @@ describe('rubricProblems', () => {
   });
 
   it('names an unknown category and an unknown expectation level', () => {
-    const problems = rubricProblems(rubric({ categories: ['design'], dimensions: [{ id: 'd', name: 'D', description: 'x', expectations: { l6: 'x' } }] }), taxonomy, scale);
+    const problems = rubricProblems(rubric({ categories: ['design'], dimensions: [{ id: 'd', name: 'D', description: 'x', expectations: { l6: 'x' }, signals: [] }] }), taxonomy, scale);
 
     expect(problems.map((p) => p.field)).toEqual(['categories.0', 'dimensions.0.expectations.l6']);
   });

@@ -59,7 +59,7 @@ export function stubApi(handler: Handler = () => undefined, overrides: Record<st
 
 function LocationProbe() {
   const location = useLocation();
-  return <div data-testid="location">{`${location.pathname}${location.search}`}</div>;
+  return <div data-testid="location" data-state={JSON.stringify(location.state ?? null)}>{`${location.pathname}${location.search}`}</div>;
 }
 
 export function renderAt(path: string | { pathname: string; search?: string; state: unknown }, route: string, element: ReactNode, user = userEvent.setup()) {

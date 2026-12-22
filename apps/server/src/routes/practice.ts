@@ -1,8 +1,7 @@
 import { PracticeSetupSchema, ScratchpadRequestSchema, TurnRequestSchema } from '@interview-prep/shared';
 import { Hono } from 'hono';
-import { stream } from 'hono/streaming';
 import type { PracticeService } from '../practice/index.ts';
-import { body, respond } from './handlers.ts';
+import { body, ndjson, respond } from './handlers.ts';
 
 /** Practice sessions (specs/006-text-mock-interview/contracts/api.md). */
 export function practiceRoutes(practice: PracticeService): Hono {
@@ -12,16 +11,8 @@ export function practiceRoutes(practice: PracticeService): Hono {
     .post('/sessions/:id/turns', (c) =>
       respond(c, async () => {
         const { answer } = await body(c, TurnRequestSchema);
-        const events = await practice.turn(c.req.param('id'), answer);
-        c.header('Content-Type', 'application/x-ndjson; charset=utf-8');
-        c.header('Cache-Control', 'no-store');
         // The turn runs to its end on the server whatever happens to this response (research R2).
-        return stream(c, async (out) => {
-          for await (const event of events) {
-            if (out.aborted) break;
-            await out.write(`${JSON.stringify(event)}\n`);
-          }
-        });
+        return ndjson(c, await practice.turn(c.req.param('id'), answer));
       }),
     )
     .post('/sessions/:id/pause', (c) => respond(c, async () => c.json(await practice.pause(c.req.param('id')))))

@@ -42,7 +42,7 @@ describe('Practice screen', () => {
     expect(radio('Generic level only')).toBeChecked();
     expect(screen.getByText(/Practice for a role arrives in M3/)).toBeInTheDocument();
     expect(radio(/^At the end/)).toBeChecked();
-    expect(radio(/^After each answer/)).toBeDisabled();
+    expect(radio(/^After each answer.*later feature/)).toBeDisabled();
     expect(radio(/^Live coach hints.*M4/)).toBeDisabled();
     expect(radio(/^Typing/)).toBeChecked();
     expect(radio(/^Push to talk.*M5/)).toBeDisabled();

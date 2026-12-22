@@ -11,6 +11,8 @@ import { canStart, useLiveSession } from './useLiveSession.ts';
 
 const STAR_TYPES = new Set(['behavioral', 'people-management']);
 const sessionPage = (id: string) => `/feedback/${encodeURIComponent(id)}`;
+/** The feedback screen grades at once when reached from the end of an interview (007, D-098). */
+const GRADE = { grade: true };
 
 function blockedReason(view: SessionView, streaming: boolean): string | undefined {
   if (view.status !== 'active') return 'The interview has ended.';
@@ -26,7 +28,7 @@ function Ending({ view }: { view: SessionView }) {
   return (
     <div className="card actions">
       <p className="status">{view.status === 'completed' ? 'Interview complete.' : 'This interview has ended.'}</p>
-      <Link className="button-primary" to={sessionPage(view.id)}>See your session</Link>
+      <Link className="button-primary" to={sessionPage(view.id)} state={GRADE}>See your feedback</Link>
     </div>
   );
 }
@@ -64,7 +66,7 @@ function Live({ id }: { id: string }) {
   if (!view) return live.state.loadError ? <p role="alert" className="status status-error">{live.state.loadError}</p> : <p className="hint">Loading the interview…</p>;
   async function end() {
     if (!window.confirm('End the interview now? Your transcript is saved.')) return;
-    if (await live.end()) navigate(sessionPage(id));
+    if (await live.end()) navigate(sessionPage(id), { state: GRADE });
   }
   return (
     <>

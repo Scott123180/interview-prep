@@ -64,7 +64,7 @@ built-in file overrides it.
   files.
 - Each session is saved as `sessions/<date>-<slug>/session.md`. Front matter holds the metadata
   and scores, and the body holds the transcript as readable Markdown. Grading output goes in
-  `report.md` next to it.
+  `feedback.md` next to it (D-089).
 - Practice sessions (feature 006) go through the server's `apps/server/src/practice/` module. It
   plans the questions (source, level, never practiced first), runs one interviewer conversation
   per session (`forJob('interviewer')`, prompts in `prompts/interviewer/`), drives each turn with a
@@ -75,6 +75,16 @@ built-in file overrides it.
   sends the answer (D-079) and run to completion on the server even if the page goes away
   (D-080). Live sessions are held in memory; after a restart a session reads back from its file
   as `interrupted`.
+- Feedback reports (feature 007) go through the server's `apps/server/src/feedback/` module. It
+  picks one rubric per session (question references, else the type's rubric for the level's
+  track, else `general`; D-095), makes one `forJob('grader').complete` call with prompts from
+  `prompts/grader/` and the `GradeSchema` (300 s limit, D-094), checks every quote against the
+  candidate's own answers (repair near-exact, drop invented, refuse when more than half are
+  invented; D-096), and writes `sessions/<id>/feedback.md` atomically: YAML front matter holding
+  the whole report (the source of truth) and a generated readable body (D-093). Progress streams
+  as NDJSON over `POST /api/sessions/:id/feedback`, and a second request joins the running grade
+  (D-097). Rubrics live in `content/rubrics/*.yaml` with optional `tracks` and per-dimension
+  `signals`. File format: `specs/007-feedback-report/contracts/files.md`.
 
 ## AI: Claude and Gemini through their CLIs
 

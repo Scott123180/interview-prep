@@ -5,6 +5,7 @@ category: people-management
 subcategory: strategy
 tracks: [em, ic]
 levels: [director, sr_director, senior_staff, principal]
+rubric: leadership-strategy
 difficulty: hard
 tags: [strategy, planning, alignment]
 signals:

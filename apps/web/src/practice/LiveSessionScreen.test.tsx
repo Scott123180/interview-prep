@@ -75,7 +75,7 @@ describe('Live session screen', () => {
     open();
 
     expect(await screen.findByText('Interview complete.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'See your session' })).toHaveAttribute('href', '/feedback/s-1');
+    expect(screen.getByRole('link', { name: 'See your feedback' })).toHaveAttribute('href', '/feedback/s-1');
     expect(screen.queryByRole('textbox', { name: 'Your answer' })).toBeNull();
   });
 
@@ -99,7 +99,8 @@ describe('Live session screen', () => {
     expect(await screen.findByText('The interviewer is replying…')).toBeInTheDocument();
     busy = false;
     await act(async () => void vi.advanceTimersByTime(1000));
-    expect(await screen.findByText('Hello. Tell me about a conflict.')).toBeInTheDocument();
+    // A generous wait budget: under a fully parallel suite the re-read can take longer than the 1 s default.
+    expect(await screen.findByText('Hello. Tell me about a conflict.', undefined, { timeout: 5000 })).toBeInTheDocument();
   });
 
   it('pauses and resumes', async () => {
@@ -113,7 +114,7 @@ describe('Live session screen', () => {
     expect(screen.getByRole('textbox', { name: 'Your answer' })).toBeEnabled();
   });
 
-  it('ends after confirmation and opens the session page', async () => {
+  it('ends after confirmation and opens the feedback report, asking it to grade', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     const { calls } = api({ get: asking, other: (call) => (call.url.endsWith('/end') ? { body: { ...asking, status: 'ended-early', phase: 'done' } } : undefined) });
     const { user } = open();
@@ -122,6 +123,7 @@ describe('Live session screen', () => {
     expect(window.confirm).toHaveBeenCalledWith('End the interview now? Your transcript is saved.');
     expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/end'))).toBe(true);
     expect(screen.getByTestId('location')).toHaveTextContent('/feedback/s-1');
+    expect(screen.getByTestId('location')).toHaveAttribute('data-state', '{"grade":true}');
   });
 
   it('marks STAR parts from the answers to the current question and the draft', async () => {

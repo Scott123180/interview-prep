@@ -11,6 +11,8 @@ import { createImporter } from './questionImport/index.ts';
 import { importRoutes } from './routes/import.ts';
 import { createPracticeService } from './practice/index.ts';
 import { practiceRoutes } from './routes/practice.ts';
+import { createFeedbackService } from './feedback/index.ts';
+import { feedbackRoutes } from './routes/feedback.ts';
 import { questionBankRoutes } from './routes/questionBank.ts';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
@@ -48,7 +50,9 @@ export function createApp(deps: AppDeps): Hono {
   const writer = createQuestionWriter(deps.content);
   app.route('/api', questionBankRoutes({ writer, collections }));
   app.route('/api', importRoutes(createImporter({ content: deps.content, writer, collections })));
-  app.route('/api', practiceRoutes(createPracticeService({ content: deps.content, ai: deps.ai, smartFilter: collections.smartFilter, ...deps.practice })));
+  const practice = createPracticeService({ content: deps.content, ai: deps.ai, smartFilter: collections.smartFilter, ...deps.practice });
+  app.route('/api', practiceRoutes(practice));
+  app.route('/api', feedbackRoutes(createFeedbackService({ content: deps.content, ai: deps.ai, practice, now: deps.practice?.now })));
   app.notFound((c) => c.json(apiError('not_found', `No API route for ${c.req.method} ${c.req.path}.`), 404));
   app.onError((error, c) => {
     console.error(error);
