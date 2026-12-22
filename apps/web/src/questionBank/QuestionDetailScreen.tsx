@@ -44,7 +44,7 @@ function ListCard({ id, title, items, empty }: { id: string; title: string; item
 
 const practiceLink = (id: string) => `/practice?${new URLSearchParams({ question: id }).toString()}`;
 
-/** Practice this question: Practice prefilled with it (D-076); system design and coding wait for M7 (FR-011). */
+/** Practice this question: Practice prefilled with it (D-076); coding waits for M7 (FR-011); system design arrived in 020. */
 function PracticeAction({ q }: { q: Question }) {
   const later = LATER_TYPES[q.category];
   if (!later) return <Link className="button" to={practiceLink(q.id)}>Practice this question</Link>;

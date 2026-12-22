@@ -172,3 +172,36 @@ describe('Feedback screen: the report', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Session not found' })).toBeInTheDocument();
   });
 });
+
+describe('Feedback screen: system design round (020)', () => {
+  const design = {
+    phases: [
+      { id: 'requirements', name: 'Requirements', budget: 300, used: 302, reached: true, comment: 'Clear scope.' },
+      { id: 'deep-dive', name: 'Deep dive', budget: 600, used: 0, reached: false, comment: '' },
+    ],
+    comments: ['The cache has no eviction policy.'],
+  };
+
+  it('shows the phase review and the diagram comments', async () => {
+    api(ready({ report: report({ design }) }));
+    open();
+    const phases = await screen.findByRole('region', { name: 'Phase review' });
+    expect(within(phases).getByRole('row', { name: 'Requirements 5:02 / 5:00 Clear scope.' })).toBeInTheDocument();
+    expect(within(phases).getByRole('row', { name: 'Deep dive Not reached' })).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Diagram comments' })).getByText('The cache has no eviction policy.')).toBeInTheDocument();
+  });
+
+  it('hides the diagram comments when there are none, and shows no design block for other sessions', async () => {
+    api(ready({ report: report({ design: { ...design, comments: [] } }) }));
+    open();
+    expect(await screen.findByRole('region', { name: 'Phase review' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Diagram comments' })).toBeNull();
+  });
+
+  it('says the diagram and notes are sent with the answers', async () => {
+    const base = feedbackView();
+    api(feedbackView({ session: { ...base.session, design: { phase: 'requirements', phases: [], suggested: null, diagram: '', notes: '' } } }));
+    open();
+    expect(await screen.findByText('Your answers, final diagram and notes are sent to claude.')).toBeInTheDocument();
+  });
+});

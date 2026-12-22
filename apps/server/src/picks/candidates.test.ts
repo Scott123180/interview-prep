@@ -11,8 +11,8 @@ describe('plan item candidates', () => {
       item('i2', { status: 'done' }),
       item('i3', { status: 'skipped' }),
       item('i4', { kind: 'story', category: null }),
-      item('i5', { category: 'system-design' }),
-      item('i6', { category: null, question: 'design-notification-service' }),
+      item('i5', { category: 'coding' }),
+      item('i6', { category: null, question: 'coding-compress-runs' }),
       item('i7', { category: null, question: 'behavioral-conflict' }),
     ]);
     expect(keys(context({ plan }))).toEqual(['item:i1', 'item:i7']);
@@ -52,7 +52,7 @@ describe('round candidates', () => {
 
   it('leaves out done rounds, rounds that name only later types, and rounds a to-do plan item covers', () => {
     const plan = planBody([item('i1', { layer: 'kestrel', round: 'Onsite' })]);
-    const ctx = context({ plan, roles: rounds([{ name: 'Onsite', date: '2026-12-24' }, { name: 'System design', date: '2026-12-24' }, { name: 'Screen', date: '2026-12-24', done: true }]) });
+    const ctx = context({ plan, roles: rounds([{ name: 'Onsite', date: '2026-12-24' }, { name: 'Coding', date: '2026-12-24' }, { name: 'Screen', date: '2026-12-24', done: true }]) });
     expect(keys(ctx)).toEqual(['item:i1']);
   });
 });
@@ -75,7 +75,7 @@ describe('weak dimension candidates', () => {
     const graded = (id: string, day: string, extra = {}) => fact(id, { day, started: `${day}T10:00:00.000Z`, score: 3, dimensions: [{ id: `d-${id}`, name: id, score: 1 }], ...extra });
     const facts = [
       graded('old', '2026-11-21'), graded('six', '2026-12-10'), graded('a', '2026-12-15'), graded('b', '2026-12-16'), graded('c', '2026-12-17'), graded('d', '2026-12-18'),
-      graded('e', '2026-12-19', { type: 'system-design' }), fact('ok', { score: 4, dimensions: [{ id: 'x', name: 'X', score: 3 }] }),
+      graded('e', '2026-12-19', { type: 'coding' }), fact('ok', { score: 4, dimensions: [{ id: 'x', name: 'X', score: 3 }] }),
     ];
     const dimensionKeys = keys(context({ facts })).filter((k) => k.startsWith('dimension:'));
     expect(dimensionKeys).toEqual(['dimension:people-management:d-d', 'dimension:people-management:d-c', 'dimension:people-management:d-b']);
@@ -84,7 +84,7 @@ describe('weak dimension candidates', () => {
 
 describe('never-practiced question candidates', () => {
   it('offers the first never-practiced question of each weak category', () => {
-    const plan = planBody([], { readiness: [row({ category: 'behavioral', label: 'needs-work' }), row({ category: 'people-management', label: 'on-track' }), row({ category: 'system-design', label: 'needs-work' })] });
+    const plan = planBody([], { readiness: [row({ category: 'behavioral', label: 'needs-work' }), row({ category: 'people-management', label: 'on-track' }), row({ category: 'coding', label: 'needs-work' })] });
     const facts = [fact('s1', { questions: ['behavioral-conflict'] })];
     expect(keys(context({ plan, facts }))).toEqual(['question:behavioral-led-incident']);
   });

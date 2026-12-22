@@ -10,6 +10,7 @@ import type { RoleValues } from './companyValues.ts';
 import { type GradingContext, gradingContext } from './context.ts';
 import { FEEDBACK_FILE, type FeedbackRead, readFeedbackText, renderFeedbackFile } from './feedbackFile.ts';
 import { createGraderPrompts, GRADER_PROMPT_ID } from './graderPrompts.ts';
+import { checkDesign } from './designReview.ts';
 import { checkStoryPoints, type GradingStory } from './storyPoints.ts';
 
 /** One grader call may take minutes at high effort (D-094). */
@@ -106,7 +107,8 @@ export function createFeedbackService(options: FeedbackServiceOptions) {
     const gradedAt = new Date(now()).toISOString();
     const values = ctx.values ? { values: { company: ctx.values.company, names: ctx.values.values.map((v) => v.name) } } : {};
     const story = ctx.story ? { story: checkStoryPoints(ctx.story, graded.storyPoints) } : {};
-    return { session: ctx.view.id, graded: gradedAt, level, rubric: { id: rubric.id, name: rubric.name }, ai: setting, signal: graded.signal, summary: graded.summary, ...checked, ...values, ...story, nextSteps: graded.nextSteps };
+    const design = ctx.view.design ? { design: checkDesign(ctx.view.design, graded) } : {};
+    return { session: ctx.view.id, graded: gradedAt, level, rubric: { id: rubric.id, name: rubric.name }, ai: setting, signal: graded.signal, summary: graded.summary, ...checked, ...values, ...story, ...design, nextSteps: graded.nextSteps };
   }
 
   /** The grading task: runs to its end whatever happens to its readers (FR-008). */

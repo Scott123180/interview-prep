@@ -1,6 +1,6 @@
-import type { SessionView, TurnEvent } from '@interview-prep/shared';
+import type { DesignPhaseId, SessionView, TurnEvent } from '@interview-prep/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { endSession, getSession, pauseSession, resumeSession, streamTurn } from './api.ts';
+import { endSession, getSession, pauseSession, resumeSession, setDesignPhase, streamTurn } from './api.ts';
 
 const POLL_MS = 1000;
 
@@ -89,5 +89,6 @@ export function useLiveSession(id: string) {
     pause: () => act(pauseSession),
     resume: () => act(resumeSession),
     end: () => act(endSession),
+    setPhase: (phase: DesignPhaseId) => act((id) => setDesignPhase(id, phase)),
   };
 }

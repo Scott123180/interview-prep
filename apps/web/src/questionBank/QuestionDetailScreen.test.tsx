@@ -80,7 +80,14 @@ describe('QuestionDetailScreen (US1)', () => {
     expect(screen.queryByRole('button', { name: /Delete|Revert/ })).not.toBeInTheDocument();
   });
 
-  it('keeps Practice this question unavailable for coding and system design until M7', async () => {
+  it('links Practice this question for a system design question (020)', async () => {
+    stubApi(undefined, { questions: [question({ id: 'shortener', category: 'system-design', subcategory: 'storage' })] });
+    open('shortener');
+
+    expect(await screen.findByRole('link', { name: 'Practice this question' })).toHaveAttribute('href', '/practice?question=shortener');
+  });
+
+  it('keeps Practice this question unavailable for coding until M7', async () => {
     stubApi(undefined, { questions: [question({ id: 'graph', category: 'coding', subcategory: 'graphs' })] });
     open('graph');
 

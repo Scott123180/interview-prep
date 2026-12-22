@@ -59,7 +59,28 @@ export const GradeSchema = z.object({
   nextSteps: NextSteps,
   /** Only for story rehearsals (019): one entry per numbered key point. */
   storyPoints: z.array(StoryPointGradeSchema).max(20).optional(),
+  /** Only for system design rounds (020): a comment per phase and comments on the diagram. No caps here:
+   * a few extra items must not fail the whole grade; the report keeps known phases and six comments. */
+  phases: z.array(z.object({ id: z.string(), comment: z.string() })).optional(),
+  diagramComments: z.array(z.string()).optional(),
 });
+
+export const DESIGN_COMMENT_MAX = 300;
+/** A system design round's per-phase review and diagram comments (020); times in seconds. */
+export const ReportDesignSchema = z.object({
+  phases: z.array(
+    z.object({
+      id: z.string().min(1),
+      name: Text,
+      budget: z.number().int().min(0),
+      used: z.number().int().min(0),
+      reached: z.boolean(),
+      comment: z.string().default(''),
+    }),
+  ),
+  comments: z.array(z.string().max(DESIGN_COMMENT_MAX)).max(6).default([]),
+});
+export type ReportDesign = z.infer<typeof ReportDesignSchema>;
 
 export const REHEARSAL_LABELS = ['Situation', 'Task', 'Action', 'Result', 'Metric'] as const;
 /** The rehearsed story and its key points as judged (019); `landed: null` = not judged. */
@@ -96,6 +117,8 @@ const reportFields = {
   values: z.object({ company: Text, names: z.array(Text).min(1) }).optional(),
   /** The story this session rehearsed and its key points (019). */
   story: ReportStorySchema.optional(),
+  /** A system design round's phase review and diagram comments (020). */
+  design: ReportDesignSchema.optional(),
   quotes: z.object({ repaired: z.number().int().min(0), dropped: z.number().int().min(0) }).default({ repaired: 0, dropped: 0 }),
 };
 

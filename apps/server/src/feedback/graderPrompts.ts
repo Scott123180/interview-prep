@@ -1,6 +1,7 @@
 import type { Rubric, TranscriptEntry } from '@interview-prep/shared';
 import type { PromptLoader } from '../ai/index.ts';
 import { companyValuesText } from './companyValues.ts';
+import { designRequest } from './designReview.ts';
 import type { AnsweredQuestion, GradingContext } from './context.ts';
 import { storyText } from './storyPoints.ts';
 
@@ -35,7 +36,7 @@ export function questionsText(answered: readonly AnsweredQuestion[]): string {
 export function createGraderPrompts(prompts: PromptLoader) {
   return {
     system: () => prompts.render(GRADER_PROMPT_ID),
-    request: (ctx: GradingContext) =>
+    request: async (ctx: GradingContext) =>
       prompts.render(SESSION_PROMPT_ID, {
         type_name: ctx.view.labels.type,
         level_name: ctx.level.name,
@@ -44,6 +45,7 @@ export function createGraderPrompts(prompts: PromptLoader) {
         rubric: ctx.rubric ? rubricText(ctx.rubric, ctx.level) : '',
         company_values: companyValuesText(ctx.values),
         story: storyText(ctx.story),
+        design: await designRequest(prompts, ctx.view.design),
         questions: questionsText(ctx.answered),
       }),
   };

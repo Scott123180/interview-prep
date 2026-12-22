@@ -2,6 +2,7 @@ import type { FeedbackView } from '@interview-prep/shared';
 import { Link, useLocation, useParams } from 'react-router';
 import { useDocumentTitle } from '../shell/index.ts';
 import { Blocked, FailurePanel, GradeAgain, GradePrompt, GradingPanel } from './GradingPanels.tsx';
+import { DesignReview } from './DesignReview.tsx';
 import { QuestionReview } from './QuestionReview.tsx';
 import { NextSteps, ReportSource, RubricPanel, SignalPanel } from './ReportPanels.tsx';
 import { screenTitle, SessionFacts } from './SessionFacts.tsx';
@@ -24,6 +25,7 @@ function Report({ view, retryPrimary, grade }: { view: FeedbackView; retryPrimar
       </div>
       <ListenToFeedback report={report} />
       {report.story && <RehearsalPanel report={report} session={view.session} />}
+      {report.design && <DesignReview design={report.design} />}
       <h2>Your answers</h2>
       {report.questions.map((q) => (
         <QuestionReview key={q.number} question={q} session={view.session} exists={!view.missingQuestions.includes(q.id)} primary={retryPrimary && q.number === weakest} />

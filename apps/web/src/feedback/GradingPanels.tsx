@@ -25,7 +25,7 @@ export function GradePrompt({ view, onGrade }: { view: FeedbackView; onGrade: ()
     <section className="card" aria-labelledby="grade-title">
       <h2 id="grade-title">Feedback report</h2>
       <p>Grades with {grader.model} ({grader.provider}, {grader.effort} effort) against the {view.rubric?.name ?? 'session'} rubric.</p>
-      <p className="hint">Your answers are sent to {grader.provider}; your scratchpad is not.</p>
+      <p className="hint">{view.session.design ? `Your answers, final diagram and notes are sent to ${grader.provider}.` : `Your answers are sent to ${grader.provider}; your scratchpad is not.`}</p>
       <div className="actions"><button type="button" className="button-primary" onClick={onGrade}>Grade this session</button></div>
     </section>
   );

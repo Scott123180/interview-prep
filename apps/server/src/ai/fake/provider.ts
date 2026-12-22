@@ -60,6 +60,14 @@ function replyFor(item: ScriptedItem | undefined, message: string): ScriptedRepl
   return item.cases.find((c) => message.includes(c.when))?.reply;
 }
 
+/** `{{line:<prefix>}}` in a reply becomes the rest of the message's first line starting with that prefix (020): an echo for tests. */
+function echo(reply: string, message: string): string {
+  return reply.replace(/\{\{line:([^}]+)\}\}/g, (_, prefix: string) => {
+    const line = message.split('\n').find((l) => l.trimStart().startsWith(prefix));
+    return line === undefined ? '(none)' : line.trimStart().slice(prefix.length).trim();
+  });
+}
+
 const words = (text: string) => text.match(/\S+\s*/g) ?? [];
 
 function fakeConversation(items: ScriptedItem[] | undefined, promptId: string, record: (message: string) => void): LlmConversation {
@@ -69,7 +77,7 @@ function fakeConversation(items: ScriptedItem[] | undefined, promptId: string, r
     const reply = replyFor(itemFor(items, turn), message);
     turn += 1;
     if (reply === undefined) throw new AiFailure('crashed', 'fake', `No scripted reply ${turn} for ${promptId}`);
-    if (typeof reply === 'string') return yield* words(reply);
+    if (typeof reply === 'string') return yield* words(echo(reply, message));
     yield* words(reply.text ?? '');
     throw new AiFailure(reply.fail, 'fake', `Scripted ${reply.fail}`);
   }

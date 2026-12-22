@@ -1,14 +1,21 @@
 import { screen, within } from '@testing-library/react';
 import type { FeedbackView } from '@interview-prep/shared';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import type { CanvasProps } from '../design/canvasProps.ts';
 import { type Reply, renderRoute, stubFetch } from '../test/fakeApi.tsx';
 import { feedbackView, graded, sessionView } from './fixtures.ts';
 import { SessionScreen } from './SessionScreen.tsx';
 
 const VIEW_URL = '/api/sessions/s-1/feedback';
 
-function api(view: FeedbackView | Reply, onDelete: Reply = { body: { deleted: 's-1' } }) {
+// Excalidraw stays out of component tests (020).
+vi.mock('../design/LazyCanvas.tsx', () => ({
+  LazyCanvas: ({ label, initialElements, viewMode }: CanvasProps & { label: string }) => <div role="group" aria-label={label} data-elements={initialElements.length} data-view={String(Boolean(viewMode))} />,
+}));
+
+function api(view: FeedbackView | Reply, onDelete: Reply = { body: { deleted: 's-1' } }, diagram: Reply = { body: { scene: null, issue: null } }) {
   return stubFetch((call) => {
+    if (call.method === 'GET' && call.url === '/api/sessions/s-1/diagram') return diagram;
     if (call.method === 'GET' && call.url === VIEW_URL) return 'state' in view ? { body: view } : view;
     if (call.method === 'DELETE' && call.url === '/api/sessions/s-1') return onDelete;
     return undefined;
@@ -178,5 +185,32 @@ describe('Session page: delete', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('This session is being graded.');
     expect(location()).toHaveTextContent('/history/s-1');
+  });
+});
+
+describe('Session page: system design round (020)', () => {
+  const design = { phase: 'wrap-up' as const, phases: [], suggested: null, diagram: 'Components: Client; API server', notes: '- 100M/day' };
+  const designView = () => feedbackView({ session: sessionView({ design, scratchpad: 'unused' }) });
+
+  it('shows the final diagram read-only with its text form, and the notes in place of the scratchpad', async () => {
+    api(designView(), undefined, { body: { scene: { elements: [{ id: 'a', type: 'rectangle' }] }, issue: null } });
+    open();
+    expect(await screen.findByRole('group', { name: 'Final diagram (read-only)' })).toHaveAttribute('data-view', 'true');
+    expect(screen.getByText('Diagram as text')).toBeInTheDocument();
+    expect(screen.getByText('Components: Client; API server')).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Notes' })).getByText('- 100M/day')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Scratchpad' })).toBeNull();
+  });
+
+  it('says when nothing was drawn, or why the diagram cannot be shown', async () => {
+    api(designView());
+    open();
+    expect(await screen.findByText('Nothing was drawn.')).toBeInTheDocument();
+  });
+
+  it('names the problem with an unreadable diagram file', async () => {
+    api(designView(), undefined, { body: { scene: null, issue: 'diagram.excalidraw: elements.0.id: Invalid input' } });
+    open();
+    expect(await screen.findByText('The diagram cannot be shown: diagram.excalidraw: elements.0.id: Invalid input')).toBeInTheDocument();
   });
 });

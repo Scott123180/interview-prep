@@ -122,3 +122,18 @@ describe('story sessions (019)', () => {
     expect(SessionFrontMatterSchema.safeParse({ ...frontMatter, story: 'Not An Id' }).success).toBe(false);
   });
 });
+
+describe('system design sessions (020)', () => {
+  it('reads the design block with its timeline, diagram text and snapshots', () => {
+    const design = { phase: 'estimates', timeline: [{ phase: 'requirements', at_ms: 0 }, { phase: 'estimates', at_ms: 300000 }], diagram: 'Components: Client', snapshots: [{ answer: 1, diagram: 'Components: Client' }] };
+    expect(SessionFrontMatterSchema.parse({ ...frontMatter, type: 'system-design', design }).design).toEqual(design);
+  });
+
+  it('names the field of an invalid phase', () => {
+    expect(fieldOf({ ...frontMatter, design: { phase: 'coding', timeline: [{ phase: 'requirements', at_ms: 0 }] } })).toBe('design.phase');
+  });
+
+  it('reads files without a design block as before', () => {
+    expect(SessionFrontMatterSchema.parse(frontMatter).design).toBeUndefined();
+  });
+});

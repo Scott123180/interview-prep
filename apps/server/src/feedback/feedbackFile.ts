@@ -1,4 +1,4 @@
-import { FeedbackFrontMatterSchema, type FeedbackReport, fromFrontMatter, HIRING_SIGNAL_LABELS, type ReportQuestion, toFrontMatter } from '@interview-prep/shared';
+import { FeedbackFrontMatterSchema, type FeedbackReport, formatClock, fromFrontMatter, HIRING_SIGNAL_LABELS, type ReportDesign, type ReportQuestion, toFrontMatter } from '@interview-prep/shared';
 import { stringify } from 'yaml';
 import { parseFrontMatter } from '../content/index.ts';
 
@@ -15,6 +15,14 @@ function questionSection(q: ReportQuestion): string {
   return parts.join('\n\n');
 }
 
+/** A system design round's phase review and diagram comments (020). */
+function designSections(design: ReportDesign | undefined): string[] {
+  if (!design) return [];
+  const rows = design.phases.map((p) => `| ${cell(p.name)} | ${p.reached ? `${formatClock(p.used * 1000)} of ${formatClock(p.budget * 1000)}` : 'not reached'} | ${cell(p.comment)} |`);
+  const comments = design.comments.length > 0 ? design.comments.map((c) => `- ${c}`).join('\n') : 'No comments on the diagram.';
+  return ['## Phase review', ['| Phase | Time | Comment |', '|---|---|---|', ...rows].join('\n'), '## Diagram comments', comments];
+}
+
 /** The readable body (D-093): never read back. */
 function renderBody(report: FeedbackReport, typeName: string): string {
   const { ai } = report;
@@ -27,6 +35,7 @@ function renderBody(report: FeedbackReport, typeName: string): string {
     `AI-inferred with the ${report.rubric.name} rubric by ${ai.model} (${ai.provider}, ${ai.effort} effort) on ${report.graded.slice(0, 10)}.`,
     '## Rubric scores',
     ['| Dimension | Score |', '|---|---|', ...rows].join('\n'),
+    ...designSections(report.design),
     ...report.questions.map(questionSection),
     '## Next steps',
     report.nextSteps.map((s, i) => `${i + 1}. ${s}`).join('\n'),

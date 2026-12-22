@@ -413,6 +413,39 @@ grader scores the design from structure, not a picture. The scene JSON is saved 
 so the drawing reopens in History. A PNG snapshot for the model to look at is an optional later
 step if the text form misses something.
 
+### Feature 020 as built
+
+- **One 006 session, not a new system.** `system-design` is a session type. The 006 live session
+  (`apps/server/src/practice/liveSession.ts`) gets an optional design state: phases, board hashes
+  and snapshots (`design.ts`), plus its own prompts (`designPrompts.ts`,
+  `prompts/interviewer/system-design.md` and `design-*.md`). The marker filter, the transcript
+  format, pause/resume/end, recovery and voice are reused unchanged. Every reply after the opening
+  is a follow-up of the one question. The interviewer may start a reply with `[[NEXT_PHASE]]` to
+  suggest moving on; the candidate decides (D-324).
+- **Files.** The scene is saved as `sessions/<id>/diagram.excalidraw` (Excalidraw's own JSON, so it
+  opens in Excalidraw; D-328) and the notes as `sessions/<id>/notes.md`. `session.md` front matter
+  has a `design:` block with the phase, the phase timeline (`at_ms`, pauses excluded), the latest
+  diagram text and the diagram text at each answer where it changed.
+- **Serializer.** `packages/shared/src/diagramText.ts` is pure and has no Excalidraw dependency.
+  It reads labeled shapes (including bound text), arrows and lines with bindings or the nearest
+  shape within 40 px, frames and groups as boundaries, and free text as notes. Output is capped at
+  4,000 characters (D-330).
+- **Only changes are sent.** A board part (diagram text, notes) goes to the interviewer with an
+  answer only when its hash differs from what it last saw. A restarted conversation gets the whole
+  board again.
+- **Grading.** The grader request adds a `# System design` section (`prompts/grader/design.md`) with
+  the phase timeline, the final diagram text and the notes. The report gets a `design:` block: a
+  per-phase review and up to six diagram comments. The rubric is
+  `content/rubrics/system-design.yaml`.
+- **Web.** `apps/web/src/design/` holds the phase tracker, notes, diagram panel and History view.
+  Excalidraw is loaded only through `React.lazy` (`LazyCanvas.tsx`), so it is a separate chunk
+  (about 1.08 MB, 343 kB gzip, plus its CSS). The main bundle grew by 14 kB (4.4 kB gzip).
+  Component tests replace `LazyCanvas` with a stand-in, so Excalidraw never loads in jsdom.
+- **Offline.** `window.EXCALIDRAW_ASSET_PATH` points at `/excalidraw-assets/`. The Vite plugin
+  `apps/web/excalidrawAssets.ts` serves the installed package's fonts there in dev and copies them
+  (13 MB) into the build. The E2E journey checks that fonts load from there and that no request
+  leaves 127.0.0.1 (D-329).
+
 ## Code editor and runner (M7)
 
 CodeMirror 6 is the editor (MIT, light). Tests run locally in a child process (Python or Node)

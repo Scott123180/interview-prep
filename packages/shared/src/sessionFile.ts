@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { EntityIdSchema, LevelIdSchema } from './content.ts';
 import { DeliveryEntrySchema } from './delivery.ts';
+import { DesignFrontMatterSchema } from './design.ts';
 import {
   AiUsedSchema,
   AnswerBySchema,
@@ -49,6 +50,8 @@ export const SessionFrontMatterSchema = z.object({
   /** The interviewer's turns were spoken (017). */
   interviewer_voice: z.boolean().optional(),
   delivery: z.array(DeliveryEntrySchema).default([]),
+  /** The phase timeline and diagram text of a system design session (020). */
+  design: DesignFrontMatterSchema.optional(),
 });
 export type SessionFrontMatter = z.infer<typeof SessionFrontMatterSchema>;
 

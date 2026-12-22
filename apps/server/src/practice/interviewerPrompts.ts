@@ -61,15 +61,14 @@ export function createInterviewerPrompts(loader: PromptLoader) {
   }
 
   /** The role block (prompts/interviewer/role-context.md, D-161); empty for general practice. */
-  function roleContext(s: InterviewSetting): Promise<string> {
-    const { role } = s;
+  function roleContext(role: RoleContext | undefined, levelName: string): Promise<string> {
     if (!role) return Promise.resolve('');
     const themes = role.themes.length ? role.themes.map((t) => `- ${t.name} (${t.keywords.join(', ')})`).join('\n') : '(no confirmed themes)';
     return loader.render(ROLE_PROMPT_ID, {
       company: role.company,
       title: role.title,
       company_level: role.companyLevel ?? 'not given',
-      level_name: s.levelName,
+      level_name: levelName,
       themes,
       round: role.round ?? 'not specified',
     });
@@ -92,7 +91,7 @@ export function createInterviewerPrompts(loader: PromptLoader) {
       level_summary: s.levelSummary,
       question_count: String(s.questionCount),
       max_follow_ups: String(MAX_FOLLOW_UPS),
-      role_context: await roleContext(s),
+      role_context: await roleContext(s.role, s.levelName),
       story_context: await storyContext(s),
     });
   }
@@ -109,6 +108,7 @@ export function createInterviewerPrompts(loader: PromptLoader) {
 
   return {
     system,
+    roleContext,
     open: (question: PromptQuestion) => loader.render('interviewer/open', { question_number: '1', question: question.text }),
     afterAnswer: async (answer: string, a: AfterAnswer) => loader.render('interviewer/answer', { answer, instruction: await instruction(a) }),
     resume: (transcript: string, message: string) => loader.render('interviewer/resume', { transcript, message }),

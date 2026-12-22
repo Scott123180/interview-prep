@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderRoute, stubFetch } from '../test/fakeApi.tsx';
 import { bankView, storyView } from './fixtures.ts';
@@ -29,7 +29,7 @@ describe('StoryEditorScreen: new story', () => {
     expect(within(hint).getByText('Add a number to the result or a metric')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Save story' }));
     expect(calls.find((c) => c.method === 'POST')!.body).toMatchObject({ input: { title: 'New one', result: 'It got better.', competencies: ['conflict'], strength: null } });
-    expect(screen.getByTestId('location')).toHaveTextContent('/story-bank/new-one');
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/story-bank/new-one'));
   });
 
   it('prefills from a feedback answer and saves with its source', async () => {

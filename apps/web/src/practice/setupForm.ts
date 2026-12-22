@@ -1,5 +1,7 @@
 import {
+  BASE_DESIGN_MINUTES,
   type CollectionSummary,
+  isDesignType,
   LATER_TYPES,
   type Persona,
   type PracticeSetup,
@@ -76,6 +78,11 @@ export function generalPersona(personas: readonly Persona[]): Persona | undefine
   return general.find((p) => p.id === PREFERRED_PERSONA) ?? general[0];
 }
 
+/** A system design round is timed by phase: a question count becomes its 45-minute base (020). */
+export function lengthForType(type: string, length: SessionLength): SessionLength {
+  return isDesignType(type) && length.kind === 'questions' ? { kind: 'minutes', minutes: BASE_DESIGN_MINUTES } : length;
+}
+
 /** The form's starting values: an earlier setup, a question to practice, or the defaults. */
 export function defaultSetup(options: SetupOptions, prefill: Prefill = {}): PracticeSetup {
   if (prefill.setup) return prefill.setup;
@@ -83,13 +90,14 @@ export function defaultSetup(options: SetupOptions, prefill: Prefill = {}): Prac
   const persona = generalPersona(options.personas);
   const q = prefill.question;
   const practiceQuestion = q && available.some((t) => t.id === q.category) ? q : undefined;
+  const type = practiceQuestion?.category ?? available.find((t) => t.id === prefill.type)?.id ?? available[0]?.id ?? '';
   return {
-    type: practiceQuestion?.category ?? available.find((t) => t.id === prefill.type)?.id ?? available[0]?.id ?? '',
+    type,
     level: defaultLevel(options.scale),
     persona: persona?.id ?? '',
     pushback: persona?.pushback ?? 'medium',
     source: practiceQuestion ? { kind: 'question', question: practiceQuestion.id } : { kind: 'category' },
-    length: { kind: 'minutes', minutes: 35 },
+    length: { kind: 'minutes', minutes: isDesignType(type) ? BASE_DESIGN_MINUTES : 35 },
     feedback: 'end',
   };
 }

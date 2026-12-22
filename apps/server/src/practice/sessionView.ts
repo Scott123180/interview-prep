@@ -1,4 +1,4 @@
-import type { PracticeSetup, SessionView } from '@interview-prep/shared';
+import { designPhases, type PracticeSetup, type SessionView } from '@interview-prep/shared';
 import type { ContentLibrary } from '../content/index.ts';
 import type { StoredSession } from './store.ts';
 
@@ -27,14 +27,24 @@ function labelsOf(fm: FrontMatter, content: ContentLibrary): SessionView['labels
 
 const elapsedOf = (fm: FrontMatter) => (fm.ended === undefined ? 0 : Math.max(0, Date.parse(fm.ended) - Date.parse(fm.started) - fm.paused_ms));
 
+/** A design round's phases, diagram text and notes as its files hold them (020); no suggestion survives. */
+function designOf(fm: FrontMatter, setup: PracticeSetup, notes: string): SessionView['design'] {
+  if (!fm.design) return undefined;
+  const timeline = fm.design.timeline.map((t) => ({ phase: t.phase, atMs: t.at_ms }));
+  const elapsed = Math.max(elapsedOf(fm), timeline.at(-1)!.atMs);
+  return { phase: fm.design.phase, phases: designPhases(timeline, elapsed, setup.length), suggested: null, diagram: fm.design.diagram, notes };
+}
+
 /** A session read back from its file (no live session): status `interrupted` without an end (FR-027). */
 export function fileView(stored: StoredSession & { ok: true }, content: ContentLibrary): SessionView {
   const { frontMatter: fm, entries, titles } = stored.record;
   const asked = fm.questions.length;
+  const setup = setupOf(fm);
+  const design = designOf(fm, setup, stored.notes);
   return {
     id: fm.id,
     file: stored.file,
-    setup: setupOf(fm),
+    setup,
     labels: labelsOf(fm, content),
     ai: fm.ai,
     status: fm.status === 'active' ? 'interrupted' : fm.status,
@@ -53,5 +63,6 @@ export function fileView(stored: StoredSession & { ok: true }, content: ContentL
     questions: fm.questions.map((id, i) => ({ id, title: titles[i] ?? id })),
     scratchpad: stored.scratchpad,
     delivery: fm.delivery,
+    ...(design ? { design } : {}),
   };
 }

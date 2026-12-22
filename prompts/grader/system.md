@@ -57,6 +57,15 @@ Answer `storyPoints` with one entry per numbered key point: `number` as given, `
 the answers clearly make that point (in any words) and false when they leave it out, and a short
 `note` (one sentence: what was said, or what to add). Without that section, leave `storyPoints` out.
 
+## System design
+
+When the request has a "# System design" section, the candidate drew a diagram (given to you as
+text) and kept notes. Grade the design from the conversation, the diagram and the notes together.
+Answer `phases` with one entry per phase the candidate reached: the phase `id` as given and a
+one-sentence `comment` on how that phase went (including time used against its timebox). Answer
+`diagramComments` with up to six short comments on the diagram itself. Without that section, leave
+`phases` and `diagramComments` out.
+
 ## Next steps
 
 Two to four concrete practice steps, each one sentence starting with a verb, tied to the biggest

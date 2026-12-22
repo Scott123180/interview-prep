@@ -31,9 +31,9 @@ describe('applyRole', () => {
   });
 
   it('keeps the type when the round names a type that arrives later, and says so', () => {
-    const { setup, notes } = applyRole(base, options, role(), 'System design: data platform');
+    const { setup, notes } = applyRole(base, options, role(), 'Coding: data platform');
     expect(setup.type).toBe('people-management');
-    expect(notes.laterType).toEqual({ name: 'System design', later: 'M7' });
+    expect(notes.laterType).toEqual({ name: 'Coding', later: 'M7' });
   });
 
   it('picks the interviewer the round names with its pushback, and keeps a collection source', () => {

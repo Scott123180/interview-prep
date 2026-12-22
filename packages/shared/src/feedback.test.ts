@@ -9,6 +9,7 @@ import {
   GradeSchema,
   HIRING_SIGNAL_LABELS,
   HIRING_SIGNALS,
+  ReportDesignSchema,
   toFrontMatter,
 } from './feedback.ts';
 
@@ -112,5 +113,24 @@ describe('story rehearsal grades (019)', () => {
   it('accepts storyPoints and a report story section round trip', () => {
     expect(GradeSchema.safeParse({ ...grade, storyPoints: [{ number: 1, landed: true, note: 'Clear.' }] }).success).toBe(true);
     expect(GradeSchema.safeParse({ ...grade, storyPoints: [{ number: 0, landed: true, note: '' }] }).success).toBe(false);
+  });
+});
+
+describe('system design grades (020)', () => {
+  const design = {
+    phases: [{ id: 'requirements', name: 'Requirements', budget: 300, used: 420, reached: true, comment: 'Good scope.' }],
+    comments: ['The cache has no eviction policy.'],
+  };
+
+  it('accepts phase comments and diagram comments in a grade, extra ones included (the report trims them)', () => {
+    expect(GradeSchema.safeParse({ ...grade, phases: [{ id: 'api', comment: 'Thin.' }], diagramComments: ['Label the queue.'] }).success).toBe(true);
+    expect(GradeSchema.safeParse({ ...grade, phases: Array.from({ length: 8 }, () => ({ id: 'api', comment: 'x' })), diagramComments: Array.from({ length: 7 }, () => 'x') }).success).toBe(true);
+    expect(ReportDesignSchema.safeParse({ phases: [], comments: Array.from({ length: 7 }, () => 'x') }).success).toBe(false);
+  });
+
+  it('keeps the design section through the front matter round trip', () => {
+    const withDesign = { ...(JSON.parse(JSON.stringify(report)) as typeof report), questions: [{ ...report.questions[0]!, score: 2 }], design };
+    expect(fromFrontMatter(FeedbackFrontMatterSchema.parse(toFrontMatter(withDesign)))).toEqual(withDesign);
+    expect(FeedbackFrontMatterSchema.safeParse({ ...toFrontMatter(report), design: { ...design, comments: ['x'.repeat(301)] } }).success).toBe(false);
   });
 });
