@@ -1,6 +1,7 @@
-import type { Question, Scale, TaxonomyWithCounts } from '@interview-prep/shared';
+import { LATER_TYPES, type Question, type Scale, type TaxonomyWithCounts } from '@interview-prep/shared';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { AttemptsCard } from '../history/index.ts';
 import { useDocumentTitle } from '../shell/index.ts';
 import { deleteQuestion, getQuestion, getScale, getTaxonomy } from './api.ts';
 import { categoryLabel } from './bankView.ts';
@@ -50,6 +51,20 @@ function Later({ id, title, text, milestone }: { id: string; title: string; text
   );
 }
 
+const practiceLink = (id: string) => `/practice?${new URLSearchParams({ question: id }).toString()}`;
+
+/** Practice this question: Practice prefilled with it (D-076); system design and coding wait for M7 (FR-011). */
+function PracticeAction({ q }: { q: Question }) {
+  const later = LATER_TYPES[q.category];
+  if (!later) return <Link className="button" to={practiceLink(q.id)}>Practice this question</Link>;
+  return (
+    <>
+      <button type="button" className="button" disabled aria-describedby="practice-later">Practice this question</button>
+      <span id="practice-later" className="badge">Coming in {later}</span>
+    </>
+  );
+}
+
 /** Delete (library question) or revert (library copy of a built-in one), after confirmation (FR-022). */
 function useDelete(q: Question, onError: (message: string) => void) {
   const navigate = useNavigate();
@@ -81,12 +96,11 @@ function Detail({ q, taxonomy, scale }: { q: Question; taxonomy: TaxonomyWithCou
         <ListCard id="signals-title" title="What interviewers look for" items={q.signals} empty="None yet. Add the signals a strong answer shows with Edit." />
         <ListCard id="follow-ups-title" title="Likely follow-ups" items={q.followUps} empty="None yet. Add follow-ups the interviewer may ask with Edit." />
         <Later id="stories-title" title="Stories that fit" text="Your STAR stories that fit this question will show here." milestone="M6" />
-        <Later id="attempts-title" title="Your attempts" text="Each time you practice this question, its score and report link show here." milestone="M2" />
       </div>
+      <AttemptsCard questionId={q.id} practiceLink={LATER_TYPES[q.category] ? null : practiceLink(q.id)} />
       <div className="actions">
         <Link className="button-primary" to={`${BANK}/questions/${encodeURIComponent(q.id)}/edit`}>Edit</Link>
-        <button type="button" className="button" disabled aria-describedby="practice-later">Practice this question</button>
-        <span id="practice-later" className="badge">Coming in M2</span>
+        <PracticeAction q={q} />
         {q.origin === 'library' && <button type="button" className="button-ghost" onClick={() => void remove.run()}>{remove.label}</button>}
       </div>
       <p role="status" className={status.isError ? 'status status-error' : 'status'}>{status.message}</p>

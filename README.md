@@ -29,6 +29,7 @@ The app's own settings live in `~/.config/interview-prep/config.yaml` (or
 | `npm run test:e2e` | Headless Playwright; one screen: `npm run test:e2e -- e2e/settings.spec.ts` |
 | `npm run test:all` | Typecheck, lint, Vitest and E2E in parallel; prints durations; fails on any skip or at 300 s |
 | `npm run test:coverage` | Vitest with v8 coverage |
+| `npm run smoke:ai` | Opt-in live check: one tiny real call per AI job through `claude`/`agy` (not in `test:all`) |
 | `npm run screenshots -- M1` | Headless screenshots of every nav screen into `docs/milestones/M1/` |
 | `npm run lint`, `npm run typecheck` | Must be clean before every commit |
 

@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vitest';
+import { createPromptLoader } from '../ai/index.ts';
+import { createInterviewerPrompts, type InterviewSetting, plainTranscript } from './interviewerPrompts.ts';
+
+const loader = createPromptLoader();
+const prompts = createInterviewerPrompts(loader);
+
+const FILES: Record<string, string[]> = {
+  'interviewer/system': ['persona_name', 'persona_description', 'pushback', 'type_name', 'type_guidance', 'level_name', 'level_summary', 'question_count', 'max_follow_ups'],
+  'interviewer/open': ['question_number', 'question'],
+  'interviewer/answer': ['answer', 'instruction'],
+  'interviewer/step-follow-up-or-next': ['follow_ups_left', 'suggested_follow_ups', 'question_number', 'question'],
+  'interviewer/step-next': ['question_number', 'question'],
+  'interviewer/step-follow-up-or-close': ['follow_ups_left', 'suggested_follow_ups'],
+  'interviewer/step-close': ['reason'],
+  'interviewer/resume': ['transcript', 'message'],
+  'interviewer/types/default': [],
+  'interviewer/types/behavioral': [],
+  'interviewer/types/people-management': [],
+  'interviewer/types/open-ended': [],
+};
+
+const setting: InterviewSetting = {
+  personaName: 'Bar raiser',
+  personaDescription: 'Probes every claim.',
+  pushback: 'high',
+  typeId: 'behavioral',
+  typeName: 'Behavioral',
+  levelName: 'Senior EM',
+  levelSummary: 'Runs several teams.',
+  questionCount: 3,
+};
+
+const q1 = { text: 'Tell me about a disagreement.', followUps: ['Who was right?', 'What did you learn?'] };
+const q2 = { text: 'Tell me about a failure.', followUps: [] };
+
+describe('interviewer prompt files', () => {
+  it('load with the 005 loader, as interviewer prompts, declaring exactly the documented variables', async () => {
+    for (const [id, variables] of Object.entries(FILES)) {
+      const file = await loader.load(id);
+      expect(file.job, id).toBe('interviewer');
+      expect([...file.variables].sort(), id).toEqual([...variables].sort());
+    }
+  });
+});
+
+describe('createInterviewerPrompts', () => {
+  it('builds the system prompt from the persona, pushback, type guidance, level and plan', async () => {
+    const system = await prompts.system(setting);
+    for (const part of ['Bar raiser', 'Probes every claim.', 'Pushback: high', 'Behavioral interview', 'specific story', 'Senior EM', 'Runs several teams.', '3 planned', 'at most 2 follow-ups', '[[FOLLOW_UP]]']) {
+      expect(system).toContain(part);
+    }
+  });
+
+  it('uses the default guidance for a type without its own file', async () => {
+    expect(await prompts.system({ ...setting, typeId: 'leadership-strategy', typeName: 'Leadership' })).toContain('listen for concrete examples');
+  });
+
+  it('opens with the first question', async () => {
+    const open = await prompts.open(q1);
+    expect(open).toContain('question\n1');
+    expect(open).toContain(q1.text);
+  });
+
+  it('sends the answer with the step instruction: follow-up hints and the next question', async () => {
+    const message = await prompts.afterAnswer('My answer.', { step: 'follow-up-or-next', followUpsLeft: 2, current: q1, next: q2, nextNumber: 2 });
+    for (const part of ['My answer.', '[[FOLLOW_UP]]', '2 follow-up(s) left', '- Who was right?', '[[NEXT]]', 'question\n2', q2.text]) expect(message).toContain(part);
+  });
+
+  it('closes with the reason when time is up or the last question is done', async () => {
+    expect(await prompts.afterAnswer('A.', { step: 'close', followUpsLeft: 0, current: q1, timeUp: true })).toContain('time for this interview is up');
+    expect(await prompts.afterAnswer('A.', { step: 'close', followUpsLeft: 0, current: q1 })).toContain('last question is done');
+    expect(await prompts.afterAnswer('A.', { step: 'follow-up-or-close', followUpsLeft: 1, current: q2 })).toContain('(none)');
+  });
+
+  it('resumes a restarted conversation with the transcript and the pending message', async () => {
+    const transcript = plainTranscript([
+      { speaker: 'interviewer', kind: 'question', question: 1, text: 'Q?' },
+      { speaker: 'you', kind: 'answer', question: 1, text: 'A.' },
+    ]);
+    expect(transcript).toBe('Interviewer: Q?\n\nCandidate: A.');
+    const message = await prompts.resume(transcript, 'PENDING');
+    expect(message).toContain('Interviewer: Q?');
+    expect(message).toContain('PENDING');
+  });
+});

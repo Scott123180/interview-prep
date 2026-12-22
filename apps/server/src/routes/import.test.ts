@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { createApp } from '../app.ts';
 import { createContentLibrary } from '../content/index.ts';
 import { questionMd, writeBuiltIn } from '../content/testing.ts';
-import { useTempDir } from '../test-helpers.ts';
+import { fakeAi, useTempDir } from '../test-helpers.ts';
 
 const tempDir = useTempDir();
 
@@ -15,7 +15,7 @@ async function setup(withLibrary = true) {
   const libraryDir = join(dir, 'library');
   await writeBuiltIn(join(dir, 'content'), { 'questions/peer.md': questionMd({ id: 'peer', title: 'Peer conflict' }, 'Tell me about a conflict with a peer.') });
   const content = await createContentLibrary({ builtInDir: join(dir, 'content'), ...(withLibrary ? { libraryDir } : {}) });
-  const app = createApp({ env: {}, homeDir: dir, content });
+  const app = createApp({ env: {}, homeDir: dir, content, ai: await fakeAi() });
   const post = (path: string, body: unknown) => app.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: typeof body === 'string' ? body : JSON.stringify(body) });
   return { libraryDir, post };
 }

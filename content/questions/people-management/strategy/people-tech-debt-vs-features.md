@@ -5,6 +5,7 @@ category: people-management
 subcategory: strategy
 tracks: [em, ic]
 levels: [em, senior_em, staff]
+rubric: leadership-strategy
 difficulty: medium
 tags: [tech-debt, prioritization, trade-offs]
 signals:

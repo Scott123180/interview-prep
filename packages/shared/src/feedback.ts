@@ -1,0 +1,128 @@
+import { z } from 'zod';
+import { EntityIdSchema } from './content.ts';
+import { AiUsedSchema, SessionViewSchema, TurnFailureSchema } from './practiceApi.ts';
+
+/** Grading, the report file and the feedback API (specs/007-feedback-report/data-model.md). */
+
+export const HIRING_SIGNALS = ['strong-no', 'no', 'lean-no', 'lean-hire', 'hire', 'strong-hire'] as const;
+export const HiringSignalSchema = z.enum(HIRING_SIGNALS);
+export type HiringSignal = z.infer<typeof HiringSignalSchema>;
+export const HIRING_SIGNAL_LABELS: Readonly<Record<HiringSignal, string>> = {
+  'strong-no': 'Strong no',
+  no: 'No',
+  'lean-no': 'Lean no',
+  'lean-hire': 'Lean hire',
+  hire: 'Hire',
+  'strong-hire': 'Strong hire',
+};
+
+export const HIGHLIGHT_KINDS = ['strong', 'vague', 'filler'] as const;
+export type HighlightKind = (typeof HIGHLIGHT_KINDS)[number];
+
+export const GRADING_STEPS = ['preparing', 'grading', 'checking', 'saving'] as const;
+export const GradingStepSchema = z.enum(GRADING_STEPS);
+export type GradingStep = z.infer<typeof GradingStepSchema>;
+
+export const MIN_NEXT_STEPS = 2;
+export const MAX_NEXT_STEPS = 4;
+
+const Text = z.string().trim().min(1);
+const Score = z.number().int().min(1).max(5);
+const NextSteps = z.array(Text).min(MIN_NEXT_STEPS).max(MAX_NEXT_STEPS);
+
+export const HighlightSchema = z.object({ quote: Text, kind: z.enum(HIGHLIGHT_KINDS), note: z.string() });
+export type Highlight = z.infer<typeof HighlightSchema>;
+export const OutlinePointSchema = z.object({ label: Text, text: Text });
+export type OutlinePoint = z.infer<typeof OutlinePointSchema>;
+
+const GradeQuestionSchema = z.object({
+  number: z.number().int().min(1),
+  score: Score,
+  comment: Text,
+  strengths: z.array(Text).max(4),
+  gaps: z.array(Text).max(4),
+  highlights: z.array(HighlightSchema).max(8),
+  outline: z.array(OutlinePointSchema).min(2).max(6),
+});
+
+/** The grader's structured answer (AI output), before the quote checks. */
+export const GradeSchema = z.object({
+  signal: HiringSignalSchema,
+  summary: Text.max(600),
+  dimensions: z.array(z.object({ id: z.string(), score: Score, comment: Text, evidence: z.array(Text).max(4) })).min(1),
+  questions: z.array(GradeQuestionSchema).min(1),
+  nextSteps: NextSteps,
+});
+export type Grade = z.infer<typeof GradeSchema>;
+
+const Named = z.object({ id: z.string().min(1), name: Text });
+
+/** Fields shared by the report in the API (camelCase) and in the file (snake_case). */
+const reportFields = {
+  session: EntityIdSchema,
+  graded: z.iso.datetime({ message: 'Use an ISO date and time, like 2026-12-21T10:00:00.000Z.' }),
+  level: Named,
+  rubric: Named,
+  ai: AiUsedSchema,
+  signal: HiringSignalSchema,
+  summary: Text,
+  dimensions: z.array(z.object({ id: z.string().min(1), name: Text, score: Score, comment: z.string(), evidence: z.array(Text).default([]) })).min(1),
+  questions: z.array(
+    GradeQuestionSchema.extend({
+      id: z.string().min(1),
+      title: Text,
+      strengths: z.array(Text).default([]),
+      gaps: z.array(Text).default([]),
+      highlights: z.array(HighlightSchema.extend({ note: z.string().default('') })).default([]),
+    }),
+  ),
+  quotes: z.object({ repaired: z.number().int().min(0), dropped: z.number().int().min(0) }).default({ repaired: 0, dropped: 0 }),
+};
+
+export const FeedbackReportSchema = z.object({ ...reportFields, nextSteps: NextSteps });
+export type FeedbackReport = z.infer<typeof FeedbackReportSchema>;
+export type ReportQuestion = FeedbackReport['questions'][number];
+export type ReportDimension = FeedbackReport['dimensions'][number];
+
+/** `sessions/<id>/feedback.md` front matter (contracts/files.md). Unknown keys are ignored. */
+export const FeedbackFrontMatterSchema = z.object({ ...reportFields, next_steps: NextSteps });
+export type FeedbackFrontMatter = z.infer<typeof FeedbackFrontMatterSchema>;
+
+export function toFrontMatter(report: FeedbackReport): FeedbackFrontMatter {
+  const { nextSteps, ...rest } = report;
+  return { ...rest, next_steps: nextSteps };
+}
+
+export function fromFrontMatter(front: FeedbackFrontMatter): FeedbackReport {
+  const { next_steps: nextSteps, ...rest } = front;
+  return { ...rest, nextSteps };
+}
+
+export const FEEDBACK_STATES = ['none', 'grading', 'ready', 'invalid'] as const;
+
+/** GET /api/sessions/:id/feedback */
+export const FeedbackViewSchema = z.object({
+  session: SessionViewSchema,
+  file: z.string(),
+  state: z.enum(FEEDBACK_STATES),
+  step: GradingStepSchema.nullable(),
+  report: FeedbackReportSchema.nullable(),
+  issue: z.object({ file: z.string(), field: z.string(), message: z.string() }).nullable(),
+  failure: TurnFailureSchema.nullable(),
+  blocked: z.string().nullable(),
+  rubric: Named.nullable(),
+  grader: AiUsedSchema,
+  missingQuestions: z.array(z.string()),
+});
+export type FeedbackView = z.infer<typeof FeedbackViewSchema>;
+
+/** One NDJSON line of POST /api/sessions/:id/feedback. */
+export const GradeEventSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('step'), step: GradingStepSchema }),
+  z.object({ type: z.literal('done'), feedback: FeedbackViewSchema }),
+  z.object({ type: z.literal('failure'), failure: TurnFailureSchema, feedback: FeedbackViewSchema }),
+]);
+export type GradeEvent = z.infer<typeof GradeEventSchema>;
+
+export const GradeRequestSchema = z.object({ replace: z.boolean().optional() });
+export type GradeRequest = z.infer<typeof GradeRequestSchema>;

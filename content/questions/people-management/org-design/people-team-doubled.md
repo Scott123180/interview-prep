@@ -5,6 +5,7 @@ category: people-management
 subcategory: org-design
 tracks: [em]
 levels: [senior_em, director]
+rubric: leadership-strategy
 difficulty: hard
 tags: [org-design, scaling]
 signals:

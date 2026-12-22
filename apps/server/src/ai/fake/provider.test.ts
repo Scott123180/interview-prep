@@ -1,0 +1,76 @@
+import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
+import { useTempDir } from '../../test-helpers.ts';
+import { createFakeProvider, loadFakeScript } from './provider.ts';
+
+const tempDir = useTempDir();
+const Reply = z.object({ reply: z.string() });
+const choice = { model: 'claude-opus-5-5', effort: 'low' as const, webTools: false, system: 'sys' };
+
+async function collect(iterable: AsyncIterable<string>): Promise<string[]> {
+  const out: string[] = [];
+  for await (const piece of iterable) out.push(piece);
+  return out;
+}
+
+describe('FakeProvider', () => {
+  it('answers the Test prompt by default', async () => {
+    const fake = createFakeProvider();
+    expect(await fake.complete({ ...choice, promptId: 'system/test', prompt: 'p', schema: Reply, timeoutMs: 10 })).toEqual({ reply: 'ok' });
+  });
+
+  it('answers from its script by prompt id, checked by the schema', async () => {
+    const fake = createFakeProvider({ complete: { 'grading/answer': { reply: 'graded' }, 'grading/bad': { nope: 1 } } });
+    expect(await fake.complete({ ...choice, promptId: 'grading/answer', prompt: 'p', schema: Reply, timeoutMs: 10 })).toEqual({ reply: 'graded' });
+    await expect(fake.complete({ ...choice, promptId: 'grading/bad', prompt: 'p', schema: Reply, timeoutMs: 10 })).rejects.toMatchObject({ kind: 'invalid_output' });
+  });
+
+  it('produces a scripted failure', async () => {
+    const fake = createFakeProvider({ complete: { 'system/test': { fail: 'usage_limit' } } });
+    await expect(fake.complete({ ...choice, promptId: 'system/test', prompt: 'p', schema: Reply, timeoutMs: 10 })).rejects.toMatchObject({ kind: 'usage_limit', source: 'fake' });
+  });
+
+  it('fails as crashed when nothing is scripted for the prompt', async () => {
+    await expect(createFakeProvider({}).complete({ ...choice, promptId: 'x/y', prompt: 'p', schema: Reply, timeoutMs: 10 })).rejects.toMatchObject({ kind: 'crashed' });
+  });
+
+  it('streams scripted conversation replies word by word, in order', async () => {
+    const fake = createFakeProvider({ conversation: { 'interview/behavioral': ['Tell me more.', 'Thanks.'] } });
+    const conversation = fake.openConversation({ ...choice, promptId: 'interview/behavioral', turnTimeoutMs: 10 });
+    expect(await collect(conversation.send('Hi'))).toEqual(['Tell ', 'me ', 'more.']);
+    expect((await collect(conversation.send('Done'))).join('')).toBe('Thanks.');
+    await expect(collect(conversation.send('More?'))).rejects.toMatchObject({ kind: 'crashed' });
+    await conversation.close();
+  });
+
+  it('records every request', async () => {
+    const fake = createFakeProvider();
+    await fake.complete({ ...choice, promptId: 'system/test', prompt: 'Connection check.', schema: Reply, timeoutMs: 10 });
+    expect(fake.calls).toEqual([expect.objectContaining({ kind: 'complete', promptId: 'system/test', prompt: 'Connection check.', model: 'claude-opus-5-5' })]);
+  });
+
+  it('loads a YAML script on top of the default one', async () => {
+    const file = join(await tempDir(), 'fake.yaml');
+    await writeFile(file, 'complete:\n  grading/answer: { reply: graded }\nconversation:\n  interview/x: [Hello.]\n');
+    const script = await loadFakeScript(file);
+    expect(script.complete).toEqual({ 'system/test': { reply: 'ok' }, 'grading/answer': { reply: 'graded' } });
+    expect(script.conversation).toEqual({ 'interview/x': ['Hello.'] });
+  });
+
+  it('records each conversation message it is sent', async () => {
+    const fake = createFakeProvider({ conversation: { 'interview/x': ['One.'] } });
+    const conversation = fake.openConversation({ ...choice, promptId: 'interview/x', turnTimeoutMs: 10 });
+    await collect(conversation.send('My answer'));
+    expect(fake.calls.at(-1)).toEqual(expect.objectContaining({ kind: 'send', promptId: 'interview/x', prompt: 'My answer' }));
+  });
+
+  it('fails a conversation turn scripted as a failure with that kind, then plays the next item', async () => {
+    const fake = createFakeProvider({ conversation: { 'interview/x': [{ fail: 'timeout' }, 'After.'] } });
+    const conversation = fake.openConversation({ ...choice, promptId: 'interview/x', turnTimeoutMs: 10 });
+    await expect(collect(conversation.send('Hi'))).rejects.toMatchObject({ kind: 'timeout', source: 'fake' });
+    expect((await collect(conversation.send('Again'))).join('')).toBe('After.');
+  });
+});
+

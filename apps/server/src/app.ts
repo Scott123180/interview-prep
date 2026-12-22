@@ -1,13 +1,21 @@
 import { Hono } from 'hono';
+import type { AiRuntime } from './ai/index.ts';
 import type { ContentLibrary } from './content/index.ts';
 import { apiError } from './errors.ts';
+import { aiRoutes } from './routes/ai.ts';
 import { contentRoutes } from './routes/content.ts';
 import { healthRoutes } from './routes/health.ts';
 import { createCollectionStore, createQuestionWriter } from './questionBank/index.ts';
 import { libraryRoutes } from './routes/library.ts';
 import { createImporter } from './questionImport/index.ts';
 import { importRoutes } from './routes/import.ts';
+import { createPracticeService } from './practice/index.ts';
+import { practiceRoutes } from './routes/practice.ts';
+import { createFeedbackService } from './feedback/index.ts';
+import { feedbackRoutes } from './routes/feedback.ts';
 import { questionBankRoutes } from './routes/questionBank.ts';
+import { createHistoryService } from './history/index.ts';
+import { historyRoutes } from './routes/history.ts';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
@@ -20,6 +28,10 @@ export interface AppDeps {
   homeDir: string;
   /** The content index (built-in content plus the library folder). */
   content: ContentLibrary;
+  /** The AI layer (feature 005): providers per job, Settings view, tests. */
+  ai: AiRuntime;
+  /** Clock and randomness for practice sessions; tests inject fixed ones. */
+  practice?: { now?: () => number; random?: () => number };
 }
 
 /** Build the API. Routes are tested in-process with `app.request()`; no port is opened. */
@@ -34,11 +46,17 @@ export function createApp(deps: AppDeps): Hono {
   });
   app.route('/api', healthRoutes);
   app.route('/api', libraryRoutes(deps));
+  app.route('/api', aiRoutes(deps.ai));
   const collections = createCollectionStore(deps.content);
   app.route('/api', contentRoutes(deps.content, collections.smartFilter));
   const writer = createQuestionWriter(deps.content);
   app.route('/api', questionBankRoutes({ writer, collections }));
   app.route('/api', importRoutes(createImporter({ content: deps.content, writer, collections })));
+  const practice = createPracticeService({ content: deps.content, ai: deps.ai, smartFilter: collections.smartFilter, ...deps.practice });
+  app.route('/api', practiceRoutes(practice));
+  const feedback = createFeedbackService({ content: deps.content, ai: deps.ai, practice, now: deps.practice?.now });
+  app.route('/api', feedbackRoutes(feedback));
+  app.route('/api', historyRoutes(createHistoryService({ content: deps.content, practice, feedback })));
   app.notFound((c) => c.json(apiError('not_found', `No API route for ${c.req.method} ${c.req.path}.`), 404));
   app.onError((error, c) => {
     console.error(error);

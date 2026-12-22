@@ -1,0 +1,2 @@
+# Recorded 2026-12-21 with agy 1.6.1: --model gemini-helium --effort max, refused before any model call (free).
+{"event":"result","result":{"conversation_id":"","status":"ERROR","response":"","error":"invalid model selection (--model \"gemini-helium\" --effort \"max\"): gemini-helium has no \"max\" effort (available: low, medium, high, xhigh)","duration_seconds":0,"num_turns":0,"usage":{"input_tokens":0,"output_tokens":0,"thinking_tokens":0,"cache_read_tokens":0,"total_tokens":0},"finished_reason":"error"}}

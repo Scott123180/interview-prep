@@ -1,0 +1,141 @@
+import { z } from 'zod';
+import { EntityIdSchema, LevelIdSchema } from './content.ts';
+import {
+  AiUsedSchema,
+  FeedbackTimingSchema,
+  PracticeSourceSchema,
+  PushbackSchema,
+  QUESTION_COUNTS,
+  SESSION_MINUTES,
+  type TranscriptEntry,
+} from './practiceApi.ts';
+
+/** `sessions/<id>/session.md` (specs/006-text-mock-interview/contracts/files.md, D-082). */
+
+export const FILE_SESSION_STATUSES = ['active', 'completed', 'ended-early'] as const;
+
+const IsoTime = z.iso.datetime({ message: 'Use an ISO date and time, like 2026-12-21T09:30:00.000Z.' });
+
+const FileLengthSchema = z.union(
+  [z.object({ questions: z.union(QUESTION_COUNTS.map((n) => z.literal(n))) }).strict(), z.object({ minutes: z.union(SESSION_MINUTES.map((n) => z.literal(n))) }).strict()],
+  { error: 'Use { questions: 1 | 3 | 5 } or { minutes: 15 | 35 | 45 | 60 }.' },
+);
+
+export const SessionFrontMatterSchema = z.object({
+  id: EntityIdSchema,
+  started: IsoTime,
+  ended: IsoTime.optional(),
+  status: z.enum(FILE_SESSION_STATUSES),
+  type: EntityIdSchema,
+  level: LevelIdSchema,
+  persona: EntityIdSchema,
+  pushback: PushbackSchema,
+  feedback: FeedbackTimingSchema,
+  length: FileLengthSchema,
+  source: PracticeSourceSchema,
+  ai: AiUsedSchema,
+  paused_ms: z.number().int().min(0).default(0),
+  questions: z.array(EntityIdSchema).default([]),
+});
+export type SessionFrontMatter = z.infer<typeof SessionFrontMatterSchema>;
+
+const CLOSING = '## Closing';
+const SECTION = /^## Question (\d+) · (.*)$/;
+const LABEL = /^\*\*(Interviewer|Interviewer \(follow-up\)|You):\*\*(?: (.*))?$/;
+
+const escapeLine = (line: string) => (/^(\\|#|\*\*)/.test(line) ? `\\${line}` : line);
+const unescapeLine = (line: string) => (line.startsWith('\\') ? line.slice(1) : line);
+
+function label(entry: TranscriptEntry): string {
+  if (entry.speaker === 'you') return '**You:**';
+  return entry.kind === 'follow-up' ? '**Interviewer (follow-up):**' : '**Interviewer:**';
+}
+
+/** The transcript as readable Markdown; `titles[n-1]` is question n's title. */
+export function renderTranscript(typeName: string, entries: readonly TranscriptEntry[], titles: readonly string[]): string {
+  const blocks = [`# ${typeName} mock interview`];
+  let section: number | null | undefined;
+  for (const entry of entries) {
+    if (entry.question !== section) {
+      section = entry.question;
+      blocks.push(section === null ? CLOSING : `## Question ${section} · ${titles[section - 1] ?? `Question ${section}`}`);
+    }
+    blocks.push(`${label(entry)} ${entry.text.split('\n').map(escapeLine).join('\n')}`);
+  }
+  return `${blocks.join('\n\n')}\n`;
+}
+
+export type TranscriptParse = { ok: true; entries: TranscriptEntry[]; titles: string[] } | { ok: false; line: number; message: string };
+
+class TranscriptError extends Error {
+  readonly line: number;
+
+  constructor(line: number, message: string) {
+    super(message);
+    this.line = line;
+  }
+}
+
+interface ParseState {
+  entries: TranscriptEntry[];
+  titles: string[];
+  section: number | null | undefined;
+  open: { entry: Omit<TranscriptEntry, 'text'>; lines: string[]; line: number } | undefined;
+}
+
+function finish(state: ParseState): void {
+  if (!state.open) return;
+  const text = state.open.lines.join('\n').trim();
+  if (!text) throw new TranscriptError(state.open.line, 'This message is empty.');
+  state.entries.push({ ...state.open.entry, text } as TranscriptEntry);
+  state.open = undefined;
+}
+
+function startEntry(state: ParseState, who: string, first: string, line: number): void {
+  if (state.section === undefined) throw new TranscriptError(line, 'A message must be inside a "## Question N · title" or "## Closing" section.');
+  const closing = state.section === null;
+  if (closing && who !== 'Interviewer') throw new TranscriptError(line, 'The closing section holds only the interviewer\'s closing words.');
+  const kind = who === 'You' ? 'answer' : who === 'Interviewer' ? (closing ? 'closing' : 'question') : 'follow-up';
+  state.open = { entry: { speaker: who === 'You' ? 'you' : 'interviewer', kind, question: state.section }, lines: [unescapeLine(first)], line };
+}
+
+function startSection(state: ParseState, text: string, line: number): void {
+  if (text === CLOSING) {
+    state.section = null;
+    return;
+  }
+  const match = SECTION.exec(text);
+  if (!match || Number(match[1]) !== state.titles.length + 1 || state.section === null) {
+    throw new TranscriptError(line, `Expected "## Question ${state.titles.length + 1} · <title>" or "## Closing".`);
+  }
+  state.section = state.titles.length + 1;
+  state.titles.push(match[2]!.trim());
+}
+
+function readLine(state: ParseState, text: string, line: number): void {
+  if (text.startsWith('## ')) {
+    finish(state);
+    return startSection(state, text, line);
+  }
+  const speaker = LABEL.exec(text);
+  if (speaker) {
+    finish(state);
+    return startEntry(state, speaker[1]!, speaker[2] ?? '', line);
+  }
+  if (state.open) return void state.open.lines.push(unescapeLine(text));
+  if (text.trim() !== '' && !(line === 1 && text.startsWith('# '))) throw new TranscriptError(line, 'Text outside a message: start it with **Interviewer:** or **You:**.');
+}
+
+/** Read a transcript written by `renderTranscript` (or by hand in the same format). */
+export function parseTranscript(body: string): TranscriptParse {
+  const state: ParseState = { entries: [], titles: [], section: undefined, open: undefined };
+  const lines = body.replace(/\r\n/g, '\n').split('\n');
+  try {
+    lines.forEach((text, i) => readLine(state, text, i + 1));
+    finish(state);
+  } catch (error) {
+    if (error instanceof TranscriptError) return { ok: false, line: error.line, message: error.message };
+    throw error;
+  }
+  return { ok: true, entries: state.entries, titles: state.titles };
+}

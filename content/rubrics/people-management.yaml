@@ -1,0 +1,67 @@
+# People management rubric (007): hiring, performance, growth, stakeholders.
+# Scores are 1-5 against the target level: 3 meets the bar under `expectations`, 1-2 below, 4-5 above.
+name: People management
+description: Questions about hiring, performance, growing people and working with stakeholders, for EM candidates.
+categories: [people-management]
+tracks: [em]
+dimensions:
+  - id: diagnosis
+    name: Diagnosis before action
+    description: The candidate finds out what is really going on — facts, the person's view, context — before choosing a response.
+    expectations:
+      em: Gathers facts and talks to the person before deciding; separates skill, will and context.
+      senior_em: Same, and checks for systemic causes across the team (process, unclear expectations, on-call load).
+      director: Looks for patterns across teams and managers before treating a case as individual.
+      sr_director: Diagnoses at the level of org design, incentives and leadership, not only individuals.
+    signals:
+      - Names what they learned before acting
+      - Considers more than one explanation
+      - Asks the person for their view
+  - id: action
+    name: Clear expectations and action
+    description: The candidate sets explicit expectations, follows a concrete plan with checkpoints and acts when it is not working.
+    expectations:
+      em: A written plan with specific goals, dates and support; escalates fairly when goals are missed.
+      senior_em: Same, and coaches leads to run such plans themselves.
+      director: Sets the standards and processes managers use, and intervenes when a manager avoids a hard call.
+      sr_director: Builds the mechanisms (calibration, leveling, talent reviews) that make this consistent across the org.
+    signals:
+      - States the expectation as it was said to the person
+      - Has a time frame and checkpoints
+      - Acts decisively when the plan fails
+  - id: care
+    name: Care and fairness
+    description: The candidate treats people with respect, considers their growth and wellbeing, and stays fair to the rest of the team.
+    expectations:
+      em: Supports the person while protecting the team; keeps HR and their manager informed when needed.
+      senior_em: Same, and handles sensitive cases (health, conflict, bias) with care and discretion.
+      director: Builds a culture where managers handle these cases well; checks decisions for fairness across teams.
+      sr_director: Holds the org to fair outcomes at scale (promotions, layoffs, reorganizations).
+    signals:
+      - Mentions the person's perspective or growth
+      - Considers the effect on the rest of the team
+      - Avoids blaming or gossiping
+  - id: outcome
+    name: Outcome and learning
+    description: The story ends with a concrete outcome for the person and the team and what the candidate does differently now.
+    expectations:
+      em: A clear outcome (improved, moved role, exited) with evidence, and one lesson applied later.
+      senior_em: Same, and the lesson became a team practice.
+      director: Outcomes across several teams and a change to how managers are supported.
+      sr_director: Outcomes at org level and a lasting change to policy or leadership practice.
+    signals:
+      - States the outcome plainly, even if it was an exit
+      - Quantifies the effect on the team where possible
+      - Names a lesson and where it was applied since
+  - id: communication
+    name: Communication
+    description: The answer is organized, concise and specific, with few fillers or hedges.
+    expectations:
+      em: Organized, about two minutes of speaking, concrete wording.
+      senior_em: Same, and adapts the level of detail to follow-ups.
+      director: Same, and summarizes the situation in one sentence first.
+      sr_director: Same, and states trade-offs and uncertainty plainly.
+    signals:
+      - Answers the question asked early
+      - Few fillers and hedges
+      - Ends on the outcome

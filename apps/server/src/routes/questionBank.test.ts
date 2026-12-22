@@ -14,7 +14,7 @@ import { stringify } from 'yaml';
 import { createApp } from '../app.ts';
 import { createContentLibrary } from '../content/index.ts';
 import { markdown, questionMd, writeBuiltIn, writeTree } from '../content/testing.ts';
-import { useTempDir } from '../test-helpers.ts';
+import { fakeAi, useTempDir } from '../test-helpers.ts';
 
 const tempDir = useTempDir();
 
@@ -27,7 +27,7 @@ async function setup(library: Record<string, string> = {}) {
   });
   await writeTree(libraryDir, library);
   const content = await createContentLibrary({ builtInDir: join(dir, 'content'), libraryDir });
-  const app = createApp({ env: {}, homeDir: dir, content });
+  const app = createApp({ env: {}, homeDir: dir, content, ai: await fakeAi() });
   const send = (method: string, path: string, body?: unknown) =>
     app.request(path, body === undefined ? { method } : { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   return { libraryDir, send };

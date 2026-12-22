@@ -1,0 +1,72 @@
+import { readFileSync } from 'node:fs';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, type Page, test } from '@playwright/test';
+
+// Runs against the fake interviewer scripted in e2e/fixtures/ai-script.yaml (AI_PROVIDER=fake):
+// opening question, one follow-up, closing. No CLI is ever started (constitution II, III).
+
+async function savedSession(page: Page): Promise<{ file: string; text: string }> {
+  await expect(page.getByRole('heading', { level: 1, name: /^Behavioral mock — / })).toBeVisible();
+  const file = (await page.locator('code').first().textContent()) ?? '';
+  expect(file).toMatch(/sessions\/\d{4}-\d{2}-\d{2}-behavioral-[a-z0-9-]+\/session\.md$/);
+  return { file, text: readFileSync(file, 'utf8') };
+}
+
+test('set up a behavioral mock, answer a question and its follow-up, and find the session file', async ({ page }) => {
+  await page.goto('/practice');
+  await expect(page.getByRole('heading', { level: 1, name: 'Practice' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'All options' })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('radio', { name: '1 question' }).check();
+  await page.getByRole('combobox', { name: 'Subcategory' }).selectOption({ label: 'Conflict' });
+  await page.getByRole('button', { name: 'Start interview' }).click();
+
+  await expect(page).toHaveURL(/\/live\//);
+  await expect(page.getByRole('navigation', { name: 'App' })).toHaveCount(0);
+  const log = page.getByRole('log', { name: 'Conversation' });
+  await expect(log).toContainText('Tell me about a time you strongly disagreed with someone at work.');
+  await expect(page.getByText('Question 1 of 1')).toBeVisible();
+
+  const answer = page.getByRole('textbox', { name: 'Your answer' });
+  await answer.fill('The situation was a disagreement about a launch date. I decided to bring data.');
+  await expect(page.getByLabel('Situation: found')).toBeVisible();
+  await page.getByRole('button', { name: 'Send answer' }).click();
+  await expect(log).toContainText('What would you do differently next time?');
+  await expect(page.getByText('Question 1 of 1')).toBeVisible();
+
+  await page.getByRole('textbox', { name: 'Scratchpad' }).fill('remember the numbers');
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await answer.fill('I would involve the team earlier. As a result we would ship sooner.');
+  await answer.press('Control+Enter');
+  await expect(log).toContainText('Thank you, that is all the time we have today.');
+  await expect(page.getByText('Interview complete.')).toBeVisible();
+
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([]);
+
+  await page.getByRole('link', { name: 'See your feedback' }).click();
+  const { file, text } = await savedSession(page);
+  expect(text).toContain('status: completed');
+  expect(text).toMatch(/questions:\n {2}- behavioral-/);
+  expect(text).toContain('**Interviewer (follow-up):** What would you do differently next time?');
+  expect(text).toContain('**You:** I would involve the team earlier.');
+  expect(readFileSync(file.replace(/session\.md$/, 'scratchpad.md'), 'utf8')).toBe('remember the numbers');
+});
+
+test('practice one question from its detail page and end early', async ({ page }) => {
+  await page.goto('/question-bank/questions/behavioral-project-that-failed');
+  await page.getByRole('link', { name: 'Practice this question' }).click();
+
+  await expect(page.getByRole('radio', { name: 'One question' })).toBeChecked();
+  await expect(page.getByRole('combobox', { name: 'Question' })).toHaveValue('behavioral-project-that-failed');
+  await page.getByRole('button', { name: 'Start interview' }).click();
+
+  await expect(page.getByRole('log', { name: 'Conversation' })).toContainText('Tell me about a time');
+  page.once('dialog', (dialog) => void dialog.accept());
+  await page.getByRole('button', { name: 'End interview' }).click();
+
+  const { text } = await savedSession(page);
+  expect(text).toContain('status: ended-early');
+  expect(text).toContain('questions:\n  - behavioral-project-that-failed');
+  await expect(page.getByText('Ended early')).toBeVisible();
+  await expect(page.getByText('Nothing to grade: no question was answered in this session.')).toBeVisible();
+});

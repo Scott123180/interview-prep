@@ -1,5 +1,8 @@
 import { Navigate, Route, Routes } from 'react-router';
 import { QuestionBankScreen, QuestionDetailScreen, QuestionFormScreen } from './questionBank/index.ts';
+import { FeedbackScreen } from './feedback/index.ts';
+import { HistoryScreen, SessionScreen } from './history/index.ts';
+import { LiveSessionScreen, PracticeScreen } from './practice/index.ts';
 import { ImportScreen } from './questionImport/index.ts';
 import { SettingsScreen } from './settings/index.ts';
 import { AppLayout, destinations, NotFound, PlaceholderScreen } from './shell/index.ts';
@@ -9,6 +12,8 @@ const placeholders = destinations.filter((d) => d.milestone !== null);
 export function App() {
   return (
     <Routes>
+      {/* Live interviews run in focus mode, without the app navigation (README, FR-012). */}
+      <Route path="/live/:id" element={<LiveSessionScreen />} />
       <Route element={<AppLayout />}>
         <Route index element={<Navigate to="/today" replace />} />
         {placeholders.map((d) => (
@@ -19,6 +24,10 @@ export function App() {
         <Route path="/question-bank/import" element={<ImportScreen />} />
         <Route path="/question-bank/questions/:id" element={<QuestionDetailScreen />} />
         <Route path="/question-bank/questions/:id/edit" element={<QuestionFormScreen />} />
+        <Route path="/practice" element={<PracticeScreen />} />
+        <Route path="/feedback/:id" element={<FeedbackScreen />} />
+        <Route path="/history" element={<HistoryScreen />} />
+        <Route path="/history/:id" element={<SessionScreen />} />
         <Route path="/settings" element={<SettingsScreen />} />
         <Route path="*" element={<NotFound />} />
       </Route>

@@ -48,6 +48,13 @@ export const ApiErrorCodes = [
   'no_library',
   'write_failed',
   'too_large',
+  'session_busy',
+  'session_ended',
+  'session_paused',
+  'session_active',
+  'nothing_to_grade',
+  'no_rubric',
+  'report_exists',
 ] as const;
 export type ApiErrorCode = (typeof ApiErrorCodes)[number];
 

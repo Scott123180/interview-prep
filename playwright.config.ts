@@ -1,10 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
-import { e2eEnvironment, webServers } from './e2e/support/servers.ts';
+import { e2eEnvironment, FIXTURE_LIBRARY, webServers } from './e2e/support/servers.ts';
 
 // Constitution III: always headless, never takes focus. No headed, UI or debug modes anywhere.
 const API_PORT = 4417;
 const WEB_PORT = 5273;
-const env = e2eEnvironment('e2e');
+const env = e2eEnvironment('e2e', { seed: FIXTURE_LIBRARY });
 
 export default defineConfig({
   testDir: 'e2e',

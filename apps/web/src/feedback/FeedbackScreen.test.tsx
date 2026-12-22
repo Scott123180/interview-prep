@@ -1,0 +1,159 @@
+import { screen, within } from '@testing-library/react';
+import type { FeedbackView, GradeEvent } from '@interview-prep/shared';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { type Call, type Reply, renderRoute, stubFetch } from '../test/fakeApi.tsx';
+import { FeedbackScreen } from './FeedbackScreen.tsx';
+import { feedbackView, ready } from './fixtures.ts';
+
+afterEach(() => vi.unstubAllGlobals());
+
+const URL = '/api/sessions/s-1/feedback';
+const step = (s: 'preparing' | 'grading' | 'checking' | 'saving'): GradeEvent => ({ type: 'step', step: s });
+const done = (feedback: FeedbackView = ready()): GradeEvent => ({ type: 'done', feedback });
+
+/** GETs answer `view` (or each view in turn, repeating the last); POSTs answer `posts` in turn. */
+function api(view: FeedbackView | FeedbackView[], posts: Reply[] = []) {
+  const views = Array.isArray(view) ? [...view] : [view];
+  const queue = [...posts];
+  const get = () => (views.length > 1 ? views.shift() : views[0]);
+  return stubFetch((call) => (call.method === 'GET' && call.url === URL ? { body: get() } : call.method === 'POST' && call.url === URL ? queue.shift() : undefined));
+}
+const posts = (calls: Call[]) => calls.filter((c) => c.method === 'POST');
+
+function open(fromLiveScreen = false) {
+  return renderRoute(fromLiveScreen ? { pathname: '/feedback/s-1', state: { grade: true } } : '/feedback/s-1', '/feedback/:id', <FeedbackScreen />);
+}
+
+describe('Feedback screen: grading', () => {
+  it('grades on arrival from the live screen, showing each step, then the report', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const calls = api(feedbackView(), [{ lines: [step('preparing'), step('grading'), step('checking'), step('saving'), done()], gate }]);
+    open(true);
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Step 1 of 4: Preparing the transcript');
+    expect(screen.getByRole('progressbar', { name: 'Grading progress' })).toBeInTheDocument();
+    release();
+
+    expect(await screen.findByRole('heading', { name: 'Hiring signal' })).toBeInTheDocument();
+    expect(posts(calls)).toEqual([{ method: 'POST', url: URL, body: {} }]);
+  });
+
+  it('offers Grade this session for a session link without a report, and grades only when pressed', async () => {
+    const calls = api(feedbackView(), [{ lines: [step('preparing'), done()] }]);
+    const { user } = open();
+
+    const button = await screen.findByRole('button', { name: 'Grade this session' });
+    expect(screen.getByText(/Grades with claude-opus-5-5 \(claude, high effort\) against the Behavioral \(engineering managers\) rubric/)).toBeInTheDocument();
+    expect(screen.getByText(/your scratchpad is not/)).toBeInTheDocument();
+    expect(posts(calls)).toEqual([]);
+    await user.click(button);
+
+    expect(await screen.findByRole('heading', { name: 'Hiring signal' })).toBeInTheDocument();
+    expect(posts(calls)).toHaveLength(1);
+  });
+
+  it('joins a grade that is already running when the page is reloaded', async () => {
+    const calls = api(feedbackView({ state: 'grading', step: 'grading' }), [{ lines: [step('grading'), done()] }]);
+    open();
+
+    expect(await screen.findByRole('heading', { name: 'Hiring signal' })).toBeInTheDocument();
+    expect(posts(calls)).toHaveLength(1);
+  });
+
+  it('shows the report when the grade it joins finished just before, instead of an error', async () => {
+    const refused = { status: 409, body: { error: { code: 'report_exists', message: 'This session already has a report.' } } };
+    api([feedbackView({ state: 'grading', step: 'saving' }), ready()], [refused]);
+    open();
+
+    expect(await screen.findByRole('heading', { name: 'Hiring signal' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('reloads the view when the grading stream ends without a last event', async () => {
+    api([feedbackView(), ready()], [{ lines: [step('preparing')] }]);
+    const { user } = open();
+
+    await user.click(await screen.findByRole('button', { name: 'Grade this session' }));
+
+    expect(await screen.findByRole('heading', { name: 'Hiring signal' })).toBeInTheDocument();
+  });
+
+  it('says why a session cannot be graded, without a grade button', async () => {
+    api(feedbackView({ blocked: 'Nothing to grade: no question was answered in this session.' }));
+    open(true);
+
+    expect(await screen.findByText('Nothing to grade: no question was answered in this session.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Grade this session' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Back to Practice' })).toHaveAttribute('href', '/practice');
+  });
+
+  it('shows a grading failure with its message and Try again', async () => {
+    const failure = { kind: 'usage_limit' as const, message: "You've reached your usage limit on the Claude Code CLI." };
+    const calls = api(feedbackView(), [{ lines: [step('preparing'), { type: 'failure', failure, feedback: feedbackView({ failure }) }] }, { lines: [step('preparing'), done()] }]);
+    const { user } = open(true);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("You've reached your usage limit");
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByRole('heading', { name: 'Hiring signal' })).toBeInTheDocument();
+    expect(posts(calls)).toHaveLength(2);
+  });
+});
+
+describe('Feedback screen: the report', () => {
+  it('shows the session facts, the AI-inferred label, the signal, rubric scores and next steps', async () => {
+    api(ready());
+    open();
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Behavioral mock — Dec 21' })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'About this session' })).toHaveTextContent('Hiring manager');
+    expect(screen.getByText(/AI-inferred · Rubric: Behavioral \(engineering managers\) · Graded by claude-opus-5-5 \(claude, high effort\)/)).toBeInTheDocument();
+    const scale = screen.getByRole('list', { name: 'Hiring signal scale' });
+    expect(within(scale).getAllByRole('listitem')).toHaveLength(6);
+    expect(within(scale).getByText('Lean hire').closest('li')).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByText('Lean hire at Senior EM')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Structure (STAR): 4 out of 5' })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Next steps' })).toHaveTextContent('Close every story with a number.');
+    expect(screen.getByText('/lib/sessions/s-1/feedback.md')).toBeInTheDocument();
+  });
+
+  it('opens weak answers and makes Retry on the weakest the primary action', async () => {
+    api(ready());
+    open();
+
+    expect(await screen.findByRole('group', { name: /Q1 · Managing an underperformer/ })).toHaveAttribute('open');
+    expect(screen.getByRole('group', { name: /Q2 · Hiring fast/ })).not.toHaveAttribute('open');
+    expect(screen.getAllByRole('link', { name: 'Retry this question' })[0]).toHaveClass('button-primary');
+  });
+
+  it('asks before grading again; Cancel keeps the report, Replace grades with replace', async () => {
+    const calls = api(ready(), [{ lines: [step('preparing'), done()] }]);
+    const { user } = open();
+
+    await user.click(await screen.findByRole('button', { name: 'Grade again' }));
+    expect(screen.getByText('Replace the current report? This grades the session again.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(posts(calls)).toEqual([]);
+    await user.click(screen.getByRole('button', { name: 'Grade again' }));
+    await user.click(screen.getByRole('button', { name: 'Replace' }));
+
+    expect(await screen.findByRole('heading', { name: 'Hiring signal' })).toBeInTheDocument();
+    expect(posts(calls)[0]?.body).toEqual({ replace: true });
+  });
+
+  it('names the file and field of a broken report and offers Grade again', async () => {
+    api(feedbackView({ state: 'invalid', issue: { file: '/lib/sessions/s-1/feedback.md', field: 'signal', message: 'Invalid option' } }));
+    open();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('/lib/sessions/s-1/feedback.md: signal: Invalid option');
+    expect(screen.getByRole('button', { name: 'Grade again' })).toHaveClass('button-primary');
+  });
+
+  it('says when the session cannot be found', async () => {
+    stubFetch(() => undefined);
+    open();
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Session not found' })).toBeInTheDocument();
+  });
+});

@@ -64,7 +64,35 @@ built-in file overrides it.
   files.
 - Each session is saved as `sessions/<date>-<slug>/session.md`. Front matter holds the metadata
   and scores, and the body holds the transcript as readable Markdown. Grading output goes in
-  `report.md` next to it.
+  `feedback.md` next to it (D-089).
+- Practice sessions (feature 006) go through the server's `apps/server/src/practice/` module. It
+  plans the questions (source, level, never practiced first), runs one interviewer conversation
+  per session (`forJob('interviewer')`, prompts in `prompts/interviewer/`), drives each turn with a
+  step instruction and a leading `[[FOLLOW_UP]]`/`[[NEXT]]`/`[[END]]` marker (D-075), and rewrites
+  `session.md` (and `scratchpad.md`) atomically after every change. The transcript format is in
+  `specs/006-text-mock-interview/contracts/files.md` (D-082); `packages/shared/src/sessionFile.ts`
+  renders and parses it. Interviewer turns stream to the browser as NDJSON over the POST that
+  sends the answer (D-079) and run to completion on the server even if the page goes away
+  (D-080). Live sessions are held in memory; after a restart a session reads back from its file
+  as `interrupted`.
+- Feedback reports (feature 007) go through the server's `apps/server/src/feedback/` module. It
+  picks one rubric per session (question references, else the type's rubric for the level's
+  track, else `general`; D-095), makes one `forJob('grader').complete` call with prompts from
+  `prompts/grader/` and the `GradeSchema` (300 s limit, D-094), checks every quote against the
+  candidate's own answers (repair near-exact, drop invented, refuse when more than half are
+  invented; D-096), and writes `sessions/<id>/feedback.md` atomically: YAML front matter holding
+  the whole report (the source of truth) and a generated readable body (D-093). Progress streams
+  as NDJSON over `POST /api/sessions/:id/feedback`, and a second request joins the running grade
+  (D-097). Rubrics live in `content/rubrics/*.yaml` with optional `tracks` and per-dimension
+  `signals`. File format: `specs/007-feedback-report/contracts/files.md`.
+- The session record (feature 008) is the server's `apps/server/src/history/` module. It keeps an
+  in-memory index of `sessions/<id>/session.md` and `feedback.md`, checked against each file's
+  stats on every request (changed files re-read, removed folders dropped; D-109), so hand edits and
+  sessions written during the run show at once; nothing else is stored. It answers the filtered,
+  searched list (`GET /api/history`; search folds case and accents and returns one snippet per
+  session, D-110), the attempts at one question (`GET /api/questions/:id/attempts`) and delete
+  (`DELETE /api/sessions/:id`, refused while running or grading). The session page reuses 007's
+  `GET /api/sessions/:id/feedback`. Contracts: `specs/008-history/contracts/`.
 
 ## AI: Claude and Gemini through their CLIs
 
@@ -86,9 +114,10 @@ The details below describe `claude`. `agy` takes the same flags (`--model`, `--e
 - **Live interviewer and coach turns** use one long-lived process per session
   (`--input-format stream-json --output-format stream-json --include-partial-messages`), so each
   turn avoids process startup and text streams to the UI.
-- **Isolation flags** on every call: `--tools ""` (no tools) unless the job needs them,
-  `--no-session-persistence`, `--disable-slash-commands`, and a replaced `--system-prompt` loaded
-  from `prompts/`. Research is the one job with tools: `--tools "WebSearch,WebFetch"`.
+- **Isolation flags** on every call: `--safe-mode`, `--tools ""` (no tools) unless the job needs
+  them, `--no-session-persistence`, `--disable-slash-commands`, and a replaced `--system-prompt`
+  loaded from `prompts/`. Never `--bare` (it switches sign-in to API keys). Each process runs in a
+  fresh private temporary folder (D-070). Research is the one job with tools: `--tools "WebSearch,WebFetch"`.
 - **Failures** (CLI missing, not signed in, timeout, schema mismatch) surface as typed errors
   with a plain message in the UI. The app never falls back to another provider or model.
 - **Tests** use `FakeProvider`, which returns scripted responses from fixtures. No test spawns
@@ -118,8 +147,9 @@ Alternatives, each a one-line config change:
 - `claude-fable-5-2` is the most capable model but slower and pricier, for `grader` on
   system-design or staff-level answers if you want the best judgment.
 
-Settings shows this table per job with a provider picker and a live status. Changing it writes
-`config/ai.yaml`:
+Settings shows this table per job with a provider picker and a live status. `config/ai.yaml` holds
+the documented defaults and is read only; changing a row writes your own `ai.yaml` next to the app
+config (`~/.config/interview-prep/ai.yaml`), which overrides the defaults job by job (D-063):
 
 ```yaml
 jobs:
@@ -131,9 +161,9 @@ jobs:
 ### Gemini through the Antigravity CLI (`agy`)
 
 - **Models** come from `agy models` (today: Gemini Helium and Gemini 4 Hydrogen, each at
-  low/medium/high/xhigh). That list reports the model with its effort level, so the adapter maps
-  the configured `model` and `effort` pair to an entry from it. Settings reads the list at
-  runtime instead of hard-coding it.
+  low/medium/high/xhigh). That list reports each model with its effort level; Settings groups it
+  into families and offers only the listed efforts. Calls pass `--model <family> --effort <level>`
+  like Claude (D-064); `agy` refuses a pair it does not offer before any model call.
 - **Lockdown** follows open-language's research. Every call runs in a fresh, empty temporary
   folder that is deleted afterwards. It also passes `--sandbox`, `--disable-slash-commands`, and
   `--settings` with a deny list (command, read_file, write_file, read_url, execute_url,
@@ -142,6 +172,21 @@ jobs:
   later option once its behavior is checked.
 - **Same rules as Claude:** typed failures (missing, signed out, quota from `agy usage`,
   timeout), no silent fallback, and a fake provider in tests.
+- **No system prompt flag:** the system prompt travels in an `<instructions>` block at the start
+  of the first message, after the text-only preamble in `prompts/system/text-only.md` (D-067).
+
+### The AI module (feature 005)
+
+`apps/server/src/ai/` is the only code that knows the CLIs. Its public interface (`ai/index.ts`) is
+`createAiRuntime(...)`, whose `forJob(job)` returns `complete({ promptId, system, prompt, schema })`
+(one structured answer, validated with zod) and `openConversation({ promptId, system })` (one
+long-lived process; `send(message)` streams text pieces). Command lines are pure functions
+(`claude/command.ts`, `antigravity/command.ts`), processes start through a `CliSpawner` seam, and
+the adapters are tested against recorded output in `ai/fixtures/`. Status checks spend no model
+call (`claude --version`, `claude auth status --json`, `agy --version`, `agy usage`,
+`agy models`) and are cached until "Refresh status". `npm run smoke:ai` is an opt-in live check
+outside `test:all`; set `AI_PROVIDER=fake` (and optionally `AI_FAKE_SCRIPT=<yaml>`) for the fake
+provider.
 
 ## System design diagrams: you really draw
 

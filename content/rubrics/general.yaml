@@ -1,0 +1,86 @@
+# Generic rubric for open-ended and technical depth answers (007): the fallback when no other
+# rubric fits. Scores are 1-5 against the target level: 3 meets the bar under `expectations`.
+name: Open-ended and technical depth
+description: Intro and pitch, motivation, career questions and technical deep dives. The fallback rubric.
+categories: [open-ended, system-design, coding]
+dimensions:
+  - id: relevance
+    name: Relevance
+    description: The answer addresses the question asked and connects to the role and level being interviewed for.
+    expectations:
+      em: Answers the question and ties it to running a team well.
+      senior_em: Same, and ties it to leading across teams.
+      director: Same, and ties it to leading an organization through managers.
+      sr_director: Same, and ties it to setting direction for a function.
+      senior: Answers the question and ties it to owning features and services.
+      staff: Same, and ties it to setting technical direction for an area.
+      senior_staff: Same, and ties it to shaping architecture across an organization.
+      principal: Same, and ties it to company-wide technical strategy.
+    signals:
+      - Answers the question in the first sentences
+      - Connects the answer to the role
+      - Avoids a generic, rehearsed script
+  - id: depth
+    name: Depth and specifics
+    description: Concrete examples, facts and reasoning rather than general statements; for technical answers, the how and the why.
+    expectations:
+      em: Backs claims with one or two concrete examples.
+      senior_em: Same, with numbers and the trade-offs involved.
+      director: Same, at organizational scale.
+      sr_director: Same, at company scale.
+      senior: Explains how something works and why it was built that way.
+      staff: Same, including alternatives and their costs.
+      senior_staff: Same, including effects across teams and over time.
+      principal: Same, including the strategic bet and its evidence.
+    signals:
+      - At least one concrete example
+      - Numbers where they matter
+      - Explains why, not only what
+  - id: self-awareness
+    name: Self-awareness
+    description: The candidate is honest about strengths, gaps, mistakes and what they want next.
+    expectations:
+      em: Names a real gap and what they are doing about it.
+      senior_em: Same, and shows how feedback changed their approach.
+      director: Same, at the level of their leadership style.
+      sr_director: Same, including how they seek feedback as an executive.
+      senior: Names a real gap and how they work on it.
+      staff: Same, and shows how feedback changed their approach.
+      senior_staff: Same, including the limits of their influence.
+      principal: Same, including bets they got wrong.
+    signals:
+      - Names a real weakness or mistake
+      - Shows what changed after feedback
+      - Motivation sounds specific, not generic
+  - id: structure
+    name: Structure
+    description: The answer has a clear shape — point first, then support, then a close — and fits about two minutes.
+    expectations:
+      em: Point first, two or three supporting points, a close.
+      senior_em: Same, and picks what to leave out.
+      director: Same, and summarizes in one sentence first.
+      sr_director: Same, and stops when the point is made.
+      senior: Point first, supporting points, a close.
+      staff: Same, with the right technical detail for the listener.
+      senior_staff: Same, and summarizes in one sentence first.
+      principal: Same, and stops when the point is made.
+    signals:
+      - Point stated first
+      - Two or three supporting points
+      - A clear close
+  - id: delivery
+    name: Delivery
+    description: In a typed interview, how clearly the answer reads — plain sentences, few fillers and hedges.
+    expectations:
+      em: Plain sentences with few fillers and hedges.
+      senior_em: Same, and adapts to follow-ups.
+      director: Same, and sounds like an executive briefing.
+      sr_director: Same, and states uncertainty plainly.
+      senior: Plain sentences with few fillers and hedges.
+      staff: Same, and explains technical terms.
+      senior_staff: Same, and states positions plainly.
+      principal: Same, and states uncertainty plainly.
+    signals:
+      - Few filler words or hedges
+      - Short paragraphs
+      - Confident wording without overclaiming

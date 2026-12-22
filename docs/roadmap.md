@@ -30,16 +30,16 @@ and everything is plain files.
 | 003 | question-bank | Categories and subcategories, collections (hand-made, plus smart "never practiced"), search, list with breadcrumb, question detail, add and edit question (writes the file) | question-bank, question | done (suite 10.5 s) |
 | 004 | question-import | Import .md, .yaml, .json and .csv files or a folder; review step (editable category, normalized-text duplicate detection, errors listed); writes files and creates a collection for the batch | import | done (suite 11.2 s) |
 
-## M2 — AI providers and the first mock interview · status: todo
+## M2 — AI providers and the first mock interview · status: approved
 
 **Outcome:** a typed mock interview with an AI interviewer, graded with a rubric, kept in history.
 
 | # | Feature | Scope | Screens | Status |
 |---|---------|-------|---------|--------|
-| 005 | llm-providers | `LlmProvider` interface, `ClaudeCliProvider` (`claude -p`) and `AntigravityCliProvider` (`agy -p`, Gemini, locked down as in open-language), each one-shot with JSON schema plus streaming sessions, `FakeProvider`, `config/ai.yaml` per-job provider, model and effort, prompts as files, Settings provider table with status and test button, typed failures, no fallback | app-settings | todo |
-| 006 | text-mock-interview | Practice "All options" tab (type, level, persona, question source, length, feedback timing), live behavioral and open-ended session by typing (streamed interviewer, follow-ups, scratchpad, STAR tracker), session saved as Markdown | setup, live-behavioral | todo |
-| 007 | feedback-report | Grading against rubric files (structured output), hiring signal, per-question review with highlights, stronger outline from your own answer, next steps, retry | feedback | todo |
-| 008 | history | Sessions list grouped by week, filters, transcript search, session detail, compare attempts on a question | history (Sessions tab), question (attempts) | todo |
+| 005 | llm-providers | `LlmProvider` interface, `ClaudeCliProvider` (`claude -p`) and `AntigravityCliProvider` (`agy -p`, Gemini, locked down as in open-language), each one-shot with JSON schema plus streaming sessions, `FakeProvider`, `config/ai.yaml` per-job provider, model and effort, prompts as files, Settings provider table with status and test button, typed failures, no fallback | app-settings | done (suite 12.6 s) |
+| 006 | text-mock-interview | Practice "All options" tab (type, level, persona, question source, length, feedback timing), live behavioral and open-ended session by typing (streamed interviewer, follow-ups, scratchpad, STAR tracker), session saved as Markdown | setup, live-behavioral | done (suite 13.5 s) |
+| 007 | feedback-report | Grading against rubric files (structured output), hiring signal, per-question review with highlights, stronger outline from your own answer, next steps, retry | feedback | done (suite 14.5 s) |
+| 008 | history | Sessions list grouped by week, filters, transcript search, session detail, compare attempts on a question | history (Sessions tab), question (attempts) | done (suite 15.5 s) |
 
 ## M3 — Roles and context · status: todo
 

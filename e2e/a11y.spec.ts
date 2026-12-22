@@ -42,8 +42,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
 test.describe('at 360 px', () => {
   test.use({ viewport: { width: 360, height: 740 } });
 
-  test('the question bank, its form and the import screen do not scroll sideways', async ({ page }) => {
-    const screens = [{ path: '/question-bank', heading: 'Question bank' }, { path: '/question-bank/new', heading: 'Add question' }, { path: '/question-bank/import', heading: 'Import questions' }];
+  test('the question bank, its form, the import screen and settings do not scroll sideways', async ({ page }) => {
+    const screens = [{ path: '/question-bank', heading: 'Question bank' }, { path: '/question-bank/new', heading: 'Add question' }, { path: '/question-bank/import', heading: 'Import questions' }, { path: '/settings', heading: 'Settings' }];
     for (const { path, heading } of screens) {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();

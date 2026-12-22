@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { ApiErrorSchema, LibrarySettingSchema } from '@interview-prep/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app.ts';
-import { emptyContent, useTempDir } from '../test-helpers.ts';
+import { emptyContent, fakeAi, useTempDir } from '../test-helpers.ts';
 
 const tempDir = useTempDir();
 
@@ -14,7 +14,7 @@ async function setup() {
   const configFile = join(dir, 'config', 'config.yaml');
   const content = await emptyContent();
   const setLibraryDir = vi.spyOn(content, 'setLibraryDir');
-  const app = createApp({ env: { INTERVIEW_PREP_CONFIG: configFile }, homeDir: home, content });
+  const app = createApp({ env: { INTERVIEW_PREP_CONFIG: configFile }, homeDir: home, content, ai: await fakeAi() });
   const get = async () => app.request('/api/settings/library');
   const put = async (body: unknown) =>
     app.request('/api/settings/library', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -161,7 +161,7 @@ describe('unexpected failures', () => {
     const dir = await tempDir();
     const lockedConfigDir = join(dir, 'cfg');
     await mkdir(lockedConfigDir, { mode: 0o500 });
-    const app = createApp({ env: { INTERVIEW_PREP_CONFIG: join(lockedConfigDir, 'config.yaml') }, homeDir: dir, content: await emptyContent() });
+    const app = createApp({ env: { INTERVIEW_PREP_CONFIG: join(lockedConfigDir, 'config.yaml') }, homeDir: dir, content: await emptyContent(), ai: await fakeAi() });
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     const res = await app.request('/api/settings/library', {

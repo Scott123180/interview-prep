@@ -1,0 +1,80 @@
+# Behavioral rubric for engineering manager candidates (007).
+# Scores are 1-5 against the target level: 3 meets the bar described under `expectations` for
+# that level, 1-2 is below it, 4-5 is above it. `signals` are things a strong answer visibly does.
+name: Behavioral (engineering managers)
+description: Story-based questions for EM candidates. Grades how a story is told and what it shows about leading people.
+categories: [behavioral]
+tracks: [em]
+dimensions:
+  - id: structure
+    name: Structure (STAR)
+    description: The answer sets up the situation and the candidate's task briefly, spends most of its time on actions, and lands on a result.
+    expectations:
+      em: Situation and task in a few sentences, actions in order, a clear result at the end.
+      senior_em: Same as EM, and the setup names the stakes for several teams or partners without a long backstory.
+      director: Frames the situation at the level of a group or org; picks the one or two decisions that mattered and tells those.
+      sr_director: Frames the business context in a sentence or two and structures the story around the strategic choice, not the chronology.
+    signals:
+      - Gets to the candidate's own task within the first few sentences
+      - Spends more words on actions than on background
+      - Ends with an explicit result instead of trailing off
+  - id: specifics
+    name: Specifics and metrics
+    description: Concrete facts the interviewer could check — team sizes, dates, numbers before and after, names of systems or roles.
+    expectations:
+      em: At least one number for the problem and one for the outcome (pages, cycle time, attrition, delivery dates).
+      senior_em: Before-and-after numbers for the outcome and the cost or trade-off paid to get there.
+      director: Outcomes in org or business terms (retention across teams, delivery predictability, cost) with a baseline.
+      sr_director: Outcomes tied to company goals with a baseline and a time frame, and what was not achieved.
+    signals:
+      - Quantifies the starting problem
+      - Quantifies the result with a time frame
+      - Names concrete artifacts such as a plan, a runbook or a dashboard
+  - id: ownership
+    name: Ownership
+    description: The candidate's own decisions and actions are distinguishable from the team's; they take responsibility for misses.
+    expectations:
+      em: Uses "I" for their own actions, says what they decided, and owns a mistake or a miss.
+      senior_em: Owns problems that sat between teams and says how they made sure the work got done without doing it themselves.
+      director: Owns outcomes delivered through managers; explains what they held people accountable for and how.
+      sr_director: Owns organizational outcomes and the long-term consequences of their bets, including reversals.
+    signals:
+      - Separates "I decided" from "the team did"
+      - Names a mistake or a miss and what they changed afterwards
+      - Follows through after the first fix
+  - id: leadership
+    name: Leadership signal
+    description: How the candidate develops people, sets expectations, handles conflict and makes the team better beyond the immediate task.
+    expectations:
+      em: Gives direct feedback early, sets clear expectations, and supports one person's growth.
+      senior_em: Develops leads or senior engineers, fixes cross-team friction, and shapes how the team works.
+      director: Builds managers, designs teams around problems, and makes hard people calls with care.
+      sr_director: Builds a leadership bench, sets culture across groups, and aligns executives on direction.
+    signals:
+      - Describes a conversation, not just an outcome ("I told her the bar was…")
+      - Balances the person's needs with the team's
+      - Shows a lasting change in how the team works
+  - id: concision
+    name: Concision
+    description: The answer fits a two-to-three minute spoken answer and stays on the question that was asked.
+    expectations:
+      em: Answers the question asked in about two minutes of speaking; no unrelated detours.
+      senior_em: Same, and chooses which details to leave out when the story spans several teams.
+      director: Same, and summarizes the arc in one sentence before going deeper.
+      sr_director: Same, and stops when the point is made, inviting follow-up instead of covering everything.
+    signals:
+      - Answers the question in the first or second sentence
+      - Leaves out background that does not change the story
+      - Stops after the result instead of adding more examples
+  - id: delivery
+    name: Delivery
+    description: In a typed interview, how clearly the answer reads — plain sentences, few fillers and hedges, confident but not inflated.
+    expectations:
+      em: Plain sentences with few fillers ("um", "basically", "you know") and few hedges.
+      senior_em: Same, and adjusts the level of detail to the interviewer's follow-ups.
+      director: Same, and sounds like someone used to briefing executives.
+      sr_director: Same, and states positions and uncertainty plainly.
+    signals:
+      - Few filler words or hedges
+      - Short paragraphs, one idea each
+      - Confident wording without overclaiming

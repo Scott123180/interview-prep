@@ -54,4 +54,43 @@ describe('built-in seed content', () => {
       expect(q.path.startsWith(`questions/${q.category}/${q.subcategory}/`), `${q.id} folder matches category`).toBe(true);
     }
   });
+
+  it('has the four wireframe interviewer personas with their pushback (006 FR-030)', () => {
+    const personas = Object.fromEntries(seed.personas.map((p) => [p.id, [p.kind, p.pushback]]));
+
+    expect(personas).toEqual({
+      'bar-raiser': ['interviewer', 'high'],
+      'friendly-recruiter': ['interviewer', 'low'],
+      'hiring-manager': ['interviewer', 'medium'],
+      'staff-engineer': ['interviewer', 'medium'],
+    });
+    for (const p of seed.personas) expect(p.description.length, p.id).toBeGreaterThan(80);
+  });
+
+  it('has the five rubrics (007 FR-001) with descriptions, an expectation for every level of their tracks and observable signals', () => {
+    const rubrics = Object.fromEntries(seed.rubrics.map((r) => [r.id, [r.categories, r.tracks ?? ['em', 'ic']]]));
+
+    expect(rubrics).toEqual({
+      'behavioral-em': [['behavioral'], ['em']],
+      'behavioral-ic': [['behavioral'], ['ic']],
+      'people-management': [['people-management'], ['em']],
+      'leadership-strategy': [['people-management'], ['em', 'ic']],
+      general: [['open-ended', 'system-design', 'coding'], ['em', 'ic']],
+    });
+    for (const rubric of seed.rubrics) {
+      const levels = (rubric.tracks ?? ['em', 'ic']).flatMap((t) => seed.scale.tracks[t].levels.map((l) => l.id));
+      expect(rubric.dimensions.length, rubric.id).toBeGreaterThanOrEqual(4);
+      for (const d of rubric.dimensions) {
+        expect(Object.keys(d.expectations ?? {}).sort(), `${rubric.id}.${d.id}`).toEqual([...levels].sort());
+        expect(d.signals.length, `${rubric.id}.${d.id}`).toBeGreaterThanOrEqual(2);
+      }
+    }
+  });
+
+  it('points the strategy and org design questions at the leadership and strategy rubric', () => {
+    const named = seed.questions.filter((q) => q.subcategory === 'strategy' || q.subcategory === 'org-design');
+
+    expect(named.length).toBeGreaterThanOrEqual(3);
+    for (const q of named) expect(q.rubric, q.id).toBe('leadership-strategy');
+  });
 });
