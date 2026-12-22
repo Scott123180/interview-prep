@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { RoleDetail } from '@interview-prep/shared';
 import { detail, summary } from '../roles/fixtures.ts';
 import { question, sessionView } from './fixtures.ts';
+import { picksView } from '../picks/fixtures.ts';
 import { PracticeScreen } from './PracticeScreen.tsx';
 import { renderAt, stubApi } from './testing.tsx';
 
@@ -12,16 +13,63 @@ const open = (path: Parameters<typeof renderAt>[0] = '/practice') => renderAt(pa
 const radio = (name: RegExp | string) => screen.getByRole('radio', { name });
 
 describe('Practice screen', () => {
-  it("opens on All options, with a Coach's pick tab that says it arrives in M4", async () => {
-    stubApi();
+  it("opens on Coach's pick with the pick and alternates when a plan exists", async () => {
+    stubApi(undefined, { '/api/picks': picksView() });
+    open();
+
+    expect(await screen.findByRole('tab', { name: "Coach's pick" })).toHaveAttribute('aria-selected', 'true');
+    const list = screen.getByRole('list', { name: 'Recommendations' });
+    const cards = within(list).getAllByRole('listitem').filter((li) => li.parentElement === list);
+    expect(cards).toHaveLength(3);
+    expect(cards[0]).toHaveTextContent('Recommended');
+    expect(cards[0]).toHaveTextContent('From your plan');
+    expect(cards[0]).toHaveTextContent('Why: Reason for item:i1.');
+    expect(within(cards[0]!).getByRole('link', { name: 'Start: Pitch run' })).toHaveAttribute('href', '/practice?role=kestrel&round=&type=behavioral');
+    expect(within(cards[2]!).getByRole('link', { name: 'Start: A question' })).not.toHaveClass('button-primary');
+  });
+
+  it("a pick's Start on the Coach's pick tab opens All options prefilled", async () => {
+    stubApi(undefined, { '/api/picks': picksView() });
     const { user } = open();
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Practice' })).toBeInTheDocument();
+    await user.click(await screen.findByRole('link', { name: 'Start: Pitch run' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('/practice?role=kestrel&round=&type=behavioral');
+    expect(await screen.findByRole('tab', { name: 'All options' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('See all options shows the form prefilled from the top pick', async () => {
+    const top = { ...picksView().pick!, practice: { question: 'under' } };
+    stubApi(undefined, { '/api/picks': picksView({ pick: top }), '/api/questions/under': question({ id: 'under', title: 'Managing an underperformer', category: 'people-management' }) });
+    const { user } = open();
+
+    await user.click(await screen.findByRole('button', { name: 'See all options' }));
     expect(screen.getByRole('tab', { name: 'All options' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByTestId('location')).toHaveTextContent('/practice?question=under');
+    expect(await screen.findByText(/Managing an underperformer/)).toBeInTheDocument();
+  });
+
+  it('opens on All options without a plan, and the pick tab points to Getting started', async () => {
+    stubApi(undefined, { '/api/picks': picksView({ hasPlan: false, pick: null, alternates: [] }) });
+    const { user } = open();
+
+    expect(await screen.findByRole('tab', { name: 'All options' })).toHaveAttribute('aria-selected', 'true');
     await user.click(screen.getByRole('tab', { name: "Coach's pick" }));
-    expect(screen.getByText(/Recommendations from your coach arrive in M4/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'See all options' }));
-    expect(screen.getByRole('tab', { name: 'All options' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('link', { name: 'Get started' })).toHaveAttribute('href', '/plan/start');
+  });
+
+  it('says to choose a library folder on the pick tab without one', async () => {
+    stubApi(undefined, { '/api/picks': picksView({ library: false, hasPlan: false, pick: null, alternates: [] }) });
+    const { user } = open();
+
+    await user.click(await screen.findByRole('tab', { name: "Coach's pick" }));
+    expect(screen.getByRole('link', { name: 'Open Settings' })).toHaveAttribute('href', '/settings');
+    expect(screen.queryByRole('link', { name: 'Get started' })).toBeNull();
+  });
+
+  it('opens on All options when the address asks for it, even with a plan', async () => {
+    stubApi(undefined, { '/api/picks': picksView() });
+    open('/practice?tab=all');
+    expect(await screen.findByRole('tab', { name: 'All options' })).toHaveAttribute('aria-selected', 'true');
   });
 
   it('offers the types, with system design and coding in M7 and the full loop in M8', async () => {
@@ -44,7 +92,7 @@ describe('Practice screen', () => {
     expect(radio('General')).toBeChecked();
     expect(radio(/^At the end/)).toBeChecked();
     expect(radio(/^After each answer.*later feature/)).toBeDisabled();
-    expect(radio(/^Live coach hints.*M4/)).toBeDisabled();
+    expect(radio(/^Live coach hints.*Coming later/)).toBeDisabled();
     expect(radio(/^Typing/)).toBeChecked();
     expect(radio(/^Push to talk.*M5/)).toBeDisabled();
     expect(screen.getByText(/typed answers go to the AI provider set for the Interviewer job/)).toBeInTheDocument();
@@ -206,6 +254,19 @@ describe('Practice for a role (011)', () => {
     expect(radio('Northwind Robotics · Senior EM')).toBeChecked();
     expect(radio(/^Bar raiser/)).toBeChecked();
     expect(screen.getByText(/No level set for this role yet/)).toBeInTheDocument();
+  });
+
+  it('keeps the type from ?type over the type the round names (plan links, 012)', async () => {
+    withRoles();
+    open(`/practice?role=${SLUG}&round=Onsite%3A%20people%20management&type=behavioral`);
+    expect(await screen.findByRole('combobox', { name: 'Round' })).toHaveValue('Onsite: people management');
+    expect(radio(/^Behavioral/)).toBeChecked();
+  });
+
+  it('preselects the type from ?type alone', async () => {
+    withRoles();
+    open('/practice?type=people-management');
+    expect(await screen.findByRole('radio', { name: /^People management/ })).toBeChecked();
   });
 
   it('chooses No specific round for a round the role does not have', async () => {

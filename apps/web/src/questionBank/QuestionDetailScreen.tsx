@@ -101,6 +101,7 @@ function Detail({ q, taxonomy, scale }: { q: Question; taxonomy: TaxonomyWithCou
       <div className="actions">
         <Link className="button-primary" to={`${BANK}/questions/${encodeURIComponent(q.id)}/edit`}>Edit</Link>
         <PracticeAction q={q} />
+        <Link className="button-ghost" to={`/coach?${new URLSearchParams({ mode: 'prep', question: q.id }).toString()}`}>Prep with coach</Link>
         {q.origin === 'library' && <button type="button" className="button-ghost" onClick={() => void remove.run()}>{remove.label}</button>}
       </div>
       <p role="status" className={status.isError ? 'status status-error' : 'status'}>{status.message}</p>

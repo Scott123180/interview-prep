@@ -30,14 +30,14 @@ describe('destinations', () => {
   it('names the milestone each placeholder arrives in', () => {
     const milestones = Object.fromEntries(destinations.map((d) => [d.id, d.milestone]));
     expect(milestones).toEqual({
-      today: 'M4',
+      today: null,
       roles: null,
-      plan: 'M4',
+      plan: null,
       practice: null,
       'question-bank': null,
       'story-bank': 'M6',
       history: null,
-      coach: 'M4',
+      coach: null,
       inbox: null,
       settings: null,
     });

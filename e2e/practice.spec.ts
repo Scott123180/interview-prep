@@ -13,7 +13,7 @@ async function savedSession(page: Page): Promise<{ file: string; text: string }>
 }
 
 test('set up a behavioral mock, answer a question and its follow-up, and find the session file', async ({ page }) => {
-  await page.goto('/practice');
+  await page.goto('/practice?tab=all');
   await expect(page.getByRole('heading', { level: 1, name: 'Practice' })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'All options' })).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('radio', { name: '1 question' }).check();

@@ -134,6 +134,66 @@ built-in file overrides it.
   filters by `role`. Round names map to types and personas through the `rounds` words in
   `content/taxonomy.yaml` and persona front matter (D-153, D-163). Contracts:
   `specs/011-practice-for-role/contracts/`.
+- The prep plan (feature 012) goes through `apps/server/src/plan/`. One plan lives in
+  `plans/main/` (D-175): `intake.yaml` (the Getting started answers), `plan.yaml` (start Monday,
+  weekly minutes, rules, layers with the dated rounds they are keyed to, weeks of items, readiness
+  targets) and an append-only `changes.jsonl` (change lines with before/after patches, and undo
+  lines, D-178). Build saves the intake, then makes one `forJob('planner').complete` call
+  (`prompts/planner/`, 300 s) outside the write queue; the answer is checked against the library
+  (`answer.ts`: unknown layers, weeks and references dropped and counted) and the rules are
+  enforced in code (`enforce.ts`: items moved off non-practice days, mocks over the limit and
+  overlay items trimmed until the foundation floor and the weekly capacity hold; a week without
+  foundation time rejects the draft, D-177). Item states from sessions (`progress.ts`, D-180),
+  readiness labels (`readiness.ts`, D-181), layer shares and week flags are derived on read, never
+  stored. Every read first reconciles round dates with the roles (`adjust.ts`): a moved round
+  shifts its keyed items by whole plan weeks and logs `auto-adjust` (D-179). Undo applies a line's
+  `before` patch only while the plan still holds its `after` (else 409 `overtaken`). What changed
+  merges `inbox.changes()` into the plan's log without moving files (D-172); facts come from
+  `history.facts()` (D-182). Contracts: `specs/012-prep-plan/contracts/`.
+- The coach's pick (feature 013) goes through `apps/server/src/picks/`. Candidates are computed in
+  code from the plan view (012's item states and readiness, never re-derived), active roles'
+  dated rounds, `history.facts()` (with rubric dimension scores, D-198) and the library:
+  this week's to-do items with a Practice prefill, rounds in the next 14 days not covered by an
+  item, weak rubric dimensions of the newest 5 graded sessions of the last 30 days, and the first
+  never-practiced question of a weak category (`candidates.ts`). `score.ts` scores them with the
+  formula of D-195 (the parts are stored per pick) and merges candidates that open the same
+  Practice prefill. The top 3 are worded by one `forJob('coach').complete` call
+  (`prompts/coach/picks*`, 120 s) that answers by number and may only reorder them (D-197); a
+  failure keeps the template reasons from `reasons.ts` and records the message. The result is
+  cached in `plans/main/picks.yaml` with the day, `generated_at` and a basis hash of the inputs
+  (`file.ts`, D-196); `GET /api/picks` never calls the AI and says `pending` when the cache is
+  out of date, and the screens then ask `POST /api/picks/refresh` (single-flight, D-191). Not
+  today is stored for the day in the same file (D-192). Today (`apps/server/src/today/`,
+  `GET /api/today`) owns no file: it reads the plan view, roles, history and the inbox. Contracts:
+  `specs/013-today-and-picks/contracts/`.
+- Re-planning (feature 014) lives in the same module, `apps/server/src/plan/`, and shares the
+  plan's queue, files and change log. The schedule state (on track, slightly behind, behind, at
+  risk) is computed in code from item states, due days and dated rounds (D-212). When a plan is
+  only slightly behind, the plan read rolls missed items forward once (`rolled: true`) and logs
+  an `auto-adjust` line with Undo. The four catch-up options (Trim to essentials, Add time, Narrow
+  focus, Pause for a week) and the "Fit to N h" week options are deterministic. They use one value
+  score and one placement routine (D-214, D-215). Rebuild makes one `planner` call
+  (`prompts/planner/replan.md`). Its answer goes through 012's `checkAnswer` and `enforcePlan`
+  with per-week capacities, and the result is kept in `plans/main/proposal.yaml` until Apply.
+  Previews carry a basis hash of the plan, the item states and the day. Apply refuses a stale
+  basis (409 `stale`), then writes one `re-plan` line that holds the whole previous plan, so one
+  Undo reverts it (D-218). `diffOf` and the `PlanDiff` component are public, so 015's proposals
+  can reuse them. Contracts: `specs/014-replan/contracts/`.
+- Coach chat (feature 015) lives in `apps/server/src/coach/`. Each conversation is one file,
+  `coach/<date>-<mode>-<slug>.md`: front matter (mode, title, the sources it may see, provider,
+  model and effort, the linked session or question, proposals and their state) and a readable
+  transcript under `## You · <time>` and `## Coach · <time>` headings (D-229). A reply runs on the
+  `coach` job's long-lived conversation (`openConversation`, prompt id `coach/<mode>`, system =
+  `prompts/coach/system.md` plus the mode's prompt). The context is rebuilt from the other
+  modules' public views on every message, within fixed budgets per source (24,000 characters in
+  all, D-225), and sent wrapped by `prompts/coach/context.md` only when it changed (D-223). A
+  conversation opened again, or after a failure or Stop, starts a new provider conversation that
+  first gets the newest 30,000 characters of the transcript (`prompts/coach/resume.md`, D-230).
+  A plan change is a `<plan-change>` JSON block at the end of a reply; the stream filter keeps it
+  out of the shown text (D-221, D-226). The plan module turns it into a proposal with 012's
+  enforcement (`plan/coach.ts`, `trimIncoming`), previews it with 014's `diffOf` and basis, and
+  applies it through the same `writeProposal` path as a re-plan: one `coach` line, one Undo
+  (D-227, D-228). Contracts: `specs/015-coach-chat/contracts/`.
 
 ## AI: Claude and Gemini through their CLIs
 

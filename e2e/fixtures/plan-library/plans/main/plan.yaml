@@ -1,0 +1,158 @@
+start: 2026-12-21
+weekly_minutes: 300
+rules:
+  practice_days:
+    - mon
+    - wed
+    - thu
+    - sat
+  max_mocks_per_week: 3
+  foundation_floor: 25
+generated: 2026-12-21T09:00:00.000Z
+generated_with:
+  provider: fake
+  model: claude-opus-5-5
+  effort: high
+note: Kestrel's screen comes first, so this week opens with your pitch; Northwind's onsite gets the design work after.
+layers:
+  - id: foundation
+    summary: Core stories, people management and design fundamentals at Senior EM.
+    rounds: []
+  - id: northwind-robotics-senior-em-autonomy-platform
+    summary: Data-platform design, values and a safety story for the onsite.
+    rounds:
+      - name: "Onsite: behavioral (values), people management, system design, coding, VP chat"
+        date: 2027-01-14
+  - id: kestrel-health-staff-software-engineer
+    summary: Pitch and "why Kestrel" for the recruiter screen.
+    rounds:
+      - name: Recruiter screen
+        date: 2026-12-23
+weeks:
+  - theme: Pitch and core stories
+    items:
+      - id: i1
+        title: Write six core stories
+        layer: foundation
+        also: []
+        kind: story
+        minutes: 60
+        day: mon
+        reason: Every role draws on the same stories; write them once.
+        status: done
+      - id: i2
+        title: Pitch and "why Kestrel" run
+        layer: kestrel-health-staff-software-engineer
+        also: []
+        kind: mock
+        minutes: 30
+        day: wed
+        category: behavioral
+        round: Recruiter screen
+        reason: The screen is in two days.
+      - id: i3
+        title: "Design mock: fleet telemetry pipeline"
+        layer: northwind-robotics-senior-em-autonomy-platform
+        also:
+          - foundation
+        kind: mock
+        minutes: 60
+        day: sat
+        category: system-design
+        question: design-notification-service
+        round: "Onsite: behavioral (values), people management, system design, coding, VP chat"
+        reason: Design is your lowest self-rating and part of the onsite.
+      - id: i4
+        title: Leading a production incident
+        layer: foundation
+        also: []
+        kind: drill
+        minutes: 35
+        day: thu
+        category: behavioral
+        question: behavioral-led-incident
+        reason: Ownership stories score well for Senior EM.
+      - id: i5
+        title: Read Kestrel's engineering blog
+        layer: kestrel-health-staff-software-engineer
+        also: []
+        kind: research-later
+        minutes: 30
+        reason: Research arrives later; note what stands out.
+  - theme: People management depth
+    items:
+      - id: i6
+        title: Managing an underperformer
+        layer: foundation
+        also: []
+        kind: mock
+        minutes: 45
+        day: mon
+        category: people-management
+        question: people-underperformer
+        reason: People management is part of every EM loop.
+      - id: i7
+        title: "Story: a safety call you made"
+        layer: northwind-robotics-senior-em-autonomy-platform
+        also: []
+        kind: story
+        minutes: 30
+        day: wed
+        reason: Northwind's values round asks about safety.
+      - id: i8
+        title: Staff design and coding
+        layer: kestrel-health-staff-software-engineer
+        also: []
+        kind: drill
+        minutes: 60
+        category: system-design
+        condition: Kestrel moves you forward after the screen
+        reason: Only worth the time once the screen goes well.
+  - theme: Northwind loop rehearsal
+    items:
+      - id: i9
+        title: Full loop as Northwind
+        layer: northwind-robotics-senior-em-autonomy-platform
+        also: []
+        kind: mock
+        minutes: 120
+        day: sat
+        category: behavioral
+        round: "Onsite: behavioral (values), people management, system design, coding, VP chat"
+        reason: Rehearse the whole onsite once before the date.
+      - id: i10
+        title: Estimates drill
+        layer: foundation
+        also: []
+        kind: drill
+        minutes: 45
+        day: wed
+        category: system-design
+        reason: Quick numbers keep design answers grounded.
+  - theme: Final polish
+    items:
+      - id: i11
+        title: Review your weakest answers
+        layer: foundation
+        also:
+          - northwind-robotics-senior-em-autonomy-platform
+        kind: review
+        minutes: 60
+        day: mon
+        reason: The last week is for fixing gaps, not new material.
+readiness:
+  - layer: northwind-robotics-senior-em-autonomy-platform
+    round: "Onsite: behavioral (values), people management, system design, coding, VP chat"
+    category: behavioral
+    target: 3.5
+  - layer: northwind-robotics-senior-em-autonomy-platform
+    round: "Onsite: behavioral (values), people management, system design, coding, VP chat"
+    category: system-design
+    target: 3.5
+  - layer: kestrel-health-staff-software-engineer
+    round: Recruiter screen
+    category: behavioral
+    target: 3
+  - layer: foundation
+    category: people-management
+    target: 3

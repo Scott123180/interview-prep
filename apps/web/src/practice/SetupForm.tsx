@@ -118,7 +118,7 @@ function Timing({ setup, change }: Omit<PartProps, 'options'>) {
       <ChoiceGroup legend="Feedback" name="feedback" value={setup.feedback} onChange={() => undefined} choices={[
         { value: 'end', label: 'At the end' },
         { value: 'after-each', label: 'After each answer', unavailable: 'Coming in a later feature' },
-        { value: 'hints', label: 'Live coach hints', unavailable: 'Coming in M4' },
+        { value: 'hints', label: 'Live coach hints', unavailable: 'Coming later' },
       ]} />
       <ChoiceGroup legend="Answer by" name="answer-by" value="typing" onChange={() => undefined} choices={[
         { value: 'push', label: 'Push to talk', unavailable: 'Coming in M5' },
@@ -146,7 +146,10 @@ function initial(options: SetupOptions, prefill: Prefill): { setup: PracticeSetu
   const setup = defaultSetup(options, prefill);
   const role = prefill.role;
   if (!role) return { setup: prefill.setup ? clearRole(setup) : setup, chosen: null };
-  const applied = applyRole(setup, options, role.detail.role, role.round);
+  const hinted = applyRole(setup, options, role.detail.role, role.round);
+  // A question or type in the address wins over the type the round names (D-183).
+  const asked = setup.source.kind === 'question' || (prefill.type !== undefined && setup.type === prefill.type);
+  const applied = asked ? { ...hinted, setup: { ...hinted.setup, type: setup.type, source: setup.source } } : hinted;
   // Practice again keeps the earlier choices; only its round follows what the Round select can show.
   const kept = { ...setup, role: role.round ? { slug: role.detail.role.slug, round: role.round } : { slug: role.detail.role.slug } };
   return { setup: prefill.setup ? kept : applied.setup, chosen: { detail: role.detail, notes: applied.notes, round: role.round } };

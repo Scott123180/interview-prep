@@ -6,6 +6,7 @@ import type { FeedbackService } from '../feedback/index.ts';
 import { PracticeError, type PracticeService } from '../practice/index.ts';
 import type { RoleService } from '../roles/index.ts';
 import { attemptsOf } from './attempts.ts';
+import { factsOf, type SessionFact } from './facts.ts';
 import { listOptions, type RecordContext, roleNamesOf, subcategoriesOf, toEntry } from './entries.ts';
 import { localDay, matchesQuery, type Row } from './filter.ts';
 import { searchTerms } from './fold.ts';
@@ -71,7 +72,12 @@ export function createHistoryService(options: HistoryServiceOptions) {
     return { deleted: id };
   }
 
-  return { list, attempts, remove };
+  /** Facts about every valid session, for the prep plan (012). */
+  async function facts(): Promise<SessionFact[]> {
+    return factsOf((await index.load()).filter(isValid), practice.isRunning);
+  }
+
+  return { list, attempts, remove, facts };
 }
 
 export type HistoryService = ReturnType<typeof createHistoryService>;

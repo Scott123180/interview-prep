@@ -47,11 +47,11 @@ describe('app shell navigation', () => {
   });
 
   it('shows the placeholder heading, purpose and milestone', () => {
-    renderAt('/plan');
+    renderAt('/story-bank');
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Prep plan' })).toBeInTheDocument();
-    expect(screen.getByText(/Your week-by-week plan/)).toBeInTheDocument();
-    expect(screen.getByText('Coming in M4')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Story bank' })).toBeInTheDocument();
+    expect(screen.getByText(/Reusable STAR stories/)).toBeInTheDocument();
+    expect(screen.getByText('Coming in M6')).toBeInTheDocument();
   });
 
   it('names the current screen in the document title', () => {

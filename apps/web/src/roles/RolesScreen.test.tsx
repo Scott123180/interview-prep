@@ -1,5 +1,6 @@
 import { fireEvent, screen, within } from '@testing-library/react';
-import type { RoleList, RoleSummary } from '@interview-prep/shared';
+import type { ReadinessView, RoleList, RoleSummary } from '@interview-prep/shared';
+import { planBody, planView } from '../plan/fixtures.ts';
 import { describe, expect, it } from 'vitest';
 import { type Call, renderRoute, stubFetch } from '../test/fakeApi.tsx';
 import { detail, summary } from './fixtures.ts';
@@ -106,5 +107,37 @@ describe('Roles screen: archived roles', () => {
     expect(calls.find((c) => c.method === 'PUT')).toMatchObject({ url: '/api/roles/old/archived', body: { archived: false } });
     expect(await within(lane('Applied')).findByRole('link', { name: 'Old Co' })).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Restored Old Co.');
+  });
+});
+
+describe('Roles screen: readiness from the plan', () => {
+  const row = (layer: string, label: ReadinessView['label'], mean: number | null) => ({ layer, layerName: layer, round: null, category: 'behavioral', categoryName: 'Behavioral', target: 3, mean, sessions: mean === null ? 0 : 2, label });
+
+  function withPlan(rows: ReadinessView[]) {
+    stubFetch((call: Call) => {
+      if (call.url === '/api/roles') return { body: list([NORTHWIND, FERROUS]) };
+      if (call.url === '/api/plan') return { body: planView({ plan: planBody({ readiness: rows }) }) };
+      return undefined;
+    });
+  }
+
+  it('labels a role in the plan with its weakest readiness, the number on hover, and the foundation above the board', async () => {
+    withPlan([row('northwind', 'on-track', 3.5), row('northwind', 'almost', 2.6), row('foundation', 'needs-work', 1.8)]);
+    open();
+    const card = (await screen.findByRole('link', { name: 'Northwind Robotics' })).closest('li')!;
+    const label = await within(card).findByRole('button', { name: 'Almost there' });
+    expect(label).toHaveAttribute('title', '2.6 of 5 (target 3) from 2 graded sessions');
+    expect(within(screen.getByRole('link', { name: 'Ferrous Pay' }).closest('li')!).queryByRole('button')).toBeNull();
+    const foundation = screen.getByText(/^Foundation readiness/);
+    expect(within(foundation).getByRole('button', { name: 'Needs work' })).toBeInTheDocument();
+    expect(within(foundation).getByRole('link', { name: 'Open plan' })).toHaveAttribute('href', '/plan');
+  });
+
+  it('shows no readiness without a plan', async () => {
+    api(list([NORTHWIND]));
+    open();
+    await screen.findByRole('link', { name: 'Northwind Robotics' });
+    expect(screen.queryByText(/^Foundation readiness/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /Almost there|Needs work|On track|Not measured/ })).toBeNull();
   });
 });

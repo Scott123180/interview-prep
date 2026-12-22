@@ -1,10 +1,11 @@
 import { defineConfig, devices } from '@playwright/test';
-import { e2eEnvironment, FIXTURE_LIBRARY, webServers } from './e2e/support/servers.ts';
+import { e2eEnvironment, FIXTURE_LIBRARY, FIXTURE_PLAN_LIBRARY, webServers } from './e2e/support/servers.ts';
 
 // Headless only (constitution III). Run through `npm run screenshots -- M<n>`.
 const API_PORT = 4418;
 const WEB_PORT = 5274;
-const env = e2eEnvironment('shots', { seed: FIXTURE_LIBRARY });
+// The fixture plan is seeded here only: the E2E journeys build their own plan (D-184).
+const env = e2eEnvironment('shots', { seed: [FIXTURE_LIBRARY, FIXTURE_PLAN_LIBRARY] });
 
 export default defineConfig({
   testDir: 'e2e/screenshots',
@@ -20,5 +21,10 @@ export default defineConfig({
     colorScheme: 'light',
     baseURL: `http://127.0.0.1:${WEB_PORT}`,
   },
+  projects: [
+    { name: 'main', testIgnore: '**/behind.screenshot.ts' },
+    // The behind-schedule shots rewrite the fixture plan, so they run after every other shot (014).
+    { name: 'behind', testMatch: '**/behind.screenshot.ts', dependencies: ['main'] },
+  ],
   webServer: webServers({ apiPort: API_PORT, webPort: WEB_PORT, configFile: env.configFile }),
 });

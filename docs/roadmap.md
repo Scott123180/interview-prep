@@ -52,17 +52,17 @@ and dropped files.
 | 010 | context-inbox | Drop, paste and watch folder; AI extraction into suggestions; apply or dismiss with a change log; new role from a job description; questions extracted from pasted text (completes import) | context-inbox, import | done (suite 18.6 s) |
 | 011 | practice-for-role | Mock tailored to a role: confirmed level, job description themes, rounds; "Practice for" option in Practice | setup, role (Prep tab) | done (suite 19.3 s) |
 
-## M4 — Coach and the layered plan · status: todo
+## M4 — Coach and the layered plan · status: approved
 
 **Outcome:** a guide. The coach builds and adapts a plan across your roles and tells you what to
 do today.
 
 | # | Feature | Scope | Screens | Status |
 |---|---------|-------|---------|--------|
-| 012 | prep-plan | Getting started intake, plan generation (foundation plus role overlays), plan screen with capacity, layer filter, the "what changed" log with undo, plan rules | plan-intake, plan | todo |
-| 013 | today-and-picks | Today screen, coach's pick with reasons, Practice "Coach's pick" tab, readiness by role and round | today, setup | todo |
-| 014 | replan | Behind-schedule detection and the four re-plan options with a preview | catch-up | todo |
-| 015 | coach-chat | Coach modes (ask, check-in, debrief, prep a question), plan-change proposals with Apply, context toggles | coach | todo |
+| 012 | prep-plan | Getting started intake, plan generation (foundation plus role overlays), plan screen with capacity, layer filter, the "what changed" log with undo, plan rules | plan-intake, plan | done (suite 21.3 s) |
+| 013 | today-and-picks | Today screen, coach's pick with reasons, Practice "Coach's pick" tab, readiness by role and round | today, setup | done (suite 22.4 s) |
+| 014 | replan | Behind-schedule detection and the four re-plan options with a preview | catch-up | done (suite 23.6 s) |
+| 015 | coach-chat | Coach modes (ask, check-in, debrief, prep a question), plan-change proposals with Apply, context toggles | coach | done (suite 26.7 s) |
 
 ## M5 — Voice · status: todo
 

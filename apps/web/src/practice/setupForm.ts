@@ -61,6 +61,8 @@ export interface Prefill {
   setup?: PracticeSetup | undefined;
   /** A role from the address (`?role=&round=`) or the earlier setup (011). */
   role?: { detail: RoleDetail; round: string | undefined } | undefined;
+  /** A type from the address (`?type=`, plan links in 012). */
+  type?: string | undefined;
 }
 
 /** The form's starting values: an earlier setup, a question to practice, or the defaults. */
@@ -71,7 +73,7 @@ export function defaultSetup(options: SetupOptions, prefill: Prefill = {}): Prac
   const q = prefill.question;
   const practiceQuestion = q && available.some((t) => t.id === q.category) ? q : undefined;
   return {
-    type: practiceQuestion?.category ?? available[0]?.id ?? '',
+    type: practiceQuestion?.category ?? available.find((t) => t.id === prefill.type)?.id ?? available[0]?.id ?? '',
     level: defaultLevel(options.scale),
     persona: persona?.id ?? '',
     pushback: persona?.pushback ?? 'medium',

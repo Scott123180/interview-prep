@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import {
   type AddItemRequest,
   type AiSuggestion,
+  type ChangeView,
   ENTITY_ID_PATTERN,
   type InboxItem,
   type InboxView,
@@ -267,6 +268,16 @@ export function createInbox(options: InboxOptions) {
     });
   }
 
+  /** Applied changes, newest first, with item titles and undo times: What changed on the plan reads these (012, D-172). */
+  async function changes(): Promise<ChangeView[]> {
+    const dir = inboxDir();
+    if (dir === undefined) return [];
+    const [log, list, setting] = await Promise.all([readLog(dir), roles.list(), extraction.setting()]);
+    const recent = buildView({ libraryDir: content.roots().libraryDir, folder: dir, items: [], issues: [], log, roles: list.roles, extraction: setting }).changes;
+    const title = async (item: string) => (await itemOrNone(item).catch(() => undefined))?.title ?? null;
+    return Promise.all(recent.map(async (c) => ({ ...c, itemTitle: await title(c.item) })));
+  }
+
   async function questionsPreview(id: string, sid: string): Promise<QuestionsPreview> {
     const item = await load(id);
     const s = suggestionIn(item, sid);
@@ -293,6 +304,7 @@ export function createInbox(options: InboxOptions) {
     restore: (id: string, sid: string) => setState(id, sid, 'dismissed', 'pending'),
     setDismissed: (id: string, dismissed: boolean) => changeItem(id, (item) => ({ ...item, status: dismissed ? 'dismissed' : 'new' })),
     undo,
+    changes,
     questionsPreview,
     markImported,
     close: async () => watcher?.close(),
