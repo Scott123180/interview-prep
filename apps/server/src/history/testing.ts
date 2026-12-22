@@ -1,0 +1,97 @@
+import { renderTranscript, type TranscriptEntry } from '@interview-prep/shared';
+import { stringify } from 'yaml';
+import { markdown, questionMd, writeBuiltIn, writeTree } from '../content/testing.ts';
+
+/** Test-only builders for session folders in a temp library. */
+
+export const ENTRIES: TranscriptEntry[] = [
+  { speaker: 'interviewer', kind: 'question', question: 1, text: 'Tell me about an incident you led.' },
+  { speaker: 'you', kind: 'answer', question: 1, text: 'During a canary rollout the error rate jumped. We rolled back in 22 minutes.' },
+  { speaker: 'interviewer', kind: 'follow-up', question: 1, text: 'What changed afterwards?' },
+  { speaker: 'you', kind: 'answer', question: 1, text: 'We added an automatic rollback.' },
+  { speaker: 'interviewer', kind: 'question', question: 2, text: 'Tell me about unclear requirements.' },
+  { speaker: 'you', kind: 'answer', question: 2, text: 'We shipped a thin first version.' },
+  { speaker: 'interviewer', kind: 'closing', question: null, text: 'Thanks.' },
+];
+
+export interface SessionSpec {
+  id: string;
+  started?: string;
+  ended?: string | null;
+  status?: 'active' | 'completed' | 'ended-early';
+  type?: string;
+  level?: string;
+  persona?: string;
+  paused_ms?: number;
+  questions?: string[];
+  titles?: string[];
+  entries?: TranscriptEntry[];
+}
+
+/** A valid `session.md`; `ended: null` leaves the end out. */
+export function sessionMd(spec: SessionSpec): string {
+  const { titles = ['Leading an incident', 'Unclear requirements'], entries = ENTRIES, ended = '2026-12-09T16:28:00.000Z', ...rest } = spec;
+  const front = {
+    id: rest.id,
+    started: rest.started ?? '2026-12-09T16:00:00.000Z',
+    ...(ended === null ? {} : { ended }),
+    status: rest.status ?? 'completed',
+    type: rest.type ?? 'behavioral',
+    level: rest.level ?? 'senior_em',
+    persona: rest.persona ?? 'hiring-manager',
+    pushback: 'medium',
+    feedback: 'end',
+    length: { questions: 3 },
+    source: { kind: 'random' },
+    ai: { provider: 'fake', model: 'claude-opus-5-5', effort: 'low' },
+    paused_ms: rest.paused_ms ?? 0,
+    questions: rest.questions ?? ['q-incident', 'q-unclear'],
+  };
+  return `---\n${stringify(front)}---\n${renderTranscript('Behavioral', entries, titles)}`;
+}
+
+/** A valid `feedback.md` for `session` with the given signal and per-question scores. */
+export function feedbackMd(session: string, signal = 'lean-hire', scores: number[] = [4, 3], ids = ['q-incident', 'q-unclear']): string {
+  const front = {
+    session,
+    graded: '2026-12-09T16:35:00.000Z',
+    level: { id: 'senior_em', name: 'Senior EM' },
+    rubric: { id: 'behavioral-em', name: 'Behavioral' },
+    ai: { provider: 'fake', model: 'claude-opus-5-5', effort: 'high' },
+    signal,
+    summary: 'Clear.',
+    dimensions: [{ id: 'structure', name: 'Structure', score: 4, comment: 'Clear.', evidence: [] }],
+    questions: scores.map((score, i) => ({
+      number: i + 1,
+      id: ids[i],
+      title: `Question ${i + 1}`,
+      score,
+      comment: `Comment ${i + 1}.`,
+      strengths: [`Strength ${i + 1}`],
+      gaps: [`Gap ${i + 1}`],
+      highlights: [{ quote: 'We rolled back in 22 minutes.', kind: 'strong', note: '' }],
+      outline: [
+        { label: 'Situation', text: 'An incident' },
+        { label: 'Result', text: '22 minutes' },
+      ],
+    })),
+    next_steps: ['One.', 'Two.'],
+  };
+  return `---\n${stringify(front)}---\nbody\n`;
+}
+
+/** Write session folders under `<library>/sessions/`. */
+export async function writeSessions(libraryDir: string, files: Record<string, string>): Promise<void> {
+  await writeTree(libraryDir, Object.fromEntries(Object.entries(files).map(([path, text]) => [`sessions/${path}`, text])));
+}
+
+/** Built-in content for history tests: two behavioral subcategories, a coding one, two personas. */
+export async function writeHistoryContent(builtInDir: string): Promise<void> {
+  await writeBuiltIn(builtInDir, {
+    'questions/q-incident.md': questionMd({ id: 'q-incident', title: 'Leading an incident', subcategory: 'failure' }),
+    'questions/q-unclear.md': questionMd({ id: 'q-unclear', title: 'Unclear requirements', subcategory: 'conflict' }),
+    'questions/q-graph.md': questionMd({ id: 'q-graph', title: 'Shortest path', category: 'coding', subcategory: 'graphs' }),
+    'personas/hiring-manager.md': markdown({ name: 'Hiring manager', kind: 'interviewer', pushback: 'medium' }, 'Fair.'),
+    'personas/bar-raiser.md': markdown({ name: 'Bar raiser', kind: 'interviewer', pushback: 'high' }, 'Probes.'),
+  });
+}

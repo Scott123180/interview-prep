@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { type FeedbackReport, type FeedbackView, type GradeEvent, GradeSchema, type GradingStep, type SessionView, type TurnFailure } from '@interview-prep/shared';
 import { type AiRuntime, isAiFailure } from '../ai/index.ts';
@@ -46,6 +46,9 @@ function toFailure(error: unknown): TurnFailure {
   return { kind: 'crashed', message: `Grading could not finish: ${error instanceof Error ? error.message : String(error)}` };
 }
 
+/** Asked or reported question ids gone from the content, once each (008 hides links to them). */
+const missingIds = (ids: readonly string[], known: ReadonlyMap<string, unknown>) => [...new Set(ids)].filter((id) => !known.has(id));
+
 function stateOf(running: Running | undefined, read: FeedbackRead | undefined): FeedbackView['state'] {
   if (running) return 'grading';
   if (!read) return 'none';
@@ -60,6 +63,8 @@ export function createFeedbackService(options: FeedbackServiceOptions) {
   const prompts = createGraderPrompts(ai.prompts);
   const runs = new Map<string, Running>();
   const failures = new Map<string, TurnFailure>();
+  /** Grades between their request and their start (reading the session); a delete must wait for these too. */
+  const starting = new Map<string, number>();
 
   async function viewOf(session: SessionView): Promise<FeedbackView> {
     const snapshot = content.snapshot();
@@ -78,7 +83,7 @@ export function createFeedbackService(options: FeedbackServiceOptions) {
       blocked: ctx.blocked?.message ?? null,
       rubric: ctx.rubric ? { id: ctx.rubric.id, name: ctx.rubric.name } : null,
       grader: setting,
-      missingQuestions: (report?.questions ?? []).filter((q) => !snapshot.questionsById.has(q.id)).map((q) => q.id),
+      missingQuestions: missingIds([...session.questions.map((q) => q.id), ...(report?.questions ?? []).map((q) => q.id)], snapshot.questionsById),
     };
   }
 
@@ -108,6 +113,8 @@ export function createFeedbackService(options: FeedbackServiceOptions) {
       });
       running.step = 'saving';
       broadcast({ type: 'step', step: 'saving' });
+      // A session deleted meanwhile (008) must not come back as a folder holding only feedback.md.
+      if (!(await stat(ctx.view.file).catch(() => undefined))) throw new Error('the session was deleted while it was being graded.');
       await writeFileAtomic(file, renderFeedbackFile(report, ctx.view.labels.type));
     } catch (error) {
       failure = toFailure(error);
@@ -144,20 +151,34 @@ export function createFeedbackService(options: FeedbackServiceOptions) {
   async function grade(id: string, replace: boolean): Promise<AsyncIterable<GradeEvent>> {
     const joined = runs.get(id);
     if (joined) return subscribe(joined);
-    const session = await practice.get(id);
-    const ctx = gradingContext(session, content.snapshot());
-    if (ctx.blocked) throw new PracticeError(ctx.blocked.code, ctx.blocked.message, 409);
-    const file = fileOf(session);
-    if (!replace && (await readReport(file)) !== undefined) {
-      throw new PracticeError('report_exists', 'This session already has a report. Confirm to grade it again.', 409);
+    starting.set(id, (starting.get(id) ?? 0) + 1);
+    try {
+      const session = await practice.get(id);
+      const ctx = gradingContext(session, content.snapshot());
+      if (ctx.blocked) throw new PracticeError(ctx.blocked.code, ctx.blocked.message, 409);
+      const file = fileOf(session);
+      if (!replace && (await readReport(file)) !== undefined) {
+        throw new PracticeError('report_exists', 'This session already has a report. Confirm to grade it again.', 409);
+      }
+      const running = runs.get(id) ?? start(ctx, file);
+      return subscribe(running);
+    } finally {
+      const left = (starting.get(id) ?? 1) - 1;
+      if (left > 0) starting.set(id, left);
+      else starting.delete(id);
     }
-    const running = runs.get(id) ?? start(ctx, file);
-    return subscribe(running);
+  }
+
+  /** Before the session's folder is deleted: refuse while grading, forget the last failure (D-112). */
+  function release(id: string): void {
+    if (runs.has(id) || starting.has(id)) throw new PracticeError('session_busy', 'This session is being graded. Delete it once grading finishes.', 409);
+    failures.delete(id);
   }
 
   return {
     view: async (id: string) => viewOf(await practice.get(id)),
     grade,
+    release,
     /** Resolves when no grade of this session is running (tests, shutdown). */
     idle: async (id: string) => runs.get(id)?.done,
   };

@@ -16,10 +16,10 @@ test('every nav item opens its screen and becomes current', async ({ page }) => 
 });
 
 test('a deep link survives a reload and unknown paths lead back to Today', async ({ page }) => {
-  await page.goto('/history');
+  await page.goto('/story-bank');
   await page.reload();
-  await expect(page.getByRole('heading', { level: 1, name: 'History' })).toBeVisible();
-  await expect(page.getByText('Coming in M2')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Story bank' })).toBeVisible();
+  await expect(page.getByText('Coming in M6')).toBeVisible();
 
   await page.goto('/no-such-screen');
   await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();

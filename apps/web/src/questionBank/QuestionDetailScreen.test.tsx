@@ -52,13 +52,14 @@ describe('QuestionDetailScreen (US1)', () => {
     expect(screen.getByText('Any level')).toBeInTheDocument();
   });
 
-  it('links Practice this question to Practice prefilled, shows stories and attempts as coming later, and Edit', async () => {
+  it('links Practice this question to Practice prefilled, shows stories as coming later, attempts, and Edit', async () => {
     stubApi(undefined, { questions: [full] });
     open('under');
 
     await screen.findByRole('heading', { level: 1 });
     expect(screen.getByRole('link', { name: 'Practice this question' })).toHaveAttribute('href', '/practice?question=under');
-    expect(screen.getAllByText('Coming in M2')).toHaveLength(1);
+    expect(screen.queryByText('Coming in M2')).toBeNull();
+    expect(await within(screen.getByRole('region', { name: 'Your attempts' })).findByText(/Not practiced yet/)).toBeInTheDocument();
     expect(screen.getByText('Coming in M6')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Edit' })).toHaveAttribute('href', '/question-bank/questions/under/edit');
     expect(screen.queryByRole('button', { name: /Delete|Revert/ })).not.toBeInTheDocument();

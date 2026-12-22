@@ -85,6 +85,14 @@ built-in file overrides it.
   as NDJSON over `POST /api/sessions/:id/feedback`, and a second request joins the running grade
   (D-097). Rubrics live in `content/rubrics/*.yaml` with optional `tracks` and per-dimension
   `signals`. File format: `specs/007-feedback-report/contracts/files.md`.
+- The session record (feature 008) is the server's `apps/server/src/history/` module. It keeps an
+  in-memory index of `sessions/<id>/session.md` and `feedback.md`, checked against each file's
+  stats on every request (changed files re-read, removed folders dropped; D-109), so hand edits and
+  sessions written during the run show at once; nothing else is stored. It answers the filtered,
+  searched list (`GET /api/history`; search folds case and accents and returns one snippet per
+  session, D-110), the attempts at one question (`GET /api/questions/:id/attempts`) and delete
+  (`DELETE /api/sessions/:id`, refused while running or grading). The session page reuses 007's
+  `GET /api/sessions/:id/feedback`. Contracts: `specs/008-history/contracts/`.
 
 ## AI: Claude and Gemini through their CLIs
 

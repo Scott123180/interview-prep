@@ -7,3 +7,4 @@ export * from './aiApi.ts';
 export * from './practiceApi.ts';
 export * from './sessionFile.ts';
 export * from './feedback.ts';
+export * from './historyApi.ts';

@@ -72,7 +72,7 @@ Unknown file keys are ignored. Read problems name the file and the dotted field.
 | blocked | text or null | why this session cannot be graded (running, nothing answered, no rubric) |
 | rubric | `{ id, name }` or null | the rubric a grade would use now |
 | grader | AiUsed | the grader job's current provider, model, effort |
-| missingQuestions | entity id[] | report question ids no longer in the content |
+| missingQuestions | entity id[] | asked or report question ids no longer in the content (widened by 008) |
 
 State transitions:
 

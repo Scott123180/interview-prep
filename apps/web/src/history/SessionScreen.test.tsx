@@ -1,0 +1,155 @@
+import { screen, within } from '@testing-library/react';
+import type { FeedbackView } from '@interview-prep/shared';
+import { describe, expect, it } from 'vitest';
+import { type Reply, renderRoute, stubFetch } from '../test/fakeApi.tsx';
+import { feedbackView, graded, sessionView } from './fixtures.ts';
+import { SessionScreen } from './SessionScreen.tsx';
+
+const VIEW_URL = '/api/sessions/s-1/feedback';
+
+function api(view: FeedbackView | Reply, onDelete: Reply = { body: { deleted: 's-1' } }) {
+  return stubFetch((call) => {
+    if (call.method === 'GET' && call.url === VIEW_URL) return 'state' in view ? { body: view } : view;
+    if (call.method === 'DELETE' && call.url === '/api/sessions/s-1') return onDelete;
+    return undefined;
+  });
+}
+
+const open = () => renderRoute('/history/s-1', '/history/:id', <SessionScreen />);
+const location = () => screen.getByTestId('location');
+
+describe('Session page: transcript and notes', () => {
+  it('shows the facts and one section per question with every entry in order, then the closing', async () => {
+    api(feedbackView());
+    open();
+
+    expect(await screen.findByRole('heading', { level: 1, name: /^Behavioral mock — Dec 9$/ })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'About this session' })).toHaveTextContent('Hiring manager');
+    const first = screen.getByRole('region', { name: 'Q1 · Leading an incident' });
+    expect(within(first).getAllByRole('paragraph').map((p) => p.textContent)).toEqual([
+      'Interviewer: Tell me about an incident you led.',
+      'You: During a canary rollout errors jumped.',
+      'Interviewer (follow-up): What changed afterwards?',
+      'You: We added an automatic rollback.',
+    ]);
+    expect(screen.getByRole('region', { name: 'Closing' })).toHaveTextContent('Interviewer: Thanks for your time.');
+  });
+
+  it('shows each question’s score when graded and links to the attempts of questions that still exist', async () => {
+    api(graded());
+    open();
+
+    const first = await screen.findByRole('region', { name: 'Q1 · Leading an incident' });
+    expect(within(first).getByText('4/5')).toBeInTheDocument();
+    expect(within(first).getByRole('link', { name: 'All attempts' })).toHaveAttribute('href', '/question-bank/questions/q-incident#attempts');
+    const second = screen.getByRole('region', { name: 'Q2 · Unclear requirements' });
+    expect(within(second).getByText('3/5')).toBeInTheDocument();
+    expect(within(second).queryByRole('link', { name: 'All attempts' })).toBeNull();
+  });
+
+  it('links no attempts for a question gone from the content, also before grading', async () => {
+    api(feedbackView({ missingQuestions: ['q-gone'] }));
+    open();
+
+    const second = await screen.findByRole('region', { name: 'Q2 · Unclear requirements' });
+    expect(within(second).queryByRole('link', { name: 'All attempts' })).toBeNull();
+    expect(within(screen.getByRole('region', { name: 'Q1 · Leading an incident' })).getByRole('link', { name: 'All attempts' })).toBeInTheDocument();
+  });
+
+  it('shows the scratchpad as written, or says it was empty', async () => {
+    api(feedbackView());
+    open();
+    expect(await screen.findByText('canary: 4% errors')).toBeInTheDocument();
+  });
+
+  it('says the scratchpad was empty', async () => {
+    api(feedbackView({ session: sessionView({ scratchpad: '' }) }));
+    open();
+    expect(await screen.findByText('Your scratchpad was empty.')).toBeInTheDocument();
+  });
+
+  it('says when nothing was said', async () => {
+    api(feedbackView({ session: sessionView({ transcript: [], questions: [] }), blocked: 'Nothing to grade: no question was answered in this session.' }));
+    open();
+    expect(await screen.findByText('Nothing was said in this session.')).toBeInTheDocument();
+    expect(screen.getByText('Nothing to grade: no question was answered in this session.')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Grade this session' })).toBeNull();
+  });
+});
+
+describe('Session page: the report', () => {
+  it('links to the report with its signal when graded', async () => {
+    api(graded());
+    open();
+    expect(await screen.findByText('Lean hire at Senior EM')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'See feedback report' })).toHaveAttribute('href', '/feedback/s-1');
+  });
+
+  it('offers Grade this session, which opens the feedback screen and starts grading', async () => {
+    api(feedbackView());
+    const { user } = open();
+
+    await user.click(await screen.findByRole('link', { name: 'Grade this session' }));
+
+    expect(location()).toHaveTextContent('/feedback/s-1');
+    expect(location()).toHaveAttribute('data-state', JSON.stringify({ grade: true }));
+  });
+
+  it('points to the running grade and to an unreadable report', async () => {
+    api(feedbackView({ state: 'grading', step: 'grading' }));
+    open();
+    expect(await screen.findByRole('link', { name: 'See progress' })).toHaveAttribute('href', '/feedback/s-1');
+  });
+
+  it('says the report file cannot be read', async () => {
+    api(feedbackView({ state: 'invalid', issue: { file: '/lib/f.md', field: 'signal', message: 'bad' } }));
+    open();
+    expect(await screen.findByText('The report file cannot be read.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open the report' })).toHaveAttribute('href', '/feedback/s-1');
+  });
+
+  it('says the session was not found', async () => {
+    api({ status: 404, body: { error: { code: 'not_found', message: 'No practice session "s-1".' } } });
+    open();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Session not found' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to History' })).toHaveAttribute('href', '/history');
+  });
+});
+
+describe('Session page: delete', () => {
+  it('asks inline, and Cancel keeps the session', async () => {
+    const calls = api(feedbackView());
+    const { user } = open();
+
+    await user.click(await screen.findByRole('button', { name: 'Delete session' }));
+    const confirm = screen.getByRole('group', { name: 'Confirm delete' });
+    expect(confirm).toHaveTextContent('Delete this session? Its transcript, notes and report are removed from your library.');
+    await user.click(within(confirm).getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.queryByRole('group', { name: 'Confirm delete' })).toBeNull();
+    expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
+  });
+
+  it('deletes after confirmation and returns to History with a status', async () => {
+    const calls = api(feedbackView());
+    const { user } = open();
+
+    await user.click(await screen.findByRole('button', { name: 'Delete session' }));
+    await user.click(within(screen.getByRole('group', { name: 'Confirm delete' })).getByRole('button', { name: 'Delete session' }));
+
+    expect(calls.filter((c) => c.method === 'DELETE').map((c) => c.url)).toEqual(['/api/sessions/s-1']);
+    expect(location()).toHaveTextContent('/history');
+    expect(location()).toHaveAttribute('data-state', JSON.stringify({ status: 'Deleted the session from Dec 9.' }));
+  });
+
+  it('shows a refusal', async () => {
+    api(feedbackView(), { status: 409, body: { error: { code: 'session_busy', message: 'This session is being graded. Delete it once grading finishes.' } } });
+    const { user } = open();
+
+    await user.click(await screen.findByRole('button', { name: 'Delete session' }));
+    await user.click(within(screen.getByRole('group', { name: 'Confirm delete' })).getByRole('button', { name: 'Delete session' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('This session is being graded.');
+    expect(location()).toHaveTextContent('/history/s-1');
+  });
+});

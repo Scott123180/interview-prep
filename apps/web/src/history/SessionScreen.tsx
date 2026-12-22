@@ -1,0 +1,74 @@
+import { HIRING_SIGNAL_LABELS, type FeedbackView } from '@interview-prep/shared';
+import { Link, useParams } from 'react-router';
+import { useApi } from '../api/useApi.ts';
+import { screenTitle, SessionFacts } from '../feedback/index.ts';
+import { useDocumentTitle } from '../shell/index.ts';
+import { getSession } from './api.ts';
+import { DeleteSession } from './DeleteSession.tsx';
+import { TranscriptSections } from './TranscriptSections.tsx';
+
+/** The report, or the way to get one (FR-016). */
+function ReportCard({ view }: { view: FeedbackView }) {
+  const to = `/feedback/${encodeURIComponent(view.session.id)}`;
+  let body;
+  if (view.state === 'ready' && view.report) {
+    body = (
+      <>
+        <p className="signal-verdict">{`${HIRING_SIGNAL_LABELS[view.report.signal]} at ${view.report.level.name}`}</p>
+        <div className="actions"><Link className="button-primary" to={to}>See feedback report</Link></div>
+      </>
+    );
+  } else if (view.state === 'grading') body = <p>Grading is running. <Link to={to}>See progress</Link></p>;
+  else if (view.state === 'invalid') body = <p>The report file cannot be read. <Link to={to}>Open the report</Link></p>;
+  else if (view.blocked) body = <p className="hint">{view.blocked}</p>;
+  else body = <div className="actions"><Link className="button-primary" to={to} state={{ grade: true }}>Grade this session</Link></div>;
+  return (
+    <section className="card" aria-labelledby="report-title">
+      <h2 id="report-title">Feedback</h2>
+      {body}
+    </section>
+  );
+}
+
+function Loaded({ view }: { view: FeedbackView }) {
+  const { session } = view;
+  useDocumentTitle(screenTitle(session));
+  return (
+    <>
+      <SessionFacts session={session} />
+      <ReportCard view={view} />
+      <h2>Transcript</h2>
+      <TranscriptSections session={session} report={view.report} missing={view.missingQuestions} />
+      <section className="card" aria-labelledby="scratchpad-title">
+        <h2 id="scratchpad-title">Scratchpad</h2>
+        {session.scratchpad ? <p className="scratchpad-text">{session.scratchpad}</p> : <p className="hint">Your scratchpad was empty.</p>}
+      </section>
+      <DeleteSession id={session.id} startedAt={session.startedAt} />
+    </>
+  );
+}
+
+function NotFound({ message }: { message: string }) {
+  useDocumentTitle('Session not found');
+  return (
+    <>
+      <h1 id="screen-title">Session not found</h1>
+      <p>{message}</p>
+      <p><Link to="/history">Back to History</Link></p>
+    </>
+  );
+}
+
+/** One past session: facts, report, transcript, scratchpad, delete (contracts/ui.md). */
+export function SessionScreen() {
+  const id = useParams().id ?? '';
+  const { state } = useApi(() => getSession(id), id);
+  return (
+    <section className="screen" aria-labelledby="screen-title">
+      <Link to="/history" className="back-link">← History</Link>
+      {state.kind === 'loading' && <p className="hint">Loading the session…</p>}
+      {state.kind === 'error' && <NotFound message={state.error.message} />}
+      {state.kind === 'ok' && <Loaded view={state.data} />}
+    </section>
+  );
+}

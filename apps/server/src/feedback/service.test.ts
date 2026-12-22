@@ -1,5 +1,5 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import type { GradeEvent } from '@interview-prep/shared';
 import { stringify } from 'yaml';
 import { describe, expect, it, vi } from 'vitest';
@@ -129,7 +129,13 @@ describe('grading', () => {
 
     expect(view.state).toBe('ready');
     expect(view.report?.questions.map((q) => q.id)).toEqual(['people-underperformer', 'people-hiring']);
-    expect(view.missingQuestions).toEqual(['people-hiring']);
+    expect(view.missingQuestions).toEqual(['people-hiring', 'behavioral-failure']);
+  });
+
+  it('lists asked questions no longer in the library before any grade', async () => {
+    const { service } = await setup();
+
+    expect((await service.view(ID)).missingQuestions).toEqual(['people-hiring', 'behavioral-failure']);
   });
 });
 
@@ -217,6 +223,52 @@ describe('grading failures and grading again', () => {
     expect(events.every((e) => e.type === 'step')).toBe(true);
     expect(errors).toHaveBeenCalled();
     errors.mockRestore();
+  });
+});
+
+
+describe('release before a delete', () => {
+  it('refuses while the session is being graded, then allows it once grading ends', async () => {
+    const { service, release } = await setup({ gate: true });
+    const events = collect(await service.grade(ID, false));
+
+    expect(() => service.release(ID)).toThrow(expect.objectContaining({ code: 'session_busy', status: 409 }));
+    release();
+    await events;
+    expect(() => service.release(ID)).not.toThrow();
+  });
+
+  it('forgets the last grading failure so a later session with the same id starts clean', async () => {
+    const { service } = await setup({ script: { complete: { 'grader/system': { fail: 'usage_limit' } } } });
+    await collect(await service.grade(ID, false));
+
+    service.release(ID);
+
+    expect((await service.view(ID)).failure).toBeNull();
+  });
+});
+
+describe('a session deleted while it is graded', () => {
+  it('writes no report and leaves no folder behind', async () => {
+    const { service, release, file } = await setup({ gate: true });
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const events = collect(await service.grade(ID, false));
+
+    await rm(dirname(file), { recursive: true });
+    release();
+    const last = (await events).at(-1);
+
+    expect(last?.type).toBe('failure');
+    expect(await fileExists(dirname(file))).toBe(false);
+    errors.mockRestore();
+  });
+
+  it('refuses a delete while a grade is still reading the session', async () => {
+    const { service } = await setup();
+
+    const pending = service.grade(ID, false);
+    expect(() => service.release(ID)).toThrow(expect.objectContaining({ code: 'session_busy' }));
+    await collect(await pending);
   });
 });
 
