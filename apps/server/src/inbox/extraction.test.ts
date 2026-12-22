@@ -63,3 +63,23 @@ describe('checkAnswer', () => {
     expect(checked.suggestions[0]!.id).toBe('s4');
   });
 });
+
+describe('story candidates (019)', () => {
+  const REVIEW = 'Sam rebuilt the on-call rotation and cut missed pages to zero in 60 days.';
+  const story = { kind: 'story-candidate' as const, quote: 'cut missed pages to zero in 60 days', title: 'On-call turnaround', situation: null, task: null, action: 'Rebuilt the rotation', result: 'Zero missed pages', competencies: ['performance', 'made-up'] };
+
+  it('lists the competencies a story can show in the request', async () => {
+    const prompt = await extractionRequest(createPromptLoader(), makeItem({ text: REVIEW }), [], '2026-12-21', [{ id: 'performance', name: 'Performance' }]);
+    expect(prompt).toContain('- performance: Performance');
+  });
+
+  it('keeps only known competency ids on a story candidate', () => {
+    const checked = checkAnswer(answer([story]), REVIEW, ROLES, 1, new Set(['performance']));
+    expect(checked.suggestions[0]).toMatchObject({ kind: 'story-candidate', competencies: ['performance'], state: 'pending' });
+  });
+
+  it('lists a repeated competency once, so the draft story file stays valid', () => {
+    const checked = checkAnswer(answer([{ ...story, competencies: ['performance', 'performance'] }]), REVIEW, ROLES, 1, new Set(['performance']));
+    expect(checked.suggestions[0]).toMatchObject({ competencies: ['performance'] });
+  });
+});

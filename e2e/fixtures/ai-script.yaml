@@ -31,32 +31,95 @@ conversation:
 # Fake grader for the feedback journey (007). Quotes come from the answers typed in
 # e2e/feedback.spec.ts and e2e/practice.spec.ts; dimensions match content/rubrics/behavioral-em.yaml.
 complete:
+  # A session for a role with accepted company values (018) is graded with the extra
+  # company-values dimension; every other session gets the plain grade.
   grader/system:
-    signal: lean-hire
-    summary: You bring data to a disagreement. The story ends before a measurable result.
-    dimensions:
-      - { id: structure, score: 4, comment: Clear situation and action., evidence: ["The situation was a disagreement about a launch date."] }
-      - { id: specifics, score: 2, comment: No numbers for the launch or the result., evidence: [] }
-      - { id: ownership, score: 4, comment: You say what you decided., evidence: ["I decided to bring data."] }
-      - { id: leadership, score: 3, comment: Involving the team is the right instinct., evidence: ["I would involve the team earlier."] }
-      - { id: concision, score: 4, comment: Short and on topic., evidence: [] }
-      - { id: delivery, score: 3, comment: Plain sentences., evidence: [] }
-    questions:
-      - number: 1
-        score: 3
-        comment: Say what the data showed and what happened to the launch.
-        strengths: [You brought data instead of opinions]
-        gaps: [No result, No numbers]
-        highlights:
-          - { quote: "I decided to bring data.", kind: strong, note: "" }
-          - { quote: "we would ship sooner", kind: vague, note: Say how much sooner. }
-        outline:
-          - { label: Situation, text: Disagreement about a launch date }
-          - { label: Action, text: "You brought data: [add: which numbers]" }
-          - { label: Result, text: "[add: the launch date you agreed and what happened]" }
-    nextSteps:
-      - Retell this story and end it with the launch result.
-      - Practice three conflict questions, naming one number in each.
+    cases:
+      # A story rehearsal (019) also judges the story's numbered key points; the points are the
+      # story e2e/story-bank.spec.ts saves: 1 Situation, 2 Task, 3 Action, 4 Result.
+      - when: "# Story rehearsal"
+        answer:
+          signal: lean-hire
+          summary: You told the launch story in order and kept it short.
+          dimensions:
+            - { id: structure, score: 4, comment: Situation, task, action and result in order., evidence: [] }
+            - { id: specifics, score: 3, comment: One number; name the data too., evidence: [] }
+            - { id: ownership, score: 4, comment: You say what you decided., evidence: ["I decided to bring data."] }
+            - { id: leadership, score: 3, comment: Bring the team in earlier., evidence: [] }
+            - { id: concision, score: 4, comment: Well under two minutes., evidence: [] }
+            - { id: delivery, score: 4, comment: Plain sentences., evidence: [] }
+          questions:
+            - number: 1
+              score: 4
+              comment: Close with the two weeks you saved.
+              strengths: [Clear order]
+              gaps: [The result came late]
+              highlights: []
+              outline:
+                - { label: Situation, text: Disagreement about a launch date }
+                - { label: Result, text: Shipped two weeks sooner }
+          storyPoints:
+            - { number: 1, landed: true, note: Clear setup. }
+            - { number: 3, landed: true, note: You named the data. }
+            - { number: 4, landed: false, note: Say the two weeks out loud. }
+          nextSteps:
+            - Rehearse it once more and end on the number.
+            - Add a second conflict story.
+      - when: "# Company values"
+        answer:
+          signal: lean-hire
+          summary: You bring data to a disagreement. The story ends before a measurable result.
+          dimensions:
+            - { id: structure, score: 4, comment: Clear situation and action., evidence: ["The situation was a disagreement about a launch date."] }
+            - { id: specifics, score: 2, comment: No numbers for the launch or the result., evidence: [] }
+            - { id: ownership, score: 4, comment: You say what you decided., evidence: ["I decided to bring data."] }
+            - { id: leadership, score: 3, comment: Involving the team is the right instinct., evidence: ["I would involve the team earlier."] }
+            - { id: concision, score: 4, comment: Short and on topic., evidence: [] }
+            - { id: delivery, score: 3, comment: Plain sentences., evidence: [] }
+            - { id: company-values, score: 3, comment: Bringing data fits Write it down; start from what the customer needed., evidence: ["I decided to bring data."] }
+          questions:
+            - number: 1
+              score: 3
+              comment: Say what the data showed and what happened to the launch.
+              strengths: [You brought data instead of opinions]
+              gaps: [No result, No numbers]
+              highlights:
+                - { quote: "I decided to bring data.", kind: strong, note: "" }
+                - { quote: "we would ship sooner", kind: vague, note: Say how much sooner. }
+              outline:
+                - { label: Situation, text: Disagreement about a launch date }
+                - { label: Action, text: "You brought data: [add: which numbers]" }
+                - { label: Result, text: "[add: the launch date you agreed and what happened]" }
+          nextSteps:
+            - Retell this story and end it with the launch result.
+            - Practice three conflict questions, naming one number in each.
+      - when: ""
+        answer:
+          signal: lean-hire
+          summary: You bring data to a disagreement. The story ends before a measurable result.
+          dimensions:
+            - { id: structure, score: 4, comment: Clear situation and action., evidence: ["The situation was a disagreement about a launch date."] }
+            - { id: specifics, score: 2, comment: No numbers for the launch or the result., evidence: [] }
+            - { id: ownership, score: 4, comment: You say what you decided., evidence: ["I decided to bring data."] }
+            - { id: leadership, score: 3, comment: Involving the team is the right instinct., evidence: ["I would involve the team earlier."] }
+            - { id: concision, score: 4, comment: Short and on topic., evidence: [] }
+            - { id: delivery, score: 3, comment: Plain sentences., evidence: [] }
+          questions:
+            - number: 1
+              score: 3
+              comment: Say what the data showed and what happened to the launch.
+              strengths: [You brought data instead of opinions]
+              gaps: [No result, No numbers]
+              highlights:
+                - { quote: "I decided to bring data.", kind: strong, note: "" }
+                - { quote: "we would ship sooner", kind: vague, note: Say how much sooner. }
+              outline:
+                - { label: Situation, text: Disagreement about a launch date }
+                - { label: Action, text: "You brought data: [add: which numbers]" }
+                - { label: Result, text: "[add: the launch date you agreed and what happened]" }
+          nextSteps:
+            - Retell this story and end it with the launch result.
+            - Practice three conflict questions, naming one number in each.
 
   # Fake level calibration for the roles journey (009): any EM role maps to Senior EM.
   calibration/system:
@@ -86,6 +149,14 @@ complete:
           role: null
           suggestions:
             - { kind: new-role, quote: "Senior Engineering Manager, Fleet Software (M3)", company: Osprey Mobility, title: "Senior Engineering Manager, Fleet Software", track: em, levelName: M3, jobDescription: true }
+
+      # A personal document (019): one story candidate, with one competency the app does not know.
+      - when: "Performance review 2025"
+        answer:
+          summary: A performance review with one story worth keeping.
+          role: null
+          suggestions:
+            - { kind: story-candidate, quote: "cut weekly on-call pages from 40 to 6", title: Cutting on-call pages, situation: "On-call paged the team 40 times a week.", task: null, action: "Rebuilt the alerts with the team.", result: "Pages fell from 40 to 6 a week.", competencies: [ownership, made-up-skill] }
 
   # Fake question extraction for the Import paste box (010), quotes from e2e/inbox.spec.ts.
   extraction/questions-system:
@@ -140,3 +211,39 @@ complete:
         answer:
           picks:
             - { number: 1, reasons: ["This is the nearest date on your calendar, so it comes first today."] }
+
+  # Fake company research (018) for the role e2e/research.spec.ts adds (Tern Robotics). One
+  # finding has no source and one source is not a web address, so two findings are left out.
+  research/system:
+    sections:
+      - id: products
+        findings:
+          - { text: Tern builds warehouse picking robots for grocery chains., sources: [{ url: "https://tern.example/blog/picking", title: Picking at scale, published: "2026-10-01" }] }
+          - { text: A rumored new product line., sources: [] }
+      - id: culture
+        findings:
+          - { text: Teams run blameless reviews after every fleet incident., sources: [{ url: "https://tern.example/blog/picking", title: Picking at scale, published: "2026-10-01" }, { url: "https://tern.example/careers", title: Careers at Tern, published: null }] }
+      - id: values
+        findings:
+          - { text: "Stated values: Customers first, Write it down.", sources: [{ url: "https://tern.example/careers", title: Careers at Tern, published: null }] }
+      - id: interviews
+        findings:
+          - { text: Candidates report a whiteboard session with the hiring manager., sources: [{ url: "https://reports.example/tern", title: Tern interview reports, published: null }] }
+          - { text: An unsourced rumor., sources: [{ url: "ftp://files.example/x", title: Bad link, published: null }] }
+      - id: news
+        findings:
+          - { text: Tern opened a Denver office in November., sources: [{ url: "https://news.example/tern-denver", title: Tern opens Denver office, published: "2026-11-12" }] }
+    values:
+      - { name: Customers first, description: Start from what the grocer needs., sources: [{ url: "https://tern.example/careers", title: Careers at Tern, published: null }] }
+      - { name: Write it down, description: Decisions live in short written docs., sources: [{ url: "https://tern.example/careers", title: Careers at Tern, published: null }] }
+    persona:
+      name: Pragmatic hiring manager
+      pushback: medium
+      description: Asks how you decided and what the customer saw. Pushes for numbers.
+      rounds: [hiring manager]
+      sources: [{ url: "https://reports.example/tern", title: Tern interview reports, published: null }]
+    questions:
+      - { text: Tell me about a time a customer changed your team's roadmap at Tern., category: behavioral, sources: [{ url: "https://reports.example/tern", title: Tern interview reports, published: null }] }
+      - { text: How would you staff an on-call rotation for a picking robot fleet at Tern?, category: people-management, sources: [{ url: "https://reports.example/tern", title: Tern interview reports, published: null }] }
+    level_hint: { text: Senior EMs at Tern lead two or three teams., sources: [{ url: "https://reports.example/tern", title: Tern interview reports, published: null }] }
+    process_hint: { text: Four rounds, including a whiteboard session., sources: [{ url: "https://reports.example/tern", title: Tern interview reports, published: null }] }

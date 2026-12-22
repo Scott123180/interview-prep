@@ -55,6 +55,8 @@ export const PracticeSetupSchema = z.object({
   answerBy: AnswerBySchema.optional(),
   /** Speak the interviewer's turns (017); absent means off (sessions before 017). */
   interviewerVoice: z.boolean().optional(),
+  /** The story this session rehearses (019); absent for other sessions. */
+  story: z.object({ slug: EntityIdSchema }).optional(),
 });
 export type PracticeSetup = z.infer<typeof PracticeSetupSchema>;
 
@@ -103,8 +105,8 @@ export const SessionViewSchema = z.object({
   id: z.string(),
   file: z.string(),
   setup: PracticeSetupSchema,
-  /** `role`: the company of the role the session is for (011). */
-  labels: z.object({ type: z.string(), level: z.string(), persona: z.string(), role: z.string().optional() }),
+  /** `role`: the company of the role the session is for (011); `story`: the rehearsed story's title (019). */
+  labels: z.object({ type: z.string(), level: z.string(), persona: z.string(), role: z.string().optional(), story: z.string().optional() }),
   ai: AiUsedSchema,
   status: SessionStatusSchema,
   paused: z.boolean(),

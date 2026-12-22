@@ -1,5 +1,7 @@
 import type { Question, Rubric, Scale, SessionView, Track, TranscriptEntry } from '@interview-prep/shared';
+import { type RoleValues, valuesFor, withCompanyValues } from './companyValues.ts';
 import { chooseRubric } from './rubricChoice.ts';
+import type { GradingStory } from './storyPoints.ts';
 
 /** One question the candidate answered, with what the grader needs about it. */
 export interface AnsweredQuestion {
@@ -25,6 +27,10 @@ export interface GradingContext {
   level: { id: string; name: string; summary: string; track: Track | undefined };
   rubric: Rubric | undefined;
   blocked: Blocked | null;
+  /** The company values this session is graded with (018); undefined when none apply. */
+  values?: RoleValues | undefined;
+  /** The story this session rehearsed and its key points (019); undefined otherwise or when the story is gone. */
+  story?: GradingStory | undefined;
 }
 
 /** The parts of the content snapshot grading reads. */
@@ -60,9 +66,11 @@ function blockedBy(view: SessionView, answered: AnsweredQuestion[], rubric: Rubr
 }
 
 /** What grading a session needs, and why it cannot be graded yet if so (FR-003, edge cases). */
-export function gradingContext(view: SessionView, content: ContentFacts): GradingContext {
+export function gradingContext(view: SessionView, content: ContentFacts, roleValues?: RoleValues, story?: GradingStory): GradingContext {
   const answered = answeredQuestions(view, content);
   const level = levelOf(view, content.scale);
-  const rubric = chooseRubric(content.rubrics, { type: view.setup.type, track: level.track, questionRubrics: answered.map((q) => q.rubric) });
-  return { view, answered, level, rubric, blocked: blockedBy(view, answered, rubric) };
+  const chosen = chooseRubric(content.rubrics, { type: view.setup.type, track: level.track, questionRubrics: answered.map((q) => q.rubric) });
+  const values = valuesFor(view, roleValues);
+  const rubric = chosen && values ? withCompanyValues(chosen, values) : chosen;
+  return { view, answered, level, rubric, blocked: blockedBy(view, answered, rubric), values, story };
 }

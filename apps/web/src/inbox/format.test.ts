@@ -15,6 +15,7 @@ describe('suggestionSentence', () => {
     [{ kind: 'level-name', levelName: 'M2' }, 'Set their level name: M2'],
     [{ kind: 'questions', questions: [{ text: 'a', quote: 'a', category: null, subcategory: null, tags: [] }] }, '1 interview question'],
     [{ kind: 'note', text: 'Cares about on-call.' }, 'Add note: Cares about on-call.'],
+    [{ kind: 'story-candidate', title: 'On-call turnaround', situation: null, task: null, action: null, result: null, competencies: ['performance'] }, 'Story: On-call turnaround (performance)'],
   ])('describes %o', (fields, sentence) => {
     expect(suggestionSentence(s(fields), 2027)).toBe(sentence);
   });

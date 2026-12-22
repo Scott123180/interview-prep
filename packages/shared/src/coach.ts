@@ -38,17 +38,19 @@ export const CoachSourcesSchema = z.object({
   roles: z.array(EntityIdSchema).nullable(),
   sessions: z.boolean(),
   inbox: z.boolean(),
+  /** The story bank (019, D-309); absent in older conversation files, which means off. */
+  stories: z.boolean().default(false),
 });
 export type CoachSources = z.infer<typeof CoachSourcesSchema>;
 
-/** Defaults per mode (D-220): inbox items are never on by default. */
+/** Defaults per mode (D-220, D-309): inbox items are never on by default; the story bank is on for Ask and Check-in. */
 export function defaultSources(mode: CoachMode, roles: { activeRoles: readonly string[]; sessionRole?: string | null }): CoachSources {
-  if (mode === 'prep') return { plan: false, roles: null, sessions: false, inbox: false };
-  if (mode === 'debrief') return { plan: true, roles: roles.sessionRole ? [roles.sessionRole] : null, sessions: true, inbox: false };
-  return { plan: true, roles: [...roles.activeRoles], sessions: true, inbox: false };
+  if (mode === 'prep') return { plan: false, roles: null, sessions: false, inbox: false, stories: false };
+  if (mode === 'debrief') return { plan: true, roles: roles.sessionRole ? [roles.sessionRole] : null, sessions: true, inbox: false, stories: false };
+  return { plan: true, roles: [...roles.activeRoles], sessions: true, inbox: false, stories: true };
 }
 
-export const sourcesOn = (s: CoachSources) => s.plan || s.sessions || s.inbox || (s.roles !== null && s.roles.length > 0);
+export const sourcesOn = (s: CoachSources) => s.plan || s.sessions || s.inbox || s.stories || (s.roles !== null && s.roles.length > 0);
 
 export const CoachSubjectSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('session'), id: z.string().min(1) }),

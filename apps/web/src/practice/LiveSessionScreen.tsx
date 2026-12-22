@@ -1,6 +1,6 @@
 import type { AnswerBy, SessionView } from '@interview-prep/shared';
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useDocumentTitle } from '../shell/index.ts';
 import { InterviewerVoice, lastInterviewerTurn, useInterviewerVoice, useTtsAvailability } from '../speech/index.ts';
 import { ANSWER_CHOICES, effectiveMode, type SttAvailability, useSttAvailability, VoicePanel, type VoiceReview } from '../voice/index.ts';
@@ -151,8 +151,11 @@ function Live({ id }: { id: string }) {
 /** Live interview in focus mode, typed or by voice: no app navigation (wireframe `live-behavioral`, FR-012; 016). */
 export function LiveSessionScreen() {
   const id = useParams().id ?? '';
+  // A story rehearsal whose competencies have no question says which question it uses (019, US4).
+  const notice = (useLocation().state as { notice?: string } | null)?.notice;
   return (
     <main id="main" tabIndex={-1} className="live-screen" aria-labelledby="screen-title">
+      {notice && <p className="notice-info">{notice}</p>}
       <Live id={id} />
     </main>
   );

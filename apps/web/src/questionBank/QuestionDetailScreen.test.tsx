@@ -42,6 +42,17 @@ describe('QuestionDetailScreen (US1)', () => {
     expect(within(followUps).getByText('What if the plan had not worked?')).toBeInTheDocument();
   });
 
+  it('marks a reported research question unverified with its source (018)', async () => {
+    stubApi(undefined, { questions: [question({ id: 'r1', title: 'Why Northwind?', source: 'research', origin: 'library', verified: false, sourceUrl: 'https://reports.example/q' })] });
+    open('r1');
+    await screen.findByRole('heading', { level: 1, name: 'Why Northwind?' });
+    expect(within(screen.getByRole('list', { name: 'About this question' })).getByText('Unverified')).toBeInTheDocument();
+    expect(screen.getByText(/Reported by candidates, not verified\./)).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: 'https://reports.example/q' });
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noreferrer');
+  });
+
   it('shows empty states for missing signals and follow-ups, and any level', async () => {
     stubApi(undefined, { questions: [question()] });
     open('peer');
@@ -52,8 +63,8 @@ describe('QuestionDetailScreen (US1)', () => {
     expect(screen.getByText('Any level')).toBeInTheDocument();
   });
 
-  it('links Practice this question to Practice prefilled, shows stories as coming later, attempts, and Edit', async () => {
-    stubApi(undefined, { questions: [full] });
+  it('links Practice this question to Practice prefilled, lists the stories that fit, attempts, and Edit', async () => {
+    stubApi(undefined, { questions: [full], fits: [{ slug: 'on-call', title: 'On-call turnaround', fit: 'strong', lastRehearsed: null }, { slug: 'm', title: 'Migration', fit: 'partial', lastRehearsed: '2026-12-01' }] });
     open('under');
 
     await screen.findByRole('heading', { level: 1 });
@@ -61,7 +72,10 @@ describe('QuestionDetailScreen (US1)', () => {
     expect(screen.getByRole('link', { name: 'Prep with coach' })).toHaveAttribute('href', '/coach?mode=prep&question=under');
     expect(screen.queryByText('Coming in M2')).toBeNull();
     expect(await within(screen.getByRole('region', { name: 'Your attempts' })).findByText(/Not practiced yet/)).toBeInTheDocument();
-    expect(screen.getByText('Coming in M6')).toBeInTheDocument();
+    const fits = screen.getByRole('region', { name: 'Stories that fit' });
+    expect(await within(fits).findByRole('link', { name: 'On-call turnaround' })).toHaveAttribute('href', '/story-bank/on-call');
+    expect(within(fits).getByText('strong fit')).toBeInTheDocument();
+    expect(within(fits).getByText('partial')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Edit' })).toHaveAttribute('href', '/question-bank/questions/under/edit');
     expect(screen.queryByRole('button', { name: /Delete|Revert/ })).not.toBeInTheDocument();
   });

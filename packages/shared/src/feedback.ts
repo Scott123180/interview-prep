@@ -45,6 +45,11 @@ const GradeQuestionSchema = z.object({
   outline: z.array(OutlinePointSchema).min(2).max(6),
 });
 
+/** A story rehearsal's key point as the grader judges it (019). */
+/** No length limit on `note`: a long note must not fail the whole grade; grading cuts it (STORY_NOTE_MAX). */
+export const StoryPointGradeSchema = z.object({ number: z.number().int().min(1), landed: z.boolean(), note: z.string() });
+export const STORY_NOTE_MAX = 300;
+
 /** The grader's structured answer (AI output), before the quote checks. */
 export const GradeSchema = z.object({
   signal: HiringSignalSchema,
@@ -52,7 +57,18 @@ export const GradeSchema = z.object({
   dimensions: z.array(z.object({ id: z.string(), score: Score, comment: Text, evidence: z.array(Text).max(4) })).min(1),
   questions: z.array(GradeQuestionSchema).min(1),
   nextSteps: NextSteps,
+  /** Only for story rehearsals (019): one entry per numbered key point. */
+  storyPoints: z.array(StoryPointGradeSchema).max(20).optional(),
 });
+
+export const REHEARSAL_LABELS = ['Situation', 'Task', 'Action', 'Result', 'Metric'] as const;
+/** The rehearsed story and its key points as judged (019); `landed: null` = not judged. */
+export const ReportStorySchema = z.object({
+  slug: z.string().min(1),
+  title: Text,
+  points: z.array(z.object({ label: z.enum(REHEARSAL_LABELS), text: z.string(), landed: z.boolean().nullable(), note: z.string().default('') })).default([]),
+});
+export type ReportStory = z.infer<typeof ReportStorySchema>;
 export type Grade = z.infer<typeof GradeSchema>;
 
 const Named = z.object({ id: z.string().min(1), name: Text });
@@ -76,6 +92,10 @@ const reportFields = {
       highlights: z.array(HighlightSchema.extend({ note: z.string().default('') })).default([]),
     }),
   ),
+  /** The company values this session was graded with (018). */
+  values: z.object({ company: Text, names: z.array(Text).min(1) }).optional(),
+  /** The story this session rehearsed and its key points (019). */
+  story: ReportStorySchema.optional(),
   quotes: z.object({ repaired: z.number().int().min(0), dropped: z.number().int().min(0) }).default({ repaired: 0, dropped: 0 }),
 };
 

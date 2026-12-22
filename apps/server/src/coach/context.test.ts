@@ -20,7 +20,16 @@ describe('buildContext', () => {
     const built = buildContext(contextInput({ sources: ALL_OFF }));
     expect(built.text).toBe('');
     expect(built.line).toBe('Only your messages are sent.');
-    expect(built.parts.map((p) => [p.id, p.on, p.available])).toEqual([['plan', false, true], ['roles', false, true], ['sessions', false, true], ['inbox', false, true], ['stories', false, false]]);
+    expect(built.parts.map((p) => [p.id, p.on, p.available])).toEqual([['plan', false, true], ['roles', false, true], ['sessions', false, true], ['inbox', false, true], ['stories', false, true]]);
+  });
+
+  it('lists the story bank by title with competencies, strength, last rehearsed and cut STAR parts (019)', () => {
+    const stories = [{ title: 'On-call turnaround', competencies: ['Performance'], strength: 4, lastRehearsed: '2026-12-20', draft: false, parts: [{ label: 'Situation', text: 'Six-person team.' }, { label: 'Result', text: 'x'.repeat(400) }] }];
+    const built = buildContext(contextInput({ sources: { ...ALL_OFF, stories: true }, stories }));
+    expect(built.text).toContain('## Story bank\n- "On-call turnaround" · Performance · strength 4/5 · last rehearsed 2026-12-20\n  Situation: Six-person team.\n  Result: xxx');
+    expect(built.text).not.toContain('x'.repeat(200));
+    expect(part(built, 'stories')).toMatchObject({ on: true, available: true, detail: '1 story' });
+    expect(built.line).toBe('Sent with your next message: story bank (1 story).');
   });
 
   it('lists the plan with item ids, states, the schedule and readiness', () => {
@@ -67,7 +76,7 @@ describe('buildContext', () => {
   it('sends inbox items only when on, newest 5, with a short text', () => {
     const inbox = Array.from({ length: 6 }, (_, i) => inboxItem(`m${i}`, { text: 'x'.repeat(500) }));
     expect(buildContext(contextInput({ inbox })).text).not.toContain('Inbox items');
-    const built = buildContext(contextInput({ sources: { ...ALL_OFF, inbox: true }, inbox }));
+    const built = buildContext(contextInput({ sources: { ...ALL_OFF, inbox: true, stories: false }, inbox }));
     expect(built.text).toContain(`- 2026-12-20 · Email m0 (new). Text: ${'x'.repeat(199)}…`);
     expect(part(built, 'inbox')).toMatchObject({ detail: '5 items', left: '1 older item left out' });
   });
@@ -105,9 +114,11 @@ describe('buildContext', () => {
     const roles = Array.from({ length: 20 }, (_, i) => roleDetail(`r${i}`, `Company ${i}`, { jobDescription: huge }));
     const sessions = Array.from({ length: 50 }, () => ({ day: '2026-12-01', type: huge.slice(0, 300), role: null, round: null, score: null, weakest: [] }));
     const inbox = Array.from({ length: 50 }, (_, i) => inboxItem(`m${i}`, { title: huge.slice(0, 900), text: huge }));
-    const built = buildContext(contextInput({ mode: 'debrief', sources: { plan: true, roles: roles.map((r) => r.role.slug), sessions: true, inbox: true }, subject: { kind: 'session', id: 's', label: 's', session, report: REPORT }, roles, sessions, inbox }));
+    const stories = Array.from({ length: 40 }, (_, i) => ({ title: `Story ${i}`, competencies: ['Conflict'], strength: 3, lastRehearsed: null, draft: false, parts: [{ label: 'Situation', text: huge }] }));
+    const built = buildContext(contextInput({ mode: 'debrief', sources: { plan: true, roles: roles.map((r) => r.role.slug), sessions: true, inbox: true, stories: true }, subject: { kind: 'session', id: 's', label: 's', session, report: REPORT }, roles, sessions, inbox, stories }));
     const total = Object.values(BUDGETS).reduce((a, b) => a + b, 0);
-    expect(total).toBe(24_000);
+    expect(total).toBe(27_000);
+    expect(part(built, 'stories').left).toMatch(/stories left out$/);
     expect(built.text.length).toBeLessThanOrEqual(total + 200);
     expect(part(built, 'subject').left).toMatch(/later parts? of the transcript left out$/);
   });

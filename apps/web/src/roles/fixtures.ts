@@ -20,7 +20,7 @@ export function summary(overrides: Partial<RoleSummary> = {}): RoleSummary {
 export function role(overrides: Partial<Role> = {}): Role {
   return {
     slug: 'northwind-senior-em', company: 'Northwind Robotics', title: 'Senior EM, Autonomy', track: 'em', levelName: 'M2', level: null, suggestion: null,
-    stage: 'interviewing', applied: '2026-12-02', next: null, rounds: [], contacts: [], links: [], jobDescription: null, notes: null, lesson: null,
+    stage: 'interviewing', applied: '2026-12-02', next: null, rounds: [], contacts: [], links: [], values: [], jobDescription: null, notes: null, lesson: null,
     archived: false, created: '2026-12-01T09:00:00.000Z', updated: '2026-12-01T09:00:00.000Z', ...overrides,
   };
 }

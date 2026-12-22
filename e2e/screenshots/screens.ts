@@ -44,6 +44,8 @@ async function showComingUpNumber(page: Page) {
 /** A live voice answer in review (016): fake speech to text and Chromium's fake microphone. */
 async function voiceAnswerInReview(page: Page) {
   await page.getByRole('radio', { name: '1 question' }).check();
+  // Voice becomes the default only once speech to text reports ready; wait for it under load.
+  await expect(page.getByRole('radio', { name: /^Push to talk/ })).toBeChecked({ timeout: 10_000 });
   await page.getByRole('button', { name: 'Start interview' }).click();
   const voice = page.getByRole('region', { name: 'Voice answer' });
   await voice.getByRole('button', { name: 'Start answering' }).click();
@@ -55,6 +57,8 @@ async function voiceAnswerInReview(page: Page) {
 /** A live interview with the interviewer voice on and its first turn spoken (017). */
 async function interviewerSpeaking(page: Page) {
   await page.getByRole('radio', { name: '1 question' }).check();
+  // The interviewer voice turns on only once voices report ready; wait for it under load.
+  await expect(page.getByRole('checkbox', { name: /^Interviewer voice/ })).toBeChecked({ timeout: 10_000 });
   await page.getByRole('button', { name: 'Start interview' }).click();
   const voice = page.getByRole('region', { name: 'Interviewer voice' });
   await expect(voice.getByRole('checkbox', { name: "Speak the interviewer's turns" })).toBeChecked();
@@ -108,5 +112,15 @@ export const subScreens: SubScreen[] = [
     const player = page.getByRole('figure', { name: 'Your answer, recorded' });
     await expect(player).toBeVisible();
     await player.scrollIntoViewIfNeeded();
+  } },
+  // M6: the Research tab with the fixture brief (018).
+  { id: 'role-research', path: `/roles/${NORTHWIND}?tab=research`, heading: 'Northwind Robotics', prepare: (page) => expect(page.getByRole('region', { name: 'Suggestions from research' })).toBeVisible() },
+  // M6: the story bank with its matrix, the editor and a graded rehearsal (019, e2e/fixtures/story-library/).
+  { id: 'story-bank-matrix', path: '/story-bank', heading: 'Story bank', prepare: (page) => expect(page.getByRole('table', { name: 'Stories by competency' }).getByRole('row')).toHaveCount(7) },
+  { id: 'story-editor', path: '/story-bank/incident-command-checkout', heading: 'Taking command of the checkout outage', prepare: (page) => expect(page.getByText(/Rehearsed 1 time/)).toBeVisible() },
+  { id: 'story-rehearsal', path: '/feedback/2026-12-20-behavioral-story-rehearsal', heading: /^Behavioral mock — /, prepare: async (page) => {
+    const panel = page.getByRole('region', { name: 'Story rehearsal' });
+    await expect(panel).toBeVisible();
+    await panel.scrollIntoViewIfNeeded();
   } },
 ];

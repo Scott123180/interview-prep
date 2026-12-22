@@ -6,7 +6,7 @@ import { useTempDir } from '../test-helpers.ts';
 import { createCoachService, type CoachServiceOptions } from './service.ts';
 
 const tempDir = useTempDir();
-const OFF = { plan: false, roles: null, sessions: false, inbox: false };
+const OFF = { plan: false, roles: null, sessions: false, inbox: false, stories: false };
 
 /** A coach whose reply pieces wait for the test, so Stop lands mid-reply (FR-003). */
 async function slowCoach(pieces: string[]) {

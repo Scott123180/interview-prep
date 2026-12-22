@@ -39,7 +39,9 @@ function gated(ai: AiRuntime) {
   return { runtime, release };
 }
 
-async function setup(options: { script?: FakeScript; live?: boolean; gate?: boolean; now?: () => number } = {}) {
+const NORTHWIND = { company: 'Northwind Robotics', values: [{ name: 'Safety first', description: 'Stop the line.', sources: ['https://x.example/v'] }] };
+
+async function setup(options: { script?: FakeScript; live?: boolean; gate?: boolean; now?: () => number; forRole?: boolean } = {}) {
   const dir = await tempDir();
   const builtInDir = join(dir, 'content');
   await writeBuiltIn(builtInDir, { 'questions/people-underperformer.md': questionMd({ id: 'people-underperformer', title: 'Managing an underperformer' }), 'rubrics/behavioral-em.yaml': RUBRIC });
@@ -54,8 +56,12 @@ async function setup(options: { script?: FakeScript; live?: boolean; gate?: bool
   const ai = options.gate ? gate.runtime : fake;
   const sessions = createPracticeService({ content, ai, smartFilter: async () => undefined });
   // A live (still running) session is the only kind with status `active` (006).
-  const practice = options.live ? { get: async (id: string) => ({ ...(await sessions.get(id)), status: 'active' as const }) } : sessions;
-  const service = createFeedbackService({ content, ai, practice, now: options.now ?? (() => NOW) });
+  const live = options.live ? { get: async (id: string) => ({ ...(await sessions.get(id)), status: 'active' as const }) } : sessions;
+  // A session practiced for a role whose values were accepted from research (018).
+  const forRole = { get: async (id: string) => { const s = await sessions.get(id); return { ...s, setup: { ...s.setup, role: { slug: 'northwind' } } }; } };
+  const practice = options.forRole ? forRole : live;
+  const roleValues = async (slug: string) => (slug === 'northwind' ? NORTHWIND : undefined);
+  const service = createFeedbackService({ content, ai, practice, roleValues, now: options.now ?? (() => NOW) });
   return { service, fake, release: gate.release, file: join(folder, 'feedback.md') };
 }
 
@@ -130,6 +136,26 @@ describe('grading', () => {
     expect(view.state).toBe('ready');
     expect(view.report?.questions.map((q) => q.id)).toEqual(['people-underperformer', 'people-hiring']);
     expect(view.missingQuestions).toEqual(['people-hiring', 'behavioral-failure']);
+  });
+
+  it("grades a role session with the role's company values and names them in the report (018)", async () => {
+    const valuesGrade = grade({ dimensions: [...grade().dimensions, { id: 'company-values', score: 3, comment: 'Safety shows.', evidence: [] }] });
+    const { service, fake } = await setup({ forRole: true, script: { complete: { 'grader/system': valuesGrade } } });
+
+    const events = await collect(await service.grade(ID, false));
+
+    expect(graderCalls(fake)[0]?.prompt).toContain('# Company values (Northwind Robotics)');
+    const report = events.at(-1)?.type === 'done' ? (events.at(-1) as Extract<GradeEvent, { type: 'done' }>).feedback.report : null;
+    expect(report?.values).toEqual({ company: 'Northwind Robotics', names: ['Safety first'] });
+    expect(report?.dimensions.at(-1)).toMatchObject({ id: 'company-values', name: 'Company values', score: 3 });
+    expect((await service.view(ID)).report?.values).toEqual({ company: 'Northwind Robotics', names: ['Safety first'] });
+  });
+
+  it('grades a general session without company values', async () => {
+    const { service, fake } = await setup();
+    const events = await collect(await service.grade(ID, false));
+    expect(graderCalls(fake)[0]?.prompt).not.toContain('Company values');
+    expect(events.at(-1)?.type === 'done' && (events.at(-1) as Extract<GradeEvent, { type: 'done' }>).feedback.report?.values).toBeUndefined();
   });
 
   it('lists asked questions no longer in the library before any grade', async () => {

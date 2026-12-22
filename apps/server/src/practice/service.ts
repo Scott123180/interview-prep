@@ -1,12 +1,13 @@
-import { LATER_TYPES, type Level, type RecordingView, type Persona, type PracticeSetup, type Question, type SessionView, type TurnEvent } from '@interview-prep/shared';
+import { LATER_TYPES, type Level, localDay, type RecordingView, type Persona, type PracticeSetup, type Question, type SessionView, type TurnEvent } from '@interview-prep/shared';
 import type { RoleService } from '../roles/index.ts';
+import type { StoryService } from '../stories/index.ts';
 import type { AiRuntime } from '../ai/index.ts';
 import type { SttRuntime } from '../stt/index.ts';
 import { randomUUID } from 'node:crypto';
 import type { ContentLibrary } from '../content/index.ts';
 import { practicedQuestionIds } from '../questionBank/index.ts';
 import { invalidSetup, PracticeError, sessionNotFound } from './errors.ts';
-import { createInterviewerPrompts } from './interviewerPrompts.ts';
+import { createInterviewerPrompts, type StoryContext } from './interviewerPrompts.ts';
 import { createLiveSession, type LiveSession } from './liveSession.ts';
 import { type RoleContext, resolveRole } from './roleContext.ts';
 import { planQuestions } from './selection.ts';
@@ -22,6 +23,8 @@ export interface PracticeServiceOptions {
   random?: () => number;
   /** Roles for "Practice for" (011): read a role, and record a practiced session on its timeline. */
   roles?: Pick<RoleService, 'get' | 'recordPractice'>;
+  /** The story bank (019): the rehearsed story, and its last rehearsed day when the session ends. */
+  stories?: Pick<StoryService, 'story' | 'competencies' | 'markRehearsed'>;
   /** Speech to text for voice answers (016). */
   stt?: Pick<SttRuntime, 'transcribe' | 'keepAudio' | 'fillers'> | undefined;
 }
@@ -43,6 +46,8 @@ function resolveSetup(content: ContentLibrary, setup: PracticeSetup): Resolved {
   if (!level) throw invalidSetup('level', `There is no level "${setup.level}" on the scale.`);
   const persona = content.snapshot().personas.find((p) => p.id === setup.persona && p.kind === 'interviewer');
   if (!persona) throw invalidSetup('persona', `There is no interviewer persona "${setup.persona}".`);
+  // A persona built from research belongs to one role (018, D-291).
+  if (persona.role !== undefined && persona.role !== setup.role?.slug) throw invalidSetup('persona', `${persona.name} is from research and only for practice for its role.`);
   if (setup.feedback === 'after-each') throw invalidSetup('feedback', 'Feedback after each answer arrives in a later feature.');
   return { typeName: category.name, level, persona };
 }
@@ -64,9 +69,31 @@ export function createPracticeService(options: PracticeServiceOptions) {
     await options.roles.recordPractice(role.slug, { session: view.id, mock: view.labels.type, round: role.round }).catch((error: unknown) => console.error('Recording the practice on the role timeline failed', error));
   }
 
+  /** After a rehearsal ends with an answer, the story's last rehearsed day is that day (FR-022); never fails the session. */
+  async function recordRehearsal(view: SessionView): Promise<void> {
+    const story = view.setup.story;
+    if (!story || !options.stories || !view.transcript.some((e) => e.kind === 'answer')) return;
+    const day = localDay(new Date(view.endedAt ? Date.parse(view.endedAt) : now()));
+    await options.stories.markRehearsed(story.slug, day).catch((error: unknown) => console.error('Recording the rehearsal on the story failed', error));
+  }
+
+  const onEnded = async (view: SessionView) => {
+    await Promise.all([recordPractice(view), recordRehearsal(view)]);
+  };
+
+  /** The rehearsed story's title and competency names; 422 when the story is gone. */
+  async function resolveStory(choice: PracticeSetup['story']): Promise<(StoryContext & { slug: string }) | undefined> {
+    if (!choice) return undefined;
+    const story = await options.stories?.story(choice.slug);
+    if (!story) throw invalidSetup('story', `There is no story "${choice.slug}" in your story bank.`);
+    const names = new Map((await options.stories!.competencies()).map((c) => [c.id, c.name]));
+    return { slug: story.slug, title: story.title, competencies: story.competencies.map((id) => names.get(id) ?? id) };
+  }
+
   async function create(setup: PracticeSetup): Promise<SessionView> {
     const resolved = resolveSetup(content, setup);
     const role: RoleContext | undefined = setup.role ? await resolveRole(options.roles, setup.role) : undefined;
+    const story = await resolveStory(setup.story);
     const practiced = () => practicedQuestionIds(content.roots().libraryDir);
     const questions = await planQuestions(setup, { content, smartFilter: options.smartFilter, practiced, random, themes: role?.themes ?? [] });
     const system = await prompts.system({
@@ -79,12 +106,13 @@ export function createPracticeService(options: PracticeServiceOptions) {
       levelSummary: resolved.level.summary,
       questionCount: questions.length,
       role,
+      story,
     });
     const aiUsed = await interviewer.setting();
     const startedAt = now();
     const { id, file } = await store.allocate(new Date(startedAt), setup.type, setup.persona);
-    const labels = { type: resolved.typeName, level: resolved.level.name, persona: resolved.persona.name, ...(role ? { role: role.company } : {}) };
-    const session = createLiveSession({ id, file, setup, labels, ai: aiUsed, questions, system, startedAt }, { interviewer, prompts, store, now, onEnded: recordPractice, voice: options.stt });
+    const labels = { type: resolved.typeName, level: resolved.level.name, persona: resolved.persona.name, ...(role ? { role: role.company } : {}), ...(story ? { story: story.title } : {}) };
+    const session = createLiveSession({ id, file, setup, labels, ai: aiUsed, questions, system, startedAt }, { interviewer, prompts, store, now, onEnded, voice: options.stt });
     sessions.set(id, session);
     await session.persist();
     return session.view();
@@ -105,12 +133,14 @@ export function createPracticeService(options: PracticeServiceOptions) {
     throw new PracticeError('session_ended', 'This session is not running (the app restarted or it ended). Its transcript is saved.', 409);
   }
 
-  /** The role's company for a session read back from its file; the slug when the role is gone. */
+  /** The role's company and the story's title for a session read back from its file; the slugs when they are gone. */
   async function withRoleLabel(view: SessionView): Promise<SessionView> {
     const slug = view.setup.role?.slug;
-    if (!slug) return view;
-    const company = await options.roles?.get(slug).then((d) => d.role.company, () => undefined);
-    return { ...view, labels: { ...view.labels, role: company ?? slug } };
+    const storySlug = view.setup.story?.slug;
+    if (!slug && !storySlug) return view;
+    const company = slug ? await options.roles?.get(slug).then((d) => d.role.company, () => undefined) : undefined;
+    const title = storySlug ? (await options.stories?.story(storySlug).catch(() => undefined))?.title : undefined;
+    return { ...view, labels: { ...view.labels, ...(slug ? { role: company ?? slug } : {}), ...(storySlug ? { story: title ?? storySlug } : {}) } };
   }
 
   async function get(id: string): Promise<SessionView> {

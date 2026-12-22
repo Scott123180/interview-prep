@@ -1,7 +1,7 @@
 ---
 job: grader
-description: The grading request for one session (007). The rubric and the answered questions are rendered from data by the app.
-variables: [type_name, level_name, level_summary, persona_name, rubric, questions]
+description: The grading request for one session (007). The rubric, the company values of the session's role (018, empty when none apply), the rehearsed story's key points (019, empty for other sessions) and the answered questions are rendered from data by the app.
+variables: [type_name, level_name, level_summary, persona_name, rubric, company_values, story, questions]
 ---
 Grade this mock interview.
 
@@ -12,6 +12,10 @@ Interviewer persona: {{persona_name}}
 # Rubric
 
 {{rubric}}
+
+{{company_values}}
+
+{{story}}
 
 # Answered questions
 

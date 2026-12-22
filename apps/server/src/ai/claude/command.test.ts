@@ -19,6 +19,20 @@ describe('claudeOneShotArgv', () => {
     expect(argv).toContain('--allowedTools');
   });
 
+  it('enables exactly the two web tools for research, in both tool flags, and nothing else (018)', () => {
+    const argv = claudeOneShotArgv({ ...call, webTools: true }, '{}');
+    const toolFlags = argv.flatMap((arg, i) => (/^--(tools|allowedTools|allowed-tools|disallowedTools)$/.test(arg) ? [[arg, argv[i + 1]]] : []));
+    expect(toolFlags).toEqual([['--tools', 'WebSearch,WebFetch'], ['--allowedTools', 'WebSearch,WebFetch']]);
+    for (const flag of ISOLATION) expect(argv).toContain(flag);
+    expect(argv).not.toContain('--dangerously-skip-permissions');
+  });
+
+  it('gives every other job no tools at all and no allow list', () => {
+    const argv = claudeOneShotArgv(call, '{}');
+    expect(argv[argv.indexOf('--tools') + 1]).toBe('');
+    expect(argv).not.toContain('--allowedTools');
+  });
+
   it('never uses --bare, which would switch sign-in to API keys', () => {
     expect(claudeOneShotArgv(call, '{}')).not.toContain('--bare');
     expect(claudeConversationArgv(call)).not.toContain('--bare');

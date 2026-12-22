@@ -18,6 +18,11 @@ describe('plan item candidates', () => {
     expect(keys(context({ plan }))).toEqual(['item:i1', 'item:i7']);
   });
 
+  it('starts a story item at its story, else at the story bank, as the plan links do (019, D-310)', () => {
+    const plan = planBody([item('s1', { kind: 'story', story: 'platform-reorg' }), item('s2', { kind: 'story' })]);
+    expect(candidatesOf(context({ plan })).filter((c) => c.source === 'plan').map((c) => c.start)).toEqual(['/story-bank/platform-reorg', '/story-bank']);
+  });
+
   it('skips other weeks, and every item when no week is current', () => {
     const plan = planBody([], { weeks: [week(1, []), week(2, [item('i9')], { current: false })] });
     expect(keys(context({ plan }))).toEqual([]);
@@ -87,5 +92,26 @@ describe('never-practiced question candidates', () => {
   it('counts a category with a weak dimension as weak', () => {
     const facts = [fact('s1', { type: 'people-management', score: 2, dimensions: [{ id: 'clarity', name: 'Clarity', score: 2 }] })];
     expect(keys(context({ facts }))).toContain('question:people-underperformer');
+  });
+});
+
+describe('story candidates (019, D-311)', () => {
+  const story = (slug: string, lastRehearsed: string | null) => ({ slug, title: slug.toUpperCase(), lastRehearsed });
+
+  it('offers the stalest story: never rehearsed first, else 14+ days ago, opening the story', () => {
+    const fresh = context({ stories: { stories: [story('a', '2026-12-20'), story('b', '2026-12-01'), story('c', '2026-11-20')], gaps: [] } });
+    expect(candidatesOf(fresh)).toEqual([expect.objectContaining({ key: 'story:c', source: 'story', kind: 'story', title: 'Rehearse “C”', start: '/story-bank/c', story: { days: 32 }, practice: { story: 'c' } })]);
+    const never = context({ stories: { stories: [story('a', '2026-11-01'), story('b', null)], gaps: [] } });
+    expect(keys(never)).toEqual(['story:b']);
+    expect(keys(context({ stories: { stories: [story('a', '2026-12-10')], gaps: [] } }))).toEqual([]);
+  });
+
+  it('offers the first coverage gap, opening a new story for that competency', () => {
+    const ctx = context({ stories: { stories: [], gaps: [{ id: 'growth-mentoring', name: 'Growth & mentoring' }, { id: 'conflict', name: 'Conflict' }] } });
+    expect(candidatesOf(ctx)).toEqual([expect.objectContaining({ key: 'gap:growth-mentoring', title: 'Write a story for Growth & mentoring', start: '/story-bank/new?competency=growth-mentoring', story: { gap: 'Growth & mentoring' } })]);
+  });
+
+  it('offers nothing without a story bank', () => {
+    expect(keys(context())).toEqual([]);
   });
 });

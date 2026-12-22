@@ -114,6 +114,8 @@ export const ItemViewSchema = z.object({
   categoryName: z.string().nullable(),
   question: z.string().nullable(),
   questionTitle: z.string().nullable(),
+  /** The story a `story` item rehearses (019); absent otherwise. */
+  story: z.string().optional(),
   collection: z.string().nullable(),
   round: z.string().nullable(),
   condition: z.string().nullable(),

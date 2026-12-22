@@ -38,7 +38,7 @@ function Rows({ data, taxonomy, selected, onToggle }: { data: QuestionListData; 
           {data.questions.map((q) => (
             <tr key={q.id} aria-selected={selected.includes(q.id)}>
               <td><input type="checkbox" aria-label={`Select ${q.title}`} checked={selected.includes(q.id)} onChange={() => onToggle(q.id)} /></td>
-              <td><Link to={`/question-bank/questions/${encodeURIComponent(q.id)}`}>{q.title}</Link></td>
+              <td><Link to={`/question-bank/questions/${encodeURIComponent(q.id)}`}>{q.title}</Link>{q.verified === false && <> <span className="tag">Unverified</span></>}</td>
               <td>{categoryLabel(taxonomy, q.category, q.subcategory)}</td>
               <td>{sourceLabel(q)}</td>
             </tr>

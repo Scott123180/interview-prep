@@ -290,6 +290,17 @@ describe('createMany', () => {
     expect(questions.map((q) => q.id)).toEqual(['my-id', 'other', 'a-2']);
   });
 
+  it('writes extra front matter keys, which an edit in the form keeps (018: unverified research questions)', async () => {
+    const { writer, libraryDir } = await setup();
+
+    const [question] = await writer.createMany([{ draft: draft(), extra: { verified: false, source_url: 'https://reports.example/q' } }], 'research');
+
+    expect(question).toMatchObject({ source: 'research', verified: false, sourceUrl: 'https://reports.example/q' });
+    const edited = await writer.update(question!.id, draft({ title: 'Edited title' }));
+    expect(edited).toMatchObject({ title: 'Edited title', source: 'research', verified: false, sourceUrl: 'https://reports.example/q' });
+    expect((await frontMatterOf(join(libraryDir, edited.path))).data).toMatchObject({ verified: false, source_url: 'https://reports.example/q' });
+  });
+
   it('caps a long preferred id at 60 characters', async () => {
     const { writer } = await setup();
 

@@ -186,7 +186,8 @@ built-in file overrides it.
   `coach` job's long-lived conversation (`openConversation`, prompt id `coach/<mode>`, system =
   `prompts/coach/system.md` plus the mode's prompt). The context is rebuilt from the other
   modules' public views on every message, within fixed budgets per source (24,000 characters in
-  all, D-225), and sent wrapped by `prompts/coach/context.md` only when it changed (D-223). A
+  all, D-225; 27,000 with 019's story bank, D-309), and sent wrapped by
+  `prompts/coach/context.md` only when it changed (D-223). A
   conversation opened again, or after a failure or Stop, starts a new provider conversation that
   first gets the newest 30,000 characters of the transcript (`prompts/coach/resume.md`, D-230).
   A plan change is a `<plan-change>` JSON block at the end of a reply; the stream filter keeps it
@@ -289,6 +290,47 @@ call (`claude --version`, `claude auth status --json`, `agy --version`, `agy usa
 `agy models`) and are cached until "Refresh status". `npm run smoke:ai` is an opt-in live check
 outside `test:all`; set `AI_PROVIDER=fake` (and optionally `AI_FAKE_SCRIPT=<yaml>`) for the fake
 provider.
+
+- Story bank (feature 019) lives in `apps/server/src/stories/`. Each story is one file,
+  `stories/<slug>.md`: front matter (title, competencies, tracks, roles, metrics, strength,
+  `last_rehearsed`, source and its reference, `draft`, created and updated) and a body of notes
+  plus `## Situation`, `## Task`, `## Action`, `## Result` sections (D-302). The index is rebuilt
+  from the stat-checked files on every read; a bad file is listed by file and field. Competencies
+  are the behavioral and people-management subcategories plus the accepted values of active
+  roles; fit and the coverage matrix are pure functions in `packages/shared/src/stories.ts`
+  (strong = tagged, four parts, a number, not a draft, strength unset or 3+; D-305). "Save as
+  story" prefills from the report's stronger outline without AI (D-304). An inbox
+  `story-candidate` writes a draft story on Apply and its change-log line keeps the draft's
+  `updated` time, so Undo removes it only while unchanged (D-312). Rehearse builds a one-question
+  practice setup (`rehearsal.ts`, D-307, D-308) with `story:` in the session file: the interviewer
+  gets `prompts/interviewer/story-context.md`, the grader gets the numbered key points and answers
+  `storyPoints`, the report gets a `story` section, and the session's end writes
+  `last_rehearsed`. The story service is created before practice and reads history's facts late
+  (plan Complexity Tracking). Coach (`stories` source), plan items (`story`, D-310) and the
+  coach's pick (`story` source, base 25, `stale` and `gap` parts, D-311) read the same service.
+  Contracts: `specs/019-story-bank/contracts/`.
+
+### Company research (feature 018)
+
+`apps/server/src/research/` runs the `research` job: the only job whose command line enables
+`--tools WebSearch,WebFetch` (and the same `--allowedTools`), with the usual isolation flags. A run
+starts only when the person presses Research or Refresh, takes one structured call with a
+15-minute limit, and streams `started` then `done` or `failure` as NDJSON; a second request while
+it runs joins it. The request (`prompts/research/company.md`) holds the company, role title,
+track, level names and the public job description, nothing else (constitution V). The answer is
+checked in `answer.ts`: only `http(s)` sources count, findings without one are dropped and
+counted, every source gets the run's date as `accessed`. The brief is written to
+`roles/<slug>/research/<date>-brief.md`: YAML front matter is the record (sources, sections,
+suggestions and their states, `generated_at`, provider/model/effort), the Markdown body is
+regenerated for reading. Suggestions are accepted or dismissed one at a time (`suggestions.ts`):
+values go to `role.yaml` `values:` and into grading as an appended "Company values" rubric
+dimension plus the grader prompt's `company_values` variable (behavioral and people-management
+sessions for that role); the persona becomes `personas/<role-slug>-<name>.md` with
+`source: research`, `role:` and `sources:` (offered in Practice only for that role); reported
+questions go through the import review and are written with `source: research`,
+`verified: false` and `source_url` into the hand collection "Reported: <Company>". Level and
+process hints are shown, never applied. `npm run smoke:research "<Company>"` is an opt-in live
+run outside `test:all`.
 
 ## Voice: local speech to text (feature 016)
 

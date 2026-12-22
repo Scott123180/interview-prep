@@ -7,6 +7,7 @@ import { BUILT_IN_CONTENT_DIR, createContentLibrary, type Timers, type WatchSour
 import { createCollectionStore, createQuestionWriter } from '../questionBank/index.ts';
 import { createImporter } from '../questionImport/index.ts';
 import { createRoleService } from '../roles/index.ts';
+import { createStoryService } from '../stories/index.ts';
 import { useTempDir } from '../test-helpers.ts';
 import { INBOX_PROMPT_ID } from './extraction.ts';
 import { createInbox } from './service.ts';
@@ -46,7 +47,8 @@ async function setup(options: { answer?: unknown; library?: boolean; watchSource
   const roles = createRoleService({ content, ai, now: () => NOW });
   const writer = createQuestionWriter(content);
   const importer = createImporter({ content, writer, collections: createCollectionStore(content), ai });
-  const inbox = createInbox({ content, ai, roles, importer, now: () => NOW, watchSource: options.watchSource, timers: options.timers });
+  const stories = createStoryService({ content, roles, now: () => NOW });
+  const inbox = createInbox({ content, ai, roles, importer, stories, now: () => NOW, watchSource: options.watchSource, timers: options.timers });
   const inboxDir = join(libraryDir ?? dir, 'inbox');
   const timeline = async (slug = SLUG): Promise<TimelineEvent[]> =>
     (await readFile(join(libraryDir!, 'roles', slug, 'timeline.jsonl'), 'utf8')).trim().split('\n').map((l) => JSON.parse(l) as TimelineEvent);
@@ -289,5 +291,52 @@ describe('watched folder', () => {
     expect(view.items).toEqual([expect.objectContaining({ source: 'watch', fileName: 'notes.txt', text: 'HM call notes' })]);
     expect(fakeCalls(ai)).toEqual([]);
     await inbox.close();
+  });
+});
+
+describe('inbox: story candidates (019)', () => {
+  const REVIEW = 'Performance review 2025. Sam rebuilt the on-call rotation and cut missed pages to zero in 60 days.';
+  const STORY_ANSWER: ExtractionAnswer = {
+    summary: 'Performance review.',
+    role: null,
+    suggestions: [{ kind: 'story-candidate', quote: 'cut missed pages to zero in 60 days', title: 'On-call turnaround', situation: 'The rotation was failing.', task: null, action: 'Rebuilt the on-call rotation.', result: 'Zero missed pages in 60 days.', competencies: ['performance'] }],
+  };
+
+  async function withReview() {
+    const ctx = await setup({ answer: STORY_ANSWER });
+    const view = await ctx.inbox.add({ kind: 'paste', text: REVIEW });
+    const id = view.items[0]!.id;
+    await ctx.inbox.extract(id);
+    return { ...ctx, id };
+  }
+
+  it('writes a draft story on Apply and logs the change without a role', async () => {
+    const { inbox, id, libraryDir, changes } = await withReview();
+    const view = await inbox.apply(id, 's1');
+    expect(view.items[0]!.suggestions[0]).toMatchObject({ state: 'applied', change: 'c1' });
+    const text = await readFile(join(libraryDir!, 'stories', 'on-call-turnaround.md'), 'utf8');
+    expect(text).toContain('draft: true');
+    expect(text).toContain('source: inbox');
+    expect(text).toContain(`source_ref: ${id}`);
+    expect((await changes())[0]).toMatchObject({ type: 'story-candidate', role: '', story: 'on-call-turnaround', summary: 'Draft story: On-call turnaround' });
+    expect(view.changes[0]).toMatchObject({ type: 'story-candidate', roleName: null });
+  });
+
+  it('removes the draft on Undo and makes the suggestion pending again', async () => {
+    const { inbox, id, libraryDir } = await withReview();
+    await inbox.apply(id, 's1');
+    const view = await inbox.undo('c1');
+    expect(view.items[0]!.suggestions[0]).toMatchObject({ state: 'pending', change: null });
+    expect(await readdir(join(libraryDir!, 'stories'))).toEqual([]);
+  });
+
+  it('refuses Undo after the draft was edited, and accepts it when the draft is already gone', async () => {
+    const { inbox, id, libraryDir } = await withReview();
+    await inbox.apply(id, 's1');
+    const file = join(libraryDir!, 'stories', 'on-call-turnaround.md');
+    await writeFile(file, (await readFile(file, 'utf8')).replace(/updated: .*/, 'updated: 2026-12-22T09:00:00.000Z'));
+    await expect(inbox.undo('c1')).rejects.toMatchObject({ code: 'changed_since' });
+    await rm(file);
+    expect((await inbox.undo('c1')).items[0]!.suggestions[0]!.state).toBe('pending');
   });
 });

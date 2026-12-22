@@ -12,6 +12,8 @@ import { cleanDraft, KNOWN_KEYS, type KeptFields, keptFromQuestion, renderQuesti
 export interface BatchItem {
   draft: QuestionDraft;
   preferredId?: string | undefined;
+  /** Front matter keys the form does not edit, e.g. `verified` and `source_url` of a reported question (018). */
+  extra?: Record<string, unknown> | undefined;
 }
 
 /** Adds, edits and deletes question files in the library folder (FR-015 to FR-022; batches for 004). */
@@ -166,7 +168,7 @@ export function createQuestionWriter(content: ContentLibrary): QuestionWriter {
     const drafts = items.map((item) => cleanDraft(item.draft));
     checkBatch(libraryDir, drafts);
     const ids = await batchIds(libraryDir, items, drafts);
-    const files = drafts.map((d, i) => ({ file: insideLibrary(libraryDir, `${folderOf(d)}/${ids[i]}.md`), text: renderQuestionFile(ids[i]!, d, { source }) }));
+    const files = drafts.map((d, i) => ({ file: insideLibrary(libraryDir, `${folderOf(d)}/${ids[i]}.md`), text: renderQuestionFile(ids[i]!, d, { source, extra: items[i]!.extra ?? {} }) }));
     await writeAll(files);
     await content.reload();
     const missing = ids.find((id, i) => content.getQuestion(id)?.file !== files[i]!.file);

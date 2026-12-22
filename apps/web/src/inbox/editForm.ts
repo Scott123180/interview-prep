@@ -27,6 +27,13 @@ const FIELDS: Record<Exclude<Suggestion['kind'], 'questions'>, EditField[]> = {
   contact: [{ name: 'name', label: 'Name', type: 'text' }, { name: 'relation', label: 'Relation', type: 'text' }, { name: 'email', label: 'Email', type: 'email' }],
   'level-name': [{ name: 'levelName', label: 'Their level name', type: 'text' }],
   note: [{ name: 'text', label: 'Note', type: 'textarea' }],
+  'story-candidate': [
+    { name: 'title', label: 'Story title', type: 'text' },
+    { name: 'situation', label: 'Situation', type: 'textarea' },
+    { name: 'task', label: 'Task', type: 'textarea' },
+    { name: 'action', label: 'Action', type: 'textarea' },
+    { name: 'result', label: 'Result', type: 'textarea' },
+  ],
 };
 
 /** The inputs of a suggestion's Edit form (none for questions, which are reviewed in Import). */

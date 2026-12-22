@@ -3,6 +3,7 @@ import type { RoleDetail } from '@interview-prep/shared';
 import { describe, expect, it } from 'vitest';
 import { type Call, renderRoute, stubFetch } from '../test/fakeApi.tsx';
 import { detail } from './fixtures.ts';
+import { brief, researchView } from './research/fixtures.ts';
 import { RoleScreen } from './RoleScreen.tsx';
 
 const SLUG = 'northwind-senior-em';
@@ -18,7 +19,7 @@ const open = (path = `/roles/${SLUG}`) => renderRoute(path, '/roles/:slug', <Rol
 const location = () => screen.getByTestId('location').textContent;
 
 describe('Role page', () => {
-  it('shows the header and the four tabs, Research saying when it arrives', async () => {
+  it('shows the header and the four tabs', async () => {
     api(detail({}, { next: { date: '2027-01-14', label: 'Onsite' } }));
     const { user } = open();
     expect(await screen.findByRole('heading', { level: 1, name: 'Northwind Robotics' })).toBeInTheDocument();
@@ -26,7 +27,7 @@ describe('Role page', () => {
     expect(screen.getByText('Interviewing')).toBeInTheDocument();
     expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Overview', 'Research', 'Prep', 'Timeline']);
     await user.click(screen.getByRole('tab', { name: 'Research' }));
-    expect(screen.getByRole('tabpanel')).toHaveTextContent('Company research arrives in M6.');
+    expect(await screen.findByRole('tabpanel')).toHaveTextContent(/No route for GET \/api\/roles\/northwind-senior-em\/research/);
     await user.click(screen.getByRole('tab', { name: 'Prep' }));
     expect(screen.getByRole('region', { name: 'Themes from the job description' })).toBeInTheDocument();
     expect(location()).toBe(`/roles/${SLUG}?tab=prep`);
@@ -55,6 +56,25 @@ describe('Role page', () => {
     const notes = screen.getByRole('region', { name: 'Notes' });
     expect(notes).toHaveTextContent('Nothing yet.');
     expect(within(notes).getByRole('link', { name: 'Edit details' })).toHaveAttribute('href', `/roles/${SLUG}/edit`);
+  });
+
+  it('shows pending research hints under the level and the process, and dismisses one', async () => {
+    const b = brief();
+    const dismissed = researchView({ brief: { ...b, suggestions: { ...b.suggestions, level: { ...b.suggestions.level!, state: 'dismissed' } } } });
+    const calls = stubFetch((call) => {
+      if (call.url === `/api/roles/${SLUG}`) return { body: detail() };
+      if (call.method === 'GET' && call.url === `/api/roles/${SLUG}/research`) return { body: researchView() };
+      if (call.method === 'PUT') return { body: dismissed };
+      return undefined;
+    });
+    const { user } = open();
+    const level = await screen.findByRole('complementary', { name: 'Level hint from research' });
+    expect(level).toHaveTextContent('Senior EMs lead two or three teams.');
+    expect(screen.getByRole('complementary', { name: 'Process hint from research' })).toHaveTextContent('Four rounds');
+    await user.click(within(level).getByRole('button', { name: 'Dismiss' }));
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Level hint from research' })).not.toBeInTheDocument());
+    expect(calls.at(-1)).toMatchObject({ method: 'PUT', url: `/api/roles/${SLUG}/research/suggestions/level`, body: { action: 'dismiss' } });
+    expect(screen.getByRole('complementary', { name: 'Process hint from research' })).toBeInTheDocument();
   });
 
   it('lists the timeline and adds a note', async () => {

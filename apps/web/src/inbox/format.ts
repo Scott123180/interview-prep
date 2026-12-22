@@ -25,6 +25,8 @@ export function suggestionSentence(s: Suggestion, currentYear?: number): string 
       return plural(s.questions.length, 'interview question');
     case 'note':
       return `Add note: ${s.text}`;
+    case 'story-candidate':
+      return `Story: ${s.title}${s.competencies.length > 0 ? ` (${s.competencies.join(', ')})` : ''}`;
   }
 }
 

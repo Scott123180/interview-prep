@@ -12,6 +12,7 @@ import {
   weekOf,
   weekRange,
   weeksForHorizon,
+  PlanItemFileSchema,
 } from './plan.ts';
 
 const intake = {
@@ -174,5 +175,14 @@ describe('re-plan additions (014)', () => {
     const proposal = { option: 'rebuild', basis: '0123456789abcdef', made: '2026-12-22T10:00:00.000Z', ai: { provider: 'fake', model: 'x', effort: 'high' }, plan, notes: { i1: 'Why.' }, warnings: [] };
     expect(ProposalFileSchema.parse(proposal).notes).toEqual({ i1: 'Why.' });
     expect(ProposalFileSchema.safeParse({ ...proposal, basis: 'xyz' }).error?.issues[0]?.path).toEqual(['basis']);
+  });
+});
+
+describe('story plan items (019, D-310)', () => {
+  it('takes an optional story slug', () => {
+    const item = { id: 'i1', title: 'Rehearse the outage story', layer: 'foundation', kind: 'story', minutes: 20, reason: 'Gap.' };
+    expect(PlanItemFileSchema.parse({ ...item, story: 'on-call' }).story).toBe('on-call');
+    expect(PlanItemFileSchema.parse(item).story).toBeUndefined();
+    expect(PlanItemFileSchema.safeParse({ ...item, story: 'Bad Slug' }).success).toBe(false);
   });
 });

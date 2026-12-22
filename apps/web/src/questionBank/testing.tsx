@@ -1,4 +1,4 @@
-import type { CollectionSummary, ContentIssues, Question, QuestionSummary, Scale, TaxonomyWithCounts } from '@interview-prep/shared';
+import type { CollectionSummary, ContentIssues, Question, QuestionSummary, Scale, StoryFitList, TaxonomyWithCounts } from '@interview-prep/shared';
 import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
@@ -84,7 +84,7 @@ export type Handler = (call: Call) => Reply | undefined;
 const json = ({ status = 200, body }: Reply) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 /** Answers the read routes from the fixtures; `handler` answers (or overrides) anything else. */
-export function stubApi(handler: Handler = () => undefined, data: { questions?: Question[]; collections?: CollectionSummary[]; issues?: ContentIssues } = {}) {
+export function stubApi(handler: Handler = () => undefined, data: { questions?: Question[]; collections?: CollectionSummary[]; issues?: ContentIssues; fits?: StoryFitList['stories'] } = {}) {
   const all = data.questions ?? questions;
   const calls: Call[] = [];
   const reads: Record<string, (url: URL) => unknown> = {
@@ -93,6 +93,7 @@ export function stubApi(handler: Handler = () => undefined, data: { questions?: 
     '/api/collections': () => ({ collections: data.collections ?? collections }),
     '/api/content/issues': () => data.issues ?? { issues: [], loadedAt: '2026-12-21T00:00:00Z' },
     '/api/questions': (url) => listQuestions(url.searchParams, all),
+    '/api/stories/fit': () => ({ stories: data.fits ?? [] }),
   };
   const fetchMock = vi.fn(async (input: string, init?: RequestInit) => {
     const call: Call = { method: init?.method ?? 'GET', url: input, body: init?.body ? JSON.parse(String(init.body)) : undefined };
