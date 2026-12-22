@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { ConfigErrorSchema } from './api.ts';
 
 /** AI jobs (specs/005-llm-providers/data-model.md), in Settings order. */
-export const AI_JOBS = ['interviewer', 'coach', 'grader', 'planner', 'extraction', 'research'] as const;
+export const AI_JOBS = ['interviewer', 'coach', 'grader', 'planner', 'extraction', 'calibration', 'research'] as const;
 export const AiJobSchema = z.enum(AI_JOBS);
 export type AiJob = z.infer<typeof AiJobSchema>;
 
@@ -12,6 +12,7 @@ export const JOB_LABELS: Record<AiJob, string> = {
   grader: 'Grader',
   planner: 'Planner',
   extraction: 'Import and extraction',
+  calibration: 'Level calibration',
   research: 'Company research',
 };
 
@@ -60,6 +61,7 @@ export const DEFAULT_JOB_SETTINGS: Record<AiJob, JobSetting> = {
   grader: { provider: 'claude', model: 'claude-opus-5-5', effort: 'high' },
   planner: { provider: 'claude', model: 'claude-opus-5-5', effort: 'high' },
   extraction: { provider: 'claude', model: 'claude-opus-5-5', effort: 'low' },
+  calibration: { provider: 'claude', model: 'claude-opus-5-5', effort: 'medium' },
   research: { provider: 'claude', model: 'claude-opus-5-5', effort: 'medium' },
 };
 

@@ -25,7 +25,7 @@ describe('GET /api/settings/ai', () => {
     expect(response.status).toBe(200);
     const view = AiSettingsViewSchema.parse(await response.json());
     expect(view).toMatchObject({ testMode: true, personalFile, configErrors: [] });
-    expect(view.jobs).toHaveLength(6);
+    expect(view.jobs).toHaveLength(7);
     expect(view.providers.map((p) => p.provider)).toEqual(['claude', 'antigravity']);
   });
 

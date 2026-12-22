@@ -93,6 +93,18 @@ built-in file overrides it.
   session, D-110), the attempts at one question (`GET /api/questions/:id/attempts`) and delete
   (`DELETE /api/sessions/:id`, refused while running or grading). The session page reuses 007's
   `GET /api/sessions/:id/feedback`. Contracts: `specs/008-history/contracts/`.
+- Roles (feature 009) go through the server's `apps/server/src/roles/` module. Each role is a
+  library folder `roles/<slug>/` holding `role.yaml` (snake_case, `RoleFileSchema` in shared) and an
+  append-only `timeline.jsonl` (`TimelineEventSchema`, one event per line; bad lines are reported
+  by number). The role index is stat-checked on every read like 008's (D-125). Every change reads
+  `role.yaml` from disk, applies a pure rule, writes it atomically through one queue and appends its
+  timeline events. "Suggest level" makes one `forJob('calibration').complete` call (prompts in
+  `prompts/calibration/`) with only the role's company, title, track, level name and job
+  description plus the track's levels, and an answer schema whose level is an enum of that track
+  (D-126). The answer is stored as `level` with `status: suggested`, or as a pending `suggestion`
+  beside a confirmed level (D-124); only the person's confirmation sets `status: confirmed`. AI
+  failures answer 502 `ai_failed` and change nothing (D-127). Contracts:
+  `specs/009-roles-pipeline/contracts/`.
 
 ## AI: Claude and Gemini through their CLIs
 
@@ -138,6 +150,7 @@ and controls reasoning depth. On Opus 5.5 thinking is always on, and effort is t
 | `coach` (chat, debriefs, recommendations) | `claude-opus-5-5` | `medium` | Reasoning over history, at conversational speed. |
 | `planner` (plan generation, re-plan) | `claude-opus-5-5` | `high` | Multi-constraint scheduling, run rarely. |
 | `extraction` (inbox, import, job descriptions) | `claude-opus-5-5` | `low` | Structured extraction is easy and runs often. |
+| `calibration` (a role's level on the app scale) | `claude-opus-5-5` | `medium` | A judgment call over a small input, run rarely (D-118). |
 | `research` (company agents, with web tools) | `claude-opus-5-5` | `medium` | Many tool calls. Higher effort costs time for little gain. |
 
 Alternatives, each a one-line config change:

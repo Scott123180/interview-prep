@@ -14,14 +14,15 @@ import {
 } from './aiApi.ts';
 
 describe('AI jobs', () => {
-  it('lists the six jobs in Settings order with their wireframe labels', () => {
-    expect(AI_JOBS).toEqual(['interviewer', 'coach', 'grader', 'planner', 'extraction', 'research']);
+  it('lists the seven jobs in Settings order with their wireframe labels', () => {
+    expect(AI_JOBS).toEqual(['interviewer', 'coach', 'grader', 'planner', 'extraction', 'calibration', 'research']);
     expect(AI_JOBS.map((j) => JOB_LABELS[j])).toEqual([
       'Interviewer',
       'Coach and plan',
       'Grader',
       'Planner',
       'Import and extraction',
+      'Level calibration',
       'Company research',
     ]);
   });
@@ -33,6 +34,7 @@ describe('AI jobs', () => {
       grader: { provider: 'claude', model: 'claude-opus-5-5', effort: 'high' },
       planner: { provider: 'claude', model: 'claude-opus-5-5', effort: 'high' },
       extraction: { provider: 'claude', model: 'claude-opus-5-5', effort: 'low' },
+      calibration: { provider: 'claude', model: 'claude-opus-5-5', effort: 'medium' },
       research: { provider: 'claude', model: 'claude-opus-5-5', effort: 'medium' },
     });
   });

@@ -20,7 +20,7 @@ function destination(id: string, label: string, purpose: string, milestone: stri
 /** The wireframe app navigation, in order (docs/wireframes/index.html, `.anav`). */
 export const destinations: readonly Destination[] = [
   destination('today', 'Today', "The coach's pick for what to practice next, with coming-up interviews, plan items and readiness by role.", 'M4'),
-  destination('roles', 'Roles', "A pipeline of every role you're pursuing, each with its level, interview process, research and timeline.", 'M3', ['/offers']),
+  destination('roles', 'Roles', "A pipeline of every role you're pursuing, each with its level, interview process and timeline.", null, ['/offers']),
   destination('plan', 'Prep plan', 'Your week-by-week plan: a foundation for every role plus an overlay per role, with what changed and why.', 'M4'),
   destination('practice', 'Practice', "Mock interviews: start the coach's pick, or choose the type, level, persona and length yourself.", null, ['/live', '/feedback']),
   destination('question-bank', 'Question bank', 'Browse, search, add and import questions by category, subcategory and collection, all stored as plain files.', null),

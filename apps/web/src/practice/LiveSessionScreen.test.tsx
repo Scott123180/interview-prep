@@ -122,7 +122,7 @@ describe('Live session screen', () => {
     await user.click(await screen.findByRole('button', { name: 'End interview' }));
     expect(window.confirm).toHaveBeenCalledWith('End the interview now? Your transcript is saved.');
     expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/end'))).toBe(true);
-    expect(screen.getByTestId('location')).toHaveTextContent('/feedback/s-1');
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/feedback/s-1'));
     expect(screen.getByTestId('location')).toHaveAttribute('data-state', '{"grade":true}');
   });
 

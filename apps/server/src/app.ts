@@ -16,6 +16,8 @@ import { feedbackRoutes } from './routes/feedback.ts';
 import { questionBankRoutes } from './routes/questionBank.ts';
 import { createHistoryService } from './history/index.ts';
 import { historyRoutes } from './routes/history.ts';
+import { createRoleService } from './roles/index.ts';
+import { roleRoutes } from './routes/roles.ts';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
@@ -32,6 +34,8 @@ export interface AppDeps {
   ai: AiRuntime;
   /** Clock and randomness for practice sessions; tests inject fixed ones. */
   practice?: { now?: () => number; random?: () => number };
+  /** Clock for role timestamps and next dates; tests inject a fixed one. */
+  roles?: { now?: () => number };
 }
 
 /** Build the API. Routes are tested in-process with `app.request()`; no port is opened. */
@@ -57,6 +61,7 @@ export function createApp(deps: AppDeps): Hono {
   const feedback = createFeedbackService({ content: deps.content, ai: deps.ai, practice, now: deps.practice?.now });
   app.route('/api', feedbackRoutes(feedback));
   app.route('/api', historyRoutes(createHistoryService({ content: deps.content, practice, feedback })));
+  app.route('/api', roleRoutes(createRoleService({ content: deps.content, ai: deps.ai, now: deps.roles?.now })));
   app.notFound((c) => c.json(apiError('not_found', `No API route for ${c.req.method} ${c.req.path}.`), 404));
   app.onError((error, c) => {
     console.error(error);
