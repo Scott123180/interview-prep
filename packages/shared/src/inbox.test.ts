@@ -72,8 +72,12 @@ describe('ExtractionAnswerSchema', () => {
     expect(ExtractionAnswerSchema.parse(answer).suggestions).toHaveLength(3);
   });
 
-  it('requires nullable fields to be given (structured output) and caps the list', () => {
-    expect(ExtractionAnswerSchema.safeParse({ ...answer, suggestions: [{ kind: 'contact', quote: 'Dana', name: 'Dana' }] }).success).toBe(false);
+  it('turns one malformed suggestion into null instead of failing the whole answer', () => {
+    const parsed = ExtractionAnswerSchema.parse({ ...answer, suggestions: [answer.suggestions[0], { kind: 'contact', quote: 'Dana', name: 'Dana' }] });
+    expect(parsed.suggestions).toEqual([answer.suggestions[0], null]);
+  });
+
+  it('caps the list', () => {
     const many = Array.from({ length: INBOX_LIMITS.suggestions + 1 }, () => answer.suggestions[0]);
     expect(ExtractionAnswerSchema.safeParse({ ...answer, suggestions: many }).success).toBe(false);
   });
@@ -82,6 +86,12 @@ describe('ExtractionAnswerSchema', () => {
     const json = JSON.stringify(z.toJSONSchema(ExtractionAnswerSchema));
     expect(json).toContain('"anyOf"');
     expect(json).not.toContain('"oneOf"');
+  });
+
+  it('keeps each suggestion strict in the JSON schema sent to the CLI', () => {
+    const items = JSON.stringify((z.toJSONSchema(ExtractionAnswerSchema) as unknown as { properties: { suggestions: { items: unknown } } }).properties.suggestions.items);
+    for (const kind of ['new-role', 'stage', 'round', 'contact', 'questions', 'note']) expect(items).toContain(`"const":"${kind}"`);
+    expect(items).toContain(`"maxLength":${INBOX_LIMITS.quote}`);
   });
 });
 

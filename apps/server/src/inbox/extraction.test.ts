@@ -52,6 +52,12 @@ describe('checkAnswer', () => {
     expect(checkAnswer(answer([newRole], { slug: 'unknown', quote: 'Larkspur' }), TEXT, ROLES, 1)).toMatchObject({ role: null, suggestions: [{ kind: 'new-role' }] });
   });
 
+  it('drops a suggestion that failed validation (null) and counts it, keeping the rest', () => {
+    const checked = checkAnswer(answer([null, { kind: 'stage', quote: 'screening stage', stage: 'screening' }]), TEXT, ROLES, 1);
+    expect(checked.suggestions.map((s) => s.kind)).toEqual(['stage']);
+    expect(checked.dropped).toBe(1);
+  });
+
   it('numbers ids after the ones the item already has', () => {
     const checked = checkAnswer(answer([{ kind: 'stage', quote: 'screening stage', stage: 'screening' }]), TEXT, ROLES, 4);
     expect(checked.suggestions[0]!.id).toBe('s4');

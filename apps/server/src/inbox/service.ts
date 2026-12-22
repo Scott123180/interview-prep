@@ -178,7 +178,7 @@ export function createInbox(options: InboxOptions) {
       const slugs = new Set(list.roles.map((r) => r.slug));
       return await changeItem(id, (current) => {
         const kept = current.suggestions.filter((s) => s.state !== 'pending');
-        const checked = checkAnswer({ ...answer, suggestions: answer.suggestions.filter((s) => !kept.some((k) => sameSuggestion(k, s))) }, current.text, slugs, highestId(current) + 1);
+        const checked = checkAnswer({ ...answer, suggestions: answer.suggestions.filter((s) => s === null || !kept.some((k) => sameSuggestion(k, s))) }, current.text, slugs, highestId(current) + 1);
         const role = current.role ?? checked.role?.slug ?? null;
         const roleQuote = current.role ? current.roleQuote : (checked.role?.quote ?? null);
         // No new role once the item is about one, whether the AI matched it or the person picked it (FR-012).

@@ -56,6 +56,7 @@ export function checkAnswer(answer: ExtractionAnswer, text: string, roleSlugs: R
   let dropped = 0;
   const kept: AiSuggestion[] = [];
   for (const s of answer.suggestions) {
+    if (s === null) { dropped += 1; continue; }
     if (s.kind === 'new-role' && role) continue;
     const result = checked(s, text);
     dropped += result.dropped;

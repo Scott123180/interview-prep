@@ -82,11 +82,15 @@ const NoteAnswer = z.object({ kind: z.literal('note'), ...base, ...KIND_FIELDS.n
 export const AiSuggestionSchema = z.union([NewRoleAnswer, StageAnswer, RoundAnswer, ContactAnswer, LevelNameAnswer, QuestionsAnswer, NoteAnswer]);
 export type AiSuggestion = z.infer<typeof AiSuggestionSchema>;
 
-/** The extraction job's answer for one inbox item. */
+/**
+ * The extraction job's answer for one inbox item. A suggestion that breaks its limits becomes
+ * null instead of failing the whole answer (M3 gate, D-151 waiver lifted); checkAnswer drops and
+ * counts it.
+ */
 export const ExtractionAnswerSchema = z.object({
   summary: text(INBOX_LIMITS.summary),
   role: z.object({ slug: z.string(), quote: QuoteSchema }).nullable(),
-  suggestions: z.array(AiSuggestionSchema).max(INBOX_LIMITS.suggestions),
+  suggestions: z.array(AiSuggestionSchema.nullable().catch(null)).max(INBOX_LIMITS.suggestions),
 });
 export type ExtractionAnswer = z.infer<typeof ExtractionAnswerSchema>;
 
