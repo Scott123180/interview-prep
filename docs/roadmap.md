@@ -38,8 +38,8 @@ and everything is plain files.
 |---|---------|-------|---------|--------|
 | 005 | llm-providers | `LlmProvider` interface, `ClaudeCliProvider` (`claude -p`) and `AntigravityCliProvider` (`agy -p`, Gemini, locked down as in open-language), each one-shot with JSON schema plus streaming sessions, `FakeProvider`, `config/ai.yaml` per-job provider, model and effort, prompts as files, Settings provider table with status and test button, typed failures, no fallback | app-settings | done (suite 12.6 s) |
 | 006 | text-mock-interview | Practice "All options" tab (type, level, persona, question source, length, feedback timing), live behavioral and open-ended session by typing (streamed interviewer, follow-ups, scratchpad, STAR tracker), session saved as Markdown | setup, live-behavioral | done (suite 13.5 s) |
-| 007 | feedback-report | Grading against rubric files (structured output), hiring signal, per-question review with highlights, stronger outline from your own answer, next steps, retry | feedback | building |
-| 008 | history | Sessions list grouped by week, filters, transcript search, session detail, compare attempts on a question | history (Sessions tab), question (attempts) | todo |
+| 007 | feedback-report | Grading against rubric files (structured output), hiring signal, per-question review with highlights, stronger outline from your own answer, next steps, retry | feedback | done (suite 14.5 s) |
+| 008 | history | Sessions list grouped by week, filters, transcript search, session detail, compare attempts on a question | history (Sessions tab), question (attempts) | building |
 
 ## M3 — Roles and context · status: todo
 
