@@ -41,7 +41,7 @@ function SearchBox({ value, onSearch }: { value: string; onSearch: (q: string) =
   );
 }
 
-/** Type, subcategory, persona, grading and dates; each change replaces the address (FR-008). */
+/** Type, subcategory, persona, role (011), grading and dates; each change replaces the address (FR-008). */
 export function HistoryFilters({ query, options, onChange }: FiltersProps) {
   const set = (key: keyof QueryState) => (value: string) => onChange({ ...query, [key]: value });
   const subcategories = options.subcategories.filter((s) => !query.type || s.type === query.type);
@@ -56,6 +56,7 @@ export function HistoryFilters({ query, options, onChange }: FiltersProps) {
         <Select label="Type" all="All types" value={query.type} options={options.types} onChange={onType} />
         <Select label="Subcategory" all="All subcategories" value={query.subcategory} options={subcategories} onChange={set('subcategory')} />
         <Select label="Persona" all="All personas" value={query.persona} options={options.personas} onChange={set('persona')} />
+        <Select label="Role" all="All roles" value={query.role} options={options.roles} onChange={set('role')} />
         <Select label="Grading" all="Any" value={query.grading} options={GRADING} onChange={set('grading')} />
         <label className="field"><span>From</span><input type="date" className="input" value={query.from ?? ''} onChange={(e) => set('from')(e.target.value)} /></label>
         <label className="field"><span>To</span><input type="date" className="input" value={query.to ?? ''} onChange={(e) => set('to')(e.target.value)} /></label>

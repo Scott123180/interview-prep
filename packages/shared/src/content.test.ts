@@ -193,3 +193,11 @@ describe('CollectionFileSchema', () => {
     expect(paths(CollectionFileSchema.safeParse({ name: 'Both', questions: [], filter: {} }))).toEqual(['filter']);
   });
 });
+
+describe('round words (011)', () => {
+  it('reads optional rounds on categories and personas', () => {
+    const taxonomy = TaxonomyFileSchema.parse({ categories: [{ id: 'behavioral', name: 'Behavioral', rounds: ['values'] }] });
+    expect(taxonomy.categories[0]!.rounds).toEqual(['values']);
+    expect(PersonaFrontMatterSchema.parse({ name: 'Hiring manager', kind: 'interviewer', rounds: ['manager'] }).rounds).toEqual(['manager']);
+  });
+});

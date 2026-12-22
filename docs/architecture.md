@@ -119,6 +119,21 @@ built-in file overrides it.
   the role changed since (D-132, D-146). Questions in an item, and text pasted in Import
   (`POST /api/import/paste`), go through 004's review step (D-145). Contracts:
   `specs/010-context-inbox/contracts/`.
+- Practice for a role (feature 011) spans the roles, practice and history modules. Job
+  description themes live in `roles/<slug>/themes.yaml` (status, `extracted_with`, a 16-hex
+  fingerprint of the job description that marks them out of date when it changes, D-157). They are
+  extracted only on press by one `forJob('extraction').complete` call (`prompts/extraction/themes-*`)
+  that sends only company, title and job description; quotes not found with `findQuote` are
+  dropped and counted (D-158). Saving the list confirms it, and only confirmed themes are used
+  (D-154). A session with `setup.role` is checked against the role (`practice/roleContext.ts`:
+  active, the round one of its own). Questions are ordered by a deterministic theme score (3 tag,
+  2 subcategory, 1 title or text, per theme, D-159), then never practiced first. The interviewer
+  gets the role through `prompts/interviewer/role-context.md` in the `role_context` variable
+  (D-161). The session front matter keeps `role` and `round`. When a role session ends with at
+  least one answer, a `practiced` event is appended to the role's timeline (D-155, D-160). History
+  filters by `role`. Round names map to types and personas through the `rounds` words in
+  `content/taxonomy.yaml` and persona front matter (D-153, D-163). Contracts:
+  `specs/011-practice-for-role/contracts/`.
 
 ## AI: Claude and Gemini through their CLIs
 

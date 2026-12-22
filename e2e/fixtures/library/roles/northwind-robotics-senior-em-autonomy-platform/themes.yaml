@@ -1,0 +1,29 @@
+status: confirmed
+extracted_with:
+  provider: claude
+  model: claude-opus-5-5
+  effort: low
+extracted_at: 2026-12-19T10:00:00.000Z
+confirmed_at: 2026-12-19T10:06:00.000Z
+job_description_hash: c5855b7bda1e250e
+left_out: 0
+themes:
+  - name: Scaling teams
+    keywords: [scaling, hiring, growth]
+    quote: Experience scaling teams
+    set_by: ai
+  - name: Cross-team delivery
+    keywords: [delivery, cross-team, prioritization]
+    quote: You own delivery across teams
+    set_by: ai
+  - name: On-call health
+    keywords: [on-call, incident, outage]
+    quote: on-call health
+    set_by: ai
+  - name: Leading through leads
+    keywords: [tech lead, delegation, managing managers]
+    quote: through their tech leads
+    set_by: you
+  - name: Safety culture
+    keywords: [safety, review]
+    set_by: you

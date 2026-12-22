@@ -3,6 +3,7 @@
 {"at":"2026-12-02T15:00:00.000Z","kind":"stage","from":"applied","to":"screening"}
 {"at":"2026-12-03T09:12:00.000Z","kind":"level-suggested","level":"senior_em","confidence":"high"}
 {"at":"2026-12-03T09:14:00.000Z","kind":"level-confirmed","level":"senior_em","by":"ai"}
+{"at":"2026-12-09T16:28:30.000Z","kind":"practiced","session":"2026-12-09-behavioral-hiring-manager","mock":"Behavioral","round":"Hiring manager"}
 {"at":"2026-12-12T18:00:00.000Z","kind":"note","text":"Hiring manager call: cares about on-call health and safety reviews.","via":"HM call notes"}
 {"at":"2026-12-12T18:05:00.000Z","kind":"stage","from":"screening","to":"interviewing"}
 {"at":"2026-12-18T16:00:00.000Z","kind":"edited","fields":["next","rounds"]}

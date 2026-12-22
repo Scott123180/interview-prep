@@ -13,7 +13,7 @@ beforeAll(async () => {
   const dir = await tempDir();
   await writeBuiltIn(dir, {
     'questions/c1.md': questionMd({ id: 'c1', title: 'C1' }),
-    'questions/c2.md': questionMd({ id: 'c2', title: 'C2', levels: ['senior_em'] }),
+    'questions/c2.md': questionMd({ id: 'c2', title: 'C2', levels: ['senior_em'], tags: ['incident'] }),
     'questions/c3.md': questionMd({ id: 'c3', title: 'C3', levels: ['staff'] }),
     'questions/f1.md': questionMd({ id: 'f1', title: 'F1', subcategory: 'failure' }),
     'questions/g1.md': questionMd({ id: 'g1', title: 'G1', category: 'coding', subcategory: 'graphs' }),
@@ -69,6 +69,15 @@ describe('planQuestions', () => {
     const plan = await planQuestions(base, deps({ practiced, random: () => 0.99 }));
     expect(plan[0]!.id).toBe('f1');
     expect(new Set(plan.slice(1).map((q) => q.id))).toEqual(new Set(['c1', 'c2']));
+  });
+
+  it('puts the best theme score first for a role, before never practiced (011, D-159)', async () => {
+    const themes = [{ name: 'Incidents', keywords: ['incident'], quote: null, setBy: 'you' as const }];
+    const practiced = async () => new Set(['c2']);
+    const plan = await planQuestions(base, deps({ practiced, themes }));
+    expect(plan[0]!.id).toBe('c2');
+    const without = await planQuestions(base, deps({ practiced, themes: [] }));
+    expect(without.at(-1)!.id).toBe('c2');
   });
 
   it('caps the plan at the planned count', async () => {

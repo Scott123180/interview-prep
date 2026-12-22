@@ -1,4 +1,4 @@
-import type { Role, RoleDetail, RoleSummary, ScaleTrack } from '@interview-prep/shared';
+import type { Role, RoleDetail, RoleSummary, RoleThemes, ScaleTrack } from '@interview-prep/shared';
 
 /** Test-only data for the roles screens. */
 
@@ -35,6 +35,21 @@ export const CONFIRMED = { ...SUGGESTED, status: 'confirmed' as const, confirmed
 export function detail(overrides: Partial<Role> = {}, extra: Partial<RoleDetail> = {}): RoleDetail {
   return {
     role: role(overrides), file: '/lib/roles/northwind-senior-em/role.yaml', timeline: [{ at: '2026-12-01T09:00:00.000Z', kind: 'created', stage: 'researching' }],
-    timelineIssues: [], track: EM_TRACK, next: null, stale: false, calibration: { provider: 'claude', model: 'claude-opus-5-5', effort: 'medium' }, ...extra,
+    timelineIssues: [], track: EM_TRACK, next: null, stale: false, calibration: { provider: 'claude', model: 'claude-opus-5-5', effort: 'medium' },
+    themes: null, themesIssue: null, themesStale: false, extraction: { provider: 'claude', model: 'claude-opus-5-5', effort: 'low' }, ...extra,
   };
 }
+
+export const SUGGESTED_THEMES: RoleThemes = {
+  status: 'suggested',
+  themes: [
+    { name: 'Scaling teams', keywords: ['scaling', 'hiring'], quote: 'Experience scaling teams', setBy: 'ai' },
+    { name: 'On-call health', keywords: ['on-call', 'incident'], quote: 'on-call health', setBy: 'ai' },
+  ],
+  extractedWith: { provider: 'claude', model: 'claude-opus-5-5', effort: 'low' },
+  extractedAt: '2026-12-19T10:00:00.000Z',
+  confirmedAt: null,
+  jobDescriptionHash: '4f1c2a9be0d3c771',
+  leftOut: 0,
+};
+export const CONFIRMED_THEMES: RoleThemes = { ...SUGGESTED_THEMES, status: 'confirmed', confirmedAt: '2026-12-19T10:05:00.000Z' };

@@ -2,6 +2,7 @@
 name: Staff engineer
 kind: interviewer
 pushback: medium
+rounds: [staff engineer, technical, design]
 ---
 A senior individual contributor interviewing a peer. Collegial and technical: interested in how
 the candidate reasons, the technical substance of their decisions, how they influenced without

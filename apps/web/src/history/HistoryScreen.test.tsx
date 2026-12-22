@@ -83,6 +83,17 @@ describe('History screen: the sessions list', () => {
   });
 });
 
+describe('History screen: role sessions (011)', () => {
+  it('names the role of a role session and filters by role', async () => {
+    const calls = api(historyList([entry({ role: { id: 'northwind', name: 'Northwind Robotics' }, round: 'Onsite' })]));
+    const { user } = open();
+    expect(await screen.findByRole('listitem')).toHaveTextContent('for Northwind Robotics · Behavioral · Senior EM');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Role' }), 'Northwind Robotics');
+    expect(location()).toBe('/history?role=northwind');
+    expect(historyCalls(calls).at(-1)).toBe('/api/history?role=northwind');
+  });
+});
+
 describe('History screen: filters and search', () => {
   it('writes each filter to the address and asks the server with it', async () => {
     const calls = api(historyList());

@@ -1,4 +1,4 @@
-import { RoleDetailSchema, RoleListSchema, type Stage } from '@interview-prep/shared';
+import { HistoryListSchema, RoleDetailSchema, RoleListSchema, type Stage, TaxonomyWithCountsSchema, type ThemesInput } from '@interview-prep/shared';
 import { jsonBody, request } from '../api/request.ts';
 import type { toInput } from './roleForm.ts';
 
@@ -16,3 +16,11 @@ export const addNote = (slug: string, text: string) => request(RoleDetailSchema,
 export const setArchived = (slug: string, archived: boolean) => request(RoleDetailSchema, `${roleUrl(slug)}/archived`, jsonBody('PUT', { archived }));
 export const suggestLevel = (slug: string) => request(RoleDetailSchema, `${roleUrl(slug)}/level/suggest`, { method: 'POST' });
 export const confirmLevel = (slug: string, level: string) => request(RoleDetailSchema, `${roleUrl(slug)}/level`, jsonBody('PUT', { level }));
+
+/** Job description themes (specs/011-practice-for-role/contracts/api.md). */
+export const extractThemes = (slug: string) => request(RoleDetailSchema, `${roleUrl(slug)}/themes/extract`, { method: 'POST' });
+export const saveThemes = (slug: string, input: ThemesInput) => request(RoleDetailSchema, `${roleUrl(slug)}/themes`, jsonBody('PUT', input));
+/** The role's sessions, newest first (008's list filtered by role). */
+export const getRoleSessions = (slug: string) => request(HistoryListSchema, `/api/history?${new URLSearchParams({ role: slug }).toString()}`);
+/** Category names and round words, to name each round's type (011). */
+export const getTaxonomy = () => request(TaxonomyWithCountsSchema, '/api/taxonomy');

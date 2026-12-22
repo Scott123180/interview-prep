@@ -23,7 +23,7 @@ beforeAll(async () => {
   await writeBuiltIn(join(dir, 'content'), {
     'questions/peer.md': questionMd({ id: 'peer', title: 'Peer conflict', tracks: ['ic'], follow_ups: ['Why?'] }),
     'questions/graph.md': questionMd({ id: 'graph', category: 'coding', subcategory: 'graphs', title: 'Build order' }),
-    'personas/zed.md': markdown({ name: 'Zed the bar raiser', kind: 'interviewer', pushback: 'high' }, 'Probes.'),
+    'personas/zed.md': markdown({ name: 'Zed the bar raiser', kind: 'interviewer', pushback: 'high', rounds: ['bar raiser'] }, 'Probes.'),
     'personas/ann.md': markdown({ name: 'Ann the manager', kind: 'interviewer' }, 'Asks.'),
     'personas/coach.md': markdown({ name: 'Coach', kind: 'coach' }, 'Coaches.'),
   });
@@ -124,5 +124,6 @@ describe('GET /api/personas', () => {
     expect(res.status).toBe(200);
     const body = PersonaListSchema.parse(await res.json());
     expect(body.personas.map((p) => [p.id, p.pushback])).toEqual([['ann', 'medium'], ['zed', 'high']]);
+    expect(body.personas.map((p) => p.rounds)).toEqual([undefined, ['bar raiser']]);
   });
 });

@@ -17,6 +17,8 @@ export function entry(overrides: Partial<HistoryEntry> = {}): HistoryEntry {
     durationMs: 28 * 60_000,
     report: { state: 'ready', signal: 'lean-hire' },
     match: null,
+    role: null,
+    round: null,
     ...overrides,
   };
 }
@@ -32,6 +34,7 @@ export function historyList(sessions: HistoryEntry[] = [entry()], overrides: Par
         { ...named('hiring', 'Hiring'), type: 'people-management' },
       ],
       personas: [named('bar-raiser', 'Bar raiser'), named('hiring-manager', 'Hiring manager')],
+      roles: [named('northwind', 'Northwind Robotics')],
     },
     issues: [],
     library: true,

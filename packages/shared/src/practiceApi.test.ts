@@ -107,3 +107,16 @@ describe('SessionView and TurnEvent', () => {
     expect(SessionViewSchema.safeParse({ ...view, transcript: [{ speaker: 'you', kind: 'closing', question: null, text: 'Bye' }] }).success).toBe(false);
   });
 });
+
+describe('practice for a role (011)', () => {
+  it('accepts a role with or without a round, and no role for general practice', () => {
+    expect(PracticeSetupSchema.parse({ ...setup, role: { slug: 'northwind', round: ' Onsite ' } }).role).toEqual({ slug: 'northwind', round: 'Onsite' });
+    expect(PracticeSetupSchema.parse({ ...setup, role: { slug: 'northwind' } }).role).toEqual({ slug: 'northwind' });
+    expect(PracticeSetupSchema.parse(setup).role).toBeUndefined();
+  });
+
+  it('refuses a malformed slug or an over-long round', () => {
+    expect(PracticeSetupSchema.safeParse({ ...setup, role: { slug: 'Not a slug' } }).success).toBe(false);
+    expect(PracticeSetupSchema.safeParse({ ...setup, role: { slug: 'northwind', round: 'x'.repeat(81) } }).success).toBe(false);
+  });
+});

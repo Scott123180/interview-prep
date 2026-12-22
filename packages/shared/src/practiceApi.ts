@@ -28,6 +28,14 @@ export const SessionLengthSchema = z.discriminatedUnion('kind', [
 ]);
 export type SessionLength = z.infer<typeof SessionLengthSchema>;
 
+/** The role a session is for, and optionally the round (011); absent means general practice. */
+export const ROUND_MAX = 80;
+export const PracticeRoleSchema = z.object({
+  slug: EntityIdSchema,
+  round: z.string().trim().min(1, 'Must not be empty.').max(ROUND_MAX, `Use at most ${ROUND_MAX} characters.`).optional(),
+});
+export type PracticeRole = z.infer<typeof PracticeRoleSchema>;
+
 export const PracticeSetupSchema = z.object({
   type: EntityIdSchema,
   level: LevelIdSchema,
@@ -36,6 +44,7 @@ export const PracticeSetupSchema = z.object({
   source: PracticeSourceSchema,
   length: SessionLengthSchema,
   feedback: FeedbackTimingSchema,
+  role: PracticeRoleSchema.optional(),
 });
 export type PracticeSetup = z.infer<typeof PracticeSetupSchema>;
 
@@ -84,7 +93,8 @@ export const SessionViewSchema = z.object({
   id: z.string(),
   file: z.string(),
   setup: PracticeSetupSchema,
-  labels: z.object({ type: z.string(), level: z.string(), persona: z.string() }),
+  /** `role`: the company of the role the session is for (011). */
+  labels: z.object({ type: z.string(), level: z.string(), persona: z.string(), role: z.string().optional() }),
   ai: AiUsedSchema,
   status: SessionStatusSchema,
   paused: z.boolean(),

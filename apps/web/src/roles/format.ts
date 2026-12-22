@@ -56,5 +56,7 @@ function sentenceOf(event: TimelineEvent, levelName: (id: string) => string): st
     case 'applied':
     case 'undone':
       return event.text;
+    case 'practiced':
+      return event.round ? `Practiced ${event.round} (${event.mock} mock)` : `Practiced a ${event.mock} mock`;
   }
 }

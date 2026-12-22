@@ -1,5 +1,6 @@
 import type { RoleDetail } from '@interview-prep/shared';
 import { type FormEvent, useState } from 'react';
+import { Link } from 'react-router';
 import { addNote } from './api.ts';
 import { eventDay, eventSentence, levelNameIn } from './format.ts';
 
@@ -28,7 +29,12 @@ export function TimelinePanel({ detail, onUpdate }: { detail: RoleDetail; onUpda
       )}
       {detail.timeline.length === 0 ? <p className="hint">No events yet.</p> : (
         <ol className="timeline">
-          {detail.timeline.map((e, i) => <li key={i}><time dateTime={e.at}>{eventDay(e.at)}</time><span>{eventSentence(e, name)}</span></li>)}
+          {detail.timeline.map((e, i) => (
+            <li key={i}>
+              <time dateTime={e.at}>{eventDay(e.at)}</time>
+              <span>{eventSentence(e, name)}{e.kind === 'practiced' && <> · <Link to={`/history/${encodeURIComponent(e.session)}`}>session</Link></>}</span>
+            </li>
+          ))}
         </ol>
       )}
       <form className="timeline-note" onSubmit={(e) => void submit(e)}>

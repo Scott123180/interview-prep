@@ -78,3 +78,15 @@ describe('transcript', () => {
     expect(parseTranscript('## Closing\n\n**You:** hi\n')).toMatchObject({ ok: false, line: 3 });
   });
 });
+
+describe('role sessions (011)', () => {
+  it('reads the role and round a session was for', () => {
+    const parsed = SessionFrontMatterSchema.parse({ ...frontMatter, role: 'northwind', round: 'Onsite' });
+    expect([parsed.role, parsed.round]).toEqual(['northwind', 'Onsite']);
+    expect(SessionFrontMatterSchema.parse(frontMatter).role).toBeUndefined();
+  });
+
+  it('names the role field when it is not a slug', () => {
+    expect(fieldOf({ ...frontMatter, role: 'Not a slug' })).toBe('role');
+  });
+});

@@ -79,7 +79,7 @@ describe('GET /api/history', () => {
 
   it('is empty and says so without a library folder', async () => {
     const { app } = await setupApp({ library: false });
-    expect(await history(app)).toEqual({ sessions: [], total: 0, options: { types: [], subcategories: [], personas: [] }, issues: [], library: false });
+    expect(await history(app)).toEqual({ sessions: [], total: 0, options: { types: [], subcategories: [], personas: [], roles: [] }, issues: [], library: false });
   });
 
   it('applies the filters from the query string and keeps the options and total of the whole record', async () => {

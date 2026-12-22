@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { BUILT_IN_CONTENT_DIR, createContentLibrary } from '../content/index.ts';
 import { createRoleIndex } from './roleIndex.ts';
+import { jdFingerprint, readThemesText, THEMES_FILE } from './themesFile.ts';
 import { readTimelineText } from './timelineFile.ts';
 
 // The fixture roles seed the E2E and screenshot runs (contracts/files.md); they must stay valid.
@@ -23,5 +24,17 @@ describe('e2e fixture roles', () => {
       expect(timeline.issues).toEqual([]);
       for (const event of timeline.events) if ('level' in event) expect(ids).toContain(event.level);
     }
+  });
+
+  it('gives Northwind confirmed themes (011) for its current job description, each quote found in it', async () => {
+    const folder = join(FIXTURE_LIBRARY, 'roles', 'northwind-robotics-senior-em-autonomy-platform');
+    const read = readThemesText(await readFile(join(folder, THEMES_FILE), 'utf8'), THEMES_FILE);
+    if (!read.ok) throw new Error(JSON.stringify(read.issue));
+    const roles = await createRoleIndex({ libraryDir: () => FIXTURE_LIBRARY }).load();
+    const northwind = roles.find((r) => r.folder === folder)?.read;
+    if (!northwind?.ok) throw new Error('Northwind fixture missing');
+    expect(read.themes.status).toBe('confirmed');
+    expect(read.themes.jobDescriptionHash).toBe(jdFingerprint(northwind.role.jobDescription));
+    for (const theme of read.themes.themes) if (theme.quote) expect(northwind.role.jobDescription).toContain(theme.quote);
   });
 });

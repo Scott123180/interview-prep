@@ -19,13 +19,14 @@ export const HistoryQuerySchema = z.object({
   type: optional(z.string()),
   subcategory: optional(z.string()),
   persona: optional(z.string()),
+  role: optional(z.string()),
   grading: lenient(z.enum(GRADING_FILTERS)),
   from: lenient(z.string().regex(DAY)),
   to: lenient(z.string().regex(DAY)),
   q: optional(z.string().transform((s) => s.trim().slice(0, MAX_SEARCH_LENGTH))),
 });
 export type HistoryQuery = z.infer<typeof HistoryQuerySchema>;
-export const HISTORY_QUERY_KEYS = ['type', 'subcategory', 'persona', 'grading', 'from', 'to', 'q'] as const satisfies readonly (keyof HistoryQuery)[];
+export const HISTORY_QUERY_KEYS = ['type', 'subcategory', 'persona', 'role', 'grading', 'from', 'to', 'q'] as const satisfies readonly (keyof HistoryQuery)[];
 
 const NamedSchema = z.object({ id: z.string(), name: z.string() });
 export type Named = z.infer<typeof NamedSchema>;
@@ -52,6 +53,9 @@ export const HistoryEntrySchema = z.object({
   durationMs: z.number().int().min(0).nullable(),
   report: ReportSummarySchema,
   match: SearchMatchSchema.nullable(),
+  /** The role the session was for (011): its slug and company, or the slug when the role is gone. */
+  role: NamedSchema.nullable(),
+  round: z.string().nullable(),
 });
 export type HistoryEntry = z.infer<typeof HistoryEntrySchema>;
 
@@ -59,6 +63,7 @@ export const HistoryOptionsSchema = z.object({
   types: z.array(NamedSchema),
   subcategories: z.array(NamedSchema.extend({ type: z.string() })),
   personas: z.array(NamedSchema),
+  roles: z.array(NamedSchema),
 });
 export type HistoryOptions = z.infer<typeof HistoryOptionsSchema>;
 

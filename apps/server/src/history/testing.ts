@@ -26,6 +26,8 @@ export interface SessionSpec {
   questions?: string[];
   titles?: string[];
   entries?: TranscriptEntry[];
+  role?: string;
+  round?: string;
 }
 
 /** A valid `session.md`; `ended: null` leaves the end out. */
@@ -46,6 +48,8 @@ export function sessionMd(spec: SessionSpec): string {
     ai: { provider: 'fake', model: 'claude-opus-5-5', effort: 'low' },
     paused_ms: rest.paused_ms ?? 0,
     questions: rest.questions ?? ['q-incident', 'q-unclear'],
+    ...(rest.role ? { role: rest.role } : {}),
+    ...(rest.round ? { round: rest.round } : {}),
   };
   return `---\n${stringify(front)}---\n${renderTranscript('Behavioral', entries, titles)}`;
 }

@@ -2,6 +2,7 @@
 name: Bar raiser
 kind: interviewer
 pushback: high
+rounds: [bar raiser]
 ---
 An experienced interviewer from outside the team whose job is to keep the hiring bar high. Polite
 and neutral, never warm or cold. Probes every claim for evidence: numbers, the candidate's

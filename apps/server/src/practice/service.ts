@@ -1,10 +1,12 @@
 import { LATER_TYPES, type Level, type Persona, type PracticeSetup, type Question, type SessionView, type TurnEvent } from '@interview-prep/shared';
+import type { RoleService } from '../roles/index.ts';
 import type { AiRuntime } from '../ai/index.ts';
 import type { ContentLibrary } from '../content/index.ts';
 import { practicedQuestionIds } from '../questionBank/index.ts';
 import { invalidSetup, PracticeError, sessionNotFound } from './errors.ts';
 import { createInterviewerPrompts } from './interviewerPrompts.ts';
 import { createLiveSession, type LiveSession } from './liveSession.ts';
+import { type RoleContext, resolveRole } from './roleContext.ts';
 import { planQuestions } from './selection.ts';
 import { fileView } from './sessionView.ts';
 import { createSessionStore, type StoredSession } from './store.ts';
@@ -16,6 +18,8 @@ export interface PracticeServiceOptions {
   smartFilter(id: string): Promise<((question: Pick<Question, 'id'>) => boolean) | undefined>;
   now?: () => number;
   random?: () => number;
+  /** Roles for "Practice for" (011): read a role, and record a practiced session on its timeline. */
+  roles?: Pick<RoleService, 'get' | 'recordPractice'>;
 }
 
 interface Resolved {
@@ -49,10 +53,18 @@ export function createPracticeService(options: PracticeServiceOptions) {
   const sessions = new Map<string, LiveSession>();
   const interviewer = ai.forJob('interviewer');
 
+  /** After a role session ends with an answer, its role's timeline says so (FR-021, D-155); never fails the session. */
+  async function recordPractice(view: SessionView): Promise<void> {
+    const role = view.setup.role;
+    if (!role || !options.roles || !view.transcript.some((e) => e.kind === 'answer')) return;
+    await options.roles.recordPractice(role.slug, { session: view.id, mock: view.labels.type, round: role.round }).catch((error: unknown) => console.error('Recording the practice on the role timeline failed', error));
+  }
+
   async function create(setup: PracticeSetup): Promise<SessionView> {
     const resolved = resolveSetup(content, setup);
+    const role: RoleContext | undefined = setup.role ? await resolveRole(options.roles, setup.role) : undefined;
     const practiced = () => practicedQuestionIds(content.roots().libraryDir);
-    const questions = await planQuestions(setup, { content, smartFilter: options.smartFilter, practiced, random });
+    const questions = await planQuestions(setup, { content, smartFilter: options.smartFilter, practiced, random, themes: role?.themes ?? [] });
     const system = await prompts.system({
       personaName: resolved.persona.name,
       personaDescription: resolved.persona.description,
@@ -62,12 +74,13 @@ export function createPracticeService(options: PracticeServiceOptions) {
       levelName: resolved.level.name,
       levelSummary: resolved.level.summary,
       questionCount: questions.length,
+      role,
     });
     const aiUsed = await interviewer.setting();
     const startedAt = now();
     const { id, file } = await store.allocate(new Date(startedAt), setup.type, setup.persona);
-    const labels = { type: resolved.typeName, level: resolved.level.name, persona: resolved.persona.name };
-    const session = createLiveSession({ id, file, setup, labels, ai: aiUsed, questions, system, startedAt }, { interviewer, prompts, store, now });
+    const labels = { type: resolved.typeName, level: resolved.level.name, persona: resolved.persona.name, ...(role ? { role: role.company } : {}) };
+    const session = createLiveSession({ id, file, setup, labels, ai: aiUsed, questions, system, startedAt }, { interviewer, prompts, store, now, onEnded: recordPractice });
     sessions.set(id, session);
     await session.persist();
     return session.view();
@@ -88,9 +101,17 @@ export function createPracticeService(options: PracticeServiceOptions) {
     throw new PracticeError('session_ended', 'This session is not running (the app restarted or it ended). Its transcript is saved.', 409);
   }
 
+  /** The role's company for a session read back from its file; the slug when the role is gone. */
+  async function withRoleLabel(view: SessionView): Promise<SessionView> {
+    const slug = view.setup.role?.slug;
+    if (!slug) return view;
+    const company = await options.roles?.get(slug).then((d) => d.role.company, () => undefined);
+    return { ...view, labels: { ...view.labels, role: company ?? slug } };
+  }
+
   async function get(id: string): Promise<SessionView> {
     const session = sessions.get(id);
-    return session ? session.view() : fileView(await stored(id), content);
+    return session ? session.view() : withRoleLabel(fileView(await stored(id), content));
   }
 
   async function saveScratchpad(id: string, text: string): Promise<string> {
