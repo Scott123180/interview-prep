@@ -1,18 +1,23 @@
 import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { ENTITY_ID_PATTERN } from '@interview-prep/shared';
+import { type DiagramResponse, ENTITY_ID_PATTERN, type SceneElement, SceneFileSchema } from '@interview-prep/shared';
 import type { ContentLibrary } from '../content/index.ts';
 import { serialized, writableLibrary, writeFileAtomic } from '../questionBank/index.ts';
 import { readSessionText, type SessionIssue, type SessionRecord } from './sessionFile.ts';
 
 const SESSION_FILE = 'session.md';
 const SCRATCHPAD_FILE = 'scratchpad.md';
+/** System design sessions (020): the scene in Excalidraw's JSON format and the notes (D-328). */
+export const DIAGRAM_FILE = 'diagram.excalidraw';
+export const NOTES_FILE = 'notes.md';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const localDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
+const sceneFile = (elements: readonly SceneElement[]) => ({ type: 'excalidraw', version: 2, source: 'interview-prep', elements, appState: { viewBackgroundColor: '#ffffff' }, files: {} });
+
 export type StoredSession =
-  | { ok: true; file: string; record: SessionRecord; scratchpad: string }
+  | { ok: true; file: string; record: SessionRecord; scratchpad: string; notes: string }
   | { ok: false; issue: SessionIssue }
   | { ok: false; missing: true };
 
@@ -47,12 +52,36 @@ export function createSessionStore(content: ContentLibrary) {
     const parsed = readSessionText(text, file);
     if (!parsed.ok) return parsed;
     const scratchpad = await readFile(join(libraryDir, 'sessions', id, SCRATCHPAD_FILE), 'utf8').catch(() => '');
-    return { ok: true, file, record: parsed.record, scratchpad };
+    const notes = parsed.record.frontMatter.design ? await readFile(join(libraryDir, 'sessions', id, NOTES_FILE), 'utf8').catch(() => '') : '';
+    return { ok: true, file, record: parsed.record, scratchpad, notes };
+  }
+
+  /** The saved scene; `issue` names the file and the field when it cannot be read (contracts/files.md). */
+  async function readDiagram(id: string): Promise<DiagramResponse> {
+    const libraryDir = content.roots().libraryDir;
+    if (!ENTITY_ID_PATTERN.test(id) || libraryDir === undefined) return { scene: null, issue: null };
+    const text = await readFile(join(libraryDir, 'sessions', id, DIAGRAM_FILE), 'utf8').catch(() => undefined);
+    if (text === undefined) return { scene: null, issue: null };
+    let json: unknown;
+    try {
+      json = JSON.parse(text);
+    } catch (error) {
+      return { scene: null, issue: `${DIAGRAM_FILE}: (file): ${(error as Error).message}` };
+    }
+    const parsed = SceneFileSchema.safeParse(json);
+    if (parsed.success) return { scene: { elements: parsed.data.elements }, issue: null };
+    const issue = parsed.error.issues[0]!;
+    return { scene: null, issue: `${DIAGRAM_FILE}: ${issue.path.join('.') || '(file)'}: ${issue.message}` };
   }
 
   return {
     allocate,
     read,
+    readDiagram,
+    /** The scene as Excalidraw's JSON file, readable and reopenable in Excalidraw (D-328). */
+    writeDiagram: (id: string, elements: readonly SceneElement[]) =>
+      queue(async () => writeFileAtomic(join(await folder(id), DIAGRAM_FILE), `${JSON.stringify(sceneFile(elements), null, 2)}\n`)),
+    writeNotes: (id: string, text: string) => queue(async () => writeFileAtomic(join(await folder(id), NOTES_FILE), text)),
     write: (id: string, text: string) => queue(async () => writeFileAtomic(join(await folder(id), SESSION_FILE), text)),
     writeScratchpad: (id: string, text: string) => queue(async () => writeFileAtomic(join(await folder(id), SCRATCHPAD_FILE), text)),
     /** An answer's audio at `<session>/<relative>` (016, only when keep audio is on). */

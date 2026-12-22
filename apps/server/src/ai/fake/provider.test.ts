@@ -53,6 +53,12 @@ describe('FakeProvider', () => {
     await conversation.close();
   });
 
+  it('echoes the rest of a message line into a reply with {{line:<prefix>}} (020)', async () => {
+    const fake = createFakeProvider({ conversation: { 'interviewer/system-design': ['I see {{line:Components:}}; and {{line:Missing:}}.'] } });
+    const conversation = fake.openConversation({ ...choice, promptId: 'interviewer/system-design', turnTimeoutMs: 10 });
+    expect((await collect(conversation.send('Answer.\n  Components: Client; API server\nConnections: Client → API server'))).join('')).toBe('I see Client; API server; and (none).');
+  });
+
   it('records the system prompt a conversation was opened with', () => {
     const fake = createFakeProvider();
     fake.openConversation({ ...choice, promptId: 'interviewer/system', system: 'You are the interviewer.', turnTimeoutMs: 10 });

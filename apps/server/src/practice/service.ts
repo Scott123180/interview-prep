@@ -1,4 +1,4 @@
-import { LATER_TYPES, type Level, localDay, type RecordingView, type Persona, type PracticeSetup, type Question, type SessionView, type TurnEvent } from '@interview-prep/shared';
+import { type DesignPhaseId, type DesignSaveRequest, isDesignType, LATER_TYPES, type Level, localDay, type RecordingView, type Persona, type PracticeSetup, type Question, type SessionView, type TurnEvent } from '@interview-prep/shared';
 import type { RoleService } from '../roles/index.ts';
 import type { StoryService } from '../stories/index.ts';
 import type { AiRuntime } from '../ai/index.ts';
@@ -6,6 +6,8 @@ import type { SttRuntime } from '../stt/index.ts';
 import { randomUUID } from 'node:crypto';
 import type { ContentLibrary } from '../content/index.ts';
 import { practicedQuestionIds } from '../questionBank/index.ts';
+import { createDesignState } from './design.ts';
+import { createDesignPrompts } from './designPrompts.ts';
 import { invalidSetup, PracticeError, sessionNotFound } from './errors.ts';
 import { createInterviewerPrompts, type StoryContext } from './interviewerPrompts.ts';
 import { createLiveSession, type LiveSession } from './liveSession.ts';
@@ -59,6 +61,7 @@ export function createPracticeService(options: PracticeServiceOptions) {
   const random = options.random ?? Math.random;
   const store = createSessionStore(content);
   const prompts = createInterviewerPrompts(ai.prompts);
+  const designPrompts = createDesignPrompts(ai.prompts, prompts);
   const sessions = new Map<string, LiveSession>();
   const interviewer = ai.forJob('interviewer');
 
@@ -90,13 +93,13 @@ export function createPracticeService(options: PracticeServiceOptions) {
     return { slug: story.slug, title: story.title, competencies: story.competencies.map((id) => names.get(id) ?? id) };
   }
 
-  async function create(setup: PracticeSetup): Promise<SessionView> {
-    const resolved = resolveSetup(content, setup);
-    const role: RoleContext | undefined = setup.role ? await resolveRole(options.roles, setup.role) : undefined;
-    const story = await resolveStory(setup.story);
-    const practiced = () => practicedQuestionIds(content.roots().libraryDir);
-    const questions = await planQuestions(setup, { content, smartFilter: options.smartFilter, practiced, random, themes: role?.themes ?? [] });
-    const system = await prompts.system({
+  /** The interviewer's system prompt: the system design variant for design rounds (020). */
+  function systemPrompt(setup: PracticeSetup, resolved: Resolved, questionCount: number, role: RoleContext | undefined, story: StoryContext | undefined): Promise<string> {
+    if (isDesignType(setup.type)) {
+      const { persona, level } = resolved;
+      return designPrompts.system({ personaName: persona.name, personaDescription: persona.description, pushback: setup.pushback, levelName: level.name, levelSummary: level.summary, length: setup.length, role });
+    }
+    return prompts.system({
       personaName: resolved.persona.name,
       personaDescription: resolved.persona.description,
       pushback: setup.pushback,
@@ -104,15 +107,27 @@ export function createPracticeService(options: PracticeServiceOptions) {
       typeName: resolved.typeName,
       levelName: resolved.level.name,
       levelSummary: resolved.level.summary,
-      questionCount: questions.length,
+      questionCount,
       role,
       story,
     });
+  }
+
+  async function create(setup: PracticeSetup): Promise<SessionView> {
+    const resolved = resolveSetup(content, setup);
+    const role: RoleContext | undefined = setup.role ? await resolveRole(options.roles, setup.role) : undefined;
+    const story = await resolveStory(setup.story);
+    const practiced = () => practicedQuestionIds(content.roots().libraryDir);
+    const design = isDesignType(setup.type);
+    // A system design round has exactly one design question (FR-002).
+    const planned: PracticeSetup = design ? { ...setup, length: { kind: 'questions', count: 1 } } : setup;
+    const questions = await planQuestions(planned, { content, smartFilter: options.smartFilter, practiced, random, themes: role?.themes ?? [] });
+    const system = await systemPrompt(setup, resolved, questions.length, role, story);
     const aiUsed = await interviewer.setting();
     const startedAt = now();
     const { id, file } = await store.allocate(new Date(startedAt), setup.type, setup.persona);
     const labels = { type: resolved.typeName, level: resolved.level.name, persona: resolved.persona.name, ...(role ? { role: role.company } : {}), ...(story ? { story: story.title } : {}) };
-    const session = createLiveSession({ id, file, setup, labels, ai: aiUsed, questions, system, startedAt }, { interviewer, prompts, store, now, onEnded, voice: options.stt });
+    const session = createLiveSession({ id, file, setup, labels, ai: aiUsed, questions, system, startedAt }, { interviewer, prompts, store, now, onEnded, voice: options.stt, design: design ? { state: createDesignState({ length: setup.length }), prompts: designPrompts } : undefined });
     sessions.set(id, session);
     await session.persist();
     return session.view();
@@ -182,6 +197,14 @@ export function createPracticeService(options: PracticeServiceOptions) {
     recordAnswer,
     turn: async (id: string, answer?: string, recording?: string): Promise<AsyncIterable<TurnEvent>> => (await live(id)).startTurn(answer, recording),
     pause: async (id: string) => (await live(id)).pause(),
+    /** Save a design round's scene and/or notes (020); only while it runs. */
+    saveDesign: async (id: string, request: DesignSaveRequest) => (await live(id)).saveDesign(request),
+    setPhase: async (id: string, phase: DesignPhaseId) => (await live(id)).setPhase(phase),
+    /** The saved scene of a session, live or ended (020). */
+    diagram: async (id: string) => {
+      if (!sessions.has(id)) await stored(id);
+      return store.readDiagram(id);
+    },
     resume: async (id: string) => (await live(id)).resume(),
     end: async (id: string) => (sessions.has(id) ? sessions.get(id)!.end() : get(id)),
   };

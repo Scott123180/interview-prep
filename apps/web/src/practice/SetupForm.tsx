@@ -9,7 +9,7 @@ import { createSession, getQuestionsOf, getRole } from './api.ts';
 import { ChoiceGroup } from './ChoiceGroup.tsx';
 import { GENERAL, nextRound, PracticeFor } from './PracticeFor.tsx';
 import { applyRole, clearRole } from './rolePrefill.ts';
-import { type Chosen, defaultSetup, LENGTH_OPTIONS, lengthKey, personasFor, type Prefill, type SetupOptions, typeOptions } from './setupForm.ts';
+import { type Chosen, defaultSetup, LENGTH_OPTIONS, lengthForType, lengthKey, personasFor, type Prefill, type SetupOptions, typeOptions } from './setupForm.ts';
 
 type Change = (change: Partial<PracticeSetup>) => void;
 interface PartProps {
@@ -26,7 +26,8 @@ const PUSHBACK: { value: Pushback; label: string }[] = [
 
 function TypeChoice({ options, setup, change }: PartProps) {
   const choices = typeOptions(options.taxonomy).map((t) => ({ value: t.id, label: t.name, hint: t.description, unavailable: t.later && `Coming in ${t.later}` }));
-  const onChange = (type: string) => change({ type, source: setup.source.kind === 'collection' || setup.source.kind === 'random' ? setup.source : { kind: 'category' } });
+  const source = setup.source.kind === 'collection' || setup.source.kind === 'random' ? setup.source : { kind: 'category' as const };
+  const onChange = (type: string) => change({ type, source, length: lengthForType(type, setup.length) });
   return <ChoiceGroup legend="Interview type" name="type" value={setup.type} choices={choices} onChange={onChange} wide />;
 }
 

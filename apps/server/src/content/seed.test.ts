@@ -67,7 +67,7 @@ describe('built-in seed content', () => {
     for (const p of seed.personas) expect(p.description.length, p.id).toBeGreaterThan(80);
   });
 
-  it('has the five rubrics (007 FR-001) with descriptions, an expectation for every level of their tracks and observable signals', () => {
+  it('has the six rubrics (007 FR-001, 020 system design) with descriptions, an expectation for every level of their tracks and observable signals', () => {
     const rubrics = Object.fromEntries(seed.rubrics.map((r) => [r.id, [r.categories, r.tracks ?? ['em', 'ic']]]));
 
     expect(rubrics).toEqual({
@@ -76,7 +76,9 @@ describe('built-in seed content', () => {
       'people-management': [['people-management'], ['em']],
       'leadership-strategy': [['people-management'], ['em', 'ic']],
       general: [['open-ended', 'system-design', 'coding'], ['em', 'ic']],
+      'system-design': [['system-design'], ['em', 'ic']],
     });
+    expect(seed.rubrics.find((r) => r.id === 'system-design')!.dimensions.map((d) => d.id)).toEqual(['requirements', 'estimation', 'api-data-model', 'architecture', 'deep-dive', 'scalability', 'communication']);
     for (const rubric of seed.rubrics) {
       const levels = (rubric.tracks ?? ['em', 'ic']).flatMap((t) => seed.scale.tracks[t].levels.map((l) => l.id));
       expect(rubric.dimensions.length, rubric.id).toBeGreaterThanOrEqual(4);

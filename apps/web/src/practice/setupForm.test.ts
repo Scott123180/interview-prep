@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { collections, personas, question, scale, taxonomy } from './fixtures.ts';
-import { defaultSetup, LENGTH_OPTIONS, lengthKey, typeOptions } from './setupForm.ts';
+import { defaultSetup, LENGTH_OPTIONS, lengthForType, lengthKey, typeOptions } from './setupForm.ts';
 
 const options = { taxonomy, scale, personas, collections };
 
 describe('typeOptions', () => {
-  it('offers each taxonomy category, with system design and coding in M7 and the full loop in M8', () => {
+  it('offers each taxonomy category, with coding in M7 and the full loop in M8', () => {
     expect(typeOptions(taxonomy).map((t) => [t.id, t.later ?? null])).toEqual([
       ['behavioral', null],
       ['people-management', null],
-      ['system-design', 'M7'],
+      ['system-design', null],
       ['coding', 'M7'],
       ['open-ended', null],
       ['full-loop', 'M8'],
@@ -54,5 +54,18 @@ describe('length options', () => {
   it('lists 1, 3 and 5 questions then 15, 35, 45 and 60 minutes, keyed for radios', () => {
     expect(LENGTH_OPTIONS.map((o) => o.label)).toEqual(['1 question', '3 questions', '5 questions', '15 min', '35 min', '45 min', '60 min']);
     expect(lengthKey({ kind: 'minutes', minutes: 35 })).toBe('minutes-35');
+  });
+});
+
+describe('system design length (020)', () => {
+  it('uses 45 minutes in place of a question count, and keeps a chosen duration', () => {
+    expect(lengthForType('system-design', { kind: 'questions', count: 3 })).toEqual({ kind: 'minutes', minutes: 45 });
+    expect(lengthForType('system-design', { kind: 'minutes', minutes: 60 })).toEqual({ kind: 'minutes', minutes: 60 });
+    expect(lengthForType('behavioral', { kind: 'questions', count: 3 })).toEqual({ kind: 'questions', count: 3 });
+  });
+
+  it('starts a system design question at 45 minutes', () => {
+    const q = question({ id: 'design-url-shortener', category: 'system-design', subcategory: 'storage' });
+    expect(defaultSetup(options, { question: q }).length).toEqual({ kind: 'minutes', minutes: 45 });
   });
 });

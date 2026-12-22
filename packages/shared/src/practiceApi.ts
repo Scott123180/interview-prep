@@ -3,6 +3,7 @@ import { EffortSchema, FailureKindSchema, PROVIDER_IDS } from './aiApi.ts';
 import { EntityIdSchema, LevelIdSchema, PushbackLevels } from './content.ts';
 import { PersonaSchema } from './contentApi.ts';
 import { DeliveryEntrySchema } from './delivery.ts';
+import { DesignViewSchema } from './design.ts';
 
 /** Practice setup, live session view and turn events (specs/006-text-mock-interview/data-model.md). */
 
@@ -60,8 +61,8 @@ export const PracticeSetupSchema = z.object({
 });
 export type PracticeSetup = z.infer<typeof PracticeSetupSchema>;
 
-/** Categories with a typed live screen in M2; the rest wait for their milestone (FR-002). */
-export const LATER_TYPES: Readonly<Record<string, string>> = { 'system-design': 'M7', coding: 'M7' };
+/** Categories whose live screen arrives in a later milestone (FR-002); system design arrived in 020. */
+export const LATER_TYPES: Readonly<Record<string, string>> = { coding: 'M7' };
 export const MAX_FOLLOW_UPS = 2;
 export const MAX_ANSWER_LENGTH = 20_000;
 export const MAX_SCRATCHPAD_LENGTH = 100_000;
@@ -125,6 +126,8 @@ export const SessionViewSchema = z.object({
   failure: TurnFailureSchema.nullable(),
   /** Delivery of each voice answer (016); absent or empty when every answer was typed. */
   delivery: z.array(DeliveryEntrySchema).optional(),
+  /** The phases, diagram text and notes of a system design session (020); absent for other types. */
+  design: DesignViewSchema.optional(),
 });
 export type SessionView = z.infer<typeof SessionViewSchema>;
 

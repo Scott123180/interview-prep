@@ -9,10 +9,10 @@ import { createSessionIndex, isValid } from './sessionIndex.ts';
 const FIXTURE_LIBRARY = fileURLToPath(new URL('../../../../e2e/fixtures/library/', import.meta.url));
 
 describe('e2e fixture library', () => {
-  it('holds four valid sessions whose questions and personas exist in the built-in content', async () => {
+  it('holds five valid sessions (a system design round since 020) whose questions and personas exist in the built-in content', async () => {
     const content = await createContentLibrary({ builtInDir: BUILT_IN_CONTENT_DIR });
     const sessions = await createSessionIndex({ libraryDir: () => FIXTURE_LIBRARY }).load();
-    expect(sessions).toHaveLength(4);
+    expect(sessions).toHaveLength(5);
     const snapshot = content.snapshot();
     for (const session of sessions) {
       if (!isValid(session)) throw new Error(`${session.id}: ${JSON.stringify(session.read)}`);
@@ -22,9 +22,9 @@ describe('e2e fixture library', () => {
     }
   });
 
-  it('has two readable reports and never asks the questions other journeys rely on', async () => {
+  it('has three readable reports and never asks the questions other journeys rely on', async () => {
     const sessions = await createSessionIndex({ libraryDir: () => FIXTURE_LIBRARY }).load();
-    expect(sessions.filter((s) => s.report?.ok)).toHaveLength(2);
+    expect(sessions.filter((s) => s.report?.ok)).toHaveLength(3);
     expect(sessions.some((s) => s.report && !s.report.ok)).toBe(false);
     const asked = sessions.flatMap((s) => (isValid(s) ? s.read.record.frontMatter.questions : []));
     expect(asked.filter((id) => id === 'people-underperformer' || /conflict|disagree|failed/.test(id))).toEqual([]);

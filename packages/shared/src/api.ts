@@ -73,6 +73,7 @@ export const ApiErrorCodes = [
   'stt_failed',
   'tts_failed',
   'no_brief',
+  'not_design',
 ] as const;
 export type ApiErrorCode = (typeof ApiErrorCodes)[number];
 

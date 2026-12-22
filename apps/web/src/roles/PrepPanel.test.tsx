@@ -14,7 +14,7 @@ const TAXONOMY: TaxonomyWithCounts = {
   total: 0,
   categories: [
     { id: 'behavioral', name: 'Behavioral', rounds: ['values'], questionCount: 0, subcategories: [] },
-    { id: 'system-design', name: 'System design', questionCount: 0, subcategories: [] },
+    { id: 'coding', name: 'Coding', questionCount: 0, subcategories: [] },
   ],
 };
 
@@ -123,13 +123,13 @@ describe('Prep tab: themes', () => {
 
 describe('Prep tab: rounds, sessions and readiness', () => {
   it('lists upcoming rounds with their type and a Practice this round link', async () => {
-    api(detail({ rounds: [{ name: 'Values', date: '2099-01-14', done: false }, { name: 'System design: data', date: null, done: false }, { name: 'Old', date: '2020-01-01', done: false }] }));
+    api(detail({ rounds: [{ name: 'Values', date: '2099-01-14', done: false }, { name: 'Coding: data', date: null, done: false }, { name: 'Old', date: '2020-01-01', done: false }] }));
     open();
     const rounds = await screen.findByRole('region', { name: 'Upcoming rounds' });
     const items = await within(rounds).findAllByRole('listitem');
-    expect(items.map((i) => i.textContent?.replace(/Practice this round.*/, ''))).toEqual([expect.stringContaining('Values'), expect.stringContaining('System design: data')]);
+    expect(items.map((i) => i.textContent?.replace(/Practice this round.*/, ''))).toEqual([expect.stringContaining('Values'), expect.stringContaining('Coding: data')]);
     expect(items[0]).toHaveTextContent('Behavioral');
-    expect(items[1]).toHaveTextContent('System design · coming in M7');
+    expect(items[1]).toHaveTextContent('Coding · coming in M7');
     expect(within(rounds).getByRole('link', { name: 'Practice this round: Values' })).toHaveAttribute('href', `/practice?role=${SLUG}&round=Values`);
     expect(within(rounds).getByRole('link', { name: 'Practice for Northwind Robotics' })).toHaveAttribute('href', `/practice?role=${SLUG}`);
   });
