@@ -44,6 +44,8 @@ async function showComingUpNumber(page: Page) {
 /** A live voice answer in review (016): fake speech to text and Chromium's fake microphone. */
 async function voiceAnswerInReview(page: Page) {
   await page.getByRole('radio', { name: '1 question' }).check();
+  // Voice becomes the default only once speech to text reports ready; wait for it under load.
+  await expect(page.getByRole('radio', { name: /^Push to talk/ })).toBeChecked({ timeout: 10_000 });
   await page.getByRole('button', { name: 'Start interview' }).click();
   const voice = page.getByRole('region', { name: 'Voice answer' });
   await voice.getByRole('button', { name: 'Start answering' }).click();
@@ -55,6 +57,8 @@ async function voiceAnswerInReview(page: Page) {
 /** A live interview with the interviewer voice on and its first turn spoken (017). */
 async function interviewerSpeaking(page: Page) {
   await page.getByRole('radio', { name: '1 question' }).check();
+  // The interviewer voice turns on only once voices report ready; wait for it under load.
+  await expect(page.getByRole('checkbox', { name: /^Interviewer voice/ })).toBeChecked({ timeout: 10_000 });
   await page.getByRole('button', { name: 'Start interview' }).click();
   const voice = page.getByRole('region', { name: 'Interviewer voice' });
   await expect(voice.getByRole('checkbox', { name: "Speak the interviewer's turns" })).toBeChecked();

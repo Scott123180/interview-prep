@@ -73,12 +73,12 @@ do today.
 | 016 | voice-answers | STT interface plus local sidecar (faster-whisper, reusing `~/git/speech-to-text`), push-to-talk then review then send, hands-free mode, delivery metrics (fillers, pace, length) | live-behavioral | done (suite 26.7 s) |
 | 017 | spoken-voice | TTS interface (Piper sidecar), interviewer and coach voices, spoken feedback, audio replay in History, privacy settings | live-behavioral, feedback, history, app-settings | done (suite 28.6 s) |
 
-## M6 — Research and stories · status: in-progress
+## M6 — Research and stories · status: awaiting-review
 
 | # | Feature | Scope | Screens | Status |
 |---|---------|-------|---------|--------|
 | 018 | company-research | Research agents (CLI with WebSearch and WebFetch), cited and dated briefs per role, values added to grading, persona from research, reported questions collected into a role collection marked unverified | role (Research tab) | done (suite 29.8 s) |
-| 019 | story-bank | STAR stories as files, coverage matrix, story candidates from the inbox, rehearse a story | story-bank | building |
+| 019 | story-bank | STAR stories as files, coverage matrix, story candidates from the inbox, rehearse a story | story-bank | done (suite 32.6 s) |
 
 ## M7 — System design and coding rounds · status: todo
 
