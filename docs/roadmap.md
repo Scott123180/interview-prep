@@ -73,7 +73,7 @@ do today.
 | 016 | voice-answers | STT interface plus local sidecar (faster-whisper, reusing `~/git/speech-to-text`), push-to-talk then review then send, hands-free mode, delivery metrics (fillers, pace, length) | live-behavioral | done (suite 26.7 s) |
 | 017 | spoken-voice | TTS interface (Piper sidecar), interviewer and coach voices, spoken feedback, audio replay in History, privacy settings | live-behavioral, feedback, history, app-settings | done (suite 28.6 s) |
 
-## M6 — Research and stories · status: awaiting-review
+## M6 — Research and stories · status: approved
 
 | # | Feature | Scope | Screens | Status |
 |---|---------|-------|---------|--------|
