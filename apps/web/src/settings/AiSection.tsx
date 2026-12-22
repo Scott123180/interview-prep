@@ -2,6 +2,7 @@ import { type AiJob, type AiSettingsView, CLI_LABELS, type JobSetting } from '@i
 import { useRef, useState } from 'react';
 import type { RequestError } from '../api/request.ts';
 import { useApi } from '../api/useApi.ts';
+import { getTts } from '../speech/index.ts';
 import { getStt } from '../voice/index.ts';
 import { getAi, refreshAi, saveJob, testJob } from './aiApi.ts';
 import { AiJobRow, type TestState } from './AiJobRow.tsx';
@@ -32,11 +33,18 @@ function SpeechRow() {
   return <tr><th scope="row">Speech to text</th><td colSpan={3}>Local sidecar, faster-whisper · <a href="#speech-title">see Speech to text below</a></td><td>{status}</td><td /></tr>;
 }
 
-function LaterRows() {
+/** Voices are set up in their own section (017); this row points there with their status. */
+function VoicesRow() {
+  const { state } = useApi(getTts, 'tts');
+  const status = state.kind === 'ok' ? state.data.status.message : state.kind === 'error' ? state.error.message : 'Checking…';
+  return <tr><th scope="row">Voices</th><td colSpan={3}>Local sidecar, Piper · <a href="#voices-title">see Voices below</a></td><td>{status}</td><td /></tr>;
+}
+
+function SpeechRows() {
   return (
     <>
       <SpeechRow />
-      <tr><th scope="row">Voices</th><td colSpan={3}>Local sidecar, Piper (M5)</td><td>later</td><td /></tr>
+      <VoicesRow />
     </>
   );
 }
@@ -125,7 +133,7 @@ function AiTable({ ai, view }: { ai: ReturnType<typeof useAiSettings>; view: AiS
               busy={ai.testingAll || ai.pending[row.job] !== undefined}
               onChange={(setting) => void ai.change(row.job, row.label, setting)} onTest={() => void ai.test(row.job)} />
           ))}
-          <LaterRows />
+          <SpeechRows />
         </tbody>
       </table>
     </div>

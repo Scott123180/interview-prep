@@ -27,5 +27,5 @@ export default defineConfig({
     { name: 'main', testIgnore: 'settings.spec.ts' },
     { name: 'settings', testMatch: 'settings.spec.ts', dependencies: ['main'] },
   ],
-  webServer: webServers({ apiPort: API_PORT, webPort: WEB_PORT, configFile: env.configFile }),
+  webServer: webServers({ apiPort: API_PORT, webPort: WEB_PORT, configFile: env.configFile, cacheDir: env.cacheDir }),
 });

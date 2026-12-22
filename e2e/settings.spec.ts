@@ -14,7 +14,7 @@ test('the library folder can be changed, is created and persists', async ({ page
 
   const newLibrary = join(tmpDir, 'moved', 'library');
   await field.fill(newLibrary);
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(library.getByRole('status')).toContainText('Saved');
   expect(existsSync(newLibrary)).toBe(true);
 
@@ -22,7 +22,7 @@ test('the library folder can be changed, is created and persists', async ({ page
   await expect(page.getByRole('textbox', { name: 'Library folder' })).toHaveValue(newLibrary);
 
   await page.getByRole('textbox', { name: 'Library folder' }).fill('relative/path');
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(library.getByRole('status')).toContainText('Use a full path');
   await expect(page.getByRole('textbox', { name: 'Library folder' })).toHaveAttribute('aria-invalid', 'true');
 });

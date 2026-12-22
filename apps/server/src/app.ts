@@ -9,8 +9,9 @@ import { createCollectionStore, createQuestionWriter } from './questionBank/inde
 import { libraryRoutes } from './routes/library.ts';
 import { createImporter } from './questionImport/index.ts';
 import { importRoutes } from './routes/import.ts';
-import { createPracticeService } from './practice/index.ts';
+import { createPracticeService, createSavedAudio } from './practice/index.ts';
 import { practiceRoutes } from './routes/practice.ts';
+import { audioRoutes } from './routes/audio.ts';
 import { createFeedbackService } from './feedback/index.ts';
 import { feedbackRoutes } from './routes/feedback.ts';
 import { questionBankRoutes } from './routes/questionBank.ts';
@@ -31,6 +32,8 @@ import { createCoachService } from './coach/index.ts';
 import { coachRoutes } from './routes/coach.ts';
 import type { SttRuntime } from './stt/index.ts';
 import { sttRoutes } from './routes/stt.ts';
+import type { TtsRuntime } from './tts/index.ts';
+import { ttsRoutes } from './routes/tts.ts';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
@@ -57,6 +60,8 @@ export interface AppDeps {
   coach?: { now?: () => number };
   /** Speech to text (016); without it, voice answers and Settings › Speech to text answer 503. */
   stt?: SttRuntime;
+  /** Voices (017); without it, Settings › Voices and speaking answer 503. */
+  tts?: TtsRuntime;
 }
 
 /** Build the API. Routes are tested in-process with `app.request()`; no port is opened. */
@@ -73,6 +78,7 @@ export function createApp(deps: AppDeps): Hono {
   app.route('/api', libraryRoutes(deps));
   app.route('/api', aiRoutes(deps.ai));
   app.route('/api', sttRoutes(deps.stt));
+  app.route('/api', ttsRoutes(deps.tts));
   const collections = createCollectionStore(deps.content);
   app.route('/api', contentRoutes(deps.content, collections.smartFilter));
   const writer = createQuestionWriter(deps.content);
@@ -82,6 +88,7 @@ export function createApp(deps: AppDeps): Hono {
   const roles = createRoleService({ content: deps.content, ai: deps.ai, now: deps.roles?.now });
   const practice = createPracticeService({ content: deps.content, ai: deps.ai, smartFilter: collections.smartFilter, roles, stt: deps.stt, ...deps.practice });
   app.route('/api', practiceRoutes(practice));
+  app.route('/api', audioRoutes(createSavedAudio({ libraryDir: () => deps.content.roots().libraryDir, isRunning: practice.isRunning })));
   const feedback = createFeedbackService({ content: deps.content, ai: deps.ai, practice, now: deps.practice?.now });
   app.route('/api', feedbackRoutes(feedback));
   const history = createHistoryService({ content: deps.content, practice, feedback, roles });

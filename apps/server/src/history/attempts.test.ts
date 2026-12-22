@@ -44,6 +44,13 @@ describe('attemptsOf', () => {
     expect(list.map((a) => a.number)).toEqual([1, 2]);
   });
 
+  it('lists the kept recordings of the attempt by entry, answer n being the nth answer of the session (017)', async () => {
+    const delivery = [{ answer: 1, audio: 'audio/answer-1.webm' }, { answer: 2 }, { answer: 3, audio: 'audio/answer-3.wav' }];
+    const files = { [`${NEW}/session.md`]: sessionMd({ id: NEW, delivery }) };
+    expect((await attempts(files, 'q-incident'))[0]!.recordings).toEqual([{ entry: 1, file: 'answer-1.webm' }]);
+    expect((await attempts(files, 'q-unclear'))[0]!.recordings).toEqual([{ entry: 1, file: 'answer-3.wav' }]);
+  });
+
   it('has no attempts for a question nobody asked', async () => {
     expect(await attempts({ [`${NEW}/session.md`]: sessionMd({ id: NEW }) }, 'q-graph')).toEqual([]);
   });

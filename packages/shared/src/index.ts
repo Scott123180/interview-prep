@@ -25,3 +25,5 @@ export * from './replan.ts';
 export * from './coach.ts';
 export * from './delivery.ts';
 export * from './stt.ts';
+export * from './speech.ts';
+export * from './tts.ts';

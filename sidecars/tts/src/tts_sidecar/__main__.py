@@ -1,0 +1,64 @@
+"""Entry point: `python -m tts_sidecar --voices-dir <dir> [--port 0]`.
+
+Prints one JSON line when listening (`{"event":"listening","port":N}`) and exits when its stdin
+closes, so it never outlives the app that started it (same protocol as the speech-to-text sidecar).
+"""
+
+import argparse
+import importlib.util
+import json
+import sys
+import threading
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any, TextIO
+
+SETUP = "uv sync --project sidecars/tts"
+
+
+def _emit(out: TextIO, event: dict[str, Any]) -> None:
+    out.write(json.dumps(event) + "\n")
+    out.flush()
+
+
+def _args(argv: list[str] | None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(prog="tts_sidecar")
+    parser.add_argument("--voices-dir", required=True, type=Path)
+    parser.add_argument("--port", type=int, default=0)
+    return parser.parse_args(argv)
+
+
+def _watch_stdin(stdin: TextIO, stop: Callable[[], None]) -> None:
+    def run() -> None:
+        while stdin.read(4096):
+            pass
+        stop()
+
+    threading.Thread(target=run, daemon=True).start()
+
+
+def main(
+    argv: list[str] | None = None,
+    out: TextIO = sys.stdout,
+    stdin: TextIO = sys.stdin,
+    find_spec: Callable[[str], object | None] = importlib.util.find_spec,
+) -> int:
+    if find_spec("piper_tts") is None:
+        _emit(out, {"event": "error", "kind": "not_installed", "message": f"piper-tts is not installed. Run: {SETUP}"})
+        return 3
+    args = _args(argv)
+    from .engine import SpeechEngine  # noqa: PLC0415
+    from .server import SidecarApp, make_server  # noqa: PLC0415
+
+    server = make_server(SidecarApp(SpeechEngine(args.voices_dir)), port=args.port)
+    _emit(out, {"event": "listening", "port": server.server_address[1]})
+    _watch_stdin(stdin, server.shutdown)
+    try:
+        server.serve_forever(poll_interval=0.05)
+    finally:
+        server.server_close()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

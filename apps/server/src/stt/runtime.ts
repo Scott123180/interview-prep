@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { STT_MODELS, type SttSettings, type SttView, type Transcript } from '@interview-prep/shared';
+import { STT_MODELS, type SttSettings, type SttSettingsPatch, type SttView, type Transcript } from '@interview-prep/shared';
 import type { AppEnv } from '../app.ts';
 import { createFakeStt, type FakeSttScript, loadFakeSttScript } from './fake.ts';
 import { createLocalStt } from './local.ts';
@@ -25,7 +25,7 @@ export interface SttRuntimeOptions {
 export interface SttRuntime {
   readonly testMode: boolean;
   view(): Promise<SttView>;
-  save(settings: SttSettings): Promise<SttView>;
+  save(patch: SttSettingsPatch): Promise<SttView>;
   restart(): Promise<SttView>;
   download(): Promise<SttView>;
   /** Start the engine at app launch when the setting says so. */
@@ -81,9 +81,10 @@ export async function createSttRuntime(options: SttRuntimeOptions): Promise<SttR
     };
   }
 
-  async function save(next: SttSettings): Promise<SttView> {
+  async function save(patch: SttSettingsPatch): Promise<SttView> {
     const before = await settings();
-    await saveSttSettings(files.personalFile, next);
+    await saveSttSettings(files.personalFile, patch);
+    const next = await settings();
     if (before.model !== next.model || before.device !== next.device) await provider.stop();
     return view();
   }

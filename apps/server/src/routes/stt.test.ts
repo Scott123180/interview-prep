@@ -35,6 +35,14 @@ describe('speech settings routes', () => {
     expect(await readFile(personalFile, 'utf8')).toContain('keep_audio: true');
   });
 
+  it('PUT with a patch changes only the given keys', async () => {
+    const { app, personalFile } = await setup();
+    await app.request('/api/settings/stt', json('PUT', { model: 'base' }));
+    const res = await app.request('/api/settings/stt', json('PUT', { keepAudio: true }));
+    expect(SttViewSchema.parse(await res.json()).settings).toMatchObject({ model: 'base', keepAudio: true });
+    expect(await readFile(personalFile, 'utf8')).not.toContain('device');
+  });
+
   it('PUT refuses a body that does not parse', async () => {
     const { app } = await setup();
     const res = await app.request('/api/settings/stt', json('PUT', { model: 'huge' }));

@@ -17,6 +17,8 @@ export interface VoicePanelProps extends Omit<VoiceAnswerOptions, 'canRecord'> {
   /** The answer in review (its text as edited and its delivery), for the answer shape panel. */
   onReview: (review: VoiceReview | undefined) => void;
   onRestart: () => void;
+  /** Whether a recording is in progress (the interviewer voice disables Replay meanwhile, D-271). */
+  onRecording?: (recording: boolean) => void;
 }
 
 export interface VoiceReview {
@@ -50,15 +52,16 @@ function useSpaceToTalk(voice: Voice, enabled: boolean) {
   }, [enabled]);
 }
 
-function idleText(mode: Exclude<AnswerBy, 'typing'>, why: string | undefined): string {
+function idleText(mode: Exclude<AnswerBy, 'typing'>, why: string | undefined, speaking: boolean): string {
   if (why) return why;
+  if (mode === 'hands-free' && speaking) return 'The interviewer is speaking…';
   return mode === 'hands-free' ? 'Listening starts when the interviewer finishes. Or press the mic.' : 'Hold the mic or Space to answer. A short press starts, the next press stops.';
 }
 
-function statusText(state: VoiceState, mode: Exclude<AnswerBy, 'typing'>, why: string | undefined): string {
+function statusText(state: VoiceState, mode: Exclude<AnswerBy, 'typing'>, why: string | undefined, speaking: boolean): string {
   switch (state.kind) {
     case 'idle':
-      return state.notice ?? idleText(mode, why);
+      return state.notice ?? idleText(mode, why, speaking);
     case 'recording':
       if (state.handsFree) return 'Listening… stops after 3 s of silence. Press the mic to stop now.';
       return state.latched ? 'Recording — press again to stop' : 'Recording — release to stop';
@@ -152,7 +155,7 @@ function Failure({ voice, state, onRestart }: { voice: Voice; state: Extract<Voi
 }
 
 /** Voice answers in the live session: mic, timer, level, review and send (wireframe live-behavioral notes 3-4). */
-export function VoicePanel({ blocked, unavailable, fillers, onReview, onRestart, ...options }: VoicePanelProps) {
+export function VoicePanel({ blocked, unavailable, fillers, onReview, onRestart, onRecording, ...options }: VoicePanelProps) {
   const why = unavailable ?? blocked;
   const voice = useVoiceAnswer({ ...options, canRecord: why === undefined });
   const { state } = voice;
@@ -165,12 +168,19 @@ export function VoicePanel({ blocked, unavailable, fillers, onReview, onRestart,
     return () => onReview(undefined);
   }, [review, onReview]);
   useSpaceToTalk(voice, options.mode === 'push-to-talk' && why === undefined);
+  const recording = state.kind === 'recording';
+  // The cleanup also runs on unmount (say, switching to Typing mid-recording), so Replay is not left disabled.
+  useEffect(() => {
+    if (!recording) return;
+    onRecording?.(true);
+    return () => onRecording?.(false);
+  }, [recording, onRecording]);
   return (
     <section className="card voice-panel" aria-label="Voice answer">
       <div className="voice-row">
         <MicButton voice={voice} disabled={why !== undefined || state.kind === 'transcribing'} />
         <div className="voice-state">
-          <p id="voice-status" role="status" className={state.kind === 'failed' ? 'status status-error' : 'status'}>{statusText(state, options.mode, why)}</p>
+          <p id="voice-status" role="status" className={state.kind === 'failed' ? 'status status-error' : 'status'}>{statusText(state, options.mode, why, options.speaking === true)}</p>
           {unavailable && state.kind === 'idle' && <p className="hint"><Link to="/settings#speech-title">Set up speech to text in Settings</Link></p>}
           {state.kind === 'recording' && (
             <div className="voice-live">

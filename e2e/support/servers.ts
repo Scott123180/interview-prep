@@ -7,6 +7,8 @@ export interface E2eEnvironment {
   tmpDir: string;
   configFile: string;
   libraryDir: string;
+  /** The speech cache of the run (017), never the user's. */
+  cacheDir: string;
 }
 
 /** Fixture sessions with reports (specs/008-history/contracts/files.md), copied into each run's library. */
@@ -24,7 +26,7 @@ export function e2eEnvironment(name: string, options: { seed?: string | string[]
   const key = `INTERVIEW_PREP_E2E_TMP_${name.toUpperCase()}`;
   const existing = process.env[key];
   const tmpDir = existing ?? mkdtempSync(join(tmpdir(), `interview-prep-${name}-`));
-  const env = { tmpDir, configFile: join(tmpDir, 'config.yaml'), libraryDir: join(tmpDir, 'library') };
+  const env = { tmpDir, configFile: join(tmpDir, 'config.yaml'), libraryDir: join(tmpDir, 'library'), cacheDir: join(tmpDir, 'cache') };
   if (!existing) {
     process.env[key] = tmpDir;
     mkdirSync(env.libraryDir);
@@ -35,7 +37,7 @@ export function e2eEnvironment(name: string, options: { seed?: string | string[]
 }
 
 /** The real server (fake AI, temp config) and the Vite web app, on ports that never clash with `npm run dev`. */
-export function webServers(opts: { apiPort: number; webPort: number; configFile: string }): PlaywrightTestConfig['webServer'] {
+export function webServers(opts: { apiPort: number; webPort: number; configFile: string; cacheDir: string }): PlaywrightTestConfig['webServer'] {
   return [
     {
       command: 'node_modules/.bin/tsx apps/server/src/index.ts',
@@ -47,6 +49,10 @@ export function webServers(opts: { apiPort: number; webPort: number; configFile:
         // Speech to text is the fake too: no sidecar, no model, no microphone (016, D-252).
         STT_PROVIDER: 'fake',
         STT_FAKE_SCRIPT: 'e2e/fixtures/stt-script.yaml',
+        // Voices are the fake too: silent WAVs, no Piper; the speech cache goes to the run's folder (017).
+        TTS_PROVIDER: 'fake',
+        TTS_FAKE_SCRIPT: 'e2e/fixtures/tts-script.yaml',
+        XDG_CACHE_HOME: opts.cacheDir,
         INTERVIEW_PREP_CONFIG: opts.configFile,
       },
       reuseExistingServer: false,
@@ -64,6 +70,7 @@ export function webServers(opts: { apiPort: number; webPort: number; configFile:
 
 /**
  * Chromium's fake microphone (a tone) with the permission granted, so voice answers record in
- * headless runs without a real device or a prompt (016, D-252).
+ * headless runs without a real device or a prompt (016, D-252); spoken turns may play without a
+ * click, as in an interview that was started by pressing Start (017, D-269).
  */
-export const FAKE_MEDIA_ARGS = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'];
+export const FAKE_MEDIA_ARGS = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'];

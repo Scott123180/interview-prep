@@ -32,7 +32,7 @@ async function setupApp(options: { stt?: FakeSttScript; keepAudio?: boolean; wit
 }
 
 type App = Awaited<ReturnType<typeof setupApp>>['app'];
-const SETUP = { type: 'behavioral', level: 'senior_em', persona: 'bar-raiser', pushback: 'high', source: { kind: 'random' }, length: { kind: 'questions', count: 1 }, feedback: 'end', answerBy: 'push-to-talk' };
+const SETUP = { type: 'behavioral', level: 'senior_em', persona: 'bar-raiser', pushback: 'high', source: { kind: 'random' }, length: { kind: 'questions', count: 1 }, feedback: 'end', answerBy: 'push-to-talk', interviewerVoice: true };
 const postJson = (app: App, path: string, body: unknown) => app.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 const record = (app: App, id: string, bytes = new Uint8Array([26, 69, 223, 163])) =>
   app.request(`/api/sessions/${id}/recordings`, { method: 'POST', headers: { 'content-type': 'audio/webm;codecs=opus' }, body: bytes });
@@ -104,6 +104,8 @@ describe('voice recordings in a session', () => {
     expect(view.delivery).toEqual([expect.objectContaining({ answer: 1, words: 8, fillers: { total: 1, counts: { 'you know': 1 } }, pauses: expect.objectContaining({ count: 1 }) })]);
     const file = await readFile(view.file, 'utf8');
     expect(file).toContain('answer_by: push-to-talk');
+    expect(file).toContain('interviewer_voice: true');
+    expect(view.setup.interviewerVoice).toBe(true);
     expect(file).toMatch(/delivery:\n {2}- answer: 1/);
     expect(file).toContain('**You:** The situation was a launch date, you know.');
   });

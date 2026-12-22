@@ -15,6 +15,10 @@ export interface VoiceAnswerOptions {
   /** Changes with every interviewer turn; hands-free listens once per turn. */
   turnKey: number;
   onSend: (text: string, recording: string) => Promise<boolean>;
+  /** The interviewer's voice is playing: hands-free waits for it to end (017, D-271). */
+  speaking?: boolean;
+  /** Runs before the microphone opens, to stop playback so it is never recorded (017, D-271). */
+  beforeRecord?: () => void;
 }
 
 interface Failed {
@@ -81,6 +85,7 @@ export function useVoiceAnswer(options: VoiceAnswerOptions) {
 
   const start = useCallback((handsFree: boolean) => {
     const detector = handsFree ? createSilenceDetector() : undefined;
+    opts.current.beforeRecord?.();
     dispatch({ type: 'record', at: Date.now(), handsFree });
     const onLevel = (value: number) => {
       setLevel(value);
@@ -154,7 +159,7 @@ interface EffectInputs {
 
 /** Timers and automatic steps: the 10-minute cap, the hands-free start and countdown, and clean-up. */
 function useVoiceEffects({ state, options, start, stop, cancel, send, dispatch }: EffectInputs) {
-  const { mode, canRecord, turnKey } = options;
+  const { mode, canRecord, turnKey, speaking = false } = options;
   const recordingSince = state.kind === 'recording' ? state.pressedAt : null;
   useEffect(() => {
     if (recordingSince === null) return;
@@ -178,13 +183,22 @@ function useVoiceEffects({ state, options, start, stop, cancel, send, dispatch }
     if (stale) dispatch({ type: 'reset' });
   }, [turnKey, stale, dispatch]);
 
+  // Hands-free listens once per turn, after the interviewer's voice ends; a press counts as that once.
   const listenedFor = useRef<number | undefined>(undefined);
   const idle = state.kind === 'idle';
   useEffect(() => {
-    if (mode !== 'hands-free' || !canRecord || !idle || listenedFor.current === turnKey) return;
-    listenedFor.current = turnKey;
-    start(true);
-  }, [mode, canRecord, idle, turnKey, start]);
+    if (recording) listenedFor.current = turnKey;
+  }, [recording, turnKey]);
+  useEffect(() => {
+    if (mode !== 'hands-free' || !canRecord || speaking || !idle || listenedFor.current === turnKey) return;
+    // Wait a tick: the turn's last sentence is queued by the page's effect, which runs after this
+    // one; once it plays, `speaking` turns true and cancels the start, so it is never recorded.
+    const timer = setTimeout(() => {
+      listenedFor.current = turnKey;
+      start(true);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [mode, canRecord, speaking, idle, turnKey, start]);
 
   const countdown = state.kind === 'review' ? state.countdown : null;
   useEffect(() => {

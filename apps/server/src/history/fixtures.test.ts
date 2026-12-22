@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { BUILT_IN_CONTENT_DIR, createContentLibrary } from '../content/index.ts';
@@ -26,5 +28,12 @@ describe('e2e fixture library', () => {
     expect(sessions.some((s) => s.report && !s.report.ok)).toBe(false);
     const asked = sessions.flatMap((s) => (isValid(s) ? s.read.record.frontMatter.questions : []));
     expect(asked.filter((id) => id === 'people-underperformer' || /conflict|disagree|failed/.test(id))).toEqual([]);
+  });
+
+  it('keeps the audio file of every kept recording it names (017)', async () => {
+    const sessions = (await createSessionIndex({ libraryDir: () => FIXTURE_LIBRARY }).load()).filter(isValid);
+    const audio = sessions.flatMap((s) => s.read.record.frontMatter.delivery.flatMap((d) => (d.audio ? [join(FIXTURE_LIBRARY, 'sessions', s.id, d.audio)] : [])));
+    expect(audio).toHaveLength(1);
+    expect(audio.every((file) => existsSync(file))).toBe(true);
   });
 });

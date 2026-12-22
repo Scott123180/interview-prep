@@ -5,6 +5,7 @@ import { Blocked, FailurePanel, GradeAgain, GradePrompt, GradingPanel } from './
 import { QuestionReview } from './QuestionReview.tsx';
 import { NextSteps, ReportSource, RubricPanel, SignalPanel } from './ReportPanels.tsx';
 import { screenTitle, SessionFacts } from './SessionFacts.tsx';
+import { ListenToFeedback } from '../speech/index.ts';
 import { SessionDelivery } from '../voice/index.ts';
 import { type FeedbackState, useFeedback } from './useFeedback.ts';
 
@@ -20,6 +21,7 @@ function Report({ view, retryPrimary, grade }: { view: FeedbackView; retryPrimar
         <SignalPanel report={report} />
         <RubricPanel report={report} />
       </div>
+      <ListenToFeedback report={report} />
       <h2>Your answers</h2>
       {report.questions.map((q) => (
         <QuestionReview key={q.number} question={q} session={view.session} exists={!view.missingQuestions.includes(q.id)} primary={retryPrimary && q.number === weakest} />

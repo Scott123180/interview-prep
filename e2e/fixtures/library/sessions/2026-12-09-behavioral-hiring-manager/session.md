@@ -15,6 +15,15 @@ paused_ms: 30000
 questions: [behavioral-led-incident, behavioral-unclear-requirements]
 role: northwind-robotics-senior-em-autonomy-platform
 round: Hiring manager
+answer_by: push-to-talk
+delivery:
+  - answer: 1
+    seconds: 21.4
+    words: 41
+    wpm: 115
+    fillers: { total: 0, counts: {} }
+    pauses: { count: 0, longest: 0 }
+    audio: audio/answer-1.wav
 ---
 # Behavioral mock interview
 

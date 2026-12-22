@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeDelivery, countFillers, DEFAULT_FILLERS, summarizeDelivery, wordCount } from './delivery.ts';
+import { answerRecordings, computeDelivery, countFillers, DEFAULT_FILLERS, summarizeDelivery, wordCount } from './delivery.ts';
 
 const timed = (words: Array<[number, number, string]>) => words.map(([start, end, word]) => ({ start, end, word }));
 
@@ -79,3 +79,20 @@ describe('summarizeDelivery', () => {
     expect(summarizeDelivery([])).toEqual({ answers: 0, seconds: 0, words: 0, wpm: 0, fillers: 0, fillersPerMinute: 0, pauses: 0 });
   });
 });
+
+describe('answerRecordings (017)', () => {
+  const metrics = { seconds: 1, words: 1, wpm: 60, fillers: { total: 0, counts: {} }, pauses: { count: 0, longest: 0 } };
+  it('maps each answer with kept audio to its transcript entry: answer n is the nth of your entries', () => {
+    const entries = [
+      { speaker: 'interviewer', kind: 'question', question: 1, text: 'Q' },
+      { speaker: 'you', kind: 'answer', question: 1, text: 'A1' },
+      { speaker: 'interviewer', kind: 'follow-up', question: 1, text: 'F' },
+      { speaker: 'you', kind: 'answer', question: 1, text: 'A2' },
+      { speaker: 'you', kind: 'answer', question: 2, text: 'A3' },
+    ] as const;
+    const delivery = [{ answer: 1, ...metrics }, { answer: 2, ...metrics, audio: 'audio/answer-2.webm' }, { answer: 3, ...metrics, audio: 'audio/answer-3.wav' }];
+    expect(answerRecordings(entries, delivery)).toEqual(new Map([[3, 'answer-2.webm'], [4, 'answer-3.wav']]));
+    expect(answerRecordings(entries, [])).toEqual(new Map());
+  });
+});
+

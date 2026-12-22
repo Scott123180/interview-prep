@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useApi } from '../api/useApi.ts';
 import { getAttempts } from './api.ts';
+import { AnswerAudio } from '../speech/index.ts';
 import { CompareAttempts } from './CompareAttempts.tsx';
 import { dayLabel, reportLabel } from './format.ts';
 
@@ -36,6 +37,7 @@ function AttemptRow({ attempt, compare }: RowProps) {
         {attempt.report.state === 'ready' && <Link to={`/feedback/${encodeURIComponent(attempt.sessionId)}`}>Report</Link>}
       </div>
       {attempt.review && <Highlights highlights={attempt.review.highlights} />}
+      {attempt.recordings.map((r) => <AnswerAudio key={r.file} sessionId={attempt.sessionId} file={r.file} />)}
     </li>
   );
 }

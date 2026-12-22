@@ -1,4 +1,4 @@
-import { MAX_RECORDING_BYTES, SttSettingsSchema } from '@interview-prep/shared';
+import { MAX_RECORDING_BYTES, SttSettingsPatchSchema } from '@interview-prep/shared';
 import { type Context, Hono } from 'hono';
 import { apiError } from '../errors.ts';
 import { isSttFailure, type SttRuntime, SttSettingsError } from '../stt/index.ts';
@@ -35,8 +35,8 @@ export function sttRoutes(stt: SttRuntime | undefined): Hono {
   return app
     .get('/settings/stt', async (c) => c.json(await stt!.view()))
     .put('/settings/stt', async (c) => {
-      const parsed = SttSettingsSchema.safeParse(await c.req.json().catch(() => undefined));
-      if (!parsed.success) return c.json(apiError('invalid_request', 'Send model, device, startAtLaunch and keepAudio.'), 400);
+      const parsed = SttSettingsPatchSchema.safeParse(await c.req.json().catch(() => undefined));
+      if (!parsed.success) return c.json(apiError('invalid_request', 'Send any of model, device, startAtLaunch and keepAudio.'), 400);
       try {
         return c.json(await stt!.save(parsed.data));
       } catch (error) {

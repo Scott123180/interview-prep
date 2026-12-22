@@ -202,3 +202,44 @@ describe('hands-free', () => {
     await waitFor(() => expect(fake.log.starts).toBe(2));
   });
 });
+
+describe('with the interviewer voice (017)', () => {
+  it('push to talk stops playback before the microphone opens', async () => {
+    const order: string[] = [];
+    const fake = fakeRecorder();
+    const start = fake.recorder.start.bind(fake.recorder);
+    fake.recorder.start = (onLevel) => (order.push('mic'), start(onLevel));
+    const { user } = setup({ speaking: true, beforeRecord: () => order.push('stop speech') }, fake);
+    await user.click(mic());
+    await screen.findByRole('button', { name: 'Stop recording' });
+    expect(order).toEqual(['stop speech', 'mic']);
+  });
+
+  it('hands-free waits while the interviewer speaks and listens when playback ends', async () => {
+    const fake = fakeRecorder();
+    const { rerender } = setup({ mode: 'hands-free', speaking: true }, fake);
+    expect(status()).toBe('The interviewer is speaking…');
+    await new Promise((r) => setTimeout(r, 20));
+    expect(fake.log.starts).toBe(0);
+    rerender({ speaking: false });
+    await waitFor(() => expect(fake.log.starts).toBe(1));
+  });
+
+  it('pressing the mic in hands-free while speaking stops playback and listens', async () => {
+    const stopSpeech = vi.fn();
+    const fake = fakeRecorder();
+    const { user } = setup({ mode: 'hands-free', speaking: true, beforeRecord: stopSpeech }, fake);
+    await user.click(mic());
+    await waitFor(() => expect(fake.log.starts).toBe(1));
+    expect(stopSpeech).toHaveBeenCalled();
+  });
+
+  it('tells whether it is recording, so Replay can be disabled', async () => {
+    const onRecording = vi.fn();
+    const { user } = setup({ onRecording });
+    await user.click(mic());
+    await waitFor(() => expect(onRecording).toHaveBeenLastCalledWith(true));
+    await user.click(await screen.findByRole('button', { name: 'Stop recording' }));
+    await waitFor(() => expect(onRecording).toHaveBeenLastCalledWith(false));
+  });
+});

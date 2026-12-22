@@ -6,6 +6,9 @@ import { RecorderContext } from '../voice/index.ts';
 import { fakeRecorder, recordingView } from '../voice/testing.tsx';
 import { sessionView } from './fixtures.ts';
 import { LiveSessionScreen } from './LiveSessionScreen.tsx';
+import { AudioOutputContext } from '../speech/index.ts';
+import { ttsView } from '../speech/fixtures.ts';
+import { fakeOutput } from '../speech/testing.tsx';
 import { type Call, type Reply, renderAt, stubApi } from './testing.tsx';
 
 afterEach(() => {
@@ -342,5 +345,113 @@ describe('Live session screen — voice answers (016)', () => {
     renderWithMic();
     expect(await screen.findByText('This session: 1 voice answer · 140 words/min · 2 fillers/min')).toBeInTheDocument();
     expect(screen.getByText('Pace 140 words/min')).toBeInTheDocument();
+  });
+});
+
+describe('Live session screen — interviewer voice (017)', () => {
+  const voiceOn = sessionView({ ...asking, setup: { ...asking.setup, interviewerVoice: true } });
+  const sttReady = { testMode: true, status: { state: 'ready', message: 'Ready', model: 'fake', device: null, available: true }, settings: { model: 'small', device: 'auto', startAtLaunch: false, keepAudio: false }, models: [], personalFile: '/x/stt.yaml', configErrors: [], fillers: [] };
+
+  function voiceApi(options: { session?: SessionView; tts?: unknown; speak?: () => Reply; turn?: (call: Call) => Reply } = {}) {
+    const spoken: string[] = [];
+    const session = options.session ?? voiceOn;
+    const result = api({ get: session, turn: options.turn ?? (() => turnReply('Next?', session)), other: (call) => {
+      if (call.url === '/api/settings/tts') return { body: options.tts ?? ttsView() };
+      if (call.url === '/api/settings/stt') return { body: sttReady };
+      if (call.url === '/api/tts/speak') {
+        spoken.push((call.body as { text: string }).text);
+        return options.speak?.() ?? { body: {} };
+      }
+      if (call.url.endsWith('/recordings')) return { body: recordingView() };
+      if (call.url.endsWith('/pause')) return { body: { ...session, paused: true } };
+      return undefined;
+    } });
+    return { ...result, spoken };
+  }
+
+  const render = (output = fakeOutput(), mic = fakeRecorder()) => {
+    const user = userEvent.setup();
+    renderAt('/live/s-1', '/live/:id', (
+      <AudioOutputContext.Provider value={output.output}>
+        <RecorderContext.Provider value={mic.recorder}><LiveSessionScreen /></RecorderContext.Provider>
+      </AudioOutputContext.Provider>
+    ), user);
+    return { user, output, mic };
+  };
+  const region = () => screen.getByRole('region', { name: 'Interviewer voice' });
+
+  it('shows the voice controls, replays the last turn and stops', async () => {
+    const { spoken } = voiceApi();
+    const { user, output } = render();
+    const toggle = await screen.findByRole('checkbox', { name: "Speak the interviewer's turns" });
+    await waitFor(() => expect(toggle).toBeChecked());
+    await user.click(within(region()).getByRole('button', { name: 'Replay' }));
+    await waitFor(() => expect(spoken).toEqual(['Hello.', 'Tell me about a conflict.']));
+    await waitFor(() => expect(output.log.plays).toBe(1));
+    expect(within(region()).getByRole('status')).toHaveTextContent('Speaking…');
+    await user.click(within(region()).getByRole('button', { name: 'Stop speaking' }));
+    expect(output.log.stops).toBe(1);
+  });
+
+  it('speaks the streamed reply after an answer, and not when switched off', async () => {
+    const next = sessionView({ ...voiceOn, transcript: [q1, { speaker: 'you', kind: 'answer', question: 1, text: 'I listened.' }, { speaker: 'interviewer', kind: 'follow-up', question: 1, text: 'Why did that work?' }] });
+    const { spoken } = voiceApi({ turn: () => turnReply('Why did that work?', next) });
+    const { user } = render();
+    await user.type(await screen.findByRole('textbox', { name: 'Your answer' }), 'I listened.');
+    await user.click(screen.getByRole('button', { name: 'Send answer' }));
+    await waitFor(() => expect(spoken).toEqual(['Why did that work?']));
+  });
+
+  it('hides and shows the interviewer text', async () => {
+    voiceApi();
+    const { user } = render();
+    const hide = await screen.findByRole('button', { name: 'Hide interviewer text' });
+    expect(hide).toHaveAttribute('aria-pressed', 'false');
+    await user.click(hide);
+    expect(screen.getByRole('button', { name: 'Show interviewer text' })).toHaveAttribute('aria-pressed', 'true');
+    const log = screen.getByRole('log', { name: 'Conversation' });
+    expect(within(log).queryByText('Hello. Tell me about a conflict.')).toBeNull();
+    expect(within(log).getByText('Text hidden')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Show interviewer text' }));
+    expect(within(log).getByText('Hello. Tell me about a conflict.')).toBeInTheDocument();
+  });
+
+  it('shows the text again and offers Try again when speaking fails', async () => {
+    voiceApi({ speak: () => ({ status: 503, body: { error: { code: 'tts_failed', message: 'No English voice is installed.' } } }) });
+    const { user } = render();
+    await user.click(await screen.findByRole('button', { name: 'Hide interviewer text' }));
+    await user.click(within(region()).getByRole('button', { name: 'Replay' }));
+    expect(await within(region()).findByText("Couldn't speak: No English voice is installed.")).toBeInTheDocument();
+    expect(within(region()).getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(within(screen.getByRole('log', { name: 'Conversation' })).getByText('Hello. Tell me about a conflict.')).toBeInTheDocument();
+  });
+
+  it('is off and disabled with the reason when voices are unavailable', async () => {
+    voiceApi({ tts: ttsView({ state: 'not_installed', message: "Voices aren't set up yet.", available: false }) });
+    render();
+    expect(await within(await screen.findByRole('region', { name: 'Interviewer voice' })).findByText(/Voices aren't available/)).toBeInTheDocument();
+    const toggle = screen.getByRole('checkbox', { name: "Speak the interviewer's turns" });
+    expect(toggle).toBeDisabled();
+    expect(toggle).not.toBeChecked();
+  });
+
+  it('pressing the mic stops playback first, and Replay is disabled while recording', async () => {
+    voiceApi({ session: sessionView({ ...voiceOn, setup: { ...voiceOn.setup, answerBy: 'push-to-talk' } }) });
+    const { user, output, mic } = render();
+    await user.click(await screen.findByRole('button', { name: 'Replay' }));
+    await waitFor(() => expect(output.playing()).toBe(true));
+    await user.click(await screen.findByRole('button', { name: 'Start answering' }));
+    await waitFor(() => expect(mic.log.starts).toBe(1));
+    expect(output.playing()).toBe(false);
+    expect(within(region()).getByRole('button', { name: 'Replay' })).toBeDisabled();
+  });
+
+  it('stops playback on Pause', async () => {
+    voiceApi();
+    const { user, output } = render();
+    await user.click(await screen.findByRole('button', { name: 'Replay' }));
+    await waitFor(() => expect(output.playing()).toBe(true));
+    await user.click(screen.getByRole('button', { name: 'Pause' }));
+    await waitFor(() => expect(output.playing()).toBe(false));
   });
 });

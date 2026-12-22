@@ -132,6 +132,7 @@ export function attempt(overrides: Partial<Attempt> = {}): Attempt {
       { speaker: 'you', kind: 'answer', question: 1, text: 'We rolled back in 22 minutes.' },
     ],
     review: { score: 4, comment: 'Roles and numbers.', strengths: ['Named an incident lead'], gaps: ['Little on the team'], highlights: [{ quote: 'We rolled back in 22 minutes.', kind: 'strong', note: '' }] },
+    recordings: [],
     ...overrides,
   };
 }

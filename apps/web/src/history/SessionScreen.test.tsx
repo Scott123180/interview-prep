@@ -51,6 +51,17 @@ describe('Session page: transcript and notes', () => {
     ]);
   });
 
+  it('plays a kept answer recording next to its answer, and none without one (017)', async () => {
+    const delivery = [{ answer: 1, ...{ seconds: 90, words: 210, wpm: 140, fillers: { total: 3, counts: { um: 3 } }, pauses: { count: 1, longest: 2.5 } }, audio: 'audio/answer-1.webm' }, { answer: 2, ...{ seconds: 90, words: 210, wpm: 140, fillers: { total: 3, counts: { um: 3 } }, pauses: { count: 1, longest: 2.5 } } }];
+    api(feedbackView({ session: sessionView({ delivery }) }));
+    open();
+
+    const players = await screen.findAllByRole('figure', { name: 'Your answer, recorded' });
+    expect(players).toHaveLength(1);
+    expect(players[0]!.querySelector('audio')).toHaveAttribute('src', '/api/sessions/s-1/audio/answer-1.webm');
+    expect(players[0]!.previousElementSibling).toHaveTextContent(/^You:/);
+  });
+
   it('shows each question’s score when graded and links to the attempts of questions that still exist', async () => {
     api(graded());
     open();
