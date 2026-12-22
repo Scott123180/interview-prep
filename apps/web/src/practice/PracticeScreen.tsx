@@ -47,6 +47,7 @@ async function loadRolePrefill(slug: string, round: string | null): Promise<Resu
 function AllOptions() {
   const [params] = useSearchParams();
   const questionId = params.get('question') ?? '';
+  const type = params.get('type') ?? undefined;
   const earlier = (useLocation().state as { setup?: PracticeSetup } | null)?.setup;
   const roleSlug = params.get('role') ?? earlier?.role?.slug ?? '';
   const roundParam = params.get('role') ? params.get('round') : (earlier?.role?.round ?? (earlier ? '' : null));
@@ -66,7 +67,7 @@ function AllOptions() {
   const options: SetupOptions = { taxonomy: t, scale: s, personas: p.personas, collections: c.collections };
   // Roles that cannot be read only leave "General": practice itself never waits on them.
   const roleList = activeRoles(dataOf(roles.state)?.roles ?? []);
-  return <SetupForm options={options} roles={roleList} prefill={{ question: dataOf(prefill.state), setup: earlier, role: dataOf(rolePrefill.state) }} />;
+  return <SetupForm options={options} roles={roleList} prefill={{ question: dataOf(prefill.state), setup: earlier, role: dataOf(rolePrefill.state), type }} />;
 }
 
 /** Practice (wireframe `setup`): Coach's pick (M4) and All options (FR-001). */

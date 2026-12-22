@@ -1,7 +1,8 @@
 import { screen, within } from '@testing-library/react';
-import type { HistoryList, RoleDetail, TaxonomyWithCounts } from '@interview-prep/shared';
+import type { HistoryList, PlanView, RoleDetail, TaxonomyWithCounts } from '@interview-prep/shared';
 import { describe, expect, it } from 'vitest';
 import { entry, historyList } from '../history/fixtures.ts';
+import { item, planBody, planView, week } from '../plan/fixtures.ts';
 import { type Call, renderRoute, stubFetch } from '../test/fakeApi.tsx';
 import { CONFIRMED_THEMES, detail, SUGGESTED_THEMES } from './fixtures.ts';
 import { RoleScreen } from './RoleScreen.tsx';
@@ -17,9 +18,10 @@ const TAXONOMY: TaxonomyWithCounts = {
   ],
 };
 
-function api(shown: RoleDetail, options: { after?: (call: Call) => unknown; sessions?: HistoryList } = {}) {
+function api(shown: RoleDetail, options: { after?: (call: Call) => unknown; sessions?: HistoryList; plan?: PlanView } = {}) {
   return stubFetch((call) => {
     if (call.method === 'GET' && call.url === `/api/roles/${SLUG}`) return { body: shown };
+    if (call.url === '/api/plan') return { body: options.plan ?? planView({ plan: null, changes: [] }) };
     if (call.url === '/api/taxonomy') return { body: TAXONOMY };
     if (call.url.startsWith('/api/history')) return { body: options.sessions ?? historyList([]) };
     const answer = options.after?.(call);
@@ -154,10 +156,48 @@ describe('Prep tab: rounds, sessions and readiness', () => {
     expect(calls.some((c) => c.url === `/api/history?role=${SLUG}`)).toBe(true);
   });
 
-  it('says when no session was practiced for the role, and that readiness arrives in M4', async () => {
+  it('says when no session was practiced for the role', async () => {
     api(detail());
     open();
     expect(await screen.findByText('No sessions for this role yet.')).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Readiness' })).toHaveTextContent('Readiness by round arrives with your prep plan in M4.');
+  });
+});
+
+describe('Prep tab: readiness and plan', () => {
+  const card = () => screen.findByRole('region', { name: 'Readiness and plan' });
+  const withLayer = (weeks = planBody().weeks) => planView({ plan: planBody({ layers: [planBody().layers[0]!, { ...planBody().layers[1]!, id: SLUG }], readiness: [{ ...planBody().readiness[0]!, layer: SLUG }], weeks }) });
+
+  it('offers Get started without a plan', async () => {
+    api(detail());
+    open();
+    expect(await within(await card()).findByRole('link', { name: 'Get started' })).toHaveAttribute('href', '/plan/start');
+  });
+
+  it('says when the role is not in the plan', async () => {
+    api(detail(), { plan: planView() });
+    open();
+    expect(await within(await card()).findByText('Northwind Robotics is not in your plan.')).toBeInTheDocument();
+    expect(within(await card()).getByRole('link', { name: 'Revise plan' })).toHaveAttribute('href', '/plan/start');
+  });
+
+  it('lists no items this week and next once the plan has ended', async () => {
+    const ended = withLayer([week(1, [item('i1', { layer: SLUG, title: 'Design mock' })])]);
+    api(detail(), { plan: { ...ended, plan: { ...ended.plan!, currentWeek: null, ended: true } } });
+    open();
+    expect(await within(await card()).findByText('Nothing planned for this role this week or next.')).toBeInTheDocument();
+  });
+
+  it('shows the role’s readiness and its items this week and next with Practice links', async () => {
+    const weeks = [week(1, [item('i1', { layer: SLUG, title: 'Design mock', kind: 'mock', minutes: 45, category: 'system-design', round: 'Onsite' }), item('i2', { title: 'Core drill' })]), week(2, [item('i3', { layer: SLUG, title: 'Values story', kind: 'story', status: 'done', doneBy: 'you' })])];
+    api(detail(), { plan: withLayer(weeks) });
+    open();
+    const region = await card();
+    expect(await within(region).findByText('Onsite · Behavioral')).toBeInTheDocument();
+    expect(within(region).getByRole('button', { name: 'Almost there' })).toHaveAttribute('title', '3.2 of 5 (target 3.5) from 2 graded sessions');
+    const list = within(region).getAllByRole('listitem').map((li) => li.textContent);
+    expect(list.filter((t) => t?.includes('Design mock') || t?.includes('Values story'))).toEqual(['Design mock Mock · 45 min · To do Practice', 'Values story Story · 30 min · ✓ Done']);
+    expect(within(region).queryByText('Core drill')).toBeNull();
+    expect(within(region).getByRole('link', { name: 'Practice: Design mock' })).toHaveAttribute('href', `/practice?role=${SLUG}&round=Onsite&type=system-design`);
+    expect(within(region).getByRole('link', { name: 'Open the plan for Northwind Robotics' })).toHaveAttribute('href', `/plan?layer=${SLUG}`);
   });
 });

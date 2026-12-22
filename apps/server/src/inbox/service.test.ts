@@ -210,6 +210,22 @@ describe('undo', () => {
     await expect(inbox.undo('c9')).rejects.toMatchObject({ code: 'not_found' });
   });
 
+  it('lists applied changes newest first with their item title and undo time for the plan (012)', async () => {
+    const { inbox, id } = await withEmail();
+    await inbox.extract(id);
+    await inbox.apply(id, 's1');
+    await inbox.apply(id, 's2');
+    await inbox.undo('c1');
+    const changes = await inbox.changes();
+    expect(changes.map((c) => [c.id, c.undoneAt])).toEqual([['c2', null], ['c1', '2026-12-21T10:00:00.000Z']]);
+    expect(changes[1]).toMatchObject({ summary: 'Moved Larkspur Systems to Screening', itemTitle: expect.stringContaining('Hi Sam'), roleName: 'Larkspur Systems · Engineering Manager' });
+  });
+
+  it('has no changes without a library', async () => {
+    const { inbox } = await setup({ library: false });
+    expect(await inbox.changes()).toEqual([]);
+  });
+
   it('refuses when the role has changed since, and says the role is gone when it was deleted', async () => {
     const { inbox, roles, id, libraryDir } = await withEmail();
     await inbox.extract(id);

@@ -208,6 +208,19 @@ describe('Practice for a role (011)', () => {
     expect(screen.getByText(/No level set for this role yet/)).toBeInTheDocument();
   });
 
+  it('keeps the type from ?type over the type the round names (plan links, 012)', async () => {
+    withRoles();
+    open(`/practice?role=${SLUG}&round=Onsite%3A%20people%20management&type=behavioral`);
+    expect(await screen.findByRole('combobox', { name: 'Round' })).toHaveValue('Onsite: people management');
+    expect(radio(/^Behavioral/)).toBeChecked();
+  });
+
+  it('preselects the type from ?type alone', async () => {
+    withRoles();
+    open('/practice?type=people-management');
+    expect(await screen.findByRole('radio', { name: /^People management/ })).toBeChecked();
+  });
+
   it('chooses No specific round for a round the role does not have', async () => {
     withRoles();
     open(`/practice?role=${SLUG}&round=Final`);

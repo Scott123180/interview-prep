@@ -1,0 +1,21 @@
+tracks:
+  - em
+target_levels:
+  em: senior_em
+weeks: 4
+weekly_hours: 5
+days:
+  - mon
+  - wed
+  - thu
+  - sat
+level_today: em
+current_role: EM, 2 teams, 11 engineers
+roles:
+  - northwind-robotics-senior-em-autonomy-platform
+  - kestrel-health-staff-software-engineer
+self_ratings:
+  behavioral: 4
+  people-management: 3
+  system-design: 2
+saved: 2026-12-21T09:00:00.000Z

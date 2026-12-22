@@ -62,6 +62,9 @@ export const ApiErrorCodes = [
   'no_change',
   'changed_since',
   'already_undone',
+  'plan_rejected',
+  'done_by_session',
+  'overtaken',
 ] as const;
 export type ApiErrorCode = (typeof ApiErrorCodes)[number];
 
