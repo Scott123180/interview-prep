@@ -39,7 +39,8 @@ describe('Settings › Speech to text', () => {
     expect(screen.getByRole('combobox', { name: 'Speech model' })).toHaveDisplayValue('Small (about 480 MB)');
     expect(screen.getByRole('combobox', { name: 'Device' })).toHaveDisplayValue('Automatic (GPU, else CPU)');
     expect(screen.getByRole('checkbox', { name: 'Start speech to text when the app starts' })).not.toBeChecked();
-    expect(screen.getByRole('checkbox', { name: 'Keep the audio of my answers (for replay)' })).not.toBeChecked();
+    expect(screen.queryByRole('checkbox', { name: /Keep the audio/ })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '#privacy-title');
     expect(screen.getByText(/Audio never leaves it and is never sent to an AI provider/)).toBeInTheDocument();
     expect(screen.getByText('/home/me/.config/interview-prep/stt.yaml')).toBeInTheDocument();
   });
@@ -61,12 +62,12 @@ describe('Settings › Speech to text', () => {
   });
 
   it('saves a changed setting and says so', async () => {
-    const saved = view({ settings: { model: 'base', device: 'auto', startAtLaunch: false, keepAudio: true } });
+    const saved = view({ settings: { model: 'small', device: 'auto', startAtLaunch: true, keepAudio: false } });
     const { calls, user } = setup(view(), { 'PUT /api/settings/stt': () => ({ body: saved }) });
-    await user.click(await screen.findByRole('checkbox', { name: 'Keep the audio of my answers (for replay)' }));
-    expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ model: 'small', device: 'auto', startAtLaunch: false, keepAudio: true });
-    await waitFor(() => expect(status()).toHaveTextContent('Saved: the audio of your answers is kept in the session folder.'));
-    expect(screen.getByRole('combobox', { name: 'Speech model' })).toHaveDisplayValue('Base (about 145 MB)');
+    await user.click(await screen.findByRole('checkbox', { name: 'Start speech to text when the app starts' }));
+    expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ startAtLaunch: true });
+    await waitFor(() => expect(status()).toHaveTextContent('Saved: speech to text starts with the app.'));
+    expect(screen.getByRole('checkbox', { name: 'Start speech to text when the app starts' })).toBeChecked();
   });
 
   it('shows a refused save in the status', async () => {

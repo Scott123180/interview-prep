@@ -28,5 +28,5 @@ export default defineConfig({
     // The behind-schedule shots rewrite the fixture plan, so they run after every other shot (014).
     { name: 'behind', testMatch: '**/behind.screenshot.ts', dependencies: ['main'] },
   ],
-  webServer: webServers({ apiPort: API_PORT, webPort: WEB_PORT, configFile: env.configFile }),
+  webServer: webServers({ apiPort: API_PORT, webPort: WEB_PORT, configFile: env.configFile, cacheDir: env.cacheDir }),
 });

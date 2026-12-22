@@ -1,4 +1,4 @@
-import { STT_DEVICES, type SttDevice, type SttModel, type SttSettings, type SttStatus, type SttView } from '@interview-prep/shared';
+import { STT_DEVICES, type SttDevice, type SttModel, type SttSettingsPatch, type SttStatus, type SttView } from '@interview-prep/shared';
 import { useEffect, useRef, useState } from 'react';
 import type { RequestError } from '../api/request.ts';
 import { downloadSttModel, getStt, MicError, restartStt, saveStt, transcribeTest, useRecorder } from '../voice/index.ts';
@@ -18,7 +18,7 @@ function useSpeechSettings() {
   const [loadError, setLoadError] = useState<string>();
   const [announcement, setAnnouncement] = useState<Announcement>();
   /** A save in flight: the form shows it at once (as Settings › AI does). */
-  const [pending, setPending] = useState<SttSettings>();
+  const [pending, setPending] = useState<SttSettingsPatch>();
   useEffect(() => {
     let active = true;
     void getStt().then((result) => {
@@ -44,13 +44,13 @@ function useSpeechSettings() {
     setView(result.data);
     setAnnouncement({ text: done(result.data), tone: 'success' });
   }
-  async function save(settings: SttSettings, what: string) {
-    setPending(settings);
-    await apply(() => saveStt(settings), () => `Saved: ${what}.`);
+  async function save(patch: SttSettingsPatch, what: string) {
+    setPending(patch);
+    await apply(() => saveStt(patch), () => `Saved: ${what}.`);
     setPending(undefined);
   }
   return {
-    view: view && pending ? { ...view, settings: pending } : view,
+    view: view && pending ? { ...view, settings: { ...view.settings, ...pending } } : view,
     loadError,
     announcement,
     setAnnouncement,
@@ -79,7 +79,7 @@ function StatusLine({ status, onDownload }: { status: SttStatus; onDownload: () 
   );
 }
 
-function SpeechForm({ view, onSave }: { view: SttView; onSave: (settings: SttSettings, what: string) => void }) {
+function SpeechForm({ view, onSave }: { view: SttView; onSave: (patch: SttSettingsPatch, what: string) => void }) {
   const s = view.settings;
   const model = view.models.find((m) => m.id === s.model);
   return (
@@ -87,26 +87,23 @@ function SpeechForm({ view, onSave }: { view: SttView; onSave: (settings: SttSet
       <div className="speech-selects">
         <div className="field">
           <label htmlFor="speech-model">Speech model</label>
-          <select id="speech-model" className="input select" value={s.model} aria-describedby="speech-model-help" onChange={(e) => onSave({ ...s, model: e.target.value as SttModel }, `speech model ${e.target.value}`)}>
+          <select id="speech-model" className="input select" value={s.model} aria-describedby="speech-model-help" onChange={(e) => onSave({ model: e.target.value as SttModel }, `speech model ${e.target.value}`)}>
             {view.models.map((m) => <option key={m.id} value={m.id}>{`${m.label} (about ${m.sizeMb} MB)`}</option>)}
           </select>
           <p id="speech-model-help" className="hint">{`${model?.label ?? s.model} is chosen. Larger models hear better but are slower; base is faster on computers without an NVIDIA GPU.`}</p>
         </div>
         <div className="field">
           <label htmlFor="speech-device">Device</label>
-          <select id="speech-device" className="input select" value={s.device} onChange={(e) => onSave({ ...s, device: e.target.value as SttDevice }, `device ${DEVICE_LABELS[e.target.value as SttDevice]}`)}>
+          <select id="speech-device" className="input select" value={s.device} onChange={(e) => onSave({ device: e.target.value as SttDevice }, `device ${DEVICE_LABELS[e.target.value as SttDevice]}`)}>
             {STT_DEVICES.map((d) => <option key={d} value={d}>{DEVICE_LABELS[d]}</option>)}
           </select>
         </div>
       </div>
       <label className="checkbox">
-        <input type="checkbox" checked={s.startAtLaunch} onChange={(e) => onSave({ ...s, startAtLaunch: e.target.checked }, e.target.checked ? 'speech to text starts with the app' : 'speech to text starts at your first recording')} />
+        <input type="checkbox" checked={s.startAtLaunch} onChange={(e) => onSave({ startAtLaunch: e.target.checked }, e.target.checked ? 'speech to text starts with the app' : 'speech to text starts at your first recording')} />
         Start speech to text when the app starts
       </label>
-      <label className="checkbox">
-        <input type="checkbox" checked={s.keepAudio} onChange={(e) => onSave({ ...s, keepAudio: e.target.checked }, e.target.checked ? 'the audio of your answers is kept in the session folder' : 'audio is deleted after transcription')} />
-        Keep the audio of my answers (for replay)
-      </label>
+      <p className="hint">Keeping the audio of your answers is set in <a href="#privacy-title">Privacy</a>.</p>
     </div>
   );
 }
@@ -165,7 +162,7 @@ export function SpeechSection() {
       <h2 id="speech-title" tabIndex={-1}>Speech to text</h2>
       {view?.testMode && <p className="notice-warning">Test mode: speech to text uses the fake provider.</p>}
       {view && <StatusLine status={view.status} onDownload={() => void speech.download()} />}
-      {view && <SpeechForm view={view} onSave={(settings, what) => void speech.save(settings, what)} />}
+      {view && <SpeechForm view={view} onSave={(patch, what) => void speech.save(patch, what)} />}
       {view && (
         <div className="actions">
           <button type="button" className="button" onClick={() => void speech.restart()}>Restart</button>

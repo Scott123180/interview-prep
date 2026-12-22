@@ -1,14 +1,30 @@
-import type { FeedbackReport, SessionView, TranscriptEntry } from '@interview-prep/shared';
+import { answerRecordings, type FeedbackReport, type SessionView, type TranscriptEntry } from '@interview-prep/shared';
+import { Fragment } from 'react';
 import { Link } from 'react-router';
+import { AnswerAudio } from '../speech/index.ts';
 
 const WHO: Record<string, string> = { question: 'Interviewer:', 'follow-up': 'Interviewer (follow-up):', closing: 'Interviewer:', answer: 'You:' };
 
-export function Entries({ entries }: { entries: readonly TranscriptEntry[] }) {
-  return entries.map((e, i) => (
-    <p key={i} className={e.speaker === 'you' ? 'transcript-entry transcript-you' : 'transcript-entry'}>
-      <strong>{WHO[e.kind]}</strong> {e.text}
-    </p>
-  ));
+/** Transcript entries; `recordings` (entry index → file) adds the kept audio under an answer (017). */
+export function Entries({ entries, sessionId, recordings }: { entries: readonly TranscriptEntry[]; sessionId?: string; recordings?: ReadonlyMap<number, string> }) {
+  return entries.map((e, i) => {
+    const file = recordings?.get(i);
+    return (
+      <Fragment key={i}>
+        <p className={e.speaker === 'you' ? 'transcript-entry transcript-you' : 'transcript-entry'}>
+          <strong>{WHO[e.kind]}</strong> {e.text}
+        </p>
+        {file && sessionId && <AnswerAudio sessionId={sessionId} file={file} />}
+      </Fragment>
+    );
+  });
+}
+
+/** The kept recordings of the entries of question `n`, by index in that question's entries. */
+function sectionRecordings(session: SessionView, n: number | null): Map<number, string> {
+  const all = answerRecordings(session.transcript, session.delivery ?? []);
+  const indexes = session.transcript.flatMap((e, at) => (e.question === n ? [at] : []));
+  return new Map(indexes.flatMap((at, i) => (all.has(at) ? [[i, all.get(at)!] as const] : [])));
 }
 
 interface SectionsProps {
@@ -34,7 +50,7 @@ export function TranscriptSections({ session, report, missing }: SectionsProps) 
           {score !== undefined && <span className="tag">{`${score}/5`}</span>}
           {question && !missing.includes(question.id) && <Link to={`/question-bank/questions/${encodeURIComponent(question.id)}#attempts`}>All attempts</Link>}
         </div>
-        <Entries entries={entries} />
+        <Entries entries={entries} sessionId={session.id} recordings={sectionRecordings(session, n)} />
       </section>
     );
   });

@@ -38,6 +38,13 @@ describe('Your attempts', () => {
     expect(within(items[2]!).getByRole('list', { name: 'Highlights' })).toHaveTextContent('Vague: "I looked at the logs myself." Set roles first.');
   });
 
+  it('plays the kept recordings of an attempt (017)', async () => {
+    open([attempt({ recordings: [{ entry: 1, file: 'answer-1.webm' }] }), UNGRADED]);
+    const items = await screen.findAllByRole('listitem', { name: /^Attempt/ });
+    expect(within(items[0]!).getByRole('figure', { name: 'Your answer, recorded' }).querySelector('audio')).toHaveAttribute('src', '/api/sessions/2026-12-09-behavioral-hiring-manager/audio/answer-1.webm');
+    expect(within(items[1]!).queryByRole('figure')).toBeNull();
+  });
+
   it('says the question has not been practiced, with a link to practice it', async () => {
     open([]);
     expect(await screen.findByText('Not practiced yet.')).toBeInTheDocument();

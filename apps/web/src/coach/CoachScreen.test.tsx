@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { type Call, type Reply, renderRoute, stubFetch } from '../test/fakeApi.tsx';
 import { CoachScreen } from './CoachScreen.tsx';
 import { coachHome, conversation, proposal, summary } from './fixtures.ts';
+import { ttsView } from '../speech/fixtures.ts';
 
 function api(writes: (call: Call) => Reply | undefined = () => undefined, home = coachHome()) {
   return stubFetch((call) => {
@@ -47,6 +48,19 @@ describe('Coach', () => {
     expect(await within(log).findByText('Stories first.')).toBeInTheDocument();
     expect(calls.find((c) => c.url === '/api/coach/conversations')!.body).toEqual({ mode: 'ask', subject: null, sources: OFF, message: 'How should I plan?' });
     expect(screen.getByTestId('location')).toHaveTextContent(`/coach/${view.id}`);
+  });
+
+  it('offers Read aloud on finished coach replies only when voices are available (017)', async () => {
+    const view = conversation();
+    api((call) => {
+      if (call.url === '/api/settings/tts') return { body: ttsView() };
+      if (call.method === 'GET' && call.url === `/api/coach/conversations/${view.id}`) return { body: view };
+      return undefined;
+    });
+    open(`/coach/${view.id}`);
+    const log = await screen.findByRole('log', { name: 'Conversation' });
+    expect(await within(log).findByRole('button', { name: 'Read this reply aloud' })).toBeInTheDocument();
+    expect(within(log).getAllByRole('button', { name: 'Read this reply aloud' })).toHaveLength(1);
   });
 
   it('applies a proposal with its preview basis, then offers Undo', async () => {

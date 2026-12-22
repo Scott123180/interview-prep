@@ -5,6 +5,7 @@ import { detail, summary } from '../roles/fixtures.ts';
 import { question, sessionView } from './fixtures.ts';
 import { picksView } from '../picks/fixtures.ts';
 import { PracticeScreen } from './PracticeScreen.tsx';
+import { noVoiceView, ttsView } from '../speech/fixtures.ts';
 import { renderAt, stubApi } from './testing.tsx';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -113,6 +114,32 @@ describe('Practice screen', () => {
     expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ answerBy: 'hands-free' });
   });
 
+  it('speaks the interviewer by default when voices are available and sends the choice (017)', async () => {
+    const { calls } = stubApi((call) => (call.method === 'POST' ? { status: 201, body: sessionView({ id: 's-9' }) } : undefined), { '/api/settings/tts': ttsView() });
+    const { user } = open();
+
+    const voice = await screen.findByRole('checkbox', { name: /^Interviewer voice/ });
+    await waitFor(() => expect(voice).toBeChecked());
+    expect(screen.getByText(/questions are spoken aloud, made on this computer/)).toBeInTheDocument();
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Subcategory' }), 'conflict');
+    await user.click(screen.getByRole('button', { name: 'Start interview' }));
+    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ interviewerVoice: true });
+  });
+
+  it('turns the interviewer voice off and disables it with the reason when voices are unavailable (017)', async () => {
+    const { calls } = stubApi((call) => (call.method === 'POST' ? { status: 201, body: sessionView({ id: 's-9' }) } : undefined), { '/api/settings/tts': noVoiceView() });
+    const { user } = open();
+
+    expect(await screen.findByText(/No English voice is installed/)).toBeInTheDocument();
+    const voice = screen.getByRole('checkbox', { name: /^Interviewer voice/ });
+    expect(voice).not.toBeChecked();
+    expect(voice).toBeDisabled();
+    expect(screen.getByRole('link', { name: 'Set up voices in Settings' })).toHaveAttribute('href', '/settings#voices-title');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Subcategory' }), 'conflict');
+    await user.click(screen.getByRole('button', { name: 'Start interview' }));
+    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ interviewerVoice: false });
+  });
+
   it("sets the pushback to the persona's own when the persona changes", async () => {
     stubApi();
     const { user } = open();
@@ -146,7 +173,7 @@ describe('Practice screen', () => {
 
     expect(calls.find((c) => c.method === 'POST')?.body).toEqual({
       type: 'behavioral', level: 'senior_em', persona: 'hiring-manager', pushback: 'medium',
-      source: { kind: 'category', subcategory: 'conflict' }, length: { kind: 'questions', count: 1 }, feedback: 'end', answerBy: 'typing',
+      source: { kind: 'category', subcategory: 'conflict' }, length: { kind: 'questions', count: 1 }, feedback: 'end', answerBy: 'typing', interviewerVoice: false,
     });
     expect(screen.getByTestId('location')).toHaveTextContent('/live/s-9');
   });
