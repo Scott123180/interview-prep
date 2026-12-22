@@ -2,6 +2,8 @@ import type { SessionView } from '@interview-prep/shared';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { RecorderContext } from '../voice/index.ts';
+import { fakeRecorder, recordingView } from '../voice/testing.tsx';
 import { sessionView } from './fixtures.ts';
 import { LiveSessionScreen } from './LiveSessionScreen.tsx';
 import { type Call, type Reply, renderAt, stubApi } from './testing.tsx';
@@ -86,14 +88,13 @@ describe('Live session screen', () => {
     expect(screen.queryByRole('textbox', { name: 'Your answer' })).toBeNull();
   });
 
-  it('restores a reloaded session without starting a turn, and keeps the mic for M5', async () => {
+  it('restores a reloaded session without starting a turn', async () => {
     const { calls } = api({ get: sessionView({ ...asking, scratchpad: 'old notes', remainingMs: 600_000 }) });
     open();
 
     expect(await screen.findByText('Hello. Tell me about a conflict.')).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Scratchpad' })).toHaveValue('old notes');
     expect(screen.getByText('10:00 left')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Answer by voice' })).toBeDisabled();
     expect(calls.some((c) => c.url.endsWith('/turns'))).toBe(false);
   });
 
@@ -276,5 +277,70 @@ describe('Live session screen', () => {
     open();
 
     expect(await screen.findByText(/This session was interrupted when the app stopped/)).toBeInTheDocument();
+  });
+});
+
+describe('Live session screen — voice answers (016)', () => {
+  const ready = { testMode: true, status: { state: 'ready', message: 'Ready (test mode)', model: 'fake', device: null, available: true }, settings: { model: 'small', device: 'auto', startAtLaunch: false, keepAudio: false }, models: [], personalFile: '/x/stt.yaml', configErrors: [], fillers: ['um', 'you know'] };
+  const voiceSession = sessionView({ ...asking, setup: { ...asking.setup, answerBy: 'push-to-talk' } });
+
+  function voiceApi(stt: unknown, session = voiceSession, turn?: (call: Call) => Reply) {
+    return api({ get: session, turn: turn ?? (() => turnReply('Next?', session)), other: (call) => {
+      if (call.url === '/api/settings/stt') return stt === undefined ? { status: 503, body: { error: { code: 'stt_failed', message: 'Speech to text is not configured in this app.' } } } : { body: stt };
+      if (call.url.endsWith('/recordings')) return { body: recordingView() };
+      return undefined;
+    } });
+  }
+
+  const renderWithMic = (mic = fakeRecorder()) => {
+    const user = userEvent.setup();
+    renderAt('/live/s-1', '/live/:id', <RecorderContext.Provider value={mic.recorder}><LiveSessionScreen /></RecorderContext.Provider>, user);
+    return { user, mic };
+  };
+
+  it('starts in the mode chosen at setup, with the typed box still there', async () => {
+    voiceApi(ready);
+    renderWithMic();
+    expect(await screen.findByRole('region', { name: 'Voice answer' })).toBeInTheDocument();
+    expect(within(screen.getByRole('group', { name: 'Answer by' })).getByRole('radio', { name: 'Push to talk' })).toBeChecked();
+    expect(screen.getByRole('textbox', { name: 'Your answer' })).toBeEnabled();
+  });
+
+  it('records, reviews, edits and sends the transcript with its recording; delivery shows in the answer shape', async () => {
+    const { calls } = voiceApi(ready);
+    const { user } = renderWithMic();
+    await user.click(await screen.findByRole('button', { name: 'Start answering' }));
+    await user.click(await screen.findByRole('button', { name: 'Stop recording' }));
+    const box = await screen.findByRole('textbox', { name: 'Transcript' });
+    expect(within(screen.getByRole('list', { name: 'Delivery' })).getByText('Fillers 2 (um ×1, you know ×1)')).toBeInTheDocument();
+    await user.clear(box);
+    await user.type(box, 'The launch slipped.');
+    await user.click(within(screen.getByRole('region', { name: 'Review before sending' })).getByRole('button', { name: 'Send answer' }));
+    await waitFor(() => expect(calls.find((c) => c.url.endsWith('/turns'))?.body).toEqual({ answer: 'The launch slipped.', recording: 'rec-1' }));
+  });
+
+  it('switches to typing, which hides the voice panel', async () => {
+    voiceApi(ready);
+    const { user } = renderWithMic();
+    await user.click(await screen.findByRole('radio', { name: 'Typing' }));
+    expect(screen.queryByRole('region', { name: 'Voice answer' })).toBeNull();
+  });
+
+  it('falls back to typing and says why when speech to text is unavailable', async () => {
+    voiceApi({ ...ready, status: { state: 'not_installed', message: 'The speech program is not installed.', model: 'small', device: null, available: false, command: 'uv sync' } });
+    renderWithMic();
+    expect(await screen.findByText(/Speech to text isn't available: The speech program is not installed\./)).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /Push to talk/ })).toBeDisabled();
+    expect(screen.getByRole('radio', { name: 'Typing' })).toBeChecked();
+    expect(screen.queryByRole('region', { name: 'Voice answer' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings#speech-title');
+  });
+
+  it('shows the session delivery summary from saved voice answers', async () => {
+    const delivery = [{ answer: 1, seconds: 60, words: 140, wpm: 140, fillers: { total: 2, counts: { um: 2 } }, pauses: { count: 0, longest: 0 } }];
+    voiceApi(ready, { ...voiceSession, delivery });
+    renderWithMic();
+    expect(await screen.findByText('This session: 1 voice answer · 140 words/min · 2 fillers/min')).toBeInTheDocument();
+    expect(screen.getByText('Pace 140 words/min')).toBeInTheDocument();
   });
 });

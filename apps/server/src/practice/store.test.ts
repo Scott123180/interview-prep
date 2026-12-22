@@ -31,6 +31,7 @@ const frontMatter: SessionFrontMatter = {
   ai: { provider: 'fake', model: 'claude-opus-5-5', effort: 'low' },
   paused_ms: 0,
   questions: ['q-1'],
+  delivery: [],
 };
 const entries: TranscriptEntry[] = [{ speaker: 'interviewer', kind: 'question', question: 1, text: 'Hello. Tell me…' }];
 const record = { frontMatter, entries, titles: ['Q one'], typeName: 'Behavioral' };

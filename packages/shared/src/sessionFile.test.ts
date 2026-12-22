@@ -90,3 +90,23 @@ describe('role sessions (011)', () => {
     expect(fieldOf({ ...frontMatter, role: 'Not a slug' })).toBe('role');
   });
 });
+
+describe('voice answers in the front matter (016)', () => {
+  const entry = { answer: 1, seconds: 104.2, words: 251, wpm: 145, fillers: { total: 3, counts: { um: 2, 'you know': 1 } }, pauses: { count: 1, longest: 4.2 } };
+
+  it('reads answer_by and delivery entries, with or without audio', () => {
+    const parsed = SessionFrontMatterSchema.parse({ ...frontMatter, answer_by: 'push-to-talk', delivery: [entry, { ...entry, answer: 2, audio: 'audio/answer-2.webm' }] });
+    expect(parsed.answer_by).toBe('push-to-talk');
+    expect(parsed.delivery).toHaveLength(2);
+  });
+
+  it('reads a file written before voice answers with an empty delivery list', () => {
+    expect(SessionFrontMatterSchema.parse(frontMatter).delivery).toEqual([]);
+  });
+
+  it('names the field of a bad delivery entry', () => {
+    expect(fieldOf({ ...frontMatter, delivery: [{ ...entry, answer: 0 }] })).toBe('delivery.0.answer');
+    expect(fieldOf({ ...frontMatter, delivery: [{ ...entry, audio: '../secret.webm' }] })).toBe('delivery.0.audio');
+    expect(fieldOf({ ...frontMatter, answer_by: 'telepathy' })).toBe('answer_by');
+  });
+});

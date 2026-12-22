@@ -60,7 +60,8 @@ describe('AiSection', () => {
     expect(screen.getByRole('combobox', { name: 'Grader effort' })).toHaveValue('high');
     expect(screen.getByRole('combobox', { name: 'Interviewer effort' })).toHaveValue('low');
     expect(screen.getByRole('row', { name: /Company research/ })).toHaveTextContent('web tools');
-    expect(screen.getByRole('row', { name: /Speech to text/ })).toHaveTextContent('later');
+    const speech = screen.getByRole('row', { name: /Speech to text/ });
+    expect(within(speech).getByRole('link', { name: 'see Speech to text below' })).toHaveAttribute('href', '#speech-title');
     expect(screen.getByRole('row', { name: /Voices/ })).toHaveTextContent('later');
   });
 

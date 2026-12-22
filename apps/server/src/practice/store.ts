@@ -55,6 +55,8 @@ export function createSessionStore(content: ContentLibrary) {
     read,
     write: (id: string, text: string) => queue(async () => writeFileAtomic(join(await folder(id), SESSION_FILE), text)),
     writeScratchpad: (id: string, text: string) => queue(async () => writeFileAtomic(join(await folder(id), SCRATCHPAD_FILE), text)),
+    /** An answer's audio at `<session>/<relative>` (016, only when keep audio is on). */
+    writeAudio: (id: string, relative: string, bytes: Uint8Array) => queue(async () => writeFileAtomic(join(await folder(id), relative), bytes)),
   };
 }
 

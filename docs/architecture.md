@@ -290,6 +290,35 @@ call (`claude --version`, `claude auth status --json`, `agy --version`, `agy usa
 outside `test:all`; set `AI_PROVIDER=fake` (and optionally `AI_FAKE_SCRIPT=<yaml>`) for the fake
 provider.
 
+## Voice: local speech to text (feature 016)
+
+- **Sidecar.** `sidecars/stt/` is a uv project (Python 3.12, faster-whisper; `uv sync --project
+  sidecars/stt`, plus `--extra cuda` on NVIDIA computers). It is a stdlib HTTP server bound to
+  127.0.0.1 on a free port, announced as one JSON line on stdout; it exits when its stdin closes.
+  `GET /health` reports the model state, `POST /transcribe` takes audio bytes and returns text,
+  segments and word timings, `POST /download` fetches a model only when asked. The model loads
+  lazily: CUDA float16, then int8_float16, then CPU int8 for device `auto`; pip-installed NVIDIA
+  libraries are preloaded. Adapted from `~/git/speech-to-text` (credited in the source).
+- **Server.** `apps/server/src/stt/` is the only code that knows the sidecar. Its interface is
+  `createSttRuntime(...)` with an `SttProvider` (`local` or `fake`, picked by `STT_PROVIDER=fake`
+  and `STT_FAKE_SCRIPT=<yaml>`). It runs the sidecar's `.venv` Python as a managed child on first
+  use (or at launch when the setting says so), restarts it on demand, and turns every problem into
+  a typed `SttFailure` (not installed with the setup command, model download needed, crashed,
+  timeout, no GPU). There is no cloud speech to text and no fallback to one.
+- **Browser.** The live screen records with MediaRecorder, measures the level for the meter and
+  the hands-free silence detection, and posts the recording to
+  `POST /api/sessions/:id/recordings`. The server transcribes it and holds it until the answer is
+  sent; the audio is written to `sessions/<id>/audio/answer-<n>.webm` only when "Keep the audio"
+  is on. Audio never leaves the machine and never goes to an AI provider.
+- **Delivery.** Fillers (`config/fillers.yaml`), pace, length and long pauses are computed in
+  `packages/shared/src/delivery.ts` from the transcript and word timings, and saved per voice
+  answer in the session file's front matter (`delivery:`).
+- **Settings.** Defaults in `config/stt.yaml`, personal values in `stt.yaml` beside the app config.
+- **Tests.** pytest tests mock the engine and run in `test:all` in a throwaway environment holding
+  only pytest; Node tests use a fake sidecar process and the fake provider; E2E uses the fake
+  provider and Chromium's fake microphone, headless. `npm run smoke:stt` is the opt-in live check
+  on a bundled WAV.
+
 ## System design diagrams: you really draw
 
 The system design wireframe's canvas becomes a real drawing surface: the embedded **Excalidraw**
@@ -322,7 +351,7 @@ with a timeout, a temporary directory and no network, decided in the M7 spec.
 | `npm run test:changed` | `vitest related` for changed files | While developing (TDD loop) |
 | `npm test` | All Vitest projects (web + server + shared) | Before a commit |
 | `npm run test:e2e` | Playwright, headless, parallel, against `AI_PROVIDER=fake` and a temporary library | When a screen changes (single spec), and at feature end |
-| `npm run test:all` | typecheck + lint + Vitest + Playwright, prints duration, fails above 300 s | Feature done, milestone gate |
+| `npm run test:all` | typecheck + lint + Vitest + Playwright + the speech sidecar's pytest, prints duration, fails above 300 s | Feature done, milestone gate |
 | `npm run screenshots` | Headless Playwright captures of each screen into `docs/milestones/MN/` | Milestone gate |
 
 Playwright config is `headless: true` with no `--headed` or `--ui` scripts, so it never opens a

@@ -8,7 +8,8 @@ type FrontMatter = (StoredSession & { ok: true })['record']['frontMatter'];
 function setupOf(fm: FrontMatter): PracticeSetup {
   const length: PracticeSetup['length'] = 'questions' in fm.length ? { kind: 'questions', count: fm.length.questions } : { kind: 'minutes', minutes: fm.length.minutes };
   const role = fm.role === undefined ? {} : { role: { slug: fm.role, ...(fm.round === undefined ? {} : { round: fm.round }) } };
-  return { type: fm.type, level: fm.level, persona: fm.persona, pushback: fm.pushback, source: fm.source, length, feedback: fm.feedback, ...role };
+  const answerBy = fm.answer_by === undefined ? {} : { answerBy: fm.answer_by };
+  return { type: fm.type, level: fm.level, persona: fm.persona, pushback: fm.pushback, source: fm.source, length, feedback: fm.feedback, ...role, ...answerBy };
 }
 
 /** Display names for the type, level and persona; the id when one is gone from the content. */
@@ -49,5 +50,6 @@ export function fileView(stored: StoredSession & { ok: true }, content: ContentL
     transcript: entries,
     questions: fm.questions.map((id, i) => ({ id, title: titles[i] ?? id })),
     scratchpad: stored.scratchpad,
+    delivery: fm.delivery,
   };
 }

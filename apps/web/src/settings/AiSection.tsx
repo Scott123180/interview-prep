@@ -2,6 +2,7 @@ import { type AiJob, type AiSettingsView, CLI_LABELS, type JobSetting } from '@i
 import { useRef, useState } from 'react';
 import type { RequestError } from '../api/request.ts';
 import { useApi } from '../api/useApi.ts';
+import { getStt } from '../voice/index.ts';
 import { getAi, refreshAi, saveJob, testJob } from './aiApi.ts';
 import { AiJobRow, type TestState } from './AiJobRow.tsx';
 import { describeSetting } from './aiRows.ts';
@@ -24,10 +25,17 @@ function CliLines({ view }: { view: AiSettingsView }) {
   );
 }
 
+/** Speech to text is set up in its own section (016); this row points there with its status. */
+function SpeechRow() {
+  const { state } = useApi(getStt, 'stt');
+  const status = state.kind === 'ok' ? state.data.status.message : state.kind === 'error' ? state.error.message : 'Checking…';
+  return <tr><th scope="row">Speech to text</th><td colSpan={3}>Local sidecar, faster-whisper · <a href="#speech-title">see Speech to text below</a></td><td>{status}</td><td /></tr>;
+}
+
 function LaterRows() {
   return (
     <>
-      <tr><th scope="row">Speech to text</th><td colSpan={3}>Local sidecar, faster-whisper (M5)</td><td>later</td><td /></tr>
+      <SpeechRow />
       <tr><th scope="row">Voices</th><td colSpan={3}>Local sidecar, Piper (M5)</td><td>later</td><td /></tr>
     </>
   );

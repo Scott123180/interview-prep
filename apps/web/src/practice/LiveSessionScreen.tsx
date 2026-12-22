@@ -1,9 +1,11 @@
-import type { SessionView } from '@interview-prep/shared';
+import type { AnswerBy, SessionView } from '@interview-prep/shared';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useDocumentTitle } from '../shell/index.ts';
+import { ANSWER_CHOICES, effectiveMode, type SttAvailability, useSttAvailability, VoicePanel, type VoiceReview } from '../voice/index.ts';
 import { AnswerBox } from './AnswerBox.tsx';
 import { AnswerShapePanel } from './AnswerShapePanel.tsx';
+import { ChoiceGroup } from './ChoiceGroup.tsx';
 import { Conversation } from './Conversation.tsx';
 import { ScratchpadPanel } from './ScratchpadPanel.tsx';
 import { SessionHeader } from './SessionHeader.tsx';
@@ -57,10 +59,43 @@ function TurnProblem({ view, error, streaming, onRetry }: { view: SessionView; e
 const answeredSoFar = (view: SessionView) =>
   view.transcript.filter((e) => e.speaker === 'you' && e.question === view.questionNumber).map((e) => e.text).join('\n');
 
+/** Answer by: Typing, Push to talk or Hands-free; voice needs speech to text (016, FR-008). */
+function AnswerModeSwitch({ mode, stt, onChange }: { mode: AnswerBy; stt: SttAvailability; onChange: (mode: AnswerBy) => void }) {
+  const choices = ANSWER_CHOICES.map((c) => (c.value === 'typing' || stt.available ? c : { ...c, unavailable: stt.available === undefined ? 'Checking…' : 'Unavailable' }));
+  const hint = stt.available === false ? <>{stt.reason} <Link to="/settings#speech-title">Settings</Link></> : undefined;
+  return <ChoiceGroup legend="Answer by" name="live-answer-by" value={mode} choices={choices} onChange={(v) => onChange(v as AnswerBy)} hint={hint} />;
+}
+
+interface AnswerAreaProps {
+  view: SessionView;
+  live: ReturnType<typeof useLiveSession>;
+  blocked: string | undefined;
+  draft: string;
+  setDraft: (text: string) => void;
+  onReview: (review: VoiceReview | undefined) => void;
+}
+
+/** The voice panel for the voice modes, above the typed box that is always there (016). */
+function AnswerArea({ view, live, blocked, draft, setDraft, onReview }: AnswerAreaProps) {
+  const stt = useSttAvailability();
+  const [wanted, setWanted] = useState<AnswerBy | undefined>(view.setup.answerBy);
+  const mode = effectiveMode(wanted ?? 'typing', stt.available);
+  return (
+    <>
+      <AnswerModeSwitch mode={mode} stt={stt} onChange={setWanted} />
+      {mode !== 'typing' && (
+        <VoicePanel sessionId={view.id} mode={mode} turnKey={view.transcript.length} blocked={blocked} unavailable={stt.reason} fillers={stt.fillers} onSend={live.send} onReview={onReview} onRestart={() => void stt.restart()} />
+      )}
+      <AnswerBox blocked={blocked} onSend={live.send} draft={draft} setDraft={setDraft} />
+    </>
+  );
+}
+
 function Live({ id }: { id: string }) {
   const navigate = useNavigate();
   const live = useLiveSession(id);
   const [draft, setDraft] = useState('');
+  const [review, setReview] = useState<VoiceReview | undefined>(undefined);
   const { view, viewAt, streaming, sentAnswer, error } = live.state;
   useDocumentTitle(view ? `${view.labels.type} interview` : 'Interview');
   if (!view) return live.state.loadError ? <p role="alert" className="status status-error">{live.state.loadError}</p> : <p className="hint">Loading the interview…</p>;
@@ -75,10 +110,10 @@ function Live({ id }: { id: string }) {
         <div className="live-main-column">
           <Conversation entries={view.transcript} streaming={streaming} sentAnswer={sentAnswer} />
           <TurnProblem view={view} error={error} streaming={streaming !== null} onRetry={() => void live.retry()} />
-          {view.status === 'active' ? <AnswerBox blocked={blockedReason(view, streaming !== null)} onSend={live.send} draft={draft} setDraft={setDraft} /> : <Ending view={view} />}
+          {view.status === 'active' ? <AnswerArea view={view} live={live} blocked={blockedReason(view, streaming !== null)} draft={draft} setDraft={setDraft} onReview={setReview} /> : <Ending view={view} />}
         </div>
         <aside className="live-side" aria-label="Your notes">
-          <AnswerShapePanel answered={answeredSoFar(view)} draft={draft} star={STAR_TYPES.has(view.setup.type)} />
+          <AnswerShapePanel answered={answeredSoFar(view)} draft={review?.text ?? draft} star={STAR_TYPES.has(view.setup.type)} delivery={{ current: review?.delivery ?? view.delivery?.at(-1), session: view.delivery ?? [] }} />
           <ScratchpadPanel id={view.id} initial={view.scratchpad} />
         </aside>
       </div>
@@ -86,7 +121,7 @@ function Live({ id }: { id: string }) {
   );
 }
 
-/** Live typed interview in focus mode: no app navigation (wireframe `live-behavioral`, FR-012). */
+/** Live interview in focus mode, typed or by voice: no app navigation (wireframe `live-behavioral`, FR-012; 016). */
 export function LiveSessionScreen() {
   const id = useParams().id ?? '';
   return (
