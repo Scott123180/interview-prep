@@ -64,14 +64,14 @@ do today.
 | 014 | replan | Behind-schedule detection and the four re-plan options with a preview | catch-up | done (suite 23.6 s) |
 | 015 | coach-chat | Coach modes (ask, check-in, debrief, prep a question), plan-change proposals with Apply, context toggles | coach | done (suite 26.7 s) |
 
-## M5 — Voice · status: in-progress
+## M5 — Voice · status: approved
 
 **Outcome:** you answer out loud, the interviewer speaks, and the coach reads feedback aloud.
 
 | # | Feature | Scope | Screens | Status |
 |---|---------|-------|---------|--------|
 | 016 | voice-answers | STT interface plus local sidecar (faster-whisper, reusing `~/git/speech-to-text`), push-to-talk then review then send, hands-free mode, delivery metrics (fillers, pace, length) | live-behavioral | done (suite 26.7 s) |
-| 017 | spoken-voice | TTS interface (Piper sidecar), interviewer and coach voices, spoken feedback, audio replay in History, privacy settings | live-behavioral, feedback, history, app-settings | building |
+| 017 | spoken-voice | TTS interface (Piper sidecar), interviewer and coach voices, spoken feedback, audio replay in History, privacy settings | live-behavioral, feedback, history, app-settings | done (suite 28.6 s) |
 
 ## M6 — Research and stories · status: todo
 
