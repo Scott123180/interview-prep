@@ -89,6 +89,7 @@ export function QuestionReview({ question, session, exists, primary }: ReviewPro
       <div className="actions">
         <Link className={primary ? 'button-primary' : 'button'} to={retry.to} state={retry.state}>Retry this question</Link>
         {exists && <Link className="button-ghost" to={`/question-bank/questions/${encodeURIComponent(question.id)}`}>Open question</Link>}
+        <Link className="button-ghost" to={`/story-bank/new?${new URLSearchParams({ session: session.id, question: String(question.number) }).toString()}`}>Save as story</Link>
       </div>
     </details>
   );

@@ -9,7 +9,7 @@ import { useTempDir } from '../test-helpers.ts';
 const NOW = Date.parse('2026-12-22T10:00:00.000Z');
 const ITEM = { layer: 'foundation', also: [], kind: 'drill', minutes: 30, category: 'behavioral', question: null, collection: null, round: null, condition: null, reason: 'Why.' };
 const PLANNER = { note: 'Start.', foundation: 'Core.', overlays: [], weeks: [{ week: 1, theme: 'One', items: [{ ...ITEM, title: 'Tuesday drill', day: 'tue' }, { ...ITEM, title: 'Saturday drill', day: 'sat', category: 'people-management' }] }], readiness: [] };
-const COACH = { picks: [{ number: 1, reasons: ['Do the Tuesday drill tonight.'] }, { number: 2, reasons: ['Then Saturday.'] }] };
+const COACH = { picks: [{ number: 1, reasons: ['Do the Tuesday drill tonight.'] }, { number: 2, reasons: ['Then Saturday.'] }, { number: 3, reasons: ['A story for your first coverage gap.'] }] };
 export const INPUT = { tracks: ['em'], targetLevels: { em: 'senior_em' }, weeks: 2, weeklyHours: 3, days: ['tue', 'sat'], roles: [], selfRatings: {} };
 
 /** A setup function per test file: `await setup()` gives `send(method, path, body?)` on a fresh app and library. */

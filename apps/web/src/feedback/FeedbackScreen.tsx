@@ -7,6 +7,7 @@ import { NextSteps, ReportSource, RubricPanel, SignalPanel } from './ReportPanel
 import { screenTitle, SessionFacts } from './SessionFacts.tsx';
 import { ListenToFeedback } from '../speech/index.ts';
 import { SessionDelivery } from '../voice/index.ts';
+import { RehearsalPanel } from '../stories/index.ts';
 import { type FeedbackState, useFeedback } from './useFeedback.ts';
 
 type Grade = (replace: boolean) => void;
@@ -22,6 +23,7 @@ function Report({ view, retryPrimary, grade }: { view: FeedbackView; retryPrimar
         <RubricPanel report={report} />
       </div>
       <ListenToFeedback report={report} />
+      {report.story && <RehearsalPanel report={report} session={view.session} />}
       <h2>Your answers</h2>
       {report.questions.map((q) => (
         <QuestionReview key={q.number} question={q} session={view.session} exists={!view.missingQuestions.includes(q.id)} primary={retryPrimary && q.number === weakest} />

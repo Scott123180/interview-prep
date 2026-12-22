@@ -10,7 +10,10 @@ const ApplyLineSchema = z.object({
   at: IsoSchema,
   item: z.string().min(1),
   suggestion: z.string().min(1),
-  role: z.string().min(1),
+  /** Empty for a story candidate, which changes no role (019). */
+  role: z.string().default(''),
+  /** The draft story a story candidate wrote (019). */
+  story: z.string().min(1).optional(),
   type: SuggestionKindSchema,
   summary: z.string(),
   before: z.unknown(),

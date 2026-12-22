@@ -18,6 +18,14 @@ export interface RoleRounds {
   rounds: readonly { name: string; date: string | null; done: boolean }[];
 }
 
+/** The story bank as the pick reads it (019, D-311). */
+export interface StoryPicks {
+  /** Finished (not draft) stories. */
+  stories: readonly { slug: string; title: string; lastRehearsed: string | null }[];
+  /** Competencies with no story, in coverage order. */
+  gaps: readonly { id: string; name: string }[];
+}
+
 export interface PickContext {
   /** The local day. */
   today: string;
@@ -26,6 +34,8 @@ export interface PickContext {
   roles: readonly RoleRounds[];
   facts: readonly SessionFact[];
   catalog: Catalog;
+  /** Absent without a story bank. */
+  stories?: StoryPicks | undefined;
 }
 
 export function catalogOf(snapshot: ContentSnapshot): Catalog {

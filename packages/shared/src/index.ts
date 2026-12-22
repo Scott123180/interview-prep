@@ -28,3 +28,5 @@ export * from './stt.ts';
 export * from './speech.ts';
 export * from './tts.ts';
 export * from './research.ts';
+export * from './stories.ts';
+export * from './storiesApi.ts';

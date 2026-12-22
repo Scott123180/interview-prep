@@ -55,6 +55,7 @@ describe('QuestionReview', () => {
     expect(screen.getByRole('link', { name: 'Retry this question' })).toHaveAttribute('href', '/practice?question=people-underperformer');
     expect(screen.getByRole('link', { name: 'Retry this question' })).toHaveClass('button-primary');
     expect(screen.getByRole('link', { name: 'Open question' })).toHaveAttribute('href', '/question-bank/questions/people-underperformer');
+    expect(screen.getByRole('link', { name: 'Save as story' })).toHaveAttribute('href', expect.stringMatching(/^\/story-bank\/new\?session=.+&question=1$/));
   });
 
   it('collapses a question scored 4 or more, and hides Open question when the question is gone', () => {

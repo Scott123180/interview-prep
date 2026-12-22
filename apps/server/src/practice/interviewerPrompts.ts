@@ -6,6 +6,13 @@ import type { Step } from './steps.ts';
 /** Interviewer behavior lives in prompts/interviewer/ (FR-015, contracts/files.md). */
 export const SYSTEM_PROMPT_ID = 'interviewer/system';
 const ROLE_PROMPT_ID = 'interviewer/role-context';
+const STORY_PROMPT_ID = 'interviewer/story-context';
+
+/** The story a session rehearses (019): only its title and competency names reach the interviewer. */
+export interface StoryContext {
+  title: string;
+  competencies: string[];
+}
 
 export interface InterviewSetting {
   personaName: string;
@@ -18,6 +25,8 @@ export interface InterviewSetting {
   questionCount: number;
   /** The role the session is for (011); absent for general practice. */
   role?: RoleContext | undefined;
+  /** The story the session rehearses (019); absent otherwise. */
+  story?: StoryContext | undefined;
 }
 
 export interface PromptQuestion {
@@ -66,6 +75,12 @@ export function createInterviewerPrompts(loader: PromptLoader) {
     });
   }
 
+  /** The story rehearsal block (prompts/interviewer/story-context.md); empty for other sessions. */
+  function storyContext(s: InterviewSetting): Promise<string> {
+    if (!s.story) return Promise.resolve('');
+    return loader.render(STORY_PROMPT_ID, { title: s.story.title, competencies: s.story.competencies.join(', ') || 'not tagged' });
+  }
+
   async function system(s: InterviewSetting): Promise<string> {
     return loader.render(SYSTEM_PROMPT_ID, {
       persona_name: s.personaName,
@@ -78,6 +93,7 @@ export function createInterviewerPrompts(loader: PromptLoader) {
       question_count: String(s.questionCount),
       max_follow_ups: String(MAX_FOLLOW_UPS),
       role_context: await roleContext(s),
+      story_context: await storyContext(s),
     });
   }
 

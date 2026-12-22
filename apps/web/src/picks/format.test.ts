@@ -4,6 +4,7 @@ import { aiText, countsText, forText, practicePath } from './format.ts';
 describe('pick wording', () => {
   it('builds the Practice address in the pick’s order', () => {
     expect(practicePath({ practice: { role: 'kestrel', round: 'Recruiter screen', type: 'behavioral' } })).toBe('/practice?role=kestrel&round=Recruiter+screen&type=behavioral');
+    expect(practicePath({ practice: { story: 'on-call' }, start: '/story-bank/on-call' })).toBe('/story-bank/on-call');
   });
 
   it('names the role, the other layers and the coach AI', () => {

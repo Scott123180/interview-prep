@@ -70,8 +70,8 @@ export const REPORT: FeedbackReport = {
   quotes: { repaired: 0, dropped: 0 }, nextSteps: ['Retell it with the result.', 'Practice three conflict questions.'],
 };
 
-export const ALL_OFF = { plan: false, roles: null, sessions: false, inbox: false };
+export const ALL_OFF = { plan: false, roles: null, sessions: false, inbox: false, stories: false };
 
 export function contextInput(extra: Partial<ContextInput> = {}): ContextInput {
-  return { mode: 'ask', sources: { plan: true, roles: ['northwind'], sessions: true, inbox: false }, subject: null, plan: { body: PLAN_BODY, today: '2026-12-29', options: [] }, roles: [roleDetail('northwind', 'Northwind Robotics')], sessions: [], inbox: [], ...extra };
+  return { mode: 'ask', sources: { plan: true, roles: ['northwind'], sessions: true, inbox: false, stories: false }, subject: null, plan: { body: PLAN_BODY, today: '2026-12-29', options: [] }, roles: [roleDetail('northwind', 'Northwind Robotics')], sessions: [], inbox: [], ...extra };
 }

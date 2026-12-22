@@ -2,6 +2,7 @@ import { LATER_TYPES, type Question, type Scale, type TaxonomyWithCounts } from 
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { AttemptsCard } from '../history/index.ts';
+import { StoriesThatFit } from '../stories/index.ts';
 import { useDocumentTitle } from '../shell/index.ts';
 import { deleteQuestion, getQuestion, getScale, getTaxonomy } from './api.ts';
 import { categoryLabel } from './bankView.ts';
@@ -37,16 +38,6 @@ function ListCard({ id, title, items, empty }: { id: string; title: string; item
     <section className="card" aria-labelledby={id}>
       <h2 id={id}>{title}</h2>
       {items.length > 0 ? <ul className="plain-list">{items.map((item) => <li key={item}>{item}</li>)}</ul> : <p className="hint">{empty}</p>}
-    </section>
-  );
-}
-
-function Later({ id, title, text, milestone }: { id: string; title: string; text: string; milestone: string }) {
-  return (
-    <section className="card card-muted" aria-labelledby={id}>
-      <h2 id={id}>{title}</h2>
-      <p className="hint">{text}</p>
-      <p className="badge">Coming in {milestone}</p>
     </section>
   );
 }
@@ -100,7 +91,7 @@ function Detail({ q, taxonomy, scale }: { q: Question; taxonomy: TaxonomyWithCou
       <div className="card-grid">
         <ListCard id="signals-title" title="What interviewers look for" items={q.signals} empty="None yet. Add the signals a strong answer shows with Edit." />
         <ListCard id="follow-ups-title" title="Likely follow-ups" items={q.followUps} empty="None yet. Add follow-ups the interviewer may ask with Edit." />
-        <Later id="stories-title" title="Stories that fit" text="Your STAR stories that fit this question will show here." milestone="M6" />
+        <StoriesThatFit questionId={q.id} />
       </div>
       <AttemptsCard questionId={q.id} practiceLink={LATER_TYPES[q.category] ? null : practiceLink(q.id)} />
       <div className="actions">

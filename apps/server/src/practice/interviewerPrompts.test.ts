@@ -6,7 +6,8 @@ const loader = createPromptLoader();
 const prompts = createInterviewerPrompts(loader);
 
 const FILES: Record<string, string[]> = {
-  'interviewer/system': ['persona_name', 'persona_description', 'pushback', 'type_name', 'type_guidance', 'level_name', 'level_summary', 'question_count', 'max_follow_ups', 'role_context'],
+  'interviewer/system': ['persona_name', 'persona_description', 'pushback', 'type_name', 'type_guidance', 'level_name', 'level_summary', 'question_count', 'max_follow_ups', 'role_context', 'story_context'],
+  'interviewer/story-context': ['title', 'competencies'],
   'interviewer/role-context': ['company', 'title', 'company_level', 'level_name', 'themes', 'round'],
   'interviewer/open': ['question_number', 'question'],
   'interviewer/answer': ['answer', 'instruction'],
@@ -51,6 +52,13 @@ describe('createInterviewerPrompts', () => {
     for (const part of ['Bar raiser', 'Probes every claim.', 'Pushback: high', 'Behavioral interview', 'specific story', 'Senior EM', 'Runs several teams.', '3 planned', 'at most 2 follow-ups', '[[FOLLOW_UP]]']) {
       expect(system).toContain(part);
     }
+  });
+
+  it('adds the story rehearsal block only for a story session (019)', async () => {
+    expect(await prompts.system(setting)).not.toContain('rehearsing a prepared story');
+    const system = await prompts.system({ ...setting, story: { title: 'On-call turnaround', competencies: ['Performance', 'Growth & mentoring'] } });
+    expect(system).toContain('"On-call turnaround", which shows: Performance, Growth & mentoring');
+    expect(system).toContain('under two minutes');
   });
 
   it('uses the default guidance for a type without its own file', async () => {

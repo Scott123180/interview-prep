@@ -18,26 +18,27 @@ const front = {
   title: 'What should I work on?',
   created: '2026-12-22T10:00:00.000Z',
   updated: '2026-12-22T10:01:00.000Z',
-  sources: { plan: true, roles: ['northwind'], sessions: true, inbox: false },
+  sources: { plan: true, roles: ['northwind'], sessions: true, inbox: false, stories: false },
   ai: { provider: 'claude', model: 'claude-opus-5-5', effort: 'medium' },
   session: '2026-12-09-behavioral-hiring-manager',
 };
 
 describe('defaultSources (D-220)', () => {
-  it('turns on plan, all active roles and sessions for Ask and Check-in, inbox off', () => {
-    expect(defaultSources('ask', { activeRoles: ['a', 'b'] })).toEqual({ plan: true, roles: ['a', 'b'], sessions: true, inbox: false });
-    expect(defaultSources('check-in', { activeRoles: [] })).toEqual({ plan: true, roles: [], sessions: true, inbox: false });
+  it('turns on plan, all active roles, sessions and the story bank for Ask and Check-in, inbox off', () => {
+    expect(defaultSources('ask', { activeRoles: ['a', 'b'] })).toEqual({ plan: true, roles: ['a', 'b'], sessions: true, inbox: false, stories: true });
+    expect(defaultSources('check-in', { activeRoles: [] })).toEqual({ plan: true, roles: [], sessions: true, inbox: false, stories: true });
   });
 
   it("turns on only the session's role for a debrief, and nothing for prep", () => {
-    expect(defaultSources('debrief', { activeRoles: ['a', 'b'], sessionRole: 'b' })).toEqual({ plan: true, roles: ['b'], sessions: true, inbox: false });
-    expect(defaultSources('debrief', { activeRoles: ['a'] })).toEqual({ plan: true, roles: null, sessions: true, inbox: false });
-    expect(defaultSources('prep', { activeRoles: ['a'] })).toEqual({ plan: false, roles: null, sessions: false, inbox: false });
+    expect(defaultSources('debrief', { activeRoles: ['a', 'b'], sessionRole: 'b' })).toEqual({ plan: true, roles: ['b'], sessions: true, inbox: false, stories: false });
+    expect(defaultSources('debrief', { activeRoles: ['a'] })).toEqual({ plan: true, roles: null, sessions: true, inbox: false, stories: false });
+    expect(defaultSources('prep', { activeRoles: ['a'] })).toEqual({ plan: false, roles: null, sessions: false, inbox: false, stories: false });
   });
 
   it('says whether any source is on', () => {
-    expect(sourcesOn({ plan: false, roles: [], sessions: false, inbox: false })).toBe(false);
-    expect(sourcesOn({ plan: false, roles: ['a'], sessions: false, inbox: false })).toBe(true);
+    expect(sourcesOn({ plan: false, roles: [], sessions: false, inbox: false, stories: false })).toBe(false);
+    expect(sourcesOn({ plan: false, roles: ['a'], sessions: false, inbox: false, stories: false })).toBe(true);
+    expect(sourcesOn({ plan: false, roles: null, sessions: false, inbox: false, stories: true })).toBe(true);
   });
 });
 
@@ -79,12 +80,12 @@ describe('CoachFrontMatterSchema', () => {
 
   it('names a bad mode or sources', () => {
     expect(paths(CoachFrontMatterSchema, { ...front, mode: 'offers' })).toEqual(['mode']);
-    expect(paths(CoachFrontMatterSchema, { ...front, sources: { plan: 'yes', roles: null, sessions: true, inbox: false } })).toEqual(['sources.plan']);
+    expect(paths(CoachFrontMatterSchema, { ...front, sources: { plan: 'yes', roles: null, sessions: true, inbox: false, stories: false } })).toEqual(['sources.plan']);
   });
 });
 
 describe('requests', () => {
-  const sources = { plan: true, roles: null, sessions: false, inbox: false };
+  const sources = { plan: true, roles: null, sessions: false, inbox: false, stories: false };
 
   it('keeps a message between 1 and 4,000 characters (Message.text)', () => {
     expect(CoachSendSchema.safeParse({ message: '  ', sources }).success).toBe(false);

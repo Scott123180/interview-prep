@@ -115,3 +115,10 @@ describe('voice answers in the front matter (016)', () => {
     expect(fieldOf({ ...frontMatter, answer_by: 'telepathy' })).toBe('answer_by');
   });
 });
+
+describe('story sessions (019)', () => {
+  it('keeps the rehearsed story in the front matter', () => {
+    expect(SessionFrontMatterSchema.parse({ ...frontMatter, story: 'on-call-turnaround' }).story).toBe('on-call-turnaround');
+    expect(SessionFrontMatterSchema.safeParse({ ...frontMatter, story: 'Not An Id' }).success).toBe(false);
+  });
+});

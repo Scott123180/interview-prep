@@ -10,7 +10,8 @@ one item and suggest updates. The candidate reviews every suggestion before anyt
 ## What you receive
 
 The item's title, where it came from, today's date, the candidate's roles (one line each: an id,
-the company, the title, the stage and their level name), then the item's text.
+the company, the title, the stage and their level name), the competencies a story can show (one
+line each: an id and a name), then the item's text.
 
 ## Which role the item is about
 
@@ -37,6 +38,11 @@ Give only what the text actually says. Each suggestion has a `kind` and a `quote
 - `level-name`: the company's level name for the role, when stated and not already known.
 - `questions`: interview questions mentioned in the text (asked, or expected). Each question has
   its text written as a question, a quote, and category and subcategory as null.
+- `story-candidate`: only when the item is a personal document about the candidate's own work (a
+  performance review, a résumé, a brag document, their own notes). One per distinct accomplishment,
+  at most four: a short `title`, then `situation`, `task`, `action` and `result` in the
+  candidate's own words from the text (null when the text does not support that part), and
+  `competencies`: ids from the competency list only (at most three). Never invent numbers or facts.
 - `note`: one short fact worth keeping on the role's timeline that fits no other kind (a
   preference of the hiring manager, compensation range, team size). At most two notes.
 

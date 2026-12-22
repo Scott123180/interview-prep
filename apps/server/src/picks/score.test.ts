@@ -91,3 +91,20 @@ describe('rank', () => {
     expect(rank(context())).toEqual([]);
   });
 });
+
+describe('story parts (019, D-311)', () => {
+  const ranked = (stories: { slug: string; title: string; lastRehearsed: string | null }[], gaps: { id: string; name: string }[] = []) => rank(context({ roles: [], stories: { stories, gaps } }));
+
+  it('scores a never-rehearsed story 25 + 10, and a stale one by its age, capped at 10', () => {
+    expect(ranked([{ slug: 'a', title: 'A', lastRehearsed: null }])[0]).toMatchObject({ parts: { base: 25, stale: 10 }, score: 35, reasons: ['You haven’t rehearsed this story yet.'] });
+    expect(ranked([{ slug: 'a', title: 'A', lastRehearsed: '2026-12-08' }])[0]).toMatchObject({ parts: { base: 25, stale: 5 }, reasons: ['You last rehearsed this story 14 days ago.'] });
+    expect(ranked([{ slug: 'a', title: 'A', lastRehearsed: '2026-11-30' }])[0]!.parts.stale).toBe(7);
+    expect(ranked([{ slug: 'a', title: 'A', lastRehearsed: '2026-01-01' }])[0]!.parts.stale).toBe(10);
+  });
+
+  it('scores a coverage gap 25 + 8, below a plan item', () => {
+    const list = rank(context({ plan: planBody([item('i1', { category: 'behavioral' })]), stories: { stories: [], gaps: [{ id: 'conflict', name: 'Conflict' }] } }));
+    expect(list.map((r) => [r.key, r.score])).toEqual([['item:i1', expect.any(Number)], ['gap:conflict', 33]]);
+    expect(list[1]!.reasons).toEqual(['Gap in your story coverage: no story shows Conflict yet.']);
+  });
+});

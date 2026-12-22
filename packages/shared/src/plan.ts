@@ -137,6 +137,8 @@ export const PlanItemFileSchema = z.object({
   day: WeekdaySchema.optional(),
   category: EntityIdSchema.optional(),
   question: EntityIdSchema.optional(),
+  /** The story a `story` item rehearses (019, D-310). */
+  story: EntityIdSchema.optional(),
   collection: z.string().min(1).optional(),
   round: oneLine(80).optional(),
   condition: oneLine(PLAN_LIMITS.condition).optional(),

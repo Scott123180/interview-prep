@@ -7,7 +7,7 @@ import type { HistoryService } from '../history/index.ts';
 import type { PlanService } from '../plan/index.ts';
 import { BankError, serialized, writableLibrary, writeFileAtomic } from '../questionBank/index.ts';
 import type { RoleService } from '../roles/index.ts';
-import { activeRoleRounds, catalogOf, type PickContext } from './context.ts';
+import { activeRoleRounds, catalogOf, type PickContext, type StoryPicks } from './context.ts';
 import { basisOf, readPicks, renderPicks } from './file.ts';
 import { rank, type Ranked } from './score.ts';
 import { pickView, shownPicks } from './view.ts';
@@ -19,6 +19,8 @@ export interface PickServiceOptions {
   plans: Pick<PlanService, 'view'>;
   roles: Pick<RoleService, 'list' | 'get'>;
   history: Pick<HistoryService, 'facts'>;
+  /** The story bank (019): story candidates come from its stories and coverage gaps. */
+  stories?: { picks(): Promise<StoryPicks> };
   /** Clock for `generated_at`; tests inject a fixed one. */
   now?: () => number;
 }
@@ -52,8 +54,8 @@ export function createPickService(options: PickServiceOptions) {
     const libraryDir = content.roots().libraryDir;
     const dir = libraryDir === undefined ? undefined : join(libraryDir, ...PLAN_DIR);
     if (!planView.plan || dir === undefined) return { dir, today: planView.today, ctx: null };
-    const [rounds, facts] = await Promise.all([activeRoleRounds(roles), history.facts()]);
-    return { dir, today: planView.today, ctx: { today: planView.today, plan: planView.plan, roles: rounds, facts, catalog: catalogOf(content.snapshot()) } };
+    const [rounds, facts, stories] = await Promise.all([activeRoleRounds(roles), history.facts(), options.stories?.picks().catch(() => undefined)]);
+    return { dir, today: planView.today, ctx: { today: planView.today, plan: planView.plan, roles: rounds, facts, catalog: catalogOf(content.snapshot()), stories } };
   }
 
   const readFileIn = async (dir: string) => readPicks(await readFile(join(dir, PICKS_FILE), 'utf8').catch(() => undefined));

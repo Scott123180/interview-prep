@@ -4,6 +4,7 @@ import { useApi } from '../api/useApi.ts';
 import { getPlan } from './api.ts';
 import { itemFacts } from './format.ts';
 import { itemLink } from './PlanItemRow.tsx';
+import { linkLabel } from './links.ts';
 import { ReadinessRows } from './ReadinessCard.tsx';
 
 const STATE_TEXT = { todo: 'To do', done: '✓ Done', skipped: 'Skipped' } as const;
@@ -32,7 +33,7 @@ function Body({ view, slug, company }: { view: PlanView; slug: string; company: 
             return (
               <li key={i.id}>
                 {i.title} <span className="hint">{`${itemFacts({ ...i, day: null })} · ${STATE_TEXT[i.status]}`}</span>
-                {link && <> <Link to={link} aria-label={`Practice: ${i.title}`}>Practice</Link></>}
+                {link && <> <Link to={link} aria-label={`${linkLabel(i)}: ${i.title}`}>{linkLabel(i)}</Link></>}
               </li>
             );
           })}

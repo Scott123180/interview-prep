@@ -19,7 +19,7 @@ test('a deep link survives a reload and unknown paths lead back to Today', async
   await page.goto('/story-bank');
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name: 'Story bank' })).toBeVisible();
-  await expect(page.getByText('Coming in M6')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Coverage' })).toBeVisible();
 
   await page.goto('/no-such-screen');
   await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();

@@ -65,6 +65,7 @@ function itemView(item: PlanItemFile, progress: ItemProgress | undefined, snapsh
     id: item.id, title: item.title, layer: item.layer, also: item.also, kind: item.kind, minutes: item.minutes, day: item.day ?? null,
     category: item.category ?? null, categoryName: snapshot.taxonomy.categories.find((c) => c.id === item.category)?.name ?? null,
     question: item.question ?? null, questionTitle: item.question ? (snapshot.questionsById.get(item.question)?.title ?? null) : null,
+    ...(item.story ? { story: item.story } : {}),
     collection: item.collection ?? null, round: item.round ?? null, condition: item.condition ?? null, reason: item.reason,
     status: progress?.status ?? 'todo', doneBy: progress?.doneBy ?? null, session: progress?.session ?? null,
   };

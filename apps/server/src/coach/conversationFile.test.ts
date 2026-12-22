@@ -4,7 +4,7 @@ import { conversationId, readConversationText, renderConversation, titleOf } fro
 
 const front: CoachFrontMatter = {
   mode: 'ask', title: 'How should I split my time?', created: '2026-12-22T10:00:00.000Z', updated: '2026-12-22T10:01:00.000Z',
-  sources: { plan: true, roles: null, sessions: false, inbox: false }, ai: { provider: 'fake', model: 'claude-opus-5-5', effort: 'medium' },
+  sources: { plan: true, roles: null, sessions: false, inbox: false, stories: false }, ai: { provider: 'fake', model: 'claude-opus-5-5', effort: 'medium' },
   proposals: [{ id: 'c1', message: 1, summary: 'Drop the blog', changes: [{ op: 'drop', item: 'i4' }], state: 'pending' }],
 };
 const messages: CoachMessage[] = [

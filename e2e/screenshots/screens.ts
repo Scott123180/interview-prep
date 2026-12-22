@@ -111,4 +111,12 @@ export const subScreens: SubScreen[] = [
   } },
   // M6: the Research tab with the fixture brief (018).
   { id: 'role-research', path: `/roles/${NORTHWIND}?tab=research`, heading: 'Northwind Robotics', prepare: (page) => expect(page.getByRole('region', { name: 'Suggestions from research' })).toBeVisible() },
+  // M6: the story bank with its matrix, the editor and a graded rehearsal (019, e2e/fixtures/story-library/).
+  { id: 'story-bank-matrix', path: '/story-bank', heading: 'Story bank', prepare: (page) => expect(page.getByRole('table', { name: 'Stories by competency' }).getByRole('row')).toHaveCount(7) },
+  { id: 'story-editor', path: '/story-bank/incident-command-checkout', heading: 'Taking command of the checkout outage', prepare: (page) => expect(page.getByText(/Rehearsed 1 time/)).toBeVisible() },
+  { id: 'story-rehearsal', path: '/feedback/2026-12-20-behavioral-story-rehearsal', heading: /^Behavioral mock — /, prepare: async (page) => {
+    const panel = page.getByRole('region', { name: 'Story rehearsal' });
+    await expect(panel).toBeVisible();
+    await panel.scrollIntoViewIfNeeded();
+  } },
 ];

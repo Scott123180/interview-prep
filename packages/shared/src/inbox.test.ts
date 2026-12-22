@@ -116,3 +116,12 @@ describe('key conversion', () => {
     expect(camelKeys({ level_name: 'L6', job_description: true })).toEqual({ levelName: 'L6', jobDescription: true });
   });
 });
+
+describe('story candidates (019)', () => {
+  it('reads a story candidate with null parts and at most six competencies', () => {
+    const story = { kind: 'story-candidate', quote: 'cut pages', title: 'Cutting pages', situation: null, task: null, action: 'Rebuilt alerts.', result: null, competencies: ['ownership'] };
+    expect(ExtractionAnswerSchema.parse({ summary: 'Review.', role: null, suggestions: [story] }).suggestions[0]).toMatchObject({ kind: 'story-candidate', competencies: ['ownership'] });
+    expect(KIND_FIELDS['story-candidate'].safeParse({ ...story, competencies: ['a', 'b', 'c', 'd', 'e', 'f', 'g'] }).success).toBe(false);
+    expect(KIND_FIELDS['story-candidate'].parse({ ...story, competencies: undefined }).competencies).toEqual([]);
+  });
+});

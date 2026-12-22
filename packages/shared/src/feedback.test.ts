@@ -107,3 +107,10 @@ describe('API shapes', () => {
     expect(FeedbackViewSchema.safeParse(view).success).toBe(false);
   });
 });
+
+describe('story rehearsal grades (019)', () => {
+  it('accepts storyPoints and a report story section round trip', () => {
+    expect(GradeSchema.safeParse({ ...grade, storyPoints: [{ number: 1, landed: true, note: 'Clear.' }] }).success).toBe(true);
+    expect(GradeSchema.safeParse({ ...grade, storyPoints: [{ number: 0, landed: true, note: '' }] }).success).toBe(false);
+  });
+});
