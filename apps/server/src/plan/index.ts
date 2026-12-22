@@ -3,3 +3,4 @@ export { createPlanService, type PlanService, type PlanServiceOptions } from './
 export { diffOf, type PlanDiff } from './diff.ts';
 export type { Proposal } from './options.ts';
 export type { ReplanContext } from './context.ts';
+export type { CoachPlanCheck } from './replan.ts';

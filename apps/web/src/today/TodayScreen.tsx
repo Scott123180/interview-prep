@@ -6,7 +6,7 @@ import { ScheduleBanner } from '../plan/index.ts';
 import { useDocumentTitle } from '../shell/index.ts';
 import { getToday } from './api.ts';
 import { greeting, longDate, rolesLine } from './format.ts';
-import { ComingUp, Inbox, LastSession, Nudges, ReadinessByRole, ThisWeek } from './TodaySections.tsx';
+import { CheckIn, ComingUp, Inbox, LastSession, Nudges, ReadinessByRole, ThisWeek } from './TodaySections.tsx';
 
 function Pick() {
   const picks = usePicks();
@@ -22,6 +22,7 @@ function Body({ view }: { view: TodayView }) {
     <>
       {view.plan && <ScheduleBanner schedule={view.plan.schedule} />}
       <Nudges view={view} />
+      <CheckIn view={view} />
       <Pick />
       <div className="today-grid">
         <ThisWeek view={view} />
@@ -47,6 +48,7 @@ export function TodayScreen() {
           {today && <p className="lead">{`${greeting(new Date().getHours())}. It’s ${longDate(today.today)}.`}</p>}
           {today?.library && <p className="hint">{rolesLine(today.roles)}</p>}
         </div>
+        <Link to="/coach">Ask the coach</Link>
       </header>
       {state.kind === 'loading' && <p className="hint">Loading your day…</p>}
       {state.kind === 'error' && <p role="alert" className="status status-error">{state.error.message}</p>}

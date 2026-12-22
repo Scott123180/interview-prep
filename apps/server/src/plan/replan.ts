@@ -5,6 +5,8 @@ import {
   type AiUsedInfo,
   type CatchUpView,
   type ChangeLine,
+  type CoachPreview,
+  type CoachProposalBlock,
   FOUNDATION,
   hoursText,
   type OptionView,
@@ -19,8 +21,9 @@ import {
   type ReplanPreview,
 } from '@interview-prep/shared';
 import { BankError } from '../questionBank/index.ts';
+import { type CoachDraft, coachProposal } from './coach.ts';
 import { currentWeek, type ReplanContext } from './context.ts';
-import { diffOf, type PlanDiff } from './diff.ts';
+import { type DiffInput, diffOf, type PlanDiff } from './diff.ts';
 import { PROPOSAL_FILE } from './files.ts';
 import { addTime, narrow, pause, type Proposal, trim, weekMove, weekTrim } from './options.ts';
 import { scheduleOf } from './schedule.ts';
@@ -38,7 +41,8 @@ export interface ReplanCore<State extends { dir: string; plan: PlanFile | null }
   viewOf: (state: State) => Promise<PlanView>;
   contextOf: (state: State & { plan: PlanFile }) => Promise<ReplanContext>;
   savePlan: (dir: string, plan: PlanFile) => Promise<void>;
-  append: (dir: string, line: Omit<ChangeLine, 'id'>) => Promise<void>;
+  /** Appends a change line and answers its id. */
+  append: (dir: string, line: Omit<ChangeLine, 'id'>) => Promise<string>;
   iso: () => string;
   today: () => string;
   planner: () => Promise<AiUsedInfo>;
@@ -47,6 +51,10 @@ export interface ReplanCore<State extends { dir: string; plan: PlanFile | null }
     saved: (dir: string) => Promise<{ basis: string; proposal: Proposal } | null>;
   };
 }
+
+/** A coach proposal checked against the plan (015): its preview, or why it cannot be applied. */
+export type CoachPlanCheck = { state: 'ok'; preview: CoachPreview; warnings: string[] } | { state: 'invalid'; problem: string; warnings: string[] } | { state: 'no-plan' };
+export const COACH_PREVIEW_LABEL = 'The coach’s change';
 
 const OPTIONS: readonly ReplanOption[] = ['trim', 'add-time', 'narrow', 'pause'];
 const WEEK_OPTIONS: readonly ReplanOption[] = ['week-trim', 'week-move'];
@@ -181,25 +189,52 @@ export function createReplan<State extends { dir: string; plan: PlanFile | null 
     return saved.proposal;
   }
 
+  /**
+   * Write a proposal as one change line holding the whole previous plan (D-218), shared by a
+   * re-plan Apply and a coach Apply (015, D-228); answers the line's id.
+   */
+  async function writeProposal(ctx: ReplanContext, dir: string, proposal: DiffInput, line: { source: 're-plan' | 'coach'; summary: (diff: PlanDiff) => string; reason: string }): Promise<string> {
+    if (JSON.stringify(proposal.plan) === JSON.stringify(ctx.plan)) throw new BankError('no_change', 'This option changes nothing in your plan.', 409);
+    const checked = PlanFileSchema.safeParse(proposal.plan);
+    if (!checked.success || planFileProblem(checked.data)) throw invalid('option', 'This option would make a plan that cannot be saved. Pick another option.');
+    const diff = diffOf(ctx, proposal);
+    const generated = core.iso();
+    await core.savePlan(dir, { ...proposal.plan, generated });
+    return core.append(dir, { at: generated, source: line.source, summary: line.summary(diff), reason: line.reason, before: { plan: ctx.plan }, after: { generated }, details: detailsOf(diff) });
+  }
+
   /** POST /api/plan/catch-up/apply: the proposal, if the plan is still the one previewed, written with one re-plan line. */
   function apply(input: ReplanApply): Promise<PlanView> {
-    return withPlan(async (ctx, dir, plan) => {
+    return withPlan(async (ctx, dir) => {
       if (basisOf(ctx) !== input.basis) throw stale();
       const proposal = await proposalToApply(ctx, dir, input);
-      if (JSON.stringify(proposal.plan) === JSON.stringify(plan)) throw new BankError('no_change', 'This option changes nothing in your plan.', 409);
-      const checked = PlanFileSchema.safeParse(proposal.plan);
-      if (!checked.success || planFileProblem(checked.data)) throw invalid('option', 'This option would make a plan that cannot be saved. Pick another option.');
-      const diff = diffOf(ctx, proposal);
-      const generated = core.iso();
-      await core.savePlan(dir, { ...proposal.plan, generated });
+      await writeProposal(ctx, dir, proposal, { source: 're-plan', summary: (diff) => `Re-plan: ${REPLAN_LABELS[proposal.option]} (${countsText(diff)})`, reason: proposal.summary });
       if (proposal.option === 'rebuild') await rm(join(dir, PROPOSAL_FILE), { force: true });
-      await core.append(dir, {
-        at: generated, source: 're-plan', summary: `Re-plan: ${REPLAN_LABELS[proposal.option]} (${countsText(diff)})`, reason: proposal.summary,
-        before: { plan }, after: { generated }, details: detailsOf(diff),
-      });
       return core.viewOf(await core.current(dir));
     }, { write: true });
   }
 
-  return { catchUp, preview, apply };
+  const coachPreviewOf = (ctx: ReplanContext, draft: CoachDraft): CoachPreview => ({ label: COACH_PREVIEW_LABEL, summary: draft.summary, basis: basisOf(ctx), ...diffOf(ctx, draft) });
+
+  /** A coach proposal's preview against the current plan; nothing is written (015). */
+  function proposalPreview(block: CoachProposalBlock): Promise<CoachPlanCheck> {
+    return withPlan<CoachPlanCheck>(async (ctx) => {
+      const check = coachProposal(ctx, block);
+      if (!check.proposal) return { state: 'invalid', problem: check.problem!, warnings: check.warnings };
+      return { state: 'ok', preview: coachPreviewOf(ctx, check.proposal), warnings: check.warnings };
+    }, { none: async () => ({ state: 'no-plan' }) });
+  }
+
+  /** Apply a coach proposal previewed on `basis` as one `coach` line with Undo (015, D-228). */
+  function applyProposal(input: CoachProposalBlock & { basis: string }): Promise<{ view: PlanView; changeId: string }> {
+    return withPlan(async (ctx, dir) => {
+      if (basisOf(ctx) !== input.basis) throw stale();
+      const check = coachProposal(ctx, input);
+      if (!check.proposal) throw new BankError('invalid_proposal', check.problem!, 409);
+      const changeId = await writeProposal(ctx, dir, check.proposal, { source: 'coach', summary: (diff) => `Coach: ${input.summary} (${countsText(diff)})`, reason: input.summary });
+      return { view: await core.viewOf(await core.current(dir)), changeId };
+    }, { write: true });
+  }
+
+  return { catchUp, preview, apply, proposalPreview, applyProposal };
 }

@@ -100,6 +100,7 @@ function Options({ view }: { view: CatchUpView }) {
       {shown && <PlanDiff preview={shown} />}
       <div className="actions">
         <button type="button" className="button-primary" disabled={!shown || r.busy || r.asking} onClick={() => shown && void r.apply(shown)}>Apply</button>
+        <Link to="/coach?mode=check-in&from=catch-up">Talk it through</Link>
         <span className="hint">Undo any time from What changed.</span>
       </div>
     </>

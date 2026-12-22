@@ -66,6 +66,10 @@ export const ApiErrorCodes = [
   'done_by_session',
   'overtaken',
   'stale',
+  'invalid_proposal',
+  'coach_busy',
+  'nothing_to_retry',
+  'invalid_file',
 ] as const;
 export type ApiErrorCode = (typeof ApiErrorCodes)[number];
 

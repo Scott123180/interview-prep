@@ -86,5 +86,26 @@ describe('FakeProvider', () => {
     await expect(collect(conversation.send('Hi'))).rejects.toMatchObject({ kind: 'timeout', source: 'fake' });
     expect((await collect(conversation.send('Again'))).join('')).toBe('After.');
   });
-});
+  it('streams the scripted text, then fails, for a mid-stream failure item', async () => {
+    const fake = createFakeProvider({ conversation: { 'coach/ask': [{ text: 'Half a reply', fail: 'crashed' }] } });
+    const conversation = fake.openConversation({ ...choice, promptId: 'coach/ask', turnTimeoutMs: 10 });
+    const pieces: string[] = [];
+    await expect((async () => { for await (const p of conversation.send('Hi')) pieces.push(p); })()).rejects.toMatchObject({ kind: 'crashed', source: 'fake' });
+    expect(pieces.join('')).toBe('Half a reply');
+  });
 
+  it('chooses a conversation reply by text in the message', async () => {
+    const fake = createFakeProvider({ conversation: { 'coach/ask': [{ cases: [{ when: 'split', reply: 'Split it.' }, { when: 'again', reply: { fail: 'timeout' } }] }] } });
+    const ask = (message: string) => collect(fake.openConversation({ ...choice, promptId: 'coach/ask', turnTimeoutMs: 10 }).send(message));
+    expect((await ask('How do I split my time?')).join('')).toBe('Split it.');
+    await expect(ask('Try again')).rejects.toMatchObject({ kind: 'timeout' });
+    await expect(ask('Nothing matches')).rejects.toMatchObject({ kind: 'crashed' });
+  });
+
+  it('keeps using the last cases item for later turns of a conversation', async () => {
+    const fake = createFakeProvider({ conversation: { 'coach/ask': [{ cases: [{ when: '', reply: 'Any.' }] }] } });
+    const conversation = fake.openConversation({ ...choice, promptId: 'coach/ask', turnTimeoutMs: 10 });
+    expect((await collect(conversation.send('One'))).join('')).toBe('Any.');
+    expect((await collect(conversation.send('Two'))).join('')).toBe('Any.');
+  });
+});

@@ -23,6 +23,7 @@ describe('Re-plan', () => {
     expect(within(group).getByRole('radio', { name: /Trim to essentials/ }).closest('label')).toHaveTextContent('coach recommends');
     expect(screen.getByRole('region', { name: 'What Trim to essentials changes' })).toBeInTheDocument();
     expect(screen.getByText('Undo any time from What changed.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Talk it through' })).toHaveAttribute('href', '/coach?mode=check-in&from=catch-up');
     expect(screen.getByRole('link', { name: '← Prep plan' })).toHaveAttribute('href', '/plan');
   });
 

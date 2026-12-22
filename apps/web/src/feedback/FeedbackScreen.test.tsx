@@ -115,6 +115,7 @@ describe('Feedback screen: the report', () => {
     expect(screen.getByText('Lean hire at Senior EM')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Structure (STAR): 4 out of 5' })).toBeInTheDocument();
     expect(screen.getByRole('list', { name: 'Next steps' })).toHaveTextContent('Close every story with a number.');
+    expect(screen.getByRole('link', { name: 'Debrief with coach' })).toHaveAttribute('href', expect.stringMatching(/^\/coach\?mode=debrief&session=/));
     expect(screen.getByText('/lib/sessions/s-1/feedback.md')).toBeInTheDocument();
   });
 

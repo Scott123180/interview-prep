@@ -1,4 +1,4 @@
-import { type DiffEntry, type DiffTarget, hoursText, type ReplanPreview } from '@interview-prep/shared';
+import { type DiffEntry, type DiffTarget, hoursText, type PlanDiffView } from '@interview-prep/shared';
 import { hoursOf } from './format.ts';
 
 /**
@@ -49,7 +49,7 @@ function Targets({ targets }: { targets: readonly DiffTarget[] }) {
   );
 }
 
-function Hours({ weeks }: { weeks: ReplanPreview['weeks'] }) {
+function Hours({ weeks }: { weeks: PlanDiffView['weeks'] }) {
   return (
     <table className="diff-hours">
       <caption>Hours per week</caption>
@@ -67,11 +67,12 @@ function Hours({ weeks }: { weeks: ReplanPreview['weeks'] }) {
   );
 }
 
-export function PlanDiff({ preview }: { preview: ReplanPreview }) {
-  const title = `What ${preview.label} changes`;
+/** `title` replaces the option heading (the coach's proposal card, 015). */
+export function PlanDiff({ preview, title }: { preview: PlanDiffView; title?: string }) {
+  const label = title ?? `What ${preview.label} changes`;
   return (
-    <section className="card plan-diff" aria-label={title}>
-      <h2>{`What “${preview.label.toLowerCase()}” changes`}</h2>
+    <section className="card plan-diff" aria-label={label}>
+      <h2>{title ?? `What “${preview.label.toLowerCase()}” changes`}</h2>
       <p className="hint">{preview.summary}</p>
       {preview.changes.length === 0 ? <p>No items are dropped, moved or added.</p> : (
         <ul className="diff-list" aria-label="Changes">{preview.changes.map((e) => <ChangeRow key={`${e.kind}-${e.id}`} entry={e} />)}</ul>

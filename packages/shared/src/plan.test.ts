@@ -144,9 +144,24 @@ describe('re-plan additions (014)', () => {
     expect(weekCapacity(PlanFileSchema.parse(plan), 0)).toBe(300);
   });
 
-  it('refuses extra minutes outside 0-1,200', () => {
+  it('refuses extra minutes outside -2,400 to 1,200', () => {
     const bad = { ...plan, weeks: [{ theme: 'x', extra_minutes: 1500, items: [] }] };
     expect(PlanFileSchema.safeParse(bad).error?.issues[0]?.path).toEqual(['weeks', 0, 'extra_minutes']);
+    expect(PlanFileSchema.safeParse({ ...plan, weeks: [{ theme: 'x', extra_minutes: -2500, items: [] }] }).success).toBe(false);
+  });
+
+  it('reads fewer minutes for one week (015, D-222) but not below no time', async () => {
+    const { planFileProblem, weekCapacity } = await import('./plan.ts');
+    const fewer = PlanFileSchema.parse({ ...plan, weeks: [{ theme: 'x', extra_minutes: -120, items: [] }] });
+    expect(weekCapacity(fewer, 0)).toBe(180);
+    expect(planFileProblem(fewer)).toBeNull();
+    const below = PlanFileSchema.parse({ ...plan, weeks: [{ theme: 'x', extra_minutes: -400, items: [] }] });
+    expect(planFileProblem(below)).toEqual({ field: 'weeks.0.extra_minutes', message: "A week's time must be 0 or more." });
+  });
+
+  it('reads a coach line (015)', () => {
+    const line = { id: 'p4', at: '2026-12-21T09:00:00.000Z', source: 'coach', summary: 'Coach: lighter week', before: { plan: null }, after: { generated: '2026-12-21T09:00:00.000Z' } };
+    expect(ChangeLineSchema.parse(line).source).toBe('coach');
   });
 
   it('reads a re-plan line with its details', () => {

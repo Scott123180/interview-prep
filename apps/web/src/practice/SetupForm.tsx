@@ -118,7 +118,7 @@ function Timing({ setup, change }: Omit<PartProps, 'options'>) {
       <ChoiceGroup legend="Feedback" name="feedback" value={setup.feedback} onChange={() => undefined} choices={[
         { value: 'end', label: 'At the end' },
         { value: 'after-each', label: 'After each answer', unavailable: 'Coming in a later feature' },
-        { value: 'hints', label: 'Live coach hints', unavailable: 'Coming in M4' },
+        { value: 'hints', label: 'Live coach hints', unavailable: 'Coming later' },
       ]} />
       <ChoiceGroup legend="Answer by" name="answer-by" value="typing" onChange={() => undefined} choices={[
         { value: 'push', label: 'Push to talk', unavailable: 'Coming in M5' },

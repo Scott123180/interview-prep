@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CatchUpViewSchema, ReplanApplySchema, ReplanInputSchema, ReplanPreviewSchema } from './replan.ts';
+import { CatchUpViewSchema, CoachPreviewSchema, ReplanApplySchema, ReplanInputSchema, ReplanPreviewSchema } from './replan.ts';
 import { ScheduleViewSchema } from './schedule.ts';
 
 const schedule = {
@@ -38,5 +38,12 @@ describe('re-plan API objects', () => {
   it('needs the preview basis to apply', () => {
     expect(ReplanApplySchema.safeParse({ option: 'trim' }).error?.issues[0]?.path).toEqual(['basis']);
     expect(ReplanApplySchema.parse({ option: 'trim', basis: '0123456789abcdef' }).basis).toBe('0123456789abcdef');
+  });
+});
+
+describe('coach preview (015)', () => {
+  it('is a preview without the option and its input', () => {
+    const { option: _o, input: _i, ...rest } = preview;
+    expect(CoachPreviewSchema.parse(rest).basis).toBe('0123456789abcdef');
   });
 });

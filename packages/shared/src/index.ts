@@ -22,3 +22,4 @@ export * from './practiceLinks.ts';
 export * from './picks.ts';
 export * from './schedule.ts';
 export * from './replan.ts';
+export * from './coach.ts';

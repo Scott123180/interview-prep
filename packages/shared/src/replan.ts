@@ -89,6 +89,12 @@ export const ReplanPreviewSchema = z.object({
 });
 export type ReplanPreview = z.infer<typeof ReplanPreviewSchema>;
 
+/** What a coach proposal would change (015): a preview without a re-plan option. */
+export const CoachPreviewSchema = ReplanPreviewSchema.omit({ option: true, input: true });
+export type CoachPreview = z.infer<typeof CoachPreviewSchema>;
+/** The part of a preview PlanDiff shows. */
+export type PlanDiffView = Pick<ReplanPreview, 'label' | 'summary' | 'changes' | 'weeks' | 'readiness' | 'warnings'>;
+
 export const OptionViewSchema = z.object({
   id: ReplanOptionSchema,
   label: z.string(),

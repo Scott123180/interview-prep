@@ -202,3 +202,37 @@ test("behind schedule and at risk: Today's banner, Trim's preview, Apply and Und
   await changes.getByRole('button', { name: /^Undo: Re-plan: Trim to essentials/ }).click();
   await expect(page.getByRole('region', { name: 'Week 2' })).toContainText('Read engineering blogs');
 });
+
+test('debrief with the coach from a feedback report: its plan change, Apply and Undo (015)', async ({ page }) => {
+  await writeBehindPlan('heron-labs-senior-em');
+  await page.goto('/feedback/2026-12-09-behavioral-hiring-manager');
+  await page.getByRole('link', { name: 'Debrief with coach' }).click();
+
+  await expect(page.getByRole('radio', { name: 'Debrief a session' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByText(/^Debrief: Behavioral mock/)).toBeVisible();
+  const panel = page.getByRole('complementary', { name: 'The coach can see' });
+  await expect(panel.getByText(/^Sent with your next message: this session \(transcript and report\); prep plan/)).toBeVisible();
+  await page.getByRole('button', { name: 'Send' }).click();
+
+  const card = page.getByRole('region', { name: 'Proposed plan change' });
+  await expect(page.getByRole('log', { name: 'Conversation' })).toContainText('Your story ends before the result.');
+  await expect(page.getByRole('log', { name: 'Conversation' })).not.toContainText('plan-change');
+  const diff = card.getByRole('region', { name: 'What “Practice closing with a result” changes' });
+  await expect(diff).toContainText('Read engineering blogs');
+  await expect(diff).toContainText('Retell the launch story with a result');
+  await expectNoSeriousA11yIssues(page);
+  await card.getByRole('button', { name: 'Apply' }).click();
+  await expect(card).toContainText('Applied. Undo any time from What changed.');
+
+  await card.getByRole('link', { name: 'Open plan' }).click();
+  await expect(page.getByRole('region', { name: 'Week 2' })).toContainText('Retell the launch story with a result');
+  await expect(page.getByRole('region', { name: 'Week 2' })).not.toContainText('Read engineering blogs');
+  await expect(page.getByRole('region', { name: 'What changed' })).toContainText('Coach: Practice closing with a result');
+
+  await page.goBack();
+  await page.getByRole('region', { name: 'Proposed plan change' }).getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('region', { name: 'Proposed plan change' })).toContainText('Applied, then undone.');
+  await page.goto('/plan');
+  await expect(page.getByRole('region', { name: 'Week 2' })).toContainText('Read engineering blogs');
+  await expect(page.getByRole('region', { name: 'Week 2' })).not.toContainText('Retell the launch story');
+});

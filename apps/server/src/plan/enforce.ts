@@ -105,6 +105,35 @@ export function enforcePlan(weeks: readonly WeekFile[], rules: RulesFile, weekly
   return { ok: true, weeks: result, trimmed };
 }
 
+/** A plan item left out by `trimIncoming`, with why. */
+export interface TrimmedIncoming {
+  item: PlanItemFile;
+  why: string;
+}
+
+/**
+ * 012's rules for a week a coach proposal touched (015, D-227): only `incoming` items (added or
+ * moved in) are dropped, last first, while the week has too many mocks, is below the foundation
+ * floor or is over `capacity`. The week's other items are never dropped.
+ */
+export function trimIncoming(items: readonly PlanItemFile[], incoming: ReadonlySet<string>, rules: RulesFile, capacity: number): { items: PlanItemFile[]; dropped: TrimmedIncoming[] } {
+  const lastIncoming = (test: (i: PlanItemFile) => boolean) => (kept: PlanItemFile[]) => lastIndex(kept, (i) => incoming.has(i.id) && test(i));
+  const mocksWord = rules.max_mocks_per_week === 1 ? 'mock' : 'mocks';
+  const steps: [string, (kept: PlanItemFile[]) => boolean, (kept: PlanItemFile[]) => number][] = [
+    [`more than ${rules.max_mocks_per_week} ${mocksWord}`, (kept) => mocks(kept) > rules.max_mocks_per_week, lastIncoming((i) => i.kind === 'mock')],
+    [`foundation below ${rules.foundation_floor}%`, (kept) => !meetsFloor(foundationMinutes(kept), totalMinutes(kept), rules.foundation_floor), lastIncoming((i) => !countsTowardFoundation(i))],
+    [`over ${hoursText(capacity)}`, (kept) => totalMinutes(kept) > capacity, lastIncoming(() => true)],
+  ];
+  let kept = [...items];
+  const dropped: TrimmedIncoming[] = [];
+  for (const [why, over, pick] of steps) {
+    const step = dropWhile(kept, over, pick);
+    kept = step.items;
+    dropped.push(...step.dropped.map((item) => ({ item, why })));
+  }
+  return { items: kept, dropped };
+}
+
 type Flag = z.infer<typeof WeekViewSchema>['flags'][number];
 
 /** What breaks the rules in a week after automatic changes; shown, never fixed (FR-031, the 014 seam). */

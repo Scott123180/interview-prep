@@ -41,7 +41,7 @@ export function itemFacts(item: { kind: PlanKind; minutes: number; day: Weekday 
 
 export const layerNext = (next: { name: string; date: string } | null, currentYear?: number) => (next ? `${next.name} · ${shortDate(next.date, currentYear)}` : 'No date yet');
 
-const SOURCES: Record<ChangeEntry['source'], string> = { generation: 'Built', revision: 'Revised', rules: 'Rules', 'auto-adjust': 'Auto-adjust', 're-plan': 'Re-plan', inbox: 'Inbox' };
+const SOURCES: Record<ChangeEntry['source'], string> = { generation: 'Built', revision: 'Revised', rules: 'Rules', 'auto-adjust': 'Auto-adjust', 're-plan': 'Re-plan', coach: 'Coach', inbox: 'Inbox' };
 export const sourceLabel = (source: ChangeEntry['source']) => SOURCES[source];
 
 /** "Claude · claude-opus-5-5 · high" for the AI job a screen names. */

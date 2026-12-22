@@ -58,6 +58,7 @@ describe('QuestionDetailScreen (US1)', () => {
 
     await screen.findByRole('heading', { level: 1 });
     expect(screen.getByRole('link', { name: 'Practice this question' })).toHaveAttribute('href', '/practice?question=under');
+    expect(screen.getByRole('link', { name: 'Prep with coach' })).toHaveAttribute('href', '/coach?mode=prep&question=under');
     expect(screen.queryByText('Coming in M2')).toBeNull();
     expect(await within(screen.getByRole('region', { name: 'Your attempts' })).findByText(/Not practiced yet/)).toBeInTheDocument();
     expect(screen.getByText('Coming in M6')).toBeInTheDocument();

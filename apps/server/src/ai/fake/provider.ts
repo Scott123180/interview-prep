@@ -7,9 +7,12 @@ import { parseStructured } from '../jsonSchema.ts';
 import type { CompleteRequest, ConversationRequest, LlmConversation, LlmProvider } from '../provider.ts';
 
 /** Scripted answers by prompt id (research R10). `{ fail: <kind> }` makes that call fail with the kind. */
+const ReplySchema = z.union([z.string(), z.object({ fail: FailureKindSchema, text: z.string().optional() }).strict()]);
+/** A conversation item: a reply, a failure (after `text` when given: a mid-stream failure), or replies chosen by text in the message (D-231). */
+const ConversationItemSchema = z.union([ReplySchema, z.object({ cases: z.array(z.object({ when: z.string(), reply: ReplySchema }).strict()) }).strict()]);
 export const FakeScriptSchema = z.object({
   complete: z.record(z.string(), z.unknown()).optional(),
-  conversation: z.record(z.string(), z.array(z.union([z.string(), z.object({ fail: FailureKindSchema }).strict()]))).optional(),
+  conversation: z.record(z.string(), z.array(ConversationItemSchema)).optional(),
 });
 export type FakeScript = z.infer<typeof FakeScriptSchema>;
 
@@ -43,17 +46,32 @@ function answer(script: FakeScript, promptId: string, prompt: string): unknown {
   return entry;
 }
 
-type ScriptedReply = NonNullable<FakeScript['conversation']>[string][number];
+type ScriptedItem = NonNullable<FakeScript['conversation']>[string][number];
+type ScriptedReply = z.infer<typeof ReplySchema>;
 
-function fakeConversation(replies: ScriptedReply[] | undefined, promptId: string, record: (message: string) => void): LlmConversation {
+/** The item for a turn; a trailing `cases` item answers every later turn too. */
+function itemFor(items: ScriptedItem[] | undefined, turn: number): ScriptedItem | undefined {
+  const last = items?.at(-1);
+  return items?.[turn] ?? (last !== undefined && typeof last === 'object' && 'cases' in last ? last : undefined);
+}
+
+function replyFor(item: ScriptedItem | undefined, message: string): ScriptedReply | undefined {
+  if (item === undefined || typeof item === 'string' || !('cases' in item)) return item;
+  return item.cases.find((c) => message.includes(c.when))?.reply;
+}
+
+const words = (text: string) => text.match(/\S+\s*/g) ?? [];
+
+function fakeConversation(items: ScriptedItem[] | undefined, promptId: string, record: (message: string) => void): LlmConversation {
   let turn = 0;
   async function* send(message: string): AsyncGenerator<string> {
     record(message);
-    const reply = replies?.[turn];
+    const reply = replyFor(itemFor(items, turn), message);
     turn += 1;
     if (reply === undefined) throw new AiFailure('crashed', 'fake', `No scripted reply ${turn} for ${promptId}`);
-    if (typeof reply !== 'string') throw new AiFailure(reply.fail, 'fake', `Scripted ${reply.fail}`);
-    yield* reply.match(/\S+\s*/g) ?? [];
+    if (typeof reply === 'string') return yield* words(reply);
+    yield* words(reply.text ?? '');
+    throw new AiFailure(reply.fail, 'fake', `Scripted ${reply.fail}`);
   }
   return { send: (message) => send(message), close: async () => undefined };
 }

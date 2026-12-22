@@ -1,6 +1,6 @@
 import type { PlanItemFile, RulesFile, WeekFile } from '@interview-prep/shared';
 import { describe, expect, it } from 'vitest';
-import { enforcePlan, foundationMinutes, moveOffDays, nearestPracticeDay, weekFlags } from './enforce.ts';
+import { enforcePlan, foundationMinutes, moveOffDays, nearestPracticeDay, trimIncoming, weekFlags } from './enforce.ts';
 
 const RULES: RulesFile = { practice_days: ['mon', 'wed', 'thu', 'sat'], max_mocks_per_week: 3, foundation_floor: 25 };
 let n = 0;
@@ -107,5 +107,27 @@ describe('weekFlags', () => {
       { kind: 'mocks', message: '2 mocks planned; the rules allow 1.' },
       { kind: 'floor', message: 'Foundation is 9% of this week; the rules keep 25%.' },
     ]);
+  });
+});
+
+describe('trimIncoming (015)', () => {
+  it('drops only incoming items, last first, while the week breaks a rule', () => {
+    const kept = item('foundation', 60, { kind: 'mock' });
+    const extra1 = item('foundation', 30, { kind: 'mock' });
+    const extra2 = item('northwind', 200);
+    const result = trimIncoming([kept, extra1, extra2], new Set([extra1.id, extra2.id]), { ...RULES, max_mocks_per_week: 1 }, 240);
+    expect(result.items.map((i) => i.id)).toEqual([kept.id]);
+    expect(result.dropped.map((d) => [d.item.id, d.why])).toEqual([[extra1.id, 'more than 1 mock'], [extra2.id, 'foundation below 25%']]);
+  });
+
+  it('leaves a week that breaks a rule only through its own items alone', () => {
+    const own = item('northwind', 300);
+    expect(trimIncoming([own], new Set(), RULES, 60).items).toEqual([own]);
+  });
+
+  it('drops an incoming item over the week time', () => {
+    const own = item('foundation', 60);
+    const extra = item('foundation', 90);
+    expect(trimIncoming([own, extra], new Set([extra.id]), RULES, 120).dropped.map((d) => d.why)).toEqual(['over 2 h']);
   });
 });

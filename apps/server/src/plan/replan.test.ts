@@ -136,6 +136,59 @@ describe('catch-up, preview and apply', () => {
   });
 });
 
+describe('coach proposals (015)', () => {
+  const BLOCK = { summary: 'Lighter week 3', changes: [{ op: 'drop' as const, item: 'i4', reason: 'research can wait' }, { op: 'move' as const, item: 'i3', week: 3, day: 'wed' as const }, { op: 'hours' as const, week: 3, hours: 4 }] };
+
+  it('previews a coach change with a basis, writing nothing', async () => {
+    const { plans, log, read } = await setup(BEHIND, { now: LATE });
+    const before = await read('plan.yaml');
+    const check = await plans.proposalPreview(BLOCK);
+    expect(check.state).toBe('ok');
+    if (check.state !== 'ok') return;
+    expect(check.preview).toMatchObject({ label: 'The coach’s change', summary: 'Lighter week 3' });
+    expect(check.preview.basis).toMatch(/^[0-9a-f]{16}$/);
+    expect(check.preview.changes.map((c) => [c.kind, c.id, c.reason])).toEqual([['drop', 'i4', 'research can wait'], ['move', 'i3', 'moved to week 3']]);
+    expect(await log()).toEqual([]);
+    expect(await read('plan.yaml')).toBe(before);
+  });
+
+  it('says why a change cannot be used, and when there is no plan', async () => {
+    const { plans } = await setup(BEHIND, { now: LATE });
+    expect(await plans.proposalPreview({ summary: 'x', changes: [{ op: 'drop', item: 'i99' }] })).toEqual({ state: 'invalid', problem: 'None of the coach’s changes fit your plan: Left out: there is no item i99 in your plan.', warnings: ['Left out: there is no item i99 in your plan.'] });
+    const dir = await tempDir();
+    const content = await createContentLibrary({ builtInDir: BUILT_IN_CONTENT_DIR, libraryDir: join(dir, 'library') });
+    const ai = await createAiRuntime({ env: { AI_PROVIDER: 'fake' }, personalFile: join(dir, 'ai.yaml') });
+    const empty = createPlanService({ content, ai, roles: createRoleService({ content, ai }), history: { facts: async () => [] }, inbox: { changes: async () => [] }, now: () => LATE });
+    expect(await empty.proposalPreview(BLOCK)).toEqual({ state: 'no-plan' });
+  });
+
+  it('applies as one coach entry that a single Undo reverts, keeping hand done marks', async () => {
+    const { plans, log } = await setup(BEHIND, { now: LATE });
+    const check = await plans.proposalPreview(BLOCK);
+    if (check.state !== 'ok') throw new Error('expected a preview');
+    const { view, changeId } = await plans.applyProposal({ ...BLOCK, basis: check.preview.basis });
+    expect(changeId).toBe('p1');
+    expect(ids(view)).toEqual([['i1', 'i2'], [], ['i3', 'i5', 'i6']]);
+    expect(view.changes[0]).toMatchObject({ id: 'p1', source: 'coach', summary: 'Coach: Lighter week 3 (1 dropped, 1 moved)', reason: 'Lighter week 3' });
+    expect((await log())[0]!.details).toEqual(['Dropped “Item i4” (research can wait)', 'Moved “Item i3” from week 2 to week 3 (moved to week 3)', 'Week 3: 4 h available (was 3 h)']);
+    await plans.setStatus('i5', 'done');
+    const undone = await plans.undo('p1');
+    expect(ids(undone)).toEqual([['i1', 'i2'], ['i3', 'i4'], ['i5', 'i6']]);
+    expect(undone.plan!.weeks[2]!.items[0]!.status).toBe('done');
+  });
+
+  it('refuses a stale basis and an invalid change', async () => {
+    const { plans } = await setup(BEHIND, { now: LATE });
+    const check = await plans.proposalPreview(BLOCK);
+    if (check.state !== 'ok') throw new Error('expected a preview');
+    await plans.setStatus('i5', 'done');
+    await expect(plans.applyProposal({ ...BLOCK, basis: check.preview.basis })).rejects.toMatchObject({ code: 'stale', status: 409 });
+    const fresh = await plans.proposalPreview(BLOCK);
+    if (fresh.state !== 'ok') throw new Error('expected a preview');
+    await expect(plans.applyProposal({ summary: 'x', changes: [{ op: 'drop', item: 'i99' }], basis: fresh.preview.basis })).rejects.toMatchObject({ code: 'invalid_proposal', status: 409 });
+  });
+});
+
 type Raw = PlannerAnswer['weeks'][number]['items'][number];
 const raw = (title: string, extra: Partial<Raw> = {}): Raw => ({ title, layer: 'foundation', also: [], kind: 'drill', minutes: 30, day: null, category: null, question: null, collection: null, round: null, condition: null, reason: 'Fresh.', ...extra });
 const rebuilt = (weeks: Raw[][]): PlannerAnswer => ({

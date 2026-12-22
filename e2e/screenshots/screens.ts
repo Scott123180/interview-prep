@@ -63,4 +63,6 @@ export const subScreens: SubScreen[] = [
   // The coach's pick for the fixture plan (013): Today and Roles are captured with the nav screens above.
   { id: 'practice-coach-pick', path: '/practice', heading: 'Practice', prepare: waitForPicks },
   { id: 'today-coming-up', path: '/today', heading: 'Today', prepare: showComingUpNumber },
+  // A fixture check-in (015, e2e/fixtures/plan-library/coach/) with the coach's proposed plan change.
+  { id: 'coach-conversation', path: '/coach/2026-12-22-check-in-next-week-is-christmas-i-can', heading: 'Coach', prepare: (page) => expect(page.getByRole('region', { name: 'Proposed plan change' }).getByRole('button', { name: 'Apply' })).toBeVisible() },
 ];

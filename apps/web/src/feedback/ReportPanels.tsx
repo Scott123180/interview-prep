@@ -1,4 +1,5 @@
 import { type FeedbackReport, HIRING_SIGNAL_LABELS, HIRING_SIGNALS } from '@interview-prep/shared';
+import { Link } from 'react-router';
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
@@ -53,13 +54,16 @@ export function RubricPanel({ report }: { report: FeedbackReport }) {
   );
 }
 
-/** 2-4 next steps; adding them to a plan arrives with the coach (FR-019, D-099). */
-export function NextSteps({ steps }: { steps: readonly string[] }) {
+/** The coach's debrief of this session (015, D-099). */
+export const debriefLink = (session: string) => `/coach?${new URLSearchParams({ mode: 'debrief', session }).toString()}`;
+
+/** 2-4 next steps; the coach's debrief can turn them into plan changes (FR-019, D-099, 015). */
+export function NextSteps({ steps, session }: { steps: readonly string[]; session: string }) {
   return (
     <section className="card" aria-labelledby="next-title">
       <h2 id="next-title">Next steps</h2>
       <ol aria-label="Next steps">{steps.map((s) => <li key={s}>{s}</li>)}</ol>
-      <p className="hint">Adding steps to your prep plan arrives with the coach in M4.</p>
+      <p>Want these in your plan? <Link to={debriefLink(session)}>Debrief with coach</Link></p>
     </section>
   );
 }
