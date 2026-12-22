@@ -20,7 +20,7 @@ async function setup(options: { library?: boolean; calibration?: unknown } = {})
   const ai = await createAiRuntime({
     env: { AI_PROVIDER: 'fake' },
     personalFile: join(dir, 'ai.yaml'),
-    fakeScript: { complete: { 'calibration/system': options.calibration ?? ANSWER } },
+    fakeScript: { complete: { 'calibration/system': options.calibration ?? ANSWER, 'extraction/themes-system': { themes: [{ name: 'Team scale', keywords: ['teams'], quote: 'Lead 2 teams' }] } } },
   });
   const app = createApp({ env: {}, homeDir: dir, content, ai, roles: { now: () => NOW } });
   const send = (method: string, path: string, body?: unknown) =>
@@ -241,5 +241,29 @@ describe('roles follow the files', () => {
     const detail = RoleDetailSchema.parse(await (await send('GET', `/roles/${role.slug}`)).json());
     expect(detail.timeline).toHaveLength(1);
     expect(detail.timelineIssues).toEqual([expect.objectContaining({ field: 'line 2' })]);
+  });
+});
+
+describe('role themes routes (011)', () => {
+  it('extracts suggested themes, then saves the edited list as confirmed', async () => {
+    const { send, create, folder } = await setup();
+    const { role } = await create();
+    const extracted = RoleDetailSchema.parse(await (await send('POST', `/roles/${role.slug}/themes/extract`)).json());
+    expect(extracted.themes).toMatchObject({ status: 'suggested', themes: [{ name: 'Team scale', quote: 'Lead 2 teams', setBy: 'ai' }] });
+    const saved = await send('PUT', `/roles/${role.slug}/themes`, { themes: [{ name: 'Team scale', keywords: ['teams'], quote: 'Lead 2 teams' }, { name: 'Safety', keywords: ['safety'] }] });
+    expect(saved.status).toBe(200);
+    expect(RoleDetailSchema.parse(await saved.json()).themes?.status).toBe('confirmed');
+    expect(await readFile(join(folder(role.slug), 'themes.yaml'), 'utf8')).toContain('status: confirmed');
+  });
+
+  it('names each invalid theme field and refuses extraction without a job description', async () => {
+    const { send, create } = await setup();
+    const { role } = await create({ ...NEW_ROLE, jobDescription: '' });
+    const bad = await send('PUT', `/roles/${role.slug}/themes`, { themes: [{ name: '', keywords: [] }] });
+    expect(bad.status).toBe(422);
+    expect((await errorOf(bad)).fields?.map((f) => f.field)).toEqual(['themes.0.name', 'themes.0.keywords']);
+    const none = await send('POST', `/roles/${role.slug}/themes/extract`);
+    expect(none.status).toBe(422);
+    expect((await errorOf(none)).fields?.[0]?.field).toBe('jobDescription');
   });
 });

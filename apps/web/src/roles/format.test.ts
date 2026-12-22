@@ -39,6 +39,8 @@ describe('eventSentence', () => {
     [{ at: AT, kind: 'edited', fields: ['title', 'jobDescription'] }, 'Details edited: title, job description'],
     [{ at: AT, kind: 'archived' }, 'Archived'],
     [{ at: AT, kind: 'restored' }, 'Restored'],
+    [{ at: AT, kind: 'practiced', session: 's1', mock: 'Behavioral', round: 'Onsite' }, 'Practiced Onsite (Behavioral mock)'],
+    [{ at: AT, kind: 'practiced', session: 's1', mock: 'Behavioral' }, 'Practiced a Behavioral mock'],
   ])('describes %j', (event, sentence) => {
     expect(eventSentence(event, name)).toBe(sentence);
   });

@@ -70,3 +70,11 @@ complete:
     questions:
       - { text: How do you decide when to split a team?, quote: "How do you decide when to split a team?", category: null, subcategory: null, tags: [] }
       - { text: Tell me about an incident you led end to end., quote: "Tell me about an incident you led end to end.", category: null, subcategory: null, tags: [] }
+
+  # Fake job description themes (011) for the role e2e/practice-for-role.spec.ts adds; the quotes
+  # are in its job description. The third quote is not, so it is left out.
+  extraction/themes-system:
+    themes:
+      - { name: Incident leadership, keywords: [incident, on-call], quote: "lead incident response and on-call" }
+      - { name: Mentoring leads, keywords: [mentoring, coaching], quote: "Experience mentoring tech leads" }
+      - { name: Budgets, keywords: [budget], quote: "Own a 4 million budget" }

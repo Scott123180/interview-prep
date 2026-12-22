@@ -15,6 +15,8 @@ const entry = {
   durationMs: 1_680_000,
   report: { state: 'ready', signal: 'lean-hire' },
   match: { text: 'During a canary rollout', marks: [{ start: 9, end: 15 }] },
+  role: { id: 'northwind', name: 'Northwind Robotics' },
+  round: 'Onsite',
 };
 
 describe('HistoryQuerySchema', () => {
@@ -44,17 +46,17 @@ describe('HistoryQuerySchema', () => {
 
 describe('response schemas', () => {
   it('accepts a history list', () => {
-    const list = { sessions: [entry], total: 4, options: { types: [named('behavioral')], subcategories: [{ ...named('ownership'), type: 'behavioral' }], personas: [named('bar-raiser')] }, issues: [{ file: '/x/session.md', field: 'level', message: 'bad' }], library: true };
+    const list = { sessions: [entry], total: 4, options: { types: [named('behavioral')], subcategories: [{ ...named('ownership'), type: 'behavioral' }], personas: [named('bar-raiser')], roles: [named('northwind')] }, issues: [{ file: '/x/session.md', field: 'level', message: 'bad' }], library: true };
     expect(HistoryListSchema.parse(list)).toEqual(list);
   });
 
   it('accepts an entry without an end, a report or a match', () => {
-    const open = { ...entry, endedAt: null, status: 'interrupted', durationMs: null, report: { state: 'none', signal: null }, match: null };
-    expect(HistoryListSchema.parse({ sessions: [open], total: 1, options: { types: [], subcategories: [], personas: [] }, issues: [], library: true }).sessions[0]).toEqual(open);
+    const open = { ...entry, role: null, round: null, endedAt: null, status: 'interrupted', durationMs: null, report: { state: 'none', signal: null }, match: null };
+    expect(HistoryListSchema.parse({ sessions: [open], total: 1, options: { types: [], subcategories: [], personas: [], roles: [] }, issues: [], library: true }).sessions[0]).toEqual(open);
   });
 
   it('rejects an unknown report state', () => {
-    expect(HistoryListSchema.safeParse({ sessions: [{ ...entry, report: { state: 'lost', signal: null } }], total: 1, options: { types: [], subcategories: [], personas: [] }, issues: [], library: true }).success).toBe(false);
+    expect(HistoryListSchema.safeParse({ sessions: [{ ...entry, report: { state: 'lost', signal: null } }], total: 1, options: { types: [], subcategories: [], personas: [], roles: [] }, issues: [], library: true }).success).toBe(false);
   });
 
   it('accepts attempts with and without a review', () => {
@@ -77,5 +79,12 @@ describe('response schemas', () => {
 
   it('accepts a delete answer', () => {
     expect(SessionDeletedSchema.parse({ deleted: entry.id })).toEqual({ deleted: entry.id });
+  });
+});
+
+describe('role filter (011)', () => {
+  it('reads the role from the query and keeps it in the query keys', () => {
+    expect(HistoryQuerySchema.parse({ role: 'northwind' }).role).toBe('northwind');
+    expect(HistoryQuerySchema.parse({ role: '' }).role).toBeUndefined();
   });
 });

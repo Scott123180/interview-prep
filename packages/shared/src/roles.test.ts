@@ -120,3 +120,12 @@ describe('calibrationAnswerSchema', () => {
     expect(schema.safeParse({ ...answer, evidence: [] }).success).toBe(false);
   });
 });
+
+describe('practiced events (011)', () => {
+  it('reads a practiced event with and without a round', () => {
+    const event = { at: AT, kind: 'practiced', session: '2026-12-20-behavioral-hiring-manager', mock: 'Behavioral', round: 'Onsite' };
+    expect(TimelineEventSchema.parse(event)).toEqual(event);
+    expect(TimelineEventSchema.safeParse({ ...event, round: undefined }).success).toBe(true);
+    expect(TimelineEventSchema.safeParse({ ...event, session: '../x' }).success).toBe(false);
+  });
+});

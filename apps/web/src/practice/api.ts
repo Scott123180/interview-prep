@@ -4,6 +4,8 @@ import {
   type PracticeSetup,
   QuestionListSchema,
   QuestionSchema,
+  RoleDetailSchema,
+  RoleListSchema,
   ScaleFileSchema,
   ScratchpadSavedSchema,
   SessionViewSchema,
@@ -24,6 +26,10 @@ export const getPersonas = () => request(PersonaListSchema, '/api/personas');
 export const getCollections = () => request(CollectionListSchema, '/api/collections');
 export const getQuestion = (id: string) => request(QuestionSchema, `/api/questions/${encodeURIComponent(id)}`);
 export const getQuestionsOf = (category: string) => request(QuestionListSchema, `/api/questions?${new URLSearchParams({ category }).toString()}`);
+
+/** Roles to practice for (011); the roles API of 009. */
+export const getRoles = () => request(RoleListSchema, '/api/roles');
+export const getRole = (slug: string) => request(RoleDetailSchema, `/api/roles/${encodeURIComponent(slug)}`);
 
 export const createSession = (setup: PracticeSetup) => request(SessionViewSchema, '/api/sessions', jsonBody('POST', setup));
 export const getSession = (id: string) => request(SessionViewSchema, sessionUrl(id));

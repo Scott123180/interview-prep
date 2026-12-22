@@ -62,12 +62,12 @@ export function createApp(deps: AppDeps): Hono {
   app.route('/api', questionBankRoutes({ writer, collections }));
   const importer = createImporter({ content: deps.content, writer, collections, ai: deps.ai });
   app.route('/api', importRoutes(importer));
-  const practice = createPracticeService({ content: deps.content, ai: deps.ai, smartFilter: collections.smartFilter, ...deps.practice });
+  const roles = createRoleService({ content: deps.content, ai: deps.ai, now: deps.roles?.now });
+  const practice = createPracticeService({ content: deps.content, ai: deps.ai, smartFilter: collections.smartFilter, roles, ...deps.practice });
   app.route('/api', practiceRoutes(practice));
   const feedback = createFeedbackService({ content: deps.content, ai: deps.ai, practice, now: deps.practice?.now });
   app.route('/api', feedbackRoutes(feedback));
-  app.route('/api', historyRoutes(createHistoryService({ content: deps.content, practice, feedback })));
-  const roles = createRoleService({ content: deps.content, ai: deps.ai, now: deps.roles?.now });
+  app.route('/api', historyRoutes(createHistoryService({ content: deps.content, practice, feedback, roles })));
   app.route('/api', roleRoutes(roles));
   app.route('/api', inboxRoutes(createInbox({ content: deps.content, ai: deps.ai, roles, importer, now: deps.inbox?.now ?? deps.roles?.now, ...deps.inbox })));
   app.notFound((c) => c.json(apiError('not_found', `No API route for ${c.req.method} ${c.req.path}.`), 404));

@@ -13,3 +13,6 @@ export * from './rolesApi.ts';
 export * from './quotes.ts';
 export * from './inbox.ts';
 export * from './inboxApi.ts';
+export * from './phrases.ts';
+export * from './roleThemes.ts';
+export * from './practiceForRole.ts';

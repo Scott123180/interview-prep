@@ -13,6 +13,8 @@ source: { kind: category }
 ai: { provider: claude, model: claude-opus-5-5, effort: low }
 paused_ms: 30000
 questions: [behavioral-led-incident, behavioral-unclear-requirements]
+role: northwind-robotics-senior-em-autonomy-platform
+round: Hiring manager
 ---
 # Behavioral mock interview
 

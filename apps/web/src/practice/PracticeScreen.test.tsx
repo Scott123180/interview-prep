@@ -1,12 +1,14 @@
 import { screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { RoleDetail } from '@interview-prep/shared';
+import { detail, summary } from '../roles/fixtures.ts';
 import { question, sessionView } from './fixtures.ts';
 import { PracticeScreen } from './PracticeScreen.tsx';
 import { renderAt, stubApi } from './testing.tsx';
 
 afterEach(() => vi.unstubAllGlobals());
 
-const open = (path = '/practice') => renderAt(path, '/practice', <PracticeScreen />);
+const open = (path: Parameters<typeof renderAt>[0] = '/practice') => renderAt(path, '/practice', <PracticeScreen />);
 const radio = (name: RegExp | string) => screen.getByRole('radio', { name });
 
 describe('Practice screen', () => {
@@ -33,14 +35,13 @@ describe('Practice screen', () => {
     expect(radio(/^Open-ended/)).toBeEnabled();
   });
 
-  it('groups the levels by track, offers generic level only, and the unavailable feedback and voice options', async () => {
+  it('groups the levels by track, offers General practice, and the unavailable feedback and voice options', async () => {
     stubApi();
     open();
 
     const level = await screen.findByRole('group', { name: 'Level' });
     expect(within(within(level).getByRole('group', { name: 'Engineering manager' })).getByRole('radio', { name: 'Senior EM' })).toBeChecked();
-    expect(radio('Generic level only')).toBeChecked();
-    expect(screen.getByText(/Practice for a role arrives in M3/)).toBeInTheDocument();
+    expect(radio('General')).toBeChecked();
     expect(radio(/^At the end/)).toBeChecked();
     expect(radio(/^After each answer.*later feature/)).toBeDisabled();
     expect(radio(/^Live coach hints.*M4/)).toBeDisabled();
@@ -127,5 +128,107 @@ describe('Practice screen', () => {
 
     expect(await screen.findByText(/No interviewer personas found/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Start interview' })).toBeDisabled();
+  });
+});
+
+describe('Practice for a role (011)', () => {
+  const SLUG = 'northwind-senior-em';
+  const mapping = (status: 'suggested' | 'confirmed') => ({ id: 'senior_em', status, setBy: 'ai' as const, confidence: null, rationale: null, evidence: [], forLevelName: null, at: '2026-12-01T09:00:00.000Z', confirmedAt: null });
+  const rounds = [{ name: 'Onsite: people management', date: '2099-01-14', done: false }, { name: 'Bar raiser', date: null, done: false }, { name: 'Phone screen', date: '2020-01-01', done: true }];
+  const northwind = (over: Partial<RoleDetail['role']> = {}) => detail({ rounds, level: mapping('confirmed'), ...over });
+  const roles = {
+    roles: [
+      summary({ slug: SLUG, company: 'Northwind Robotics', title: 'Senior EM, Autonomy', level: { id: 'senior_em', name: 'Senior EM', status: 'confirmed' } }),
+      summary({ slug: 'acme-em', company: 'Acme', title: 'Engineering Manager' }),
+      summary({ slug: 'gone', company: 'Gone Inc', stage: 'closed' }),
+      summary({ slug: 'old', company: 'Old Co', archived: true }),
+    ],
+    issues: [], library: true,
+  };
+  const withRoles = (role: RoleDetail = northwind(), post?: (body: unknown) => void) =>
+    stubApi((call) => {
+      if (call.method === 'POST') {
+        post?.(call.body);
+        return { status: 201, body: sessionView({ id: 's-9' }) };
+      }
+      return undefined;
+    }, { '/api/roles': roles, [`/api/roles/${SLUG}`]: role });
+
+  it('offers General and the active roles by company, labelled with the level or title', async () => {
+    withRoles();
+    open();
+    const group = await screen.findByRole('group', { name: 'Practice for' });
+    expect(within(group).getAllByRole('radio').map((r) => r.closest('label')?.textContent)).toEqual(['General', 'Acme · Engineering Manager', 'Northwind Robotics · Senior EM']);
+    expect(radio('General')).toBeChecked();
+    expect(screen.queryByRole('combobox', { name: 'Round' })).toBeNull();
+  });
+
+  it('applies the role when picked: level, the next round, the type it names, and what is sent', async () => {
+    let body: unknown;
+    withRoles(northwind(), (b) => (body = b));
+    const { user } = open();
+    await user.click(await screen.findByRole('radio', { name: 'Northwind Robotics · Senior EM' }));
+    expect(await screen.findByRole('combobox', { name: 'Round' })).toHaveValue('Onsite: people management');
+    expect(radio(/^People management/)).toBeChecked();
+    expect(radio('Senior EM')).toBeChecked();
+    expect(screen.getByText(/Sent to the interviewer: your typed answers, and this role's company, title, level, confirmed themes and round/)).toBeInTheDocument();
+    await user.click(radio('EM'));
+    await user.click(screen.getByRole('button', { name: 'Start interview' }));
+    expect(body).toMatchObject({ type: 'people-management', level: 'em', role: { slug: SLUG, round: 'Onsite: people management' } });
+  });
+
+  it('changes the interviewer with the round, and General drops the role', async () => {
+    let body: unknown;
+    withRoles(northwind(), (b) => (body = b));
+    const { user } = open();
+    await user.click(await screen.findByRole('radio', { name: 'Northwind Robotics · Senior EM' }));
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Round' }), 'Bar raiser');
+    expect(radio(/^Bar raiser/)).toBeChecked();
+    expect(radio('High')).toBeChecked();
+    await user.click(radio('General'));
+    expect(screen.queryByRole('combobox', { name: 'Round' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Start interview' }));
+    expect(body).not.toHaveProperty('role');
+  });
+
+  it('says when the level is only suggested or not set, linking to the role page', async () => {
+    withRoles(northwind({ level: mapping('suggested') }));
+    const { user } = open();
+    await user.click(await screen.findByRole('radio', { name: 'Northwind Robotics · Senior EM' }));
+    expect(await screen.findByText(/Suggested level, not confirmed/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'role page' })).toHaveAttribute('href', `/roles/${SLUG}`);
+  });
+
+  it('prefills from ?role and ?round, with the interviewer the round names', async () => {
+    withRoles(northwind({ level: null }));
+    open(`/practice?role=${SLUG}&round=Bar%20raiser`);
+    expect(await screen.findByRole('combobox', { name: 'Round' })).toHaveValue('Bar raiser');
+    expect(radio('Northwind Robotics · Senior EM')).toBeChecked();
+    expect(radio(/^Bar raiser/)).toBeChecked();
+    expect(screen.getByText(/No level set for this role yet/)).toBeInTheDocument();
+  });
+
+  it('chooses No specific round for a round the role does not have', async () => {
+    withRoles();
+    open(`/practice?role=${SLUG}&round=Final`);
+    expect(await screen.findByRole('combobox', { name: 'Round' })).toHaveValue('');
+  });
+
+  it('keeps an earlier setup for Practice again, dropping a round that is no longer upcoming', async () => {
+    let body: unknown;
+    withRoles(northwind(), (b) => (body = b));
+    const earlier = { type: 'behavioral', level: 'em', persona: 'hiring-manager', pushback: 'low', source: { kind: 'category' }, length: { kind: 'questions', count: 1 }, feedback: 'end', role: { slug: SLUG, round: 'Phone screen' } };
+    const { user } = open({ pathname: '/practice', state: { setup: earlier } });
+    expect(await screen.findByRole('combobox', { name: 'Round' })).toHaveValue('');
+    expect(radio('EM')).toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Start interview' }));
+    expect(body).toMatchObject({ level: 'em', pushback: 'low', role: { slug: SLUG } });
+    expect((body as { role: object }).role).not.toHaveProperty('round');
+  });
+
+  it('opens on General for a role that cannot be found', async () => {
+    withRoles();
+    open('/practice?role=nobody');
+    expect(await screen.findByRole('radio', { name: 'General' })).toBeChecked();
   });
 });

@@ -1,9 +1,11 @@
 import { MAX_FOLLOW_UPS, type TranscriptEntry } from '@interview-prep/shared';
 import { PromptError, type PromptLoader } from '../ai/index.ts';
+import type { RoleContext } from './roleContext.ts';
 import type { Step } from './steps.ts';
 
 /** Interviewer behavior lives in prompts/interviewer/ (FR-015, contracts/files.md). */
 export const SYSTEM_PROMPT_ID = 'interviewer/system';
+const ROLE_PROMPT_ID = 'interviewer/role-context';
 
 export interface InterviewSetting {
   personaName: string;
@@ -14,6 +16,8 @@ export interface InterviewSetting {
   levelName: string;
   levelSummary: string;
   questionCount: number;
+  /** The role the session is for (011); absent for general practice. */
+  role?: RoleContext | undefined;
 }
 
 export interface PromptQuestion {
@@ -47,6 +51,21 @@ export function createInterviewerPrompts(loader: PromptLoader) {
     }
   }
 
+  /** The role block (prompts/interviewer/role-context.md, D-161); empty for general practice. */
+  function roleContext(s: InterviewSetting): Promise<string> {
+    const { role } = s;
+    if (!role) return Promise.resolve('');
+    const themes = role.themes.length ? role.themes.map((t) => `- ${t.name} (${t.keywords.join(', ')})`).join('\n') : '(no confirmed themes)';
+    return loader.render(ROLE_PROMPT_ID, {
+      company: role.company,
+      title: role.title,
+      company_level: role.companyLevel ?? 'not given',
+      level_name: s.levelName,
+      themes,
+      round: role.round ?? 'not specified',
+    });
+  }
+
   async function system(s: InterviewSetting): Promise<string> {
     return loader.render(SYSTEM_PROMPT_ID, {
       persona_name: s.personaName,
@@ -58,6 +77,7 @@ export function createInterviewerPrompts(loader: PromptLoader) {
       level_summary: s.levelSummary,
       question_count: String(s.questionCount),
       max_follow_ups: String(MAX_FOLLOW_UPS),
+      role_context: await roleContext(s),
     });
   }
 

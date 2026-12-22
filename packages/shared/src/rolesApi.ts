@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { LevelIdSchema, TrackSchema } from './content.ts';
 import { AiUsedSchema } from './practiceApi.ts';
+import { RoleThemesSchema } from './roleThemes.ts';
 import {
   ConfidenceSchema,
   DaySchema,
@@ -135,6 +136,13 @@ export const RoleDetailSchema = z.object({
   stale: z.boolean(),
   /** Provider, model and effort of the calibration job, named on the Level card. */
   calibration: AiUsedSchema,
+  /** Job description themes (011); null when there are none or the file cannot be read. */
+  themes: RoleThemesSchema.nullable(),
+  themesIssue: FileIssueSchema.nullable(),
+  /** The job description changed (or was removed) since the themes were extracted. */
+  themesStale: z.boolean(),
+  /** Provider, model and effort of the extraction job, named on the Themes card. */
+  extraction: AiUsedSchema,
 });
 export type RoleDetail = z.infer<typeof RoleDetailSchema>;
 

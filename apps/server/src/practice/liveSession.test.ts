@@ -1,6 +1,6 @@
 import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { PracticeSetup, TurnEvent } from '@interview-prep/shared';
+import type { PracticeSetup, SessionView, TurnEvent } from '@interview-prep/shared';
 import { describe, expect, it } from 'vitest';
 import { AiFailure, createPromptLoader, type LlmConversation } from '../ai/index.ts';
 import { createContentLibrary } from '../content/index.ts';
@@ -58,6 +58,9 @@ interface SessionOptions {
   /** Make the n-th session.md write (1-based, counting the first save) fail. */
   failWrite?: number;
   closeFails?: boolean;
+  /** The role the session is for (011). */
+  role?: PracticeSetup['role'];
+  onEnded?: (view: SessionView) => Promise<void>;
 }
 
 async function session(replies: Reply[], options: SessionOptions = {}) {
@@ -81,14 +84,14 @@ async function session(replies: Reply[], options: SessionOptions = {}) {
     {
       id,
       file,
-      setup: setup(options.length),
+      setup: options.role ? { ...setup(options.length), role: options.role } : setup(options.length),
       labels: { type: 'Behavioral', level: 'Senior EM', persona: 'Bar raiser' },
       ai: { provider: 'fake', model: 'claude-opus-5-5', effort: 'low' },
       questions: Array.from({ length: options.count ?? 3 }, (_, i) => question(i + 1)),
       system: 'SYSTEM',
       startedAt: clock.now,
     },
-    { interviewer, prompts: { ...prompts, ...options.prompts }, store, now: () => clock.now },
+    { interviewer, prompts: { ...prompts, ...options.prompts }, store, now: () => clock.now, onEnded: options.onEnded },
   );
   await live.persist();
   const fileRecord = async () => {
@@ -273,6 +276,34 @@ describe('a live session: pause, end and scratchpad', () => {
     expect(live.view().scratchpad).toBe('SECRET NOTES');
     expect(await store.read(id)).toMatchObject({ ok: true, scratchpad: 'SECRET NOTES' });
     expect(interviewer.log.sent.some((m) => m.includes('SECRET'))).toBe(false);
+  });
+});
+
+describe('a live session for a role (011)', () => {
+  it('records the role and round in the front matter', async () => {
+    const { fileRecord } = await session([], { role: { slug: 'northwind', round: 'Onsite' } });
+    expect((await fileRecord()).frontMatter).toMatchObject({ role: 'northwind', round: 'Onsite' });
+  });
+
+  it('calls onEnded once, after the closing turn is saved', async () => {
+    const ended: SessionView[] = [];
+    const { live, fileRecord } = await session(['Q1?', '[[END]] Bye.'], { count: 1, onEnded: async (v) => void ended.push(v) });
+    await turn(live);
+    await turn(live, 'A1');
+    expect(ended).toHaveLength(1);
+    expect(ended[0]).toMatchObject({ status: 'completed', transcript: expect.arrayContaining([expect.objectContaining({ kind: 'answer' })]) });
+    expect((await fileRecord()).frontMatter.status).toBe('completed');
+    await live.end();
+    expect(ended).toHaveLength(1);
+  });
+
+  it('calls onEnded once when ended early', async () => {
+    const ended: SessionView[] = [];
+    const { live } = await session(['Q1?'], { onEnded: async (v) => void ended.push(v) });
+    await turn(live);
+    await live.end();
+    await live.end();
+    expect(ended.map((v) => v.status)).toEqual(['ended-early']);
   });
 });
 

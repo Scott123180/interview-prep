@@ -19,7 +19,7 @@ export function Snippet({ match }: { match: SearchMatch }) {
 
 function Row({ entry }: { entry: HistoryEntry }) {
   const count = `${entry.questionCount} ${entry.questionCount === 1 ? 'question' : 'questions'}`;
-  const facts = [entry.type.name, entry.level.name, entry.persona.name, count, statusLabel(entry)].join(' · ');
+  const facts = [entry.role ? `for ${entry.role.name}` : '', entry.type.name, entry.level.name, entry.persona.name, count, statusLabel(entry)].filter(Boolean).join(' · ');
   return (
     <li className="history-row">
       <div className="history-row-main">

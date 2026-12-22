@@ -18,7 +18,7 @@ const open = (path = `/roles/${SLUG}`) => renderRoute(path, '/roles/:slug', <Rol
 const location = () => screen.getByTestId('location').textContent;
 
 describe('Role page', () => {
-  it('shows the header and the four tabs, Research and Prep saying when they arrive', async () => {
+  it('shows the header and the four tabs, Research saying when it arrives', async () => {
     api(detail({}, { next: { date: '2027-01-14', label: 'Onsite' } }));
     const { user } = open();
     expect(await screen.findByRole('heading', { level: 1, name: 'Northwind Robotics' })).toBeInTheDocument();
@@ -28,7 +28,7 @@ describe('Role page', () => {
     await user.click(screen.getByRole('tab', { name: 'Research' }));
     expect(screen.getByRole('tabpanel')).toHaveTextContent('Company research arrives in M6.');
     await user.click(screen.getByRole('tab', { name: 'Prep' }));
-    expect(screen.getByRole('tabpanel')).toHaveTextContent('Practice for this role arrives later in M3.');
+    expect(screen.getByRole('region', { name: 'Themes from the job description' })).toBeInTheDocument();
     expect(location()).toBe(`/roles/${SLUG}?tab=prep`);
   });
 

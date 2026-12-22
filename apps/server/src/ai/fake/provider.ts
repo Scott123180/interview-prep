@@ -22,7 +22,8 @@ export const FAKE_GEMINI_MODELS: GeminiModel[] = [
   { id: 'gemini-helium', label: 'Gemini Helium', efforts: FAKE_EFFORTS },
 ];
 
-export type FakeCall = { kind: 'complete' | 'conversation' | 'send'; promptId: string; model: string; effort: Effort; prompt?: string };
+/** One call the fake received; `system` is kept for conversations so tests can check what an interviewer was told (011). */
+export type FakeCall = { kind: 'complete' | 'conversation' | 'send'; promptId: string; model: string; effort: Effort; prompt?: string; system?: string };
 
 const FailSchema = z.object({ fail: FailureKindSchema }).strict();
 /** Several answers for one prompt id, chosen by text in the prompt (D-143). */
@@ -69,7 +70,7 @@ export function createFakeProvider(script: FakeScript = DEFAULT_FAKE_SCRIPT): Ll
     },
     openConversation(request: ConversationRequest): LlmConversation {
       const call = { promptId: request.promptId, model: request.model, effort: request.effort };
-      calls.push({ kind: 'conversation', ...call });
+      calls.push({ kind: 'conversation', ...call, system: request.system });
       return fakeConversation(script.conversation?.[request.promptId], request.promptId, (prompt) => calls.push({ kind: 'send', ...call, prompt }));
     },
   };

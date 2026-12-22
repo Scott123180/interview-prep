@@ -53,6 +53,12 @@ describe('FakeProvider', () => {
     await conversation.close();
   });
 
+  it('records the system prompt a conversation was opened with', () => {
+    const fake = createFakeProvider();
+    fake.openConversation({ ...choice, promptId: 'interviewer/system', system: 'You are the interviewer.', turnTimeoutMs: 10 });
+    expect(fake.calls[0]).toMatchObject({ kind: 'conversation', promptId: 'interviewer/system', system: 'You are the interviewer.' });
+  });
+
   it('records every request', async () => {
     const fake = createFakeProvider();
     await fake.complete({ ...choice, promptId: 'system/test', prompt: 'Connection check.', schema: Reply, timeoutMs: 10 });

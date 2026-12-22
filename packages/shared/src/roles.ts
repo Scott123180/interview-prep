@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { LevelIdSchema, TrackSchema } from './content.ts';
+import { ENTITY_ID_PATTERN, LevelIdSchema, TrackSchema } from './content.ts';
 
 /**
  * Role files (specs/009-roles-pipeline/contracts/files.md): `roles/<slug>/role.yaml` with the
@@ -134,6 +134,8 @@ export const TimelineEventSchema = z.discriminatedUnion('kind', [
   z.object({ ...event, kind: z.literal('applied'), text: text(ROLE_LIMITS.note) }),
   /** An inbox change reverted by Undo. */
   z.object({ ...event, kind: z.literal('undone'), text: text(ROLE_LIMITS.note) }),
+  /** A practice session for this role ended (011): the session id, the type's name and the round. */
+  z.object({ ...event, kind: z.literal('practiced'), session: z.string().regex(ENTITY_ID_PATTERN), mock: text(ROLE_LIMITS.short), round: text(ROLE_LIMITS.short).optional() }),
 ]);
 export type TimelineEvent = z.infer<typeof TimelineEventSchema>;
 export type TimelineEventKind = TimelineEvent['kind'];

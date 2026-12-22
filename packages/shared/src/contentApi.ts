@@ -72,6 +72,7 @@ export const TaxonomyWithCountsSchema = z.object({
       id: z.string(),
       name: z.string(),
       description: z.string().optional(),
+      rounds: z.array(z.string()).optional(),
       questionCount: z.number().int(),
       subcategories: z.array(z.object({ id: z.string(), name: z.string(), questionCount: z.number().int() })),
     }),
@@ -96,6 +97,7 @@ export const PersonaSchema = z.object({
   kind: z.enum(PersonaKinds),
   pushback: z.enum(PushbackLevels),
   voice: z.string().optional(),
+  rounds: z.array(z.string()).optional(),
   description: z.string(),
   ...Located,
 });

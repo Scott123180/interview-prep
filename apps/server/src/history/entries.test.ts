@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createContentLibrary } from '../content/index.ts';
 import { useTempDir } from '../test-helpers.ts';
-import { listOptions, toEntry } from './entries.ts';
+import { listOptions, roleNamesOf, toEntry } from './entries.ts';
 import { createSessionIndex, isValid, type ValidSession } from './sessionIndex.ts';
 import { feedbackMd, sessionMd, writeHistoryContent, writeSessions } from './testing.ts';
 
@@ -35,6 +35,8 @@ describe('toEntry', () => {
       durationMs: 27 * 60_000,
       report: { state: 'ready', signal: 'lean-hire' },
       match: null,
+      role: null,
+      round: null,
     });
   });
 
@@ -75,6 +77,30 @@ describe('listOptions', () => {
         { id: 'graphs', name: 'Graphs', type: 'coding' },
       ],
       personas: [{ id: 'bar-raiser', name: 'Bar raiser' }, { id: 'hiring-manager', name: 'Hiring manager' }],
+      roles: [],
     });
+  });
+});
+
+describe('role sessions (011)', () => {
+  it('names the role by its company, or by its slug when the role is gone, and keeps the round', async () => {
+    const B = '2026-12-10-behavioral-bar-raiser';
+    const { snapshot, sessions } = await setup({
+      [`${A}/session.md`]: sessionMd({ id: A, role: 'northwind', round: 'Onsite' }),
+      [`${B}/session.md`]: sessionMd({ id: B, role: 'gone-role' }),
+    });
+    const ctx = { snapshot, running: () => false, roleNames: new Map([['northwind', 'Northwind Robotics']]) };
+    expect(toEntry(sessions[0]!, ctx)).toMatchObject({ role: { id: 'northwind', name: 'Northwind Robotics' }, round: 'Onsite' });
+    expect(toEntry(sessions[1]!, ctx)).toMatchObject({ role: { id: 'gone-role', name: 'gone-role' }, round: null });
+    expect(listOptions(sessions, snapshot, ctx.roleNames).roles).toEqual([{ id: 'gone-role', name: 'gone-role' }, { id: 'northwind', name: 'Northwind Robotics' }]);
+  });
+
+  it('adds the title when two roles share a company, so the Role filter can tell them apart', () => {
+    const names = roleNamesOf([
+      { slug: 'acme-em', company: 'Acme', title: 'EM' },
+      { slug: 'acme-staff', company: 'Acme', title: 'Staff Engineer' },
+      { slug: 'northwind', company: 'Northwind Robotics', title: 'Senior EM' },
+    ]);
+    expect([...names.values()]).toEqual(['Acme · EM', 'Acme · Staff Engineer', 'Northwind Robotics']);
   });
 });
