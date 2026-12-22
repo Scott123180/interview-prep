@@ -48,8 +48,8 @@ and dropped files.
 
 | # | Feature | Scope | Screens | Status |
 |---|---------|-------|---------|--------|
-| 009 | roles-pipeline | Role files, Roles board with stages, role detail (Overview and Timeline), level scale calibration (AI-suggested with evidence, user-confirmed) | roles, role | building |
-| 010 | context-inbox | Drop, paste and watch folder; AI extraction into suggestions; apply or dismiss with a change log; new role from a job description; questions extracted from pasted text (completes import) | context-inbox, import | todo |
+| 009 | roles-pipeline | Role files, Roles board with stages, role detail (Overview and Timeline), level scale calibration (AI-suggested with evidence, user-confirmed) | roles, role | done (suite 17 s) |
+| 010 | context-inbox | Drop, paste and watch folder; AI extraction into suggestions; apply or dismiss with a change log; new role from a job description; questions extracted from pasted text (completes import) | context-inbox, import | building |
 | 011 | practice-for-role | Mock tailored to a role: confirmed level, job description themes, rounds; "Practice for" option in Practice | setup, role (Prep tab) | todo |
 
 ## M4 — Coach and the layered plan · status: todo
