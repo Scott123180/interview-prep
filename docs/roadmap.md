@@ -60,8 +60,8 @@ do today.
 | # | Feature | Scope | Screens | Status |
 |---|---------|-------|---------|--------|
 | 012 | prep-plan | Getting started intake, plan generation (foundation plus role overlays), plan screen with capacity, layer filter, the "what changed" log with undo, plan rules | plan-intake, plan | done (suite 21.3 s) |
-| 013 | today-and-picks | Today screen, coach's pick with reasons, Practice "Coach's pick" tab, readiness by role and round | today, setup | building |
-| 014 | replan | Behind-schedule detection and the four re-plan options with a preview | catch-up | todo |
+| 013 | today-and-picks | Today screen, coach's pick with reasons, Practice "Coach's pick" tab, readiness by role and round | today, setup | done (suite 22.4 s) |
+| 014 | replan | Behind-schedule detection and the four re-plan options with a preview | catch-up | building |
 | 015 | coach-chat | Coach modes (ask, check-in, debrief, prep a question), plan-change proposals with Apply, context toggles | coach | todo |
 
 ## M5 — Voice · status: todo
