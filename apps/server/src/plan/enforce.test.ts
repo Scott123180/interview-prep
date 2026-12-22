@@ -90,6 +90,15 @@ describe('enforcePlan', () => {
   });
 });
 
+describe('enforcePlan with per-week capacities (014)', () => {
+  it('fits each week to its own capacity when capacities are given', () => {
+    const weeks = [week(item('foundation', 60), item('foundation', 60)), week(item('foundation', 60), item('foundation', 60))];
+    const result = enforcePlan(weeks, RULES, 300, [60, 120]);
+    expect(result.ok && result.weeks.map((w) => w.items.length)).toEqual([1, 2]);
+    expect(result.ok && result.trimmed.map((t) => t.why)).toEqual(['over 1 h']);
+  });
+});
+
 describe('weekFlags', () => {
   it('flags over capacity, too many mocks and a foundation below the floor, without changing anything', () => {
     const items = [item('northwind', 200, { kind: 'mock' }), item('northwind', 100, { kind: 'mock' }), item('foundation', 30)];

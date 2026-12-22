@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
@@ -8,7 +8,8 @@ import { e2eEnvironment } from './support/servers.ts';
 // one journey (012, 013): add a role → Getting started → build the plan (fake planner in
 // e2e/fixtures/ai-script.yaml) → Today picks the role's item → Start → finish a one-question
 // session → the pick moves on and the week's progress moves → the item is done by that session
-// → change the rules → undo it. The spec adds its own role; no other spec writes the plan
+// → change the rules → undo it. Then (014) a plan written behind schedule: Today's banner → Re-plan
+// → Trim's preview → Apply → Undo. The spec adds its own role; no other spec writes the plan
 // (D-184), and its tests run in order (D-199). Other specs open Practice with `tab=all`.
 
 const { libraryDir } = e2eEnvironment('e2e');
@@ -151,3 +152,53 @@ test('build a plan, practice the pick from Today, and undo a rules change', asyn
   }
 });
 
+
+/**
+ * A plan that started last Monday with 2 h a week, every day a practice day: last week's two items
+ * were missed (1 h 45, behind), and more is left than fits, so Trim drops the lowest-value item
+ * ("Read engineering blogs") whatever the weekday. JSON is YAML.
+ */
+async function writeBehindPlan(slug: string) {
+  const monday = new Date();
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7) - 7);
+  const start = `${monday.getFullYear()}-${String(monday.getMonth() + 1).padStart(2, '0')}-${String(monday.getDate()).padStart(2, '0')}`;
+  const item = (id: string, title: string, layer: string, kind: string, minutes: number, day?: string) => ({ id, title, layer, also: [], kind, minutes, ...(day ? { day } : {}), reason: 'Why.' });
+  const plan = {
+    start, weekly_minutes: 120, generated: new Date().toISOString(), generated_with: { provider: 'fake', model: 'fake', effort: 'high' }, note: 'Behind on purpose.',
+    rules: { practice_days: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'], max_mocks_per_week: 2, foundation_floor: 25 },
+    layers: [{ id: 'foundation', summary: 'Core.', rounds: [] }, { id: slug, summary: 'Heron prep.', rounds: [{ name: 'Onsite', date: dayFromNow(2) }] }],
+    weeks: [
+      { theme: 'Stories', items: [item('i1', 'Write six core stories', 'foundation', 'story', 60, 'mon'), item('i2', 'Heron values drill', slug, 'drill', 45, 'mon')] },
+      { theme: 'People', items: [item('i3', 'Read engineering blogs', 'foundation', 'research-later', 45), item('i4', 'Managing an underperformer', 'foundation', 'drill', 45)] },
+      { theme: 'Depth', items: [item('i5', 'Estimates drill', 'foundation', 'drill', 60), item('i6', 'Incident review', 'foundation', 'review', 60)] },
+    ],
+    readiness: [],
+  };
+  await writeFile(join(libraryDir, 'plans', 'main', 'plan.yaml'), JSON.stringify(plan, null, 2));
+}
+
+test("behind schedule and at risk: Today's banner, Trim's preview, Apply and Undo", async ({ page }) => {
+  await writeBehindPlan('heron-labs-senior-em');
+  await page.goto('/today');
+  const banner = page.getByRole('complementary', { name: 'Behind schedule' });
+  await expect(banner).toContainText("Heron Labs's Onsite is in 2 days with 1 item open (45 min).");
+  await banner.getByRole('link', { name: 'Re-plan' }).click();
+
+  await expect(page.getByRole('heading', { level: 1, name: "You're a bit behind. Let's re-plan." })).toBeVisible();
+  await expect(page.getByRole('radio', { name: /Trim to essentials/ })).toBeChecked();
+  const diff = page.getByRole('region', { name: 'What Trim to essentials changes' });
+  await expect(diff.getByRole('listitem').filter({ hasText: 'Read engineering blogs' })).toContainText('research can wait');
+  await expectNoSeriousA11yIssues(page);
+  await page.setViewportSize({ width: 360, height: 740 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+  await page.setViewportSize({ width: 1280, height: 800 });
+
+  await page.getByRole('button', { name: 'Apply' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Prep plan' })).toBeVisible();
+  await expect(page.getByText(/^Applied: /)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Week 2' })).not.toContainText('Read engineering blogs');
+  const changes = page.getByRole('region', { name: 'What changed' });
+  await expect(changes).toContainText('Re-plan: Trim to essentials');
+  await changes.getByRole('button', { name: /^Undo: Re-plan: Trim to essentials/ }).click();
+  await expect(page.getByRole('region', { name: 'Week 2' })).toContainText('Read engineering blogs');
+});

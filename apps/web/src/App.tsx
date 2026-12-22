@@ -3,7 +3,7 @@ import { QuestionBankScreen, QuestionDetailScreen, QuestionFormScreen } from './
 import { FeedbackScreen } from './feedback/index.ts';
 import { HistoryScreen, SessionScreen } from './history/index.ts';
 import { InboxScreen } from './inbox/index.ts';
-import { IntakeScreen, PlanScreen } from './plan/index.ts';
+import { CatchUpScreen, IntakeScreen, PlanScreen } from './plan/index.ts';
 import { LiveSessionScreen, PracticeScreen } from './practice/index.ts';
 import { ImportScreen } from './questionImport/index.ts';
 import { RoleFormScreen, RoleScreen, RolesScreen } from './roles/index.ts';
@@ -40,6 +40,7 @@ export function App() {
         <Route path="/inbox" element={<InboxScreen />} />
         <Route path="/plan" element={<PlanScreen />} />
         <Route path="/plan/start" element={<IntakeScreen />} />
+        <Route path="/plan/catch-up" element={<CatchUpScreen />} />
         <Route path="/settings" element={<SettingsScreen />} />
         <Route path="*" element={<NotFound />} />
       </Route>

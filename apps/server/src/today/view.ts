@@ -24,7 +24,7 @@ function planOf(plan: PlanBody, today: string): TodayPlan {
   return {
     week: week?.number ?? null, ended: plan.ended,
     done: items.filter((i) => i.status === 'done').length, planned: items.length,
-    plannedMinutes: week?.plannedMinutes ?? 0, availableMinutes: week?.availableMinutes ?? plan.weeklyMinutes,
+    plannedMinutes: week?.plannedMinutes ?? 0, availableMinutes: week?.availableMinutes ?? plan.weeklyMinutes, schedule: plan.schedule,
     items: (week?.items ?? []).filter((i) => i.day === weekdayOf(today)).map((i) => ({ id: i.id, title: i.title, layer: i.layer, layerName: names.get(i.layer) ?? i.layer, kind: i.kind, minutes: i.minutes, status: i.status })),
   };
 }

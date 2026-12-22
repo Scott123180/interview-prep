@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PicksFileSchema, PicksViewSchema, TodayViewSchema } from './picks.ts';
+import { ON_TRACK_SCHEDULE } from './schedule.ts';
 
 const pick = { key: 'item:i2', title: 'Pitch run', score: 92, parts: { base: 50, round: 42 }, reasons: ['The screen is tomorrow.'] };
 const file = { day: '2026-12-22', generated_at: '2026-12-22T08:00:00.000Z', basis: '0123456789abcdef', wording: 'coach', ai: { provider: 'claude', model: 'claude-opus-5-5', effort: 'medium' }, picks: [pick] };
@@ -47,7 +48,7 @@ describe('API views', () => {
     const parsed = TodayViewSchema.parse({
       library: true, today: '2026-12-22',
       roles: { active: 2, next: { slug: 'kestrel', company: 'Kestrel Health', name: 'Recruiter screen', date: '2026-12-23' } },
-      plan: { week: 1, ended: false, done: 1, planned: 4, plannedMinutes: 240, availableMinutes: 300, items: [{ id: 'i2', title: 'Pitch run', layer: 'kestrel', layerName: 'Kestrel Health', kind: 'mock', minutes: 30, status: 'todo' }] },
+      plan: { week: 1, ended: false, done: 1, planned: 4, plannedMinutes: 240, availableMinutes: 300, items: [{ id: 'i2', title: 'Pitch run', layer: 'kestrel', layerName: 'Kestrel Health', kind: 'mock', minutes: 30, status: 'todo' }], schedule: ON_TRACK_SCHEDULE },
       upcoming: [{ slug: 'kestrel', company: 'Kestrel Health', title: 'Staff SWE', name: 'Recruiter screen', date: '2026-12-23', days: 1, readiness: null }],
       lastSession: { id: 's1', startedAt: '2026-12-21T10:00:00.000Z', type: 'Behavioral', signal: 'lean-hire', graded: true },
       inbox: { new: 2 }, unconfirmed: [{ slug: 'ferrous', company: 'Ferrous Pay' }], readiness: [],

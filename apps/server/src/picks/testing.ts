@@ -1,4 +1,4 @@
-import type { ItemView, LayerView, PlanBody, ReadinessView, WeekView } from '@interview-prep/shared';
+import { type ItemView, type LayerView, ON_TRACK_SCHEDULE, type PlanBody, type ReadinessView, type WeekView } from '@interview-prep/shared';
 import type { SessionFact } from '../history/index.ts';
 import type { Catalog, PickContext, RoleRounds } from './context.ts';
 
@@ -30,7 +30,7 @@ export function planBody(items: ItemView[], extra: Partial<PlanBody> = {}): Plan
   return {
     start: '2026-12-21', end: '2027-01-17', weeklyMinutes: 300, currentWeek: 1, ended: false, generatedAt: '2026-12-21T09:00:00.000Z',
     generatedWith: { provider: 'fake', model: 'm', effort: 'high' }, note: null, rules: { practiceDays: ['mon', 'tue', 'sat'], maxMocksPerWeek: 3, foundationFloor: 25 },
-    layers: [layer('foundation'), layer('kestrel')], weeks: [week(1, items), week(2, [])], readiness: [], notInPlan: [], ...extra,
+    layers: [layer('foundation'), layer('kestrel')], weeks: [week(1, items), week(2, [])], readiness: [], notInPlan: [], schedule: ON_TRACK_SCHEDULE, ...extra,
   };
 }
 

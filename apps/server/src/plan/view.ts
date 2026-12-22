@@ -8,16 +8,19 @@ import {
   type PlanItemFile,
   type ReadinessView,
   type RoleSummary,
+  weekCapacity,
   weekOf,
   weekRange,
   type WeekView,
 } from '@interview-prep/shared';
 import type { ContentSnapshot } from '../content/index.ts';
+import type { ReplanContext } from './context.ts';
 import type { SessionFact } from '../history/index.ts';
 import { foundationMinutes, totalMinutes, weekFlags } from './enforce.ts';
 import type { PlanLog } from './files.ts';
 import { type ItemProgress, progressOf } from './progress.ts';
 import { readinessOf } from './readiness.ts';
+import { scheduleOf } from './schedule.ts';
 
 /** Everything the plan screen shows, derived on read (FR-012); nothing here is stored. */
 export interface ViewInput {
@@ -75,10 +78,10 @@ function weekViews(input: ViewInput, current: number | null): WeekView[] {
     ...weekRange(plan.start, index + 1),
     theme: week.theme,
     plannedMinutes: totalMinutes(week.items),
-    availableMinutes: plan.weekly_minutes,
+    availableMinutes: weekCapacity(plan, index),
     foundationMinutes: foundationMinutes(week.items),
     current: current === index + 1,
-    flags: weekFlags(week.items, plan.rules, plan.weekly_minutes),
+    flags: weekFlags(week.items, plan.rules, weekCapacity(plan, index)),
     items: week.items.map((item) => itemView(item, progress.get(item.id), snapshot)),
   }));
 }
@@ -98,6 +101,15 @@ function noteOf(plan: PlanFile, log: PlanLog): PlanBody['note'] {
   return plan.note ? { at: plan.generated, text: plan.note } : null;
 }
 
+/** The re-plan rules' view of this plan (014): item states, readiness labels and names. */
+export function contextFor(input: ViewInput): ReplanContext {
+  const roles = new Map(input.roles.map((r) => [r.slug, r]));
+  const names = layerNames(input.plan, roles);
+  const states = new Map([...progressOf(input.plan, input.facts)].map(([id, p]) => [id, p.status]));
+  const readiness = readinessViews(input, names).map((r) => ({ layer: r.layer, round: r.round, category: r.category, label: r.label }));
+  return { plan: input.plan, today: input.today, states, readiness, names, categories: new Map(input.snapshot.taxonomy.categories.map((c) => [c.id, c.name])) };
+}
+
 /** The plan screen's body (contracts/ui.md, data-model.md PlanBody). */
 export function buildPlanBody(input: ViewInput): PlanBody {
   const { plan, today } = input;
@@ -113,6 +125,7 @@ export function buildPlanBody(input: ViewInput): PlanBody {
     rules: { practiceDays: plan.rules.practice_days, maxMocksPerWeek: plan.rules.max_mocks_per_week, foundationFloor: plan.rules.foundation_floor },
     layers: layerViews(plan, roles, names), weeks: weekViews(input, current), readiness: readinessViews(input, names),
     notInPlan: input.roles.filter((r) => !inPlan.has(r.slug) && roleState(r) === 'active').map((r) => ({ slug: r.slug, name: r.company })),
+    schedule: scheduleOf(contextFor(input)),
   };
 }
 
@@ -127,7 +140,7 @@ function checkDetails(checks: { dropped: number; cleared: number } | undefined):
 export function mergeChanges(log: PlanLog, inbox: readonly ChangeView[]): ChangeEntry[] {
   const plan: ChangeEntry[] = log.lines.map((l) => ({
     key: `plan:${l.id}`, id: l.id, at: l.at, source: l.source, summary: l.summary, reason: l.reason ?? null,
-    details: [...(l.trimmed ?? []).map((t) => `Week ${t.week}: left out “${t.title}” (${t.why})`), ...checkDetails(l.checks)], undoneAt: log.undone.get(l.id) ?? null,
+    details: [...(l.trimmed ?? []).map((t) => `Week ${t.week}: left out “${t.title}” (${t.why})`), ...checkDetails(l.checks), ...(l.details ?? [])], undoneAt: log.undone.get(l.id) ?? null,
   }));
   const fromInbox: ChangeEntry[] = inbox.map((c) => ({
     key: `inbox:${c.id}`, id: c.id, at: c.at, source: 'inbox', summary: c.summary, reason: c.itemTitle ? `From the inbox: ${c.itemTitle}` : 'From the inbox', details: [], undoneAt: c.undoneAt,

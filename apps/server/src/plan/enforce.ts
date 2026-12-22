@@ -11,7 +11,7 @@ export const totalMinutes = (items: readonly PlanItemFile[]) => items.reduce((su
 export const foundationMinutes = (items: readonly PlanItemFile[]) => totalMinutes(items.filter(countsTowardFoundation));
 const mocks = (items: readonly PlanItemFile[]) => items.filter((i) => i.kind === 'mock').length;
 /** Foundation time is at least `floor`% of the week's time (an empty week meets it). */
-const meetsFloor = (foundation: number, total: number, floor: number) => foundation * 100 >= floor * total;
+export const meetsFloor = (foundation: number, total: number, floor: number) => foundation * 100 >= floor * total;
 
 /** The practice day nearest to `day` in the same week: 1 later, 1 earlier, 2 later, … */
 export function nearestPracticeDay(day: Weekday, practiceDays: readonly Weekday[]): Weekday {
@@ -80,8 +80,11 @@ function fitCapacity(items: readonly PlanItemFile[], capacity: number, floor: nu
 
 export type Enforced = { ok: true; weeks: WeekFile[]; trimmed: Trimmed[] } | { ok: false; reason: string };
 
-/** Days, then mocks, then the floor, then capacity, week by week; or refuse the draft (D-177). */
-export function enforcePlan(weeks: readonly WeekFile[], rules: RulesFile, weeklyMinutes: number): Enforced {
+/**
+ * Days, then mocks, then the floor, then capacity, week by week; or refuse the draft (D-177).
+ * `capacities` gives a week its own minutes (014's rebuild: the time left this week, added time).
+ */
+export function enforcePlan(weeks: readonly WeekFile[], rules: RulesFile, weeklyMinutes: number, capacities: readonly number[] = []): Enforced {
   const trimmed: Trimmed[] = [];
   const result: WeekFile[] = [];
   for (const [index, week] of weeks.entries()) {
@@ -90,11 +93,12 @@ export function enforcePlan(weeks: readonly WeekFile[], rules: RulesFile, weekly
     if (foundationMinutes(days) === 0 && totalMinutes(days) > 0) return { ok: false, reason: `The planner's draft left week ${number} without foundation time. Try again.` };
     const capped = capMocks(days, rules.max_mocks_per_week);
     const floored = keepFloor(capped.items, rules.foundation_floor);
-    const fitted = fitCapacity(floored.items, weeklyMinutes, rules.foundation_floor);
+    const capacity = capacities[index] ?? weeklyMinutes;
+    const fitted = fitCapacity(floored.items, capacity, rules.foundation_floor);
     const note = (why: string) => (item: PlanItemFile) => trimmed.push({ week: number, title: item.title, why });
     capped.dropped.forEach(note(`more than ${rules.max_mocks_per_week} mocks`));
     floored.dropped.forEach(note(`foundation below ${rules.foundation_floor}%`));
-    fitted.dropped.forEach(note(`over ${hoursText(weeklyMinutes)}`));
+    fitted.dropped.forEach(note(`over ${hoursText(capacity)}`));
     result.push({ ...week, items: fitted.items });
   }
   if (result.every((w) => w.items.length === 0)) return { ok: false, reason: "The planner's draft has no items. Try again." };

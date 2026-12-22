@@ -20,7 +20,7 @@ export const WeekdaySchema = z.enum(WEEKDAYS);
 export type Weekday = z.infer<typeof WeekdaySchema>;
 export const WEEKDAY_LABELS: Readonly<Record<Weekday, string>> = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' };
 
-export const PLAN_SOURCES = ['generation', 'revision', 'rules', 'auto-adjust'] as const;
+export const PLAN_SOURCES = ['generation', 'revision', 'rules', 'auto-adjust', 're-plan'] as const;
 export const PlanSourceSchema = z.enum(PLAN_SOURCES);
 export type PlanSource = z.infer<typeof PlanSourceSchema>;
 
@@ -142,6 +142,8 @@ export const PlanItemFileSchema = z.object({
   condition: oneLine(PLAN_LIMITS.condition).optional(),
   reason: words(PLAN_LIMITS.reason),
   status: z.enum(['done', 'skipped']).optional(),
+  /** Set when the roll forward moved this item (014, D-213); it never rolls again. */
+  rolled: z.literal(true).optional(),
 });
 export type PlanItemFile = z.infer<typeof PlanItemFileSchema>;
 
@@ -149,7 +151,11 @@ export const RoundAnchorSchema = z.object({ name: oneLine(80), date: DaySchema }
 export type RoundAnchor = z.infer<typeof RoundAnchorSchema>;
 export const LayerFileSchema = z.object({ id: LayerIdSchema, summary: words(PLAN_LIMITS.summary), rounds: z.array(RoundAnchorSchema).default([]) });
 export type LayerFile = z.infer<typeof LayerFileSchema>;
-export const WeekFileSchema = z.object({ theme: oneLine(PLAN_LIMITS.theme), items: z.array(PlanItemFileSchema).max(PLAN_LIMITS.itemsPerWeek).default([]) });
+export const WeekFileSchema = z.object({
+  theme: oneLine(PLAN_LIMITS.theme),
+  /** Add time (014): minutes on top of the weekly minutes for this week. */
+  extra_minutes: z.number().int().min(0, 'Use 0 to 1,200 extra minutes.').max(1200, 'Use 0 to 1,200 extra minutes.').optional(),
+  items: z.array(PlanItemFileSchema).max(PLAN_LIMITS.itemsPerWeek).default([]) });
 export type WeekFile = z.infer<typeof WeekFileSchema>;
 export const TargetFileSchema = z.object({ layer: LayerIdSchema, round: oneLine(80).optional(), category: EntityIdSchema, target: z.number().min(1).max(5) });
 export type TargetFile = z.infer<typeof TargetFileSchema>;
@@ -166,6 +172,9 @@ export const PlanFileSchema = z.object({
   readiness: z.array(TargetFileSchema).max(PLAN_LIMITS.targets).default([]),
 });
 export type PlanFile = z.infer<typeof PlanFileSchema>;
+
+/** The minutes a plan week offers: the weekly minutes plus any added time (014). `index` is 0-based. */
+export const weekCapacity = (plan: Pick<PlanFile, 'weekly_minutes' | 'weeks'>, index: number): number => plan.weekly_minutes + (plan.weeks[index]?.extra_minutes ?? 0);
 
 /** Checks across fields the schema cannot express; the first problem with its dotted field, else null. */
 export function planFileProblem(plan: PlanFile): { field: string; message: string } | null {
@@ -216,10 +225,26 @@ export const ChangeLineSchema = z.object({
   round: z.object({ layer: z.string(), name: z.string(), from: DaySchema, to: DaySchema }).optional(),
   /** What the answer check left out (research R3): items of unknown layers or weeks, and unknown references. */
   checks: z.object({ dropped: z.number().int().min(0), cleared: z.number().int().min(0) }).optional(),
+  /** A re-plan's changes, one line each (014, D-208). */
+  details: z.array(z.string()).max(60).optional(),
 });
 export type ChangeLine = z.infer<typeof ChangeLineSchema>;
 export const UndoLineSchema = z.object({ id: z.string().regex(/^p\d+$/), at: IsoSchema, undo: z.string().regex(/^p\d+$/) });
 export type UndoLine = z.infer<typeof UndoLineSchema>;
+
+// ── proposal.yaml (014): a rebuilt plan waiting for Apply ──
+
+export const ProposalFileSchema = z.object({
+  option: z.literal('rebuild'),
+  basis: z.string().regex(/^[0-9a-f]{16}$/, 'Use the 16-character basis of the plan.'),
+  made: IsoSchema,
+  ai: AiUsedSchema,
+  summary: z.string().max(300).default('Rebuild the remaining weeks.'),
+  plan: PlanFileSchema,
+  notes: z.record(z.string(), z.string()).default({}),
+  warnings: z.array(z.string()).default([]),
+});
+export type ProposalFile = z.infer<typeof ProposalFileSchema>;
 
 // ── Time as people read it ──
 

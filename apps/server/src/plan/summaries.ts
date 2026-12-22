@@ -1,5 +1,6 @@
 import { type PlanFile, type RulesFile, WEEKDAY_LABELS, weekOf } from '@interview-prep/shared';
 import type { RoundShift } from './adjust.ts';
+import type { RollMove } from './roll.ts';
 
 /** The one-line summaries of change-log entries (contracts/files.md). */
 
@@ -29,4 +30,10 @@ export function shiftSummary(shift: RoundShift, company: string, start: string):
   const delta = weekOf(start, shift.to) - weekOf(start, shift.from);
   const direction = `${plural(Math.abs(delta), 'week')} ${delta > 0 ? 'later' : 'earlier'}`;
   return `${company}'s ${shift.name} moved from ${shortDate(shift.from)} to ${shortDate(shift.to)}: ${plural(shift.after.length, 'item')} moved ${direction}.`;
+}
+
+/** "Moved 2 missed items forward: Estimates drill → Thu, Safety story → week 3." (014, research R3) */
+export function rollSummary(moves: readonly RollMove[], current: number): string {
+  const where = (m: RollMove) => (m.after.week === current && m.after.day ? WEEKDAY_LABELS[m.after.day] : `week ${m.after.week}`);
+  return `Moved ${plural(moves.length, 'missed item')} forward: ${moves.map((m) => `${m.title} → ${where(m)}`).join(', ')}.`;
 }

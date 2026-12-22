@@ -1,6 +1,6 @@
 import type { ChangeEntry, ItemState, LayerView, PlanBody, PlanView, Rules } from '@interview-prep/shared';
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import type { RequestError, Result } from '../api/request.ts';
 import { useApi } from '../api/useApi.ts';
 import { useDocumentTitle } from '../shell/index.ts';
@@ -10,6 +10,7 @@ import { dayOf, layerNext, planSubtitle, shortDate } from './format.ts';
 import { itemLink } from './PlanItemRow.tsx';
 import { ReadinessCard } from './ReadinessCard.tsx';
 import { RulesCard } from './RulesCard.tsx';
+import { ScheduleCard } from './ScheduleCard.tsx';
 import { WeekCard } from './WeekCard.tsx';
 
 const ROLE_STATE_NOTES = { closed: 'This role is closed.', archived: 'This role is archived.', missing: 'Role not found.' } as const;
@@ -70,7 +71,9 @@ function usePlanWrites(initial: PlanView) {
   const [view, setView] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<RequestError | null>(null);
-  const [status, setStatus] = useState('');
+  // A re-plan applied on the catch-up screen arrives with its status line (014).
+  const arrived = (useLocation().state as { status?: string } | null)?.status;
+  const [status, setStatus] = useState(arrived ?? '');
   async function run(write: () => Promise<Result<PlanView>>, done = ''): Promise<RequestError | null> {
     setBusy(true);
     const result = await write();
@@ -99,9 +102,10 @@ function Plan({ initial }: { initial: PlanView }) {
       <Header plan={plan} />
       {plan.note && <div className="msg msg-coach"><b>{`Coach, ${dayOf(plan.note.at)}:`}</b> {plan.note.text}</div>}
       {w.error && <p role="alert" className="status status-error">{w.error.message}</p>}
+      {plan.currentWeek !== null && <ScheduleCard schedule={plan.schedule} />}
       <Layers plan={plan} />
       <LayerFilter layers={plan.layers} chosen={layer} onChoose={(id) => setParams(id === 'all' ? {} : { layer: id }, { replace: true })} />
-      {plan.weeks.map((week) => <WeekCard key={week.number} week={week} layer={layer} layers={plan.layers} busy={w.busy} onStatus={w.onStatus} />)}
+      {plan.weeks.map((week) => <WeekCard key={week.number} week={week} current={plan.currentWeek} layer={layer} layers={plan.layers} busy={w.busy} onStatus={w.onStatus} />)}
       <div className="plan-side">
         <ReadinessCard readiness={plan.readiness} />
         <ChangesCard changes={w.view.changes} issues={w.view.changeIssues} busy={w.busy} status={w.status} onUndo={w.onUndo} />

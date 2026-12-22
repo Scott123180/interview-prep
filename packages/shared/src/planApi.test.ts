@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { IntakeInputSchema, ItemStatusInputSchema, PlanViewSchema, type ReadinessView, RulesInputSchema, weakestReadiness } from './planApi.ts';
+import { ON_TRACK_SCHEDULE } from './schedule.ts';
 
 const input = { tracks: ['em'], targetLevels: { em: 'senior_em' }, weeks: 4, weeklyHours: 5, days: ['mon', 'sat'], roles: [], selfRatings: {} };
 
@@ -60,7 +61,7 @@ describe('PlanViewSchema', () => {
       start: '2026-12-21', end: '2026-12-27', weeklyMinutes: 300, currentWeek: 1, ended: false, generatedAt: '2026-12-21T09:00:00.000Z', generatedWith: planner,
       note: { at: '2026-12-21T09:00:00.000Z', text: 'Hi' }, rules: { practiceDays: ['mon'], maxMocksPerWeek: 3, foundationFloor: 25 },
       layers: [{ id: 'foundation', kind: 'foundation', name: 'Foundation', title: null, summary: 'Core', share: 100, next: null, roleState: null }],
-      weeks: [week], readiness: [], notInPlan: [],
+      weeks: [week], readiness: [], notInPlan: [], schedule: ON_TRACK_SCHEDULE,
     };
     const change = { key: 'plan:p1', id: 'p1', at: '2026-12-21T09:00:00.000Z', source: 'generation', summary: 'Built', reason: null, details: [], undoneAt: null };
     expect(PlanViewSchema.parse({ library: true, file: '/x/plan.yaml', issue: null, today: '2026-12-22', planner, plan, changes: [change], changeIssues: [] }).plan?.weeks).toHaveLength(1);

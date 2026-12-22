@@ -65,6 +65,7 @@ export const ApiErrorCodes = [
   'plan_rejected',
   'done_by_session',
   'overtaken',
+  'stale',
 ] as const;
 export type ApiErrorCode = (typeof ApiErrorCodes)[number];
 

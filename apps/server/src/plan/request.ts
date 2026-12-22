@@ -48,7 +48,7 @@ export interface PlanRequestInput {
 const dayText = (day: string) => new Date(`${day}T00:00:00.000Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 const lines = (list: readonly string[], none: string) => (list.length > 0 ? list.join('\n') : none);
 
-function weeksText(start: string, weeks: number): string {
+export function weeksText(start: string, weeks: number): string {
   return Array.from({ length: weeks }, (_, i) => `Week ${i + 1}: ${dayText(addDays(start, i * 7))} – ${dayText(addDays(start, i * 7 + 6))}`).join('\n');
 }
 
@@ -61,7 +61,7 @@ function directionText(intake: IntakeFile, snapshot: ContentSnapshot): string {
   return intake.tracks.map((t) => `${snapshot.scale.tracks[t].name}, target ${levelName(snapshot, intake.target_levels[t])}`).join('; ');
 }
 
-function scoresText(facts: readonly SessionFact[], snapshot: ContentSnapshot): string {
+export function scoresText(facts: readonly SessionFact[], snapshot: ContentSnapshot): string {
   const rows = snapshot.taxonomy.categories.flatMap((c) => {
     const graded = facts.filter((f) => f.type === c.id && f.score !== null).sort((a, b) => b.started.localeCompare(a.started)).slice(0, 3);
     if (graded.length === 0) return [];
@@ -71,12 +71,12 @@ function scoresText(facts: readonly SessionFact[], snapshot: ContentSnapshot): s
   return lines(rows, 'No graded sessions yet.');
 }
 
-function roleText(role: PlanRole, start: string): string {
+export function roleText(role: PlanRole, start: string): string {
   const rounds = role.rounds.map((r) => `- ${r.name}${r.done ? ' · done' : ''}${r.date ? ` · ${r.date} (plan week ${weekOf(start, r.date)})` : ' · no date'}`);
   return [`## ${role.slug}`, `Company: ${role.company}`, `Title: ${role.title}`, `Level: ${role.level ?? 'Not mapped'}`, `Stage: ${role.stage}`, 'Rounds:', lines(rounds, '- None listed'), `Confirmed themes: ${role.themes.join('; ') || 'None'}`].join('\n');
 }
 
-function catalog(snapshot: ContentSnapshot) {
+export function catalog(snapshot: ContentSnapshot) {
   const categories = snapshot.taxonomy.categories.map((c) => `- ${c.id}: ${c.name} (${c.subcategories.map((s) => s.name).join(', ')})`);
   const collections = snapshot.collections.map((c) => `- ${c.id}: ${c.name}`);
   const questions = snapshot.questions.slice(0, MAX_PROMPT_QUESTIONS).map((q) => `- ${q.id} · ${q.category} · ${q.title}`);
