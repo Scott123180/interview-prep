@@ -47,10 +47,10 @@ describe('app shell navigation', () => {
   });
 
   it('shows the placeholder heading, purpose and milestone', () => {
-    renderAt('/roles');
+    renderAt('/inbox');
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Roles' })).toBeInTheDocument();
-    expect(screen.getByText(/A pipeline of every role/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Inbox' })).toBeInTheDocument();
+    expect(screen.getByText(/Drop or paste job descriptions/)).toBeInTheDocument();
     expect(screen.getByText('Coming in M3')).toBeInTheDocument();
   });
 

@@ -186,7 +186,7 @@ describe('AiSection testing', () => {
       return testResult(job, job !== 'planner');
     });
     await user.click(screen.getByRole('button', { name: 'Test all' }));
-    expect(await screen.findByText('Tested 6 jobs: 5 work, 1 failed.')).toBeInTheDocument();
+    expect(await screen.findByText('Tested 7 jobs: 6 work, 1 failed.')).toBeInTheDocument();
     expect(calls.filter((c) => c.url.endsWith('/test')).map((c) => c.url.split('/').at(-2))).toEqual([...AI_JOBS]);
     expect(maxInFlight).toBe(1);
     expect(screen.getByRole('button', { name: 'Test all' })).toBeEnabled();

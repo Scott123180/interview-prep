@@ -55,6 +55,7 @@ export const ApiErrorCodes = [
   'nothing_to_grade',
   'no_rubric',
   'report_exists',
+  'ai_failed',
 ] as const;
 export type ApiErrorCode = (typeof ApiErrorCodes)[number];
 

@@ -1,6 +1,6 @@
 import type { ApiErrorCode, FieldError } from '@interview-prep/shared';
 
-export type ErrorStatus = 400 | 404 | 409 | 413 | 422 | 500;
+export type ErrorStatus = 400 | 404 | 409 | 413 | 422 | 500 | 502;
 
 /** An expected failure of a question bank write, turned into an ApiError by the routes. */
 export class BankError extends Error {

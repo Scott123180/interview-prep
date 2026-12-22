@@ -35,3 +35,12 @@ complete:
     nextSteps:
       - Retell this story and end it with the launch result.
       - Practice three conflict questions, naming one number in each.
+
+  # Fake level calibration for the roles journey (009): any EM role maps to Senior EM.
+  calibration/system:
+    level: senior_em
+    confidence: high
+    rationale: Leading several teams through leads is Senior EM scope on the app's scale.
+    evidence:
+      - { source: job_description, text: "Lead two teams of engineers through their leads" }
+      - { source: level_name, text: "M2 is the second manager level" }

@@ -1,0 +1,49 @@
+import type { TimelineEvent } from '@interview-prep/shared';
+import { describe, expect, it } from 'vitest';
+import { EM_TRACK, summary } from './fixtures.ts';
+import { eventSentence, levelLine, levelNameIn, nextLine, shortDate } from './format.ts';
+
+const AT = '2026-12-03T09:00:00.000Z';
+
+describe('levelLine', () => {
+  it('shows their level name, the mapped level and its status', () => {
+    expect(levelLine(summary({ levelName: 'M2', level: { id: 'senior_em', name: 'Senior EM', status: 'confirmed' } }))).toBe('M2 → Senior EM ✓');
+    expect(levelLine(summary({ levelName: 'EM II', level: { id: 'senior_em', name: 'Senior EM', status: 'suggested' } }))).toBe('EM II → Senior EM · unconfirmed');
+    expect(levelLine(summary({ level: { id: 'staff', name: 'Staff', status: 'confirmed' } }))).toBe('Staff ✓');
+  });
+
+  it('shows the level name alone, nothing, or an unknown level', () => {
+    expect(levelLine(summary({ levelName: 'L6' }))).toBe('L6');
+    expect(levelLine(summary())).toBe('');
+    expect(levelLine(summary({ levelName: 'L6', level: { id: 'gone', name: null, status: 'confirmed' } }))).toBe('L6 → "gone" (not on the scale)');
+  });
+});
+
+describe('dates', () => {
+  it('formats a day, with the year only when it is not the current one', () => {
+    expect(shortDate('2026-12-23', 2026)).toBe('Dec 23');
+    expect(shortDate('2027-01-14', 2026)).toBe('Jan 14, 2027');
+    expect(nextLine({ date: '2026-12-23', label: 'Recruiter screen' }, 2026)).toBe('Recruiter screen Dec 23');
+  });
+});
+
+describe('eventSentence', () => {
+  const name = levelNameIn(EM_TRACK);
+  it.each<[TimelineEvent, string]>([
+    [{ at: AT, kind: 'created', stage: 'researching' }, 'Role added in Researching'],
+    [{ at: AT, kind: 'stage', from: 'applied', to: 'screening' }, 'Moved from Applied to Screening'],
+    [{ at: AT, kind: 'note', text: 'HM call' }, 'HM call'],
+    [{ at: AT, kind: 'level-suggested', level: 'senior_em', confidence: 'high' }, 'Level suggested: Senior EM (high confidence)'],
+    [{ at: AT, kind: 'level-confirmed', level: 'senior_em', by: 'ai' }, 'Level confirmed: Senior EM'],
+    [{ at: AT, kind: 'level-confirmed', level: 'director', by: 'you' }, 'Level confirmed: Director (your choice)'],
+    [{ at: AT, kind: 'edited', fields: ['title', 'jobDescription'] }, 'Details edited: title, job description'],
+    [{ at: AT, kind: 'archived' }, 'Archived'],
+    [{ at: AT, kind: 'restored' }, 'Restored'],
+  ])('describes %j', (event, sentence) => {
+    expect(eventSentence(event, name)).toBe(sentence);
+  });
+
+  it('falls back to the level id when the scale lacks it', () => {
+    expect(eventSentence({ at: AT, kind: 'level-confirmed', level: 'gone', by: 'ai' }, name)).toBe('Level confirmed: gone');
+  });
+});

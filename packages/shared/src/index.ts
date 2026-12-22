@@ -8,3 +8,5 @@ export * from './practiceApi.ts';
 export * from './sessionFile.ts';
 export * from './feedback.ts';
 export * from './historyApi.ts';
+export * from './roles.ts';
+export * from './rolesApi.ts';

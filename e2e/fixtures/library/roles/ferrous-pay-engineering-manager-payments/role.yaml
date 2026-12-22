@@ -1,0 +1,23 @@
+company: Ferrous Pay
+title: Engineering Manager, Payments
+track: em
+level_name: EM II
+level:
+  id: senior_em
+  status: suggested
+  set_by: ai
+  confidence: medium
+  rationale: '"II" usually marks the second manager step, but the posting describes a single team.'
+  evidence:
+    - source: level_name
+      text: EM II is the second step of Ferrous Pay's manager ladder
+    - source: job_description
+      text: "Manage one team of 7 engineers"
+  for_level_name: EM II
+  at: 2026-12-11T14:00:00.000Z
+stage: applied
+applied: 2026-12-10
+job_description: Manage one team of 7 engineers building card payments. Partner with risk and compliance.
+archived: false
+created: 2026-12-10T09:00:00.000Z
+updated: 2026-12-11T14:00:00.000Z

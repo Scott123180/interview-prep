@@ -1,0 +1,19 @@
+company: Kestrel Health
+title: Staff Software Engineer
+track: ic
+level_name: L6
+level:
+  id: staff
+  status: confirmed
+  set_by: you
+  at: 2026-12-10T11:00:00.000Z
+  confirmed_at: 2026-12-10T11:00:00.000Z
+stage: screening
+applied: 2026-12-08
+rounds:
+  - name: Recruiter screen
+    date: 2026-12-23
+    done: false
+archived: false
+created: 2026-12-08T10:00:00.000Z
+updated: 2026-12-10T11:00:00.000Z

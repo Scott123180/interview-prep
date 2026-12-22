@@ -83,12 +83,12 @@ describe('forJob', () => {
 });
 
 describe('view and refresh', () => {
-  it('shows test mode, fake statuses, six ready rows and the settings files', async () => {
+  it('shows test mode, fake statuses, a ready row per job and the settings files', async () => {
     const ai = await runtime();
     const view = await ai.view();
     expect(view.testMode).toBe(true);
     expect(view.providers.map((p) => p.provider)).toEqual(['claude', 'antigravity']);
-    expect(view.jobs.map((j) => j.status.state)).toEqual(Array(6).fill('ready'));
+    expect(view.jobs.map((j) => j.status.state)).toEqual(Array(7).fill('ready'));
     expect(view.personalFile.endsWith('ai.yaml')).toBe(true);
     expect(view.claudeModels).toHaveLength(4);
   });

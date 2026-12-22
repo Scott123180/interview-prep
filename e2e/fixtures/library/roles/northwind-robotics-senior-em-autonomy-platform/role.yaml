@@ -1,0 +1,54 @@
+company: Northwind Robotics
+title: Senior Engineering Manager, Autonomy Platform
+track: em
+level_name: M2
+level:
+  id: senior_em
+  status: confirmed
+  set_by: ai
+  confidence: high
+  rationale: Leading two teams of about fourteen engineers through tech leads is Senior EM scope on the app's scale.
+  evidence:
+    - source: job_description
+      text: "Lead 2 teams, ~14 engineers, through their tech leads"
+    - source: level_name
+      text: M2 is Northwind's second manager level, above M1 (one team)
+    - source: title
+      text: The title says Senior Engineering Manager
+  for_level_name: M2
+  at: 2026-12-03T09:12:00.000Z
+  confirmed_at: 2026-12-03T09:14:00.000Z
+stage: interviewing
+applied: 2026-11-28
+next:
+  date: 2027-01-14
+  label: Onsite
+rounds:
+  - name: Recruiter screen
+    date: 2026-12-02
+    done: true
+  - name: Hiring manager
+    date: 2026-12-12
+    done: true
+  - name: "Onsite: behavioral (values), people management, system design, coding, VP chat"
+    date: 2027-01-14
+    done: false
+contacts:
+  - name: J. Okafor
+    relation: Recruiter
+    email: j.okafor@northwind.example
+  - name: P. Rao
+    relation: Hiring manager, VP Engineering
+links:
+  - label: Job posting
+    url: https://northwind.example/careers/senior-em-autonomy
+job_description: |
+  Northwind Robotics builds the autonomy platform behind three lines of warehouse robots.
+
+  You will lead 2 teams, ~14 engineers, through their tech leads: fleet data pipelines and the
+  simulation platform. You own delivery across teams, on-call health and hiring in a growth year.
+  Experience scaling teams and partnering with product is a must.
+notes: Referred by A. Chen. Cares about safety culture.
+archived: false
+created: 2026-11-28T08:30:00.000Z
+updated: 2026-12-18T16:00:00.000Z
