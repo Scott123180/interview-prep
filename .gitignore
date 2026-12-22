@@ -9,3 +9,12 @@ reports/
 *.log
 .env*
 .vitest/
+
+# Speech-to-text sidecar (016)
+sidecars/stt/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Text-to-speech sidecar (017)
+sidecars/tts/.venv/

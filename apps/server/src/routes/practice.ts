@@ -2,6 +2,7 @@ import { PracticeSetupSchema, ScratchpadRequestSchema, TurnRequestSchema } from 
 import { Hono } from 'hono';
 import type { PracticeService } from '../practice/index.ts';
 import { body, ndjson, respond } from './handlers.ts';
+import { audioBody, sttFailureResponse } from './stt.ts';
 
 /** Practice sessions (specs/006-text-mock-interview/contracts/api.md). */
 export function practiceRoutes(practice: PracticeService): Hono {
@@ -10,9 +11,20 @@ export function practiceRoutes(practice: PracticeService): Hono {
     .get('/sessions/:id', (c) => respond(c, async () => c.json(await practice.get(c.req.param('id')))))
     .post('/sessions/:id/turns', (c) =>
       respond(c, async () => {
-        const { answer } = await body(c, TurnRequestSchema);
+        const { answer, recording } = await body(c, TurnRequestSchema);
         // The turn runs to its end on the server whatever happens to this response (research R2).
-        return ndjson(c, await practice.turn(c.req.param('id'), answer));
+        return ndjson(c, await practice.turn(c.req.param('id'), answer, recording));
+      }),
+    )
+    .post('/sessions/:id/recordings', (c) =>
+      respond(c, async () => {
+        const audio = await audioBody(c);
+        if ('error' in audio) return audio.error;
+        try {
+          return c.json(await practice.recordAnswer(c.req.param('id'), audio.audio, c.req.header('content-type') ?? 'audio/webm'));
+        } catch (error) {
+          return sttFailureResponse(c, error);
+        }
       }),
     )
     .post('/sessions/:id/pause', (c) => respond(c, async () => c.json(await practice.pause(c.req.param('id')))))

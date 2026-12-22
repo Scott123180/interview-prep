@@ -33,6 +33,33 @@ describe('Session page: transcript and notes', () => {
       'You: We added an automatic rollback.',
     ]);
     expect(screen.getByRole('region', { name: 'Closing' })).toHaveTextContent('Interviewer: Thanks for your time.');
+    expect(screen.queryByRole('heading', { name: 'Delivery' })).toBeNull();
+  });
+
+  it('shows a Delivery card for a session answered by voice (016)', async () => {
+    const delivery = [{ answer: 2, seconds: 90, words: 210, wpm: 140, fillers: { total: 3, counts: { um: 3 } }, pauses: { count: 1, longest: 2.5 } }];
+    api(feedbackView({ session: sessionView({ delivery }) }));
+    open();
+
+    const card = await screen.findByRole('region', { name: 'Delivery' });
+    expect(within(card).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'Answered by voice: 1 of 3 answers',
+      'Speaking time 1:30',
+      'Average pace 140 words/min',
+      'Fillers 3 (2 per minute)',
+      'Long pauses 1',
+    ]);
+  });
+
+  it('plays a kept answer recording next to its answer, and none without one (017)', async () => {
+    const delivery = [{ answer: 1, ...{ seconds: 90, words: 210, wpm: 140, fillers: { total: 3, counts: { um: 3 } }, pauses: { count: 1, longest: 2.5 } }, audio: 'audio/answer-1.webm' }, { answer: 2, ...{ seconds: 90, words: 210, wpm: 140, fillers: { total: 3, counts: { um: 3 } }, pauses: { count: 1, longest: 2.5 } } }];
+    api(feedbackView({ session: sessionView({ delivery }) }));
+    open();
+
+    const players = await screen.findAllByRole('figure', { name: 'Your answer, recorded' });
+    expect(players).toHaveLength(1);
+    expect(players[0]!.querySelector('audio')).toHaveAttribute('src', '/api/sessions/s-1/audio/answer-1.webm');
+    expect(players[0]!.previousElementSibling).toHaveTextContent(/^You:/);
   });
 
   it('shows each question’s score when graded and links to the attempts of questions that still exist', async () => {

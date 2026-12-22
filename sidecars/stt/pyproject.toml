@@ -1,0 +1,31 @@
+[project]
+name = "interview-prep-stt"
+version = "0.1.0"
+description = "Local speech-to-text sidecar for Interview Prep (faster-whisper on 127.0.0.1)"
+requires-python = ">=3.11"
+dependencies = [
+    "faster-whisper>=1.1",
+    # PyAV 19 dropped av.open(metadata_errors=...), which faster-whisper 1.2.x passes when
+    # decoding audio (same pin as ~/git/speech-to-text). Lift once faster-whisper catches up.
+    "av<19",
+]
+
+[project.optional-dependencies]
+# NVIDIA GPU acceleration (CUDA 12 runtime libraries; no system CUDA install needed).
+cuda = [
+    "nvidia-cublas-cu12",
+    "nvidia-cuda-runtime-cu12",
+    "nvidia-cudnn-cu12",
+]
+
+[dependency-groups]
+# Only what the tests need: they replace the engine and never import faster-whisper.
+test = ["pytest>=8.0"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"

@@ -72,6 +72,7 @@ describe('response schemas', () => {
       report: entry.report,
       entries: [{ speaker: 'you', kind: 'answer', question: 1, text: 'We rolled back.' }],
       review: { score: 4, comment: 'Good.', strengths: ['Roles'], gaps: [], highlights: [{ quote: 'We rolled back.', kind: 'strong', note: '' }] },
+      recordings: [{ entry: 0, file: 'answer-1.webm' }],
     };
     const list = { attempts: [attempt, { ...attempt, number: 2, review: null }] };
     expect(AttemptListSchema.parse(list)).toEqual(list);

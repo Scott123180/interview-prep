@@ -52,7 +52,7 @@ function writeFailure(error: unknown, folder: string): BankError {
 }
 
 /** Write via a hidden temporary file and a rename, so a half-written file is never loaded (research R5). */
-export async function writeFileAtomic(file: string, text: string): Promise<void> {
+export async function writeFileAtomic(file: string, text: string | Uint8Array): Promise<void> {
   const folder = dirname(file);
   const temp = join(folder, `.${basename(file)}.${randomBytes(4).toString('hex')}.tmp`);
   try {

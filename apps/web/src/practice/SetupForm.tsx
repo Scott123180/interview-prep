@@ -1,8 +1,10 @@
-import type { PracticeSetup, PracticeSource, Pushback, Question, RoleSummary } from '@interview-prep/shared';
+import type { AnswerBy, PracticeSetup, PracticeSource, Pushback, Question, RoleSummary } from '@interview-prep/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import type { RequestError } from '../api/request.ts';
 import { dataOf, useApi } from '../api/useApi.ts';
+import { type TtsAvailability, useTtsAvailability } from '../speech/index.ts';
+import { ANSWER_CHOICES, effectiveMode, type SttAvailability, useSttAvailability } from '../voice/index.ts';
 import { createSession, getQuestionsOf, getRole } from './api.ts';
 import { ChoiceGroup } from './ChoiceGroup.tsx';
 import { GENERAL, nextRound, PracticeFor } from './PracticeFor.tsx';
@@ -120,12 +122,30 @@ function Timing({ setup, change }: Omit<PartProps, 'options'>) {
         { value: 'after-each', label: 'After each answer', unavailable: 'Coming in a later feature' },
         { value: 'hints', label: 'Live coach hints', unavailable: 'Coming later' },
       ]} />
-      <ChoiceGroup legend="Answer by" name="answer-by" value="typing" onChange={() => undefined} choices={[
-        { value: 'push', label: 'Push to talk', unavailable: 'Coming in M5' },
-        { value: 'hands-free', label: 'Hands-free', unavailable: 'Coming in M5' },
-        { value: 'typing', label: 'Typing' },
-      ]} />
     </>
+  );
+}
+
+/** Answer by: voice when speech to text is available, push to talk by default (016, D-243). */
+function AnswerByChoice({ value, stt, change }: { value: AnswerBy; stt: SttAvailability; change: Change }) {
+  const choices = ANSWER_CHOICES.map((c) => (c.value === 'typing' || stt.available ? c : { ...c, unavailable: stt.available === undefined ? 'Checking…' : 'Unavailable' }));
+  const hint = stt.available === false ? <>Voice answers need speech to text. {stt.reason} Set it up in <Link to="/settings#speech-title">Settings</Link>.</> : undefined;
+  return <ChoiceGroup legend="Answer by" name="answer-by" value={value} choices={choices} onChange={(v) => change({ answerBy: v as AnswerBy })} hint={hint} />;
+}
+
+/** Interviewer voice: on by default when voices are available (017, D-270). */
+function InterviewerVoiceChoice({ value, tts, change }: { value: boolean; tts: TtsAvailability; change: Change }) {
+  const hint = tts.available === false
+    ? <>{tts.reason} <Link to="/settings#voices-title">Set up voices in Settings</Link></>
+    : "The interviewer's questions are spoken aloud, made on this computer.";
+  return (
+    <div className="field">
+      <label className="checkbox">
+        <input type="checkbox" checked={value} disabled={tts.available !== true} aria-describedby="interviewer-voice-hint" onChange={(e) => change({ interviewerVoice: e.target.checked })} />
+        Interviewer voice
+      </label>
+      <p id="interviewer-voice-hint" className="hint">{hint}</p>
+    </div>
   );
 }
 
@@ -139,6 +159,7 @@ function Refusal({ error }: { error: RequestError }) {
 }
 
 const GENERAL_PRIVACY = 'Your typed answers go to the AI provider set for the Interviewer job in Settings. Your scratchpad stays on this computer.';
+const VOICE_PRIVACY = 'Voice is transcribed on this computer; only the text you send goes to the AI provider.';
 const ROLE_PRIVACY = "Sent to the interviewer: your typed answers, and this role's company, title, level, confirmed themes and round. Your scratchpad stays on this computer.";
 
 /** The form's first values; a role from the address or an earlier setup is applied (FR-007). */
@@ -192,14 +213,23 @@ const ready = (setup: PracticeSetup) => setup.persona !== '' && !(setup.source.k
 /** The All options form (contracts/ui.md /practice; FR-002 to FR-010). */
 export function SetupForm({ options, prefill, roles }: { options: SetupOptions; prefill: Prefill; roles: readonly RoleSummary[] }) {
   const navigate = useNavigate();
-  const [start0] = useState(() => initial(options, prefill));
-  const [setup, setSetup] = useState(start0.setup);
+  // The answer mode is chosen fresh each time, not carried over from an earlier setup (D-243).
+  const [start0] = useState(() => {
+    const first = initial(options, prefill);
+    const { answerBy: _earlier, ...setup } = first.setup;
+    return { ...first, setup };
+  });
+  const [setup, setSetup] = useState<PracticeSetup>(start0.setup);
+  const stt = useSttAvailability();
+  const answerBy = effectiveMode(setup.answerBy, stt.available);
+  const tts = useTtsAvailability();
+  const interviewerVoice = tts.available === true && setup.interviewerVoice !== false;
   const role = useRoleChoice(options, setup, setSetup, start0.chosen);
   const [state, setState] = useState<{ busy: boolean; error?: RequestError }>({ busy: false });
   const change: Change = useCallback((c) => setSetup((s) => ({ ...s, ...c })), []);
   async function start() {
     setState({ busy: true });
-    const result = await createSession(setup);
+    const result = await createSession({ ...setup, answerBy, interviewerVoice });
     if (result.ok) return navigate(`/live/${encodeURIComponent(result.data.id)}`);
     setState({ busy: false, error: result.error });
   }
@@ -214,7 +244,9 @@ export function SetupForm({ options, prefill, roles }: { options: SetupOptions; 
       <InterviewerChoice {...parts} />
       <SourceChoice {...parts} prefilled={prefill.question} />
       <Timing setup={setup} change={change} />
-      <p className="hint">{role.chosen ? ROLE_PRIVACY : GENERAL_PRIVACY}</p>
+      <AnswerByChoice value={answerBy} stt={stt} change={change} />
+      <InterviewerVoiceChoice value={interviewerVoice} tts={tts} change={change} />
+      <p className="hint">{role.chosen ? ROLE_PRIVACY : GENERAL_PRIVACY}{answerBy !== 'typing' && ` ${VOICE_PRIVACY}`}</p>
       <div className="actions">
         <button type="submit" className="button-primary" disabled={state.busy || !ready(setup)}>Start interview</button>
         {state.error && <Refusal error={state.error} />}

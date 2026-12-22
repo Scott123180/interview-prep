@@ -1,4 +1,4 @@
-import type { Attempt, AttemptReview } from '@interview-prep/shared';
+import { answerRecordings, type Attempt, type AttemptReview } from '@interview-prep/shared';
 import { labelsOf, type RecordContext, reportSummary, statusOf } from './entries.ts';
 import type { ValidSession } from './sessionIndex.ts';
 
@@ -12,11 +12,14 @@ function reviewOf(session: ValidSession, number: number): AttemptReview | null {
 /** The attempts of one session: each position holding the question id (FR-020). */
 function sessionAttempts(questionId: string, session: ValidSession, ctx: RecordContext): Attempt[] {
   const { frontMatter: fm, entries, titles } = session.read.record;
+  const recorded = answerRecordings(entries, fm.delivery);
   const shared = { sessionId: session.id, startedAt: fm.started, status: statusOf(fm, ctx.running), ...labelsOf(fm, ctx.snapshot), report: reportSummary(session.report) };
   return fm.questions.flatMap((id, i) => {
     if (id !== questionId) return [];
     const number = i + 1;
-    return [{ ...shared, number, title: titles[i] ?? id, entries: entries.filter((e) => e.question === number), review: reviewOf(session, number) }];
+    const indexes = entries.flatMap((e, at) => (e.question === number ? [at] : []));
+    const recordings = indexes.flatMap((at, entry) => (recorded.has(at) ? [{ entry, file: recorded.get(at)! }] : []));
+    return [{ ...shared, number, title: titles[i] ?? id, entries: indexes.map((at) => entries[at]!), review: reviewOf(session, number), recordings }];
   });
 }
 

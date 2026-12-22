@@ -41,6 +41,26 @@ async function showComingUpNumber(page: Page) {
   await expect(page.getByText(/^Your coach is writing/)).toHaveCount(0);
 }
 
+/** A live voice answer in review (016): fake speech to text and Chromium's fake microphone. */
+async function voiceAnswerInReview(page: Page) {
+  await page.getByRole('radio', { name: '1 question' }).check();
+  await page.getByRole('button', { name: 'Start interview' }).click();
+  const voice = page.getByRole('region', { name: 'Voice answer' });
+  await voice.getByRole('button', { name: 'Start answering' }).click();
+  await expect(voice.getByLabel('Recording time')).toHaveText('0:01');
+  await voice.getByRole('button', { name: 'Stop recording' }).click();
+  await expect(page.getByRole('region', { name: 'Review before sending' })).toBeVisible();
+}
+
+/** A live interview with the interviewer voice on and its first turn spoken (017). */
+async function interviewerSpeaking(page: Page) {
+  await page.getByRole('radio', { name: '1 question' }).check();
+  await page.getByRole('button', { name: 'Start interview' }).click();
+  const voice = page.getByRole('region', { name: 'Interviewer voice' });
+  await expect(voice.getByRole('checkbox', { name: "Speak the interviewer's turns" })).toBeChecked();
+  await expect(voice.getByRole('button', { name: 'Replay' })).toBeEnabled({ timeout: 10_000 });
+}
+
 /** Sub-screens of built screens: question bank (003), session page, feedback and attempts (007, 008). */
 export const subScreens: SubScreen[] = [
   { id: 'question-bank-collections', path: '/question-bank?tab=collections', heading: 'Question bank' },
@@ -65,4 +85,28 @@ export const subScreens: SubScreen[] = [
   { id: 'today-coming-up', path: '/today', heading: 'Today', prepare: showComingUpNumber },
   // A fixture check-in (015, e2e/fixtures/plan-library/coach/) with the coach's proposed plan change.
   { id: 'coach-conversation', path: '/coach/2026-12-22-check-in-next-week-is-christmas-i-can', heading: 'Coach', prepare: (page) => expect(page.getByRole('region', { name: 'Proposed plan change' }).getByRole('button', { name: 'Apply' })).toBeVisible() },
+  // Voice answers (016): a transcript in review with its delivery, and Settings › Speech to text.
+  { id: 'live-voice-review', path: '/practice?tab=all', heading: 'Practice', prepare: voiceAnswerInReview },
+  { id: 'settings-speech', path: '/settings#speech-title', heading: 'Settings', prepare: async (page) => {
+    const section = page.getByRole('region', { name: 'Speech to text' });
+    await expect(section).toContainText('Ready (test mode)');
+    await section.scrollIntoViewIfNeeded();
+  } },
+  // Spoken voice (017): the live voice controls, Settings › Voices and Privacy, a kept answer replay.
+  { id: 'live-interviewer-voice', path: '/practice?tab=all', heading: 'Practice', prepare: interviewerSpeaking },
+  { id: 'settings-voices', path: '/settings#voices-title', heading: 'Settings', prepare: async (page) => {
+    const section = page.getByRole('region', { name: 'Voices' });
+    await expect(section).toContainText('Ready (test mode)');
+    await section.scrollIntoViewIfNeeded();
+  } },
+  { id: 'settings-privacy', path: '/settings#privacy-title', heading: 'Settings', prepare: async (page) => {
+    const section = page.getByRole('region', { name: 'Privacy' });
+    await expect(section).toContainText(/Saved audio: \d+ recording/);
+    await section.scrollIntoViewIfNeeded();
+  } },
+  { id: 'history-replay', path: `/history/${GRADED}`, heading: /^Behavioral mock — /, prepare: async (page) => {
+    const player = page.getByRole('figure', { name: 'Your answer, recorded' });
+    await expect(player).toBeVisible();
+    await player.scrollIntoViewIfNeeded();
+  } },
 ];

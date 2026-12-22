@@ -28,7 +28,7 @@ export const destinations: readonly Destination[] = [
   destination('history', 'History', 'Every session by week, with filters, transcript search, the full transcript and attempt comparison.', null),
   destination('coach', 'Coach', 'Talk with your coach by voice or text: ask, check in, debrief, and apply the plan changes it proposes.', null),
   destination('inbox', 'Inbox', 'Drop or paste job descriptions, emails and notes, and apply or dismiss the suggestions taken from them.', null),
-  destination('settings', 'Settings', 'Where your library lives. AI providers, voices and privacy settings arrive in later milestones.', null),
+  destination('settings', 'Settings', 'Your library folder, the AI per job, speech to text, voices and privacy.', null),
 ];
 
 function isUnder(pathname: string, prefix: string): boolean {

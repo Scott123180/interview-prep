@@ -1,5 +1,9 @@
 import {
   type AiUsedInfo,
+  computeDelivery,
+  type DeliveryEntry,
+  type RecordingView,
+  type Transcript,
   MAX_FOLLOW_UPS,
   type PracticeSetup,
   type Question,
@@ -41,7 +45,20 @@ export interface LiveSessionDeps {
   now(): number;
   /** Called once when the session stops being active (closing turn or End), after it is saved (011). */
   onEnded?: ((view: SessionView) => Promise<void>) | undefined;
+  /** Voice answers (016): the filler list and whether to keep audio. */
+  voice?: { fillers(): readonly string[]; keepAudio(): Promise<boolean> } | undefined;
 }
+
+/** A transcribed recording held until the answer that sends it (research R5, D-249). */
+export interface PendingRecording {
+  id: string;
+  bytes: Uint8Array;
+  mime: string;
+  transcript: Transcript;
+}
+
+const AUDIO_EXTENSIONS: Record<string, string> = { 'audio/ogg': 'ogg', 'audio/mp4': 'm4a', 'audio/wav': 'wav', 'audio/x-wav': 'wav' };
+const audioExtension = (mime: string) => AUDIO_EXTENSIONS[mime.split(';')[0]!.trim().toLowerCase()] ?? 'webm';
 
 type FileStatus = SessionFrontMatter['status'];
 
@@ -68,6 +85,8 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
   let generation = 0;
   let running: Promise<void> = Promise.resolve();
   let scratchpad = '';
+  let recording: PendingRecording | undefined;
+  const delivery: DeliveryEntry[] = [];
 
   const elapsed = () => {
     const end = endedAt ?? deps.now();
@@ -93,6 +112,9 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
       questions: questions.slice(0, asked).map((q) => q.id),
       ...(setup.role ? { role: setup.role.slug } : {}),
       ...(setup.role?.round ? { round: setup.role.round } : {}),
+      ...(setup.answerBy ? { answer_by: setup.answerBy } : {}),
+      ...(setup.interviewerVoice !== undefined ? { interviewer_voice: setup.interviewerVoice } : {}),
+      delivery: [...delivery],
     };
   }
 
@@ -120,6 +142,7 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
       questions: questions.slice(0, asked).map((q) => ({ id: q.id, title: q.title })),
       scratchpad,
       failure,
+      delivery: [...delivery],
     };
   }
 
@@ -204,8 +227,34 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
     if (phase === 'interviewer' && answer !== undefined) throw refuse('invalid_request', 'Wait for the interviewer before answering.');
   }
 
+  /** The delivery entry of a voice answer; its audio is written only when keep audio is on (FR-022). */
+  async function deliveryEntry(answer: string, held: PendingRecording, number: number): Promise<DeliveryEntry> {
+    const metrics = computeDelivery(answer, held.transcript, deps.voice?.fillers() ?? []);
+    // A failed settings read must not fail the turn after the answer is already recorded.
+    const keep = await (deps.voice?.keepAudio() ?? Promise.resolve(false)).catch((error: unknown) => {
+      console.error('Reading the keep audio setting failed', error);
+      return false;
+    });
+    if (!keep) return { answer: number, ...metrics };
+    const audio = `audio/answer-${number}.${audioExtension(held.mime)}`;
+    try {
+      await deps.store.writeAudio(init.id, audio, held.bytes);
+      return { answer: number, ...metrics, audio };
+    } catch (error) {
+      console.error('Saving the answer audio failed', error);
+      return { answer: number, ...metrics };
+    }
+  }
+
+  function heldRecording(id: string | undefined): PendingRecording | undefined {
+    if (id === undefined) return undefined;
+    if (recording?.id !== id) throw refuse('invalid_request', 'That recording is no longer available. Record your answer again.');
+    return recording;
+  }
+
   /** Record the answer and decide the message for the interviewer's next turn. */
-  async function prepare(answer: string | undefined): Promise<{ step: Step; message: string }> {
+  async function prepare(answer: string | undefined, recordingId?: string): Promise<{ step: Step; message: string }> {
+    const held = heldRecording(recordingId);
     if (answer === undefined) return pending ?? { step: 'open', message: await deps.prompts.open(questions[0]!) };
     const late = timeUp();
     const step = nextStep({ asked, planned: questions.length, followUps, timeUp: late });
@@ -213,6 +262,11 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
     const message = await deps.prompts.afterAnswer(answer, { step: step as Exclude<Step, 'open'>, followUpsLeft: MAX_FOLLOW_UPS - followUps, current: questions[asked - 1]!, next: questions[asked], nextNumber: asked + 1, timeUp: late });
     if (status !== 'active') throw refuse('session_ended', 'This interview has ended.');
     entries.push({ speaker: 'you', kind: 'answer', question: asked, text: answer });
+    // Any answer ends the turn's recording: a typed answer must not leave one for the next question.
+    recording = undefined;
+    if (held) {
+      delivery.push(await deliveryEntry(answer, held, entries.filter((e) => e.speaker === 'you').length));
+    }
     phase = 'interviewer';
     pending = { step, message };
     await persist();
@@ -220,11 +274,11 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
   }
 
   /** Start the interviewer's next turn; its events stream from the returned channel (FR-014, FR-022, FR-023). */
-  async function startTurn(answer?: string): Promise<AsyncIterable<TurnEvent>> {
+  async function startTurn(answer?: string, recordingId?: string): Promise<AsyncIterable<TurnEvent>> {
     checkCanTurn(answer);
     busy = true;
     try {
-      pending = await prepare(answer);
+      pending = await prepare(answer, recordingId);
     } catch (error) {
       busy = false;
       throw error;
@@ -265,10 +319,23 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
     endedAt = deps.now();
     pending = undefined;
     failure = null;
+    recording = undefined;
     await dropConversation();
     await persist();
     await deps.onEnded?.(view());
     return view();
+  }
+
+  /** May a recording be made now? The same rules as sending an answer (contracts/api.md). */
+  function checkCanRecord(): void {
+    checkCanTurn('');
+  }
+
+  /** Hold a transcribed recording (replacing any earlier one) and describe it. */
+  function holdRecording(held: PendingRecording): RecordingView {
+    checkCanRecord();
+    recording = held;
+    return { id: held.id, transcript: held.transcript, delivery: computeDelivery(held.transcript.text, held.transcript, deps.voice?.fillers() ?? []) };
   }
 
   async function saveScratchpad(text: string): Promise<string> {
@@ -277,7 +344,7 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
     return iso(deps.now());
   }
 
-  return { view, persist, startTurn, pause, resume, end, saveScratchpad, idle: () => running };
+  return { view, persist, startTurn, pause, resume, end, saveScratchpad, checkCanRecord, holdRecording, idle: () => running };
 }
 
 export type LiveSession = ReturnType<typeof createLiveSession>;

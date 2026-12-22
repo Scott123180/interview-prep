@@ -30,6 +30,15 @@ describe('QuestionReview', () => {
     expect(within(review).getByText(/Say what changed\./)).toBeInTheDocument();
   });
 
+  it('plays the kept recording of an answer (017)', () => {
+    const metrics = { seconds: 90, words: 210, wpm: 140, fillers: { total: 3, counts: { um: 3 } }, pauses: { count: 1, longest: 2.5 } };
+    show({ session: session({ delivery: [{ answer: 2, ...metrics, audio: 'audio/answer-2.wav' }] }) });
+    const review = screen.getByRole('group', { name: /Q1 · Managing an underperformer/ });
+    const players = within(review).getAllByRole('figure', { name: 'Your answer, recorded' });
+    expect(players).toHaveLength(1);
+    expect(players[0]!.querySelector('audio')).toHaveAttribute('src', '/api/sessions/s-1/audio/answer-2.wav');
+  });
+
   it('shows strengths, gaps, the coach comment and the stronger outline', () => {
     show();
 

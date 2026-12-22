@@ -33,8 +33,8 @@ built-in file overrides it.
 - Tests are fast and in one runner: Vitest runs both apps in-process. Hono's `app.request()` tests
   routes without opening ports.
 - The cost is that local speech models (faster-whisper, Piper) are Python. Voice arrives in M5 as
-  a small local sidecar behind the STT/TTS interfaces, reusing `~/git/speech-to-text`. That
-  sidecar is the only Python in the project.
+  two small local sidecars behind the STT and TTS interfaces (`sidecars/stt`, `sidecars/tts`),
+  reusing `~/git/speech-to-text`. They are the only Python in the project.
 
 ## Storage: files, plus an in-memory index
 
@@ -290,6 +290,67 @@ call (`claude --version`, `claude auth status --json`, `agy --version`, `agy usa
 outside `test:all`; set `AI_PROVIDER=fake` (and optionally `AI_FAKE_SCRIPT=<yaml>`) for the fake
 provider.
 
+## Voice: local speech to text (feature 016)
+
+- **Sidecar.** `sidecars/stt/` is a uv project (Python 3.12, faster-whisper; `uv sync --project
+  sidecars/stt`, plus `--extra cuda` on NVIDIA computers). It is a stdlib HTTP server bound to
+  127.0.0.1 on a free port, announced as one JSON line on stdout; it exits when its stdin closes.
+  `GET /health` reports the model state, `POST /transcribe` takes audio bytes and returns text,
+  segments and word timings, `POST /download` fetches a model only when asked. The model loads
+  lazily: CUDA float16, then int8_float16, then CPU int8 for device `auto`; pip-installed NVIDIA
+  libraries are preloaded. Adapted from `~/git/speech-to-text` (credited in the source).
+- **Server.** `apps/server/src/stt/` is the only code that knows the sidecar. Its interface is
+  `createSttRuntime(...)` with an `SttProvider` (`local` or `fake`, picked by `STT_PROVIDER=fake`
+  and `STT_FAKE_SCRIPT=<yaml>`). It runs the sidecar's `.venv` Python as a managed child on first
+  use (or at launch when the setting says so), restarts it on demand, and turns every problem into
+  a typed `SttFailure` (not installed with the setup command, model download needed, crashed,
+  timeout, no GPU). There is no cloud speech to text and no fallback to one.
+- **Browser.** The live screen records with MediaRecorder, measures the level for the meter and
+  the hands-free silence detection, and posts the recording to
+  `POST /api/sessions/:id/recordings`. The server transcribes it and holds it until the answer is
+  sent; the audio is written to `sessions/<id>/audio/answer-<n>.webm` only when "Keep the audio"
+  is on. Audio never leaves the machine and never goes to an AI provider.
+- **Delivery.** Fillers (`config/fillers.yaml`), pace, length and long pauses are computed in
+  `packages/shared/src/delivery.ts` from the transcript and word timings, and saved per voice
+  answer in the session file's front matter (`delivery:`).
+- **Settings.** Defaults in `config/stt.yaml`, personal values in `stt.yaml` beside the app config.
+- **Tests.** pytest tests mock the engine and run in `test:all` in a throwaway environment holding
+  only pytest; Node tests use a fake sidecar process and the fake provider; E2E uses the fake
+  provider and Chromium's fake microphone, headless. `npm run smoke:stt` is the opt-in live check
+  on a bundled WAV.
+
+## Voice: spoken voice (feature 017)
+
+- **Sidecar.** `sidecars/tts/` is a second uv project (piper-tts; `uv sync --project sidecars/tts`)
+  with the same protocol as the speech to text sidecar: 127.0.0.1, a free port announced on
+  stdout, exit on stdin EOF, exit code 3 when Piper is missing (D-259, D-264). `GET /health`,
+  `GET /voices` and `POST /synthesize` (`{text, voice, speed}` → WAV). Voices are `<id>.onnx` plus
+  `<id>.onnx.json` in `voices_dir` (default `~/.local/share/piper-voices`); up to three stay
+  loaded. Patterns from open-language's Piper provider (credited in the source).
+- **Shared process code.** `apps/server/src/sidecar/` holds what both sidecars share: the
+  launcher (handshake, requests returning JSON or bytes, injected typed failures), the managed
+  lifecycle (start once, relaunch on a settings change, crash bookkeeping) and the uv, venv and
+  package probes.
+- **Server.** `apps/server/src/tts/` is the only code that knows the TTS sidecar. Its interface is
+  `createTtsRuntime(...)` with a `TtsProvider` (`local` or `fake`, picked by `TTS_PROVIDER=fake`
+  and `TTS_FAKE_SCRIPT=<yaml>`). It resolves the interviewer and coach voices (automatic picks an
+  English voice only; a picked voice that is gone is reported, never replaced), cleans the text,
+  caches the WAV under `$XDG_CACHE_HOME/interview-prep/tts/` keyed by voice, speed and text
+  (pruned above 100 MB, D-268), and turns every problem into a typed `TtsFailure`. A voice is
+  downloaded only when "Download voice" is pressed (D-262, D-266). No cloud TTS, no fallback.
+- **Browser.** `apps/web/src/speech/` plays every spoken sentence through one shared audio
+  element (D-269). The interviewer's turns are split into sentences while they stream and fetched
+  ahead (D-265); the microphone opens only after playback is stopped, and hands-free waits for it
+  to end (D-271). "Listen to feedback" reads a summary built from the report, with no AI call
+  (D-260). Kept answer audio plays from `GET /api/sessions/:id/audio/:file`.
+- **Privacy.** Settings › Privacy holds the keep-audio setting, the saved audio count and "Delete
+  all saved audio" (removes each ended session's `audio/` folder and the `audio` keys, D-263).
+- **Settings.** Defaults in `config/tts.yaml`, personal values in `tts.yaml` beside the app config;
+  both speech settings files are saved as patches (D-267).
+- **Tests.** pytest mocks Piper and runs in `test:all`; Node tests use fake launchers and the fake
+  provider; E2E uses the fake provider (silent WAVs) with Chromium's autoplay allowed, headless.
+  `npm run smoke:tts` is the opt-in live check with the installed voices; it never downloads.
+
 ## System design diagrams: you really draw
 
 The system design wireframe's canvas becomes a real drawing surface: the embedded **Excalidraw**
@@ -322,7 +383,7 @@ with a timeout, a temporary directory and no network, decided in the M7 spec.
 | `npm run test:changed` | `vitest related` for changed files | While developing (TDD loop) |
 | `npm test` | All Vitest projects (web + server + shared) | Before a commit |
 | `npm run test:e2e` | Playwright, headless, parallel, against `AI_PROVIDER=fake` and a temporary library | When a screen changes (single spec), and at feature end |
-| `npm run test:all` | typecheck + lint + Vitest + Playwright, prints duration, fails above 300 s | Feature done, milestone gate |
+| `npm run test:all` | typecheck + lint + Vitest + Playwright + both speech sidecars' pytest, prints duration, fails above 300 s | Feature done, milestone gate |
 | `npm run screenshots` | Headless Playwright captures of each screen into `docs/milestones/MN/` | Milestone gate |
 
 Playwright config is `headless: true` with no `--headed` or `--ui` scripts, so it never opens a

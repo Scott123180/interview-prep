@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUDGET_MS, budgetVerdict, countPlaywrightSkipped, countVitestSkipped, formatDuration } from './test-all-lib.ts';
+import { BUDGET_MS, budgetVerdict, countPlaywrightSkipped, countPytestSkipped, countVitestSkipped, findUvPath, formatDuration } from './test-all-lib.ts';
 
 describe('countVitestSkipped', () => {
   it('counts pending and todo tests from the Vitest JSON report', () => {
@@ -34,5 +34,19 @@ describe('budgetVerdict', () => {
 describe('formatDuration', () => {
   it('formats milliseconds as seconds with one decimal', () => {
     expect(formatDuration(12_345)).toBe('12.3 s');
+  });
+});
+
+describe('speech sidecar tests (016)', () => {
+  it('finds uv on PATH first, then in ~/.local/bin', () => {
+    const files = new Set(['/usr/bin/uv', '/home/me/.local/bin/uv']);
+    expect(findUvPath({ PATH: '/usr/bin:/bin' }, '/home/me', (f) => files.has(f))).toBe('/usr/bin/uv');
+    expect(findUvPath({ PATH: '/bin' }, '/home/me', (f) => files.has(f))).toBe('/home/me/.local/bin/uv');
+    expect(findUvPath({}, '/nobody', (f) => files.has(f))).toBeUndefined();
+  });
+
+  it('counts skipped pytest tests from the summary', () => {
+    expect(countPytestSkipped('29 passed in 0.22s')).toBe(0);
+    expect(countPytestSkipped('28 passed, 1 skipped in 0.2s')).toBe(1);
   });
 });

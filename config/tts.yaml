@@ -1,0 +1,16 @@
+# Voices (feature 017, D-267). Read only: the app never writes it.
+# Your choices from Settings › Voices are saved to tts.yaml next to the app config
+# (~/.config/interview-prep/tts.yaml by default) and override these key by key.
+#
+# Voices are made on this computer with Piper (a local sidecar). No text or audio leaves it.
+#
+# interviewer_voice: auto, or an installed voice id such as en_US-ryan-medium
+# coach_voice:       auto (a different English voice than the interviewer's when one is installed), or a voice id
+# speed:             0.7 (slower) to 1.3 (faster), in steps of 0.1
+# voices_dir:        the folder holding <id>.onnx and <id>.onnx.json voice files
+# start_at_launch:   start the sidecar when the app starts, instead of at the first spoken turn
+interviewer_voice: auto
+coach_voice: auto
+speed: 1.0
+voices_dir: ~/.local/share/piper-voices
+start_at_launch: false

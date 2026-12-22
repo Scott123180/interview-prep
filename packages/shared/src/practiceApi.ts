@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { EffortSchema, FailureKindSchema, PROVIDER_IDS } from './aiApi.ts';
 import { EntityIdSchema, LevelIdSchema, PushbackLevels } from './content.ts';
 import { PersonaSchema } from './contentApi.ts';
+import { DeliveryEntrySchema } from './delivery.ts';
 
 /** Practice setup, live session view and turn events (specs/006-text-mock-interview/data-model.md). */
 
@@ -36,6 +37,11 @@ export const PracticeRoleSchema = z.object({
 });
 export type PracticeRole = z.infer<typeof PracticeRoleSchema>;
 
+/** How the person answers (016): typing, or voice by push-to-talk or hands-free. */
+export const ANSWER_MODES = ['typing', 'push-to-talk', 'hands-free'] as const;
+export const AnswerBySchema = z.enum(ANSWER_MODES);
+export type AnswerBy = z.infer<typeof AnswerBySchema>;
+
 export const PracticeSetupSchema = z.object({
   type: EntityIdSchema,
   level: LevelIdSchema,
@@ -45,6 +51,10 @@ export const PracticeSetupSchema = z.object({
   length: SessionLengthSchema,
   feedback: FeedbackTimingSchema,
   role: PracticeRoleSchema.optional(),
+  /** Absent means typing (sessions before 016). */
+  answerBy: AnswerBySchema.optional(),
+  /** Speak the interviewer's turns (017); absent means off (sessions before 017). */
+  interviewerVoice: z.boolean().optional(),
 });
 export type PracticeSetup = z.infer<typeof PracticeSetupSchema>;
 
@@ -111,6 +121,8 @@ export const SessionViewSchema = z.object({
   questions: z.array(z.object({ id: z.string(), title: z.string() })),
   scratchpad: z.string(),
   failure: TurnFailureSchema.nullable(),
+  /** Delivery of each voice answer (016); absent or empty when every answer was typed. */
+  delivery: z.array(DeliveryEntrySchema).optional(),
 });
 export type SessionView = z.infer<typeof SessionViewSchema>;
 
@@ -122,7 +134,13 @@ export const TurnEventSchema = z.discriminatedUnion('type', [
 ]);
 export type TurnEvent = z.infer<typeof TurnEventSchema>;
 
-export const TurnRequestSchema = z.object({ answer: z.string().trim().min(1, 'Type an answer first.').max(MAX_ANSWER_LENGTH, `Answers are limited to ${MAX_ANSWER_LENGTH.toLocaleString('en')} characters.`).optional() });
+export const TurnRequestSchema = z
+  .object({
+    answer: z.string().trim().min(1, 'Type an answer first.').max(MAX_ANSWER_LENGTH, `Answers are limited to ${MAX_ANSWER_LENGTH.toLocaleString('en')} characters.`).optional(),
+    /** The held voice recording this answer came from (016). */
+    recording: z.string().min(1).max(64).optional(),
+  })
+  .refine((r) => r.recording === undefined || r.answer !== undefined, { message: 'Send the reviewed text with the recording.', path: ['answer'] });
 export type TurnRequest = z.infer<typeof TurnRequestSchema>;
 
 export const ScratchpadRequestSchema = z.object({ text: z.string().max(MAX_SCRATCHPAD_LENGTH, `The scratchpad is limited to ${MAX_SCRATCHPAD_LENGTH.toLocaleString('en')} characters.`) });

@@ -51,7 +51,7 @@ async function renderLoaded(handler: Handler = () => viewWith()) {
 }
 
 describe('AiSection', () => {
-  it('shows the CLI lines, one row per job with its settings, and the later rows', async () => {
+  it('shows the CLI lines, one row per job with its settings, and the speech rows', async () => {
     await renderLoaded(() => viewWith({ providers: [provider('claude', { message: 'Signed in · 2.1.353' }), provider('antigravity', { installed: false, problem: 'not_installed', message: 'Not installed.', models: null })] }));
     const region = screen.getByRole('region', { name: 'AI, per job' });
     expect(within(region).getByText('Claude Code CLI:').parentElement).toHaveTextContent('Signed in · 2.1.353');
@@ -60,8 +60,11 @@ describe('AiSection', () => {
     expect(screen.getByRole('combobox', { name: 'Grader effort' })).toHaveValue('high');
     expect(screen.getByRole('combobox', { name: 'Interviewer effort' })).toHaveValue('low');
     expect(screen.getByRole('row', { name: /Company research/ })).toHaveTextContent('web tools');
-    expect(screen.getByRole('row', { name: /Speech to text/ })).toHaveTextContent('later');
-    expect(screen.getByRole('row', { name: /Voices/ })).toHaveTextContent('later');
+    const speech = screen.getByRole('row', { name: /Speech to text/ });
+    expect(within(speech).getByRole('link', { name: 'see Speech to text below' })).toHaveAttribute('href', '#speech-title');
+    const voices = screen.getByRole('row', { name: /Voices/ });
+    expect(within(voices).getByRole('link', { name: 'see Voices below' })).toHaveAttribute('href', '#voices-title');
+    expect(voices).toHaveTextContent('Piper');
   });
 
   it('states what leaves the machine and that there is no silent fallback', async () => {

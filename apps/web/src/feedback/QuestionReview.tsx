@@ -1,5 +1,7 @@
-import type { ReportQuestion, SessionView } from '@interview-prep/shared';
+import { answerRecordings, type ReportQuestion, type SessionView } from '@interview-prep/shared';
+import { Fragment } from 'react';
 import { Link } from 'react-router';
+import { AnswerAudio } from '../speech/index.ts';
 import { highlightSegments } from './highlight.ts';
 import { retryLink } from './retry.ts';
 
@@ -63,14 +65,20 @@ interface ReviewProps {
 
 /** One answered question: highlights, coach comment, stronger outline, retry (FR-017, FR-018). */
 export function QuestionReview({ question, session, exists, primary }: ReviewProps) {
-  const answers = session.transcript.filter((e) => e.kind === 'answer' && e.question === question.number);
+  const recordings = answerRecordings(session.transcript, session.delivery ?? []);
+  const answers = session.transcript.flatMap((e, at) => (e.kind === 'answer' && e.question === question.number ? [{ text: e.text, file: recordings.get(at) }] : []));
   const retry = retryLink(session.setup, question.id, exists);
   const label = `Q${question.number} · ${question.title}`;
   return (
     <details className="card review" open={question.score < 4} aria-label={`${label}, ${question.score} out of 5`} role="group">
       <summary className="review-summary"><span>{label}</span><b className={question.score >= 4 ? 'score-ok' : 'score-low'}>{question.score}/5</b></summary>
       <h4 className="review-label">Your answer</h4>
-      {answers.map((a, i) => <Answer key={i} text={a.text} question={question} />)}
+      {answers.map((a, i) => (
+        <Fragment key={i}>
+          <Answer text={a.text} question={question} />
+          {a.file && <AnswerAudio sessionId={session.id} file={a.file} />}
+        </Fragment>
+      ))}
       <Notes question={question} />
       <div className="review-grid">
         <Points title="Strengths" items={question.strengths} />

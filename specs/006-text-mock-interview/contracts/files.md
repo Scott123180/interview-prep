@@ -84,3 +84,9 @@ Seeded: `friendly-recruiter` (low), `hiring-manager` (medium), `bar-raiser` (hig
 
 Turn markers the system prompt asks for: `[[FOLLOW_UP]]`, `[[NEXT]]`, `[[END]]` at the very start
 of a reply (D-075).
+
+## Later additions
+
+- Feature 016 (voice answers) adds two optional front matter keys, `answer_by` and `delivery`
+  (one entry per voice answer), and an optional `audio/` folder beside `session.md`. Files without
+  them read exactly as before. See `specs/016-voice-answers/contracts/files.md`.

@@ -1,0 +1,6 @@
+# Fake text to speech for E2E and the gate screenshots (017): two English voices, ready.
+# Each sentence becomes a short silent WAV (0.15 s plus 0.03 s per word); no Piper, no model.
+state: ready
+voices:
+  - en_US-lessac-medium
+  - en_US-amy-medium

@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import { EntityIdSchema, LevelIdSchema } from './content.ts';
+import { DeliveryEntrySchema } from './delivery.ts';
 import {
   AiUsedSchema,
+  AnswerBySchema,
   FeedbackTimingSchema,
   PracticeSourceSchema,
   PushbackSchema,
@@ -40,6 +42,11 @@ export const SessionFrontMatterSchema = z.object({
   /** The role the session was for and its round (011). */
   role: EntityIdSchema.optional(),
   round: z.string().trim().min(1).max(ROUND_MAX).optional(),
+  /** How the session was answered and the delivery of each voice answer (016). */
+  answer_by: AnswerBySchema.optional(),
+  /** The interviewer's turns were spoken (017). */
+  interviewer_voice: z.boolean().optional(),
+  delivery: z.array(DeliveryEntrySchema).default([]),
 });
 export type SessionFrontMatter = z.infer<typeof SessionFrontMatterSchema>;
 

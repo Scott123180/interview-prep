@@ -1,0 +1,4 @@
+# Fake speech to text for E2E and screenshots (STT_PROVIDER=fake). Every recording is heard as this
+# text; the fake times each word 0.35 s apart, and "--" marks a 2.5 s pause (a long pause).
+transcripts:
+  - text: Um, the situation was a launch date disagreement -- and I brought data to the team, you know.

@@ -1,9 +1,12 @@
 #!/usr/bin/env node
-// Full check (constitution II): typecheck, lint, unit + integration, headless E2E.
+// Full check (constitution II): typecheck, lint, unit + integration, headless E2E, and the speech
+// sidecars' pytest tests (016 speech to text, 017 voices; engines mocked, run with only pytest
+// installed, so no model loads).
 // Prints per-step and total wall-clock time. Fails on any failure, any skipped test, or >= 300 s.
 import { spawn } from 'node:child_process';
-import { mkdirSync, readFileSync } from 'node:fs';
-import { budgetVerdict, countPlaywrightSkipped, countVitestSkipped, formatDuration } from './lib/test-all-lib.ts';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { budgetVerdict, countPlaywrightSkipped, countPytestSkipped, countVitestSkipped, findUvPath, formatDuration } from './lib/test-all-lib.ts';
 
 const BIN = 'node_modules/.bin';
 const VITEST_REPORT = 'reports/vitest.json';
@@ -26,10 +29,21 @@ function step(name, command, args, env = {}) {
   });
 }
 
-function skippedProblems() {
+function skippedProblems(pytestOutputs) {
   const vitest = countVitestSkipped(JSON.parse(readFileSync(VITEST_REPORT, 'utf8')));
   const playwright = countPlaywrightSkipped(JSON.parse(readFileSync(PLAYWRIGHT_REPORT, 'utf8')));
-  return [vitest && `${vitest} skipped Vitest test(s)`, playwright && `${playwright} skipped Playwright test(s)`].filter(Boolean);
+  const pytest = pytestOutputs.reduce((sum, output) => sum + countPytestSkipped(output), 0);
+  return [vitest && `${vitest} skipped Vitest test(s)`, playwright && `${playwright} skipped Playwright test(s)`, pytest && `${pytest} skipped pytest test(s)`].filter(Boolean);
+}
+
+/** A sidecar's tests in a throwaway environment holding only pytest; the sidecar's own .venv is untouched. */
+function pytestStep(name, dir) {
+  const uv = findUvPath(process.env, homedir(), existsSync);
+  if (!uv) {
+    console.log(`FAIL  ${name.padEnd(10)} uv is not installed: curl -LsSf https://astral.sh/uv/install.sh | sh`);
+    return Promise.resolve({ name, ok: false, output: '' });
+  }
+  return step(name, uv, ['run', '--directory', dir, '--frozen', '--isolated', '--only-group', 'test', 'pytest', '-q', '-rs']);
 }
 
 mkdirSync('reports', { recursive: true });
@@ -39,9 +53,11 @@ const results = await Promise.all([
   step('lint', `${BIN}/eslint`, ['--max-warnings', '0', '.']),
   step('vitest', `${BIN}/vitest`, ['run', '--reporter=default', '--reporter=json', `--outputFile.json=${VITEST_REPORT}`]),
   step('e2e', `${BIN}/playwright`, ['test', '--reporter=list,json'], { PLAYWRIGHT_JSON_OUTPUT_NAME: PLAYWRIGHT_REPORT }),
+  pytestStep('pytest:stt', 'sidecars/stt'),
+  pytestStep('pytest:tts', 'sidecars/tts'),
 ]);
 const failures = results.filter((r) => !r.ok).map((r) => `${r.name} failed`);
-const skipped = failures.length ? [] : skippedProblems();
+const skipped = failures.length ? [] : skippedProblems(results.filter((r) => r.name.startsWith('pytest')).map((r) => r.output));
 const verdict = budgetVerdict(performance.now() - started);
 
 console.log(`\n${verdict.message}`);

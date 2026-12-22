@@ -22,7 +22,9 @@
     "screenshots": "node scripts/screenshots.mjs",
     "lint": "eslint --max-warnings 0 .",
     "typecheck": "tsc --noEmit -p tsconfig.json && npm run typecheck --workspaces --if-present",
-    "smoke:ai": "tsx scripts/smoke-ai.ts"
+    "smoke:ai": "tsx scripts/smoke-ai.ts",
+    "smoke:stt": "tsx scripts/smoke-stt.ts",
+    "smoke:tts": "tsx scripts/smoke-tts.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

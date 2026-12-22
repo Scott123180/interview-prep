@@ -70,6 +70,8 @@ export const ApiErrorCodes = [
   'coach_busy',
   'nothing_to_retry',
   'invalid_file',
+  'stt_failed',
+  'tts_failed',
 ] as const;
 export type ApiErrorCode = (typeof ApiErrorCodes)[number];
 

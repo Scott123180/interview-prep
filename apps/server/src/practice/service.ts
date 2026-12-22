@@ -1,6 +1,8 @@
-import { LATER_TYPES, type Level, type Persona, type PracticeSetup, type Question, type SessionView, type TurnEvent } from '@interview-prep/shared';
+import { LATER_TYPES, type Level, type RecordingView, type Persona, type PracticeSetup, type Question, type SessionView, type TurnEvent } from '@interview-prep/shared';
 import type { RoleService } from '../roles/index.ts';
 import type { AiRuntime } from '../ai/index.ts';
+import type { SttRuntime } from '../stt/index.ts';
+import { randomUUID } from 'node:crypto';
 import type { ContentLibrary } from '../content/index.ts';
 import { practicedQuestionIds } from '../questionBank/index.ts';
 import { invalidSetup, PracticeError, sessionNotFound } from './errors.ts';
@@ -20,6 +22,8 @@ export interface PracticeServiceOptions {
   random?: () => number;
   /** Roles for "Practice for" (011): read a role, and record a practiced session on its timeline. */
   roles?: Pick<RoleService, 'get' | 'recordPractice'>;
+  /** Speech to text for voice answers (016). */
+  stt?: Pick<SttRuntime, 'transcribe' | 'keepAudio' | 'fillers'> | undefined;
 }
 
 interface Resolved {
@@ -80,7 +84,7 @@ export function createPracticeService(options: PracticeServiceOptions) {
     const startedAt = now();
     const { id, file } = await store.allocate(new Date(startedAt), setup.type, setup.persona);
     const labels = { type: resolved.typeName, level: resolved.level.name, persona: resolved.persona.name, ...(role ? { role: role.company } : {}) };
-    const session = createLiveSession({ id, file, setup, labels, ai: aiUsed, questions, system, startedAt }, { interviewer, prompts, store, now, onEnded: recordPractice });
+    const session = createLiveSession({ id, file, setup, labels, ai: aiUsed, questions, system, startedAt }, { interviewer, prompts, store, now, onEnded: recordPractice, voice: options.stt });
     sessions.set(id, session);
     await session.persist();
     return session.view();
@@ -122,6 +126,15 @@ export function createPracticeService(options: PracticeServiceOptions) {
     return new Date(now()).toISOString();
   }
 
+  /** Transcribe a voice answer and hold it for the session's next answer (D-249). */
+  async function recordAnswer(id: string, bytes: Uint8Array, mime: string): Promise<RecordingView> {
+    const session = await live(id);
+    if (!options.stt) throw new PracticeError('stt_failed', 'Speech to text is not configured in this app.', 503);
+    session.checkCanRecord();
+    const transcript = await options.stt.transcribe(bytes);
+    return session.holdRecording({ id: randomUUID(), bytes, mime, transcript });
+  }
+
   const isRunning = (id: string) => sessions.get(id)?.view().status === 'active';
 
   /** Before the session's folder is deleted: refuse while it runs, forget it once ended (D-112). */
@@ -136,7 +149,8 @@ export function createPracticeService(options: PracticeServiceOptions) {
     isRunning,
     release,
     saveScratchpad,
-    turn: async (id: string, answer?: string): Promise<AsyncIterable<TurnEvent>> => (await live(id)).startTurn(answer),
+    recordAnswer,
+    turn: async (id: string, answer?: string, recording?: string): Promise<AsyncIterable<TurnEvent>> => (await live(id)).startTurn(answer, recording),
     pause: async (id: string) => (await live(id)).pause(),
     resume: async (id: string) => (await live(id)).resume(),
     end: async (id: string) => (sessions.has(id) ? sessions.get(id)!.end() : get(id)),
