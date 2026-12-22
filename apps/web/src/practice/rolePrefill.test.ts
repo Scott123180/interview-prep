@@ -42,6 +42,20 @@ describe('applyRole', () => {
     expect(setup).toMatchObject({ persona: 'bar-raiser', pushback: 'high', type: 'behavioral', source: { kind: 'collection', collection: 'loop' } });
   });
 
+  it("selects the role's research persona when the round names no interviewer, never another role's (018)", () => {
+    const research = { ...personas[0]!, id: 'northwind-safety-hm', name: 'Safety HM', pushback: 'low' as const, role: 'northwind', source: 'research' as const };
+    const other = { ...research, id: 'kestrel-hm', name: 'Kestrel HM', role: 'kestrel' };
+    const withResearch = { ...options, personas: [...options.personas, research, other] };
+    expect(applyRole(base, withResearch, role(), undefined).setup).toMatchObject({ persona: 'northwind-safety-hm', pushback: 'low' });
+    expect(applyRole(base, withResearch, role(), 'Bar raiser (values)').setup.persona).toBe('bar-raiser');
+    expect(applyRole(base, withResearch, { ...role(), slug: 'alder' }, undefined).setup.persona).toBe(base.persona);
+    const general = clearRole(applyRole(base, withResearch, role(), undefined).setup, withResearch);
+    expect(general.persona).toBe(base.persona);
+    expect(general.role).toBeUndefined();
+    const switched = applyRole(applyRole(base, withResearch, role(), undefined).setup, withResearch, { ...role(), slug: 'alder' }, undefined).setup;
+    expect(switched.persona).toBe(base.persona);
+  });
+
   it('leaves type and interviewer alone without a round, and General drops only the role', () => {
     const { setup } = applyRole(base, options, role(), undefined);
     expect(setup).toEqual({ ...base, level: 'senior_em', role: { slug: 'northwind' } });

@@ -58,7 +58,7 @@ function fieldsOf(input: RoleInput): Pick<Role, (typeof EDITABLE)[number]> {
 /** A new role from the Add role form. */
 export function newRole(slug: string, input: RoleInput, at: string): Change {
   const stage = input.stage ?? 'researching';
-  const role: Role = { slug, ...fieldsOf(input), level: null, suggestion: null, stage, archived: false, created: at, updated: at };
+  const role: Role = { slug, ...fieldsOf(input), level: null, suggestion: null, stage, values: [], archived: false, created: at, updated: at };
   return { role, events: [{ at, kind: 'created', stage }] };
 }
 

@@ -1,4 +1,4 @@
-import { type RoleSummary, type ScaleTrack, STAGE_LABELS, type TimelineEvent } from '@interview-prep/shared';
+import { FINDING_LABELS, type RoleSummary, type ScaleTrack, STAGE_LABELS, type TimelineEvent } from '@interview-prep/shared';
 
 /** "M2 → Senior EM ✓", "EM II → Senior EM · unconfirmed", "L6" or "" (contracts/ui.md, card). */
 export function levelLine({ levelName, level }: Pick<RoleSummary, 'levelName' | 'level'>): string {
@@ -56,7 +56,24 @@ function sentenceOf(event: TimelineEvent, levelName: (id: string) => string): st
     case 'applied':
     case 'undone':
       return event.text;
+    case 'researched':
+      return `Researched the company (${event.sources} ${event.sources === 1 ? 'source' : 'sources'})`;
+    case 'research':
+      return researchSentence(event);
     case 'practiced':
       return event.round ? `Practiced ${event.round} (${event.mock} mock)` : `Practiced a ${event.mock} mock`;
   }
+}
+
+type ResearchEvent = Extract<TimelineEvent, { kind: 'research' }>;
+
+/** A research suggestion accepted, dismissed, restored or removed (018, contracts/ui.md). */
+function researchSentence(event: ResearchEvent): string {
+  const label = FINDING_LABELS[event.finding];
+  if (event.action === 'dismissed') return `Research: dismissed the ${label} — ${event.text}`;
+  if (event.action === 'restored') return `Research: brought back the ${label}`;
+  if (event.action === 'removed') return 'Research: removed company values from grading';
+  if (event.finding === 'values') return `Research: added company values to grading — ${event.text}`;
+  if (event.finding === 'persona') return `Research: added the persona ${event.text}`;
+  return `Research: added ${event.text}`;
 }

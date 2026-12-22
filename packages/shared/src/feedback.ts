@@ -76,6 +76,8 @@ const reportFields = {
       highlights: z.array(HighlightSchema.extend({ note: z.string().default('') })).default([]),
     }),
   ),
+  /** The company values this session was graded with (018). */
+  values: z.object({ company: Text, names: z.array(Text).min(1) }).optional(),
   quotes: z.object({ repaired: z.number().int().min(0), dropped: z.number().int().min(0) }).default({ repaired: 0, dropped: 0 }),
 };
 

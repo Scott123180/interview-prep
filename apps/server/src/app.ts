@@ -19,6 +19,8 @@ import { createHistoryService } from './history/index.ts';
 import { historyRoutes } from './routes/history.ts';
 import { createRoleService } from './roles/index.ts';
 import { roleRoutes } from './routes/roles.ts';
+import { createResearchService } from './research/index.ts';
+import { researchRoutes } from './routes/research.ts';
 import { createInbox } from './inbox/index.ts';
 import { inboxRoutes } from './routes/inbox.ts';
 import type { Timers, WatchSource } from './content/index.ts';
@@ -89,11 +91,16 @@ export function createApp(deps: AppDeps): Hono {
   const practice = createPracticeService({ content: deps.content, ai: deps.ai, smartFilter: collections.smartFilter, roles, stt: deps.stt, ...deps.practice });
   app.route('/api', practiceRoutes(practice));
   app.route('/api', audioRoutes(createSavedAudio({ libraryDir: () => deps.content.roots().libraryDir, isRunning: practice.isRunning })));
-  const feedback = createFeedbackService({ content: deps.content, ai: deps.ai, practice, now: deps.practice?.now });
+  const roleValues = async (slug: string) => {
+    const detail = await roles.get(slug).catch(() => undefined);
+    return detail && { company: detail.role.company, values: detail.role.values };
+  };
+  const feedback = createFeedbackService({ content: deps.content, ai: deps.ai, practice, roleValues, now: deps.practice?.now });
   app.route('/api', feedbackRoutes(feedback));
   const history = createHistoryService({ content: deps.content, practice, feedback, roles });
   app.route('/api', historyRoutes(history));
   app.route('/api', roleRoutes(roles));
+  app.route('/api', researchRoutes(createResearchService({ content: deps.content, ai: deps.ai, roles, importer, writer, collections, now: deps.roles?.now })));
   const inbox = createInbox({ content: deps.content, ai: deps.ai, roles, importer, now: deps.inbox?.now ?? deps.roles?.now, ...deps.inbox });
   app.route('/api', inboxRoutes(inbox));
   const planNow = deps.plan?.now ?? deps.roles?.now;

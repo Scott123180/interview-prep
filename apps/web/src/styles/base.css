@@ -2527,3 +2527,65 @@ details > summary {
   margin: 0;
   padding-left: var(--space-5);
 }
+
+/* Company research (018) */
+.role-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.research-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.research-summary-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.research-summary-row p {
+  margin: 0;
+}
+
+.research-sections {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.research-findings li + li {
+  margin-top: var(--space-2);
+}
+
+.citations a {
+  margin-left: var(--space-1);
+  font-size: 0.875em;
+  white-space: nowrap;
+}
+
+.research-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.research-hint p {
+  margin: 0;
+}
+
+.tag-warning {
+  background: var(--color-warning-soft);
+  color: var(--color-text);
+}

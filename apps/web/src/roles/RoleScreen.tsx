@@ -8,6 +8,7 @@ import { getRole, setArchived } from './api.ts';
 import { nextLine } from './format.ts';
 import { OverviewPanel } from './OverviewPanel.tsx';
 import { PrepPanel } from './PrepPanel.tsx';
+import { ResearchPanel } from './research/ResearchPanel.tsx';
 import { TimelinePanel } from './TimelinePanel.tsx';
 
 const TABS = [
@@ -16,8 +17,6 @@ const TABS = [
   { id: 'prep', label: 'Prep' },
   { id: 'timeline', label: 'Timeline' },
 ];
-/** Tabs a later feature builds (D-120). */
-const COMING: Record<string, string> = { research: 'Company research arrives in M6.' };
 
 function ArchiveControl({ detail, onUpdate, onStatus }: { detail: RoleDetail; onUpdate: (d: RoleDetail) => void; onStatus: (s: string) => void }) {
   const navigate = useNavigate();
@@ -67,9 +66,9 @@ function Panels({ detail, onUpdate }: { detail: RoleDetail; onUpdate: (d: RoleDe
       <Tabs label="Role views" idPrefix="role" tabs={TABS} selected={tab} onSelect={(id) => setParams(id === 'overview' ? {} : { tab: id }, { replace: true })} />
       <div role="tabpanel" id={`role-panel-${tab}`} aria-labelledby={`role-tab-${tab}`} className="role-panel">
         {tab === 'overview' && <OverviewPanel detail={detail} onUpdate={onUpdate} />}
+        {tab === 'research' && <ResearchPanel slug={detail.role.slug} company={detail.role.company} />}
         {tab === 'prep' && <PrepPanel detail={detail} onUpdate={onUpdate} />}
         {tab === 'timeline' && <TimelinePanel detail={detail} onUpdate={onUpdate} />}
-        {COMING[tab] && <p className="badge">{COMING[tab]}</p>}
       </div>
     </>
   );
@@ -89,7 +88,7 @@ function Loaded({ initial }: { initial: RoleDetail }) {
   );
 }
 
-/** Role detail (wireframe `role`): Overview, Prep (011) and Timeline; Research later (FR-012). */
+/** Role detail (wireframe `role`): Overview, Research (018), Prep (011) and Timeline (FR-012). */
 export function RoleScreen() {
   const slug = useParams().slug!;
   const { state } = useApi(() => getRole(slug), slug);

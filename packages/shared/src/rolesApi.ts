@@ -3,6 +3,7 @@ import { LevelIdSchema, TrackSchema } from './content.ts';
 import { AiUsedSchema } from './practiceApi.ts';
 import { RoleThemesSchema } from './roleThemes.ts';
 import {
+  CompanyValueSchema,
   ConfidenceSchema,
   DaySchema,
   EmailSchema,
@@ -62,6 +63,8 @@ export const RoleSchema = z.object({
   rounds: z.array(RoundViewSchema),
   contacts: z.array(ContactViewSchema),
   links: z.array(LinkViewSchema),
+  /** Company values accepted from research (018). */
+  values: z.array(CompanyValueSchema),
   jobDescription: z.string().nullable(),
   notes: z.string().nullable(),
   lesson: z.string().nullable(),

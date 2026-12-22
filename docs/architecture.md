@@ -290,6 +290,28 @@ call (`claude --version`, `claude auth status --json`, `agy --version`, `agy usa
 outside `test:all`; set `AI_PROVIDER=fake` (and optionally `AI_FAKE_SCRIPT=<yaml>`) for the fake
 provider.
 
+### Company research (feature 018)
+
+`apps/server/src/research/` runs the `research` job: the only job whose command line enables
+`--tools WebSearch,WebFetch` (and the same `--allowedTools`), with the usual isolation flags. A run
+starts only when the person presses Research or Refresh, takes one structured call with a
+15-minute limit, and streams `started` then `done` or `failure` as NDJSON; a second request while
+it runs joins it. The request (`prompts/research/company.md`) holds the company, role title,
+track, level names and the public job description, nothing else (constitution V). The answer is
+checked in `answer.ts`: only `http(s)` sources count, findings without one are dropped and
+counted, every source gets the run's date as `accessed`. The brief is written to
+`roles/<slug>/research/<date>-brief.md`: YAML front matter is the record (sources, sections,
+suggestions and their states, `generated_at`, provider/model/effort), the Markdown body is
+regenerated for reading. Suggestions are accepted or dismissed one at a time (`suggestions.ts`):
+values go to `role.yaml` `values:` and into grading as an appended "Company values" rubric
+dimension plus the grader prompt's `company_values` variable (behavioral and people-management
+sessions for that role); the persona becomes `personas/<role-slug>-<name>.md` with
+`source: research`, `role:` and `sources:` (offered in Practice only for that role); reported
+questions go through the import review and are written with `source: research`,
+`verified: false` and `source_url` into the hand collection "Reported: <Company>". Level and
+process hints are shown, never applied. `npm run smoke:research "<Company>"` is an opt-in live
+run outside `test:all`.
+
 ## Voice: local speech to text (feature 016)
 
 - **Sidecar.** `sidecars/stt/` is a uv project (Python 3.12, faster-whisper; `uv sync --project

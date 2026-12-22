@@ -3,7 +3,7 @@ import type { FeedbackView, GradeEvent } from '@interview-prep/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type Call, type Reply, renderRoute, stubFetch } from '../test/fakeApi.tsx';
 import { FeedbackScreen } from './FeedbackScreen.tsx';
-import { feedbackView, ready } from './fixtures.ts';
+import { feedbackView, ready, report } from './fixtures.ts';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -118,6 +118,19 @@ describe('Feedback screen: the report', () => {
     expect(screen.getByRole('link', { name: 'Debrief with coach' })).toHaveAttribute('href', expect.stringMatching(/^\/coach\?mode=debrief&session=/));
     expect(screen.getByText('/lib/sessions/s-1/feedback.md')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Listen to feedback' })).toBeInTheDocument();
+  });
+
+  it("names the company values a role session was graded with (018)", async () => {
+    api(ready({ report: report({ values: { company: 'Northwind Robotics', names: ['Safety first', 'Own the outcome'] } }) }));
+    open();
+    expect(await screen.findByText("Graded with Northwind Robotics's values: Safety first · Own the outcome")).toBeInTheDocument();
+  });
+
+  it('shows no values line for a general session', async () => {
+    api(ready());
+    open();
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.queryByText(/Graded with/)).not.toBeInTheDocument();
   });
 
   it('opens weak answers and makes Retry on the weakest the primary action', async () => {

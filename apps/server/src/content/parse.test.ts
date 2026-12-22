@@ -55,6 +55,15 @@ describe('parseQuestion', () => {
     });
   });
 
+  it('reads an unverified research question with its source address as sourceUrl', () => {
+    const text = questionMd({ id: 'q-r', source: 'research', verified: false, source_url: 'https://x.example/q' });
+
+    const { value } = parseQuestion(src('questions/behavioral/conflict/q-r.md', text));
+
+    expect(value).toMatchObject({ source: 'research', verified: false, sourceUrl: 'https://x.example/q' });
+    expect(value).not.toHaveProperty('source_url');
+  });
+
   it('takes the id from the file name when the front matter has none', () => {
     expect(parseQuestion(src('questions/a/Rate Limiter.md', questionMd())).value?.id).toBe('rate-limiter');
   });

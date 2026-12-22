@@ -9,7 +9,7 @@ import { createSession, getQuestionsOf, getRole } from './api.ts';
 import { ChoiceGroup } from './ChoiceGroup.tsx';
 import { GENERAL, nextRound, PracticeFor } from './PracticeFor.tsx';
 import { applyRole, clearRole } from './rolePrefill.ts';
-import { type Chosen, defaultSetup, LENGTH_OPTIONS, lengthKey, type Prefill, type SetupOptions, typeOptions } from './setupForm.ts';
+import { type Chosen, defaultSetup, LENGTH_OPTIONS, lengthKey, personasFor, type Prefill, type SetupOptions, typeOptions } from './setupForm.ts';
 
 type Change = (change: Partial<PracticeSetup>) => void;
 interface PartProps {
@@ -50,12 +50,13 @@ function LevelChoice({ options, setup, change }: PartProps) {
 }
 
 function InterviewerChoice({ options, setup, change }: PartProps) {
-  const persona = options.personas.find((p) => p.id === setup.persona);
-  if (options.personas.length === 0) return <p className="notice-warning">No interviewer personas found. Add one in personas/ in your library (a Markdown file with kind: interviewer).</p>;
+  const offered = personasFor(options.personas, setup.role?.slug);
+  const persona = offered.find((p) => p.id === setup.persona);
+  if (offered.length === 0) return <p className="notice-warning">No interviewer personas found. Add one in personas/ in your library (a Markdown file with kind: interviewer).</p>;
   const onPersona = (id: string) => change({ persona: id, pushback: options.personas.find((p) => p.id === id)?.pushback ?? setup.pushback });
   return (
     <div className="setup-pair">
-      <ChoiceGroup legend="Interviewer" name="persona" value={setup.persona} choices={options.personas.map((p) => ({ value: p.id, label: p.name }))} onChange={onPersona} hint={persona?.description} />
+      <ChoiceGroup legend="Interviewer" name="persona" value={setup.persona} choices={offered.map((p) => ({ value: p.id, label: p.role ? `${p.name} (from research)` : p.name }))} onChange={onPersona} hint={persona?.description} />
       <ChoiceGroup legend="Pushback" name="pushback" value={setup.pushback} choices={PUSHBACK} onChange={(v) => change({ pushback: v as Pushback })} />
     </div>
   );
@@ -166,7 +167,7 @@ const ROLE_PRIVACY = "Sent to the interviewer: your typed answers, and this role
 function initial(options: SetupOptions, prefill: Prefill): { setup: PracticeSetup; chosen: Chosen | null } {
   const setup = defaultSetup(options, prefill);
   const role = prefill.role;
-  if (!role) return { setup: prefill.setup ? clearRole(setup) : setup, chosen: null };
+  if (!role) return { setup: prefill.setup ? clearRole(setup, options) : setup, chosen: null };
   const hinted = applyRole(setup, options, role.detail.role, role.round);
   // A question or type in the address wins over the type the round names (D-183).
   const asked = setup.source.kind === 'question' || (prefill.type !== undefined && setup.type === prefill.type);
@@ -196,7 +197,7 @@ function useRoleChoice(options: SetupOptions, setup: PracticeSetup, setSetup: (s
     if (slug === GENERAL) {
       setLoading(false);
       setChosen(null);
-      return setSetup(clearRole(latest.current));
+      return setSetup(clearRole(latest.current, options));
     }
     setLoading(true);
     const result = await getRole(slug);

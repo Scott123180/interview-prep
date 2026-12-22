@@ -1,0 +1,14 @@
+{
+  "sections": [
+    { "id": "culture", "findings": [
+      { "text": "Engineers write design docs before building.", "sources": [{ "url": "ftp://northwind.example/docs", "title": "FTP docs", "published": null }, { "url": "https://northwind.example/eng", "title": "Engineering", "published": null }] },
+      { "text": "They value pairing.", "sources": [{ "url": "not a url at all", "title": "Nothing", "published": null }] },
+      { "text": "Scripts are forbidden.", "sources": [{ "url": "javascript:alert(1)", "title": "Bad", "published": null }] }
+    ] }
+  ],
+  "values": [],
+  "persona": null,
+  "questions": [],
+  "level_hint": null,
+  "process_hint": null
+}

@@ -36,7 +36,7 @@ export function toRole(file: RoleFile, slug: string): Role {
     stage: file.stage, applied: orNull(file.applied), next: orNull(file.next),
     rounds: file.rounds.map((r) => ({ name: r.name, date: orNull(r.date), done: r.done })),
     contacts: file.contacts.map((c) => ({ name: c.name, relation: orNull(c.relation), email: orNull(c.email) })),
-    links: file.links, jobDescription: orNull(file.job_description), notes: orNull(file.notes), lesson: orNull(file.lesson),
+    links: file.links, values: file.values, jobDescription: orNull(file.job_description), notes: orNull(file.notes), lesson: orNull(file.lesson),
     archived: file.archived, created: orNull(file.created), updated: orNull(file.updated),
   };
 }
@@ -67,6 +67,7 @@ export function renderRoleFile(role: Role): string {
     level: role.level ? levelFile(role.level) : null, suggestion: role.suggestion ? suggestionFile(role.suggestion) : null,
     stage: role.stage, applied: role.applied, next: role.next,
     rounds: role.rounds.map((r) => compact({ ...r })), contacts: role.contacts.map((c) => compact({ ...c })), links: role.links,
+    values: role.values.map((v) => compact({ ...v })),
     job_description: role.jobDescription, notes: role.notes, lesson: role.lesson,
     archived: role.archived, created: role.created, updated: role.updated,
   });

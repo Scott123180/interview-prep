@@ -24,7 +24,7 @@ function originNote(q: Question): string {
 }
 
 function Facts({ q, taxonomy, scale }: { q: Question; taxonomy: TaxonomyWithCounts | undefined; scale: Scale | undefined }) {
-  const facts = [categoryLabel(taxonomy, q.category, q.subcategory), trackLabel(q.tracks), levelLabel(q.levels, scale), ...(q.difficulty ? [q.difficulty] : []), ...q.tags, sourceLabel(q)];
+  const facts = [categoryLabel(taxonomy, q.category, q.subcategory), trackLabel(q.tracks), levelLabel(q.levels, scale), ...(q.difficulty ? [q.difficulty] : []), ...q.tags, sourceLabel(q), ...(q.verified === false ? ['Unverified'] : [])];
   return (
     <ul className="tag-list" aria-label="About this question">
       {facts.map((fact, i) => <li key={`${i}-${fact}`} className="tag">{fact}</li>)}
@@ -91,6 +91,11 @@ function Detail({ q, taxonomy, scale }: { q: Question; taxonomy: TaxonomyWithCou
       <h1 id="screen-title">{q.title}</h1>
       <Facts q={q} taxonomy={taxonomy} scale={scale} />
       <p className="hint">{originNote(q)} · <code>{q.path}</code></p>
+      {q.verified === false && (
+        <p className="notice-warning">
+          Reported by candidates, not verified.{q.sourceUrl && <> Source: <a href={q.sourceUrl} target="_blank" rel="noreferrer">{q.sourceUrl}</a></>}
+        </p>
+      )}
       <section className="card" aria-label="Question text"><p className="question-text">{q.text}</p></section>
       <div className="card-grid">
         <ListCard id="signals-title" title="What interviewers look for" items={q.signals} empty="None yet. Add the signals a strong answer shows with Edit." />

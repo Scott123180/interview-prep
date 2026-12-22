@@ -13,7 +13,7 @@ export function makeItem(overrides: Partial<InboxItem> = {}): InboxItem {
 export function makeRole(overrides: Partial<Role> = {}): Role {
   return {
     slug: 'larkspur', company: 'Larkspur Systems', title: 'Engineering Manager', track: 'em', levelName: null, level: null, suggestion: null,
-    stage: 'applied', applied: null, next: null, rounds: [], contacts: [], links: [], jobDescription: null, notes: null,
+    stage: 'applied', applied: null, next: null, rounds: [], contacts: [], links: [], values: [], jobDescription: null, notes: null,
     lesson: null, archived: false, created: '2026-12-01T09:00:00.000Z', updated: '2026-12-01T09:00:00.000Z', ...overrides,
   };
 }

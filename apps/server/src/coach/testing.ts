@@ -37,7 +37,7 @@ export function roleDetail(slug: string, company: string, extra: Partial<RoleDet
   return {
     role: {
       slug, company, title: 'Senior EM', track: 'em', levelName: 'M2', level: null, suggestion: null, stage: 'interviewing', applied: null, next: null,
-      rounds: [{ name: 'Onsite', date: '2027-01-14', done: false }], contacts: [], links: [], jobDescription: null, notes: null, lesson: null, archived: false, created: null, updated: null, ...extra,
+      rounds: [{ name: 'Onsite', date: '2027-01-14', done: false }], contacts: [], links: [], values: [], jobDescription: null, notes: null, lesson: null, archived: false, created: null, updated: null, ...extra,
     },
     file: `/lib/roles/${slug}/role.yaml`, timeline: [], timelineIssues: [], next: null, stale: false,
     track: { id: 'em', name: 'Engineering manager', levels: [] }, calibration: { provider: 'fake', model: 'x', effort: 'medium' },

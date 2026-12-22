@@ -36,6 +36,9 @@ export const QuestionSchema = z.object({
   starterCode: z.string().optional(),
   tests: z.array(z.object({ input: z.string(), expected: z.string() })).optional(),
   source: QuestionSourceSchema,
+  /** false: reported by candidates, not verified (018). */
+  verified: z.boolean().optional(),
+  sourceUrl: z.string().optional(),
   ...Located,
 });
 export type Question = z.infer<typeof QuestionSchema>;
@@ -98,6 +101,10 @@ export const PersonaSchema = z.object({
   pushback: z.enum(PushbackLevels),
   voice: z.string().optional(),
   rounds: z.array(z.string()).optional(),
+  /** Built from company research for one role (018). */
+  source: z.enum(['research']).optional(),
+  role: z.string().optional(),
+  sources: z.array(z.string()).optional(),
   description: z.string(),
   ...Located,
 });
