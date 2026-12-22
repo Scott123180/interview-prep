@@ -20,7 +20,7 @@ export const WeekdaySchema = z.enum(WEEKDAYS);
 export type Weekday = z.infer<typeof WeekdaySchema>;
 export const WEEKDAY_LABELS: Readonly<Record<Weekday, string>> = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' };
 
-export const PLAN_SOURCES = ['generation', 'revision', 'rules', 'auto-adjust', 're-plan'] as const;
+export const PLAN_SOURCES = ['generation', 'revision', 'rules', 'auto-adjust', 're-plan', 'coach'] as const;
 export const PlanSourceSchema = z.enum(PLAN_SOURCES);
 export type PlanSource = z.infer<typeof PlanSourceSchema>;
 
@@ -153,8 +153,8 @@ export const LayerFileSchema = z.object({ id: LayerIdSchema, summary: words(PLAN
 export type LayerFile = z.infer<typeof LayerFileSchema>;
 export const WeekFileSchema = z.object({
   theme: oneLine(PLAN_LIMITS.theme),
-  /** Add time (014): minutes on top of the weekly minutes for this week. */
-  extra_minutes: z.number().int().min(0, 'Use 0 to 1,200 extra minutes.').max(1200, 'Use 0 to 1,200 extra minutes.').optional(),
+  /** Add time (014): minutes on top of the weekly minutes for this week; negative = fewer minutes (015, D-222). */
+  extra_minutes: z.number().int().min(-2400, 'Use -2,400 to 1,200 extra minutes.').max(1200, 'Use -2,400 to 1,200 extra minutes.').optional(),
   items: z.array(PlanItemFileSchema).max(PLAN_LIMITS.itemsPerWeek).default([]) });
 export type WeekFile = z.infer<typeof WeekFileSchema>;
 export const TargetFileSchema = z.object({ layer: LayerIdSchema, round: oneLine(80).optional(), category: EntityIdSchema, target: z.number().min(1).max(5) });
@@ -182,6 +182,8 @@ export function planFileProblem(plan: PlanFile): { field: string; message: strin
   if (plan.layers[0]?.id !== FOUNDATION) return { field: 'layers.0.id', message: 'List the foundation layer first.' };
   const layers = new Set(plan.layers.map((l) => l.id));
   if (layers.size !== plan.layers.length) return { field: 'layers', message: 'List each layer once.' };
+  const short = plan.weeks.findIndex((_, i) => weekCapacity(plan, i) < 0);
+  if (short >= 0) return { field: `weeks.${short}.extra_minutes`, message: "A week's time must be 0 or more." };
   const seen = new Set<string>();
   for (const [w, week] of plan.weeks.entries()) {
     for (const [i, item] of week.items.entries()) {

@@ -1,4 +1,4 @@
-import { addDays, daysBetween, type HistoryEntry, type ItemView, PICK_LIMITS, type PlanBody, type RoleSummary, type TodayPlan, type TodayView, type UpcomingRound, upcomingRounds, weakestReadiness, weekdayOf } from '@interview-prep/shared';
+import { addDays, COACH_LIMITS, daysBetween, localDay, type HistoryEntry, type ItemView, PICK_LIMITS, type PlanBody, type RoleSummary, type TodayPlan, type TodayView, type UpcomingRound, upcomingRounds, weakestReadiness, weekdayOf } from '@interview-prep/shared';
 import { isActiveRole, type RoleRounds } from '../picks/index.ts';
 
 /** Everything Today shows (contracts/ui.md), derived from the plan view, roles, history and inbox. */
@@ -13,6 +13,8 @@ export interface TodayInput {
   /** History, newest first. */
   sessions: readonly HistoryEntry[];
   inboxNew: number;
+  /** When the newest coach check-in started (015); null for none, undefined without a coach. */
+  lastCheckIn?: string | null;
 }
 
 const countsWeek = (i: ItemView) => i.status !== 'skipped';
@@ -52,6 +54,12 @@ function lastOf(sessions: readonly HistoryEntry[]): TodayView['lastSession'] {
   return last ? { id: last.id, startedAt: last.startedAt, type: last.type.name, signal: last.report.signal, graded: last.report.state === 'ready' } : null;
 }
 
+/** A plan that runs this week and no check-in in the last 7 days (D-232). */
+function checkInDue({ library, plan, today, lastCheckIn }: TodayInput): boolean {
+  if (!library || !plan || plan.ended || plan.currentWeek === null || lastCheckIn === undefined) return false;
+  return lastCheckIn === null || daysBetween(localDay(new Date(lastCheckIn)), today) >= COACH_LIMITS.checkInDays;
+}
+
 export function todayView(input: TodayInput): TodayView {
   const active = input.roles.filter(isActiveRole);
   return {
@@ -63,5 +71,6 @@ export function todayView(input: TodayInput): TodayView {
     inbox: { new: input.inboxNew },
     unconfirmed: active.filter((r) => r.level?.status !== 'confirmed').map((r) => ({ slug: r.slug, company: r.company })),
     readiness: input.plan?.readiness ?? [],
+    coach: { checkInDue: checkInDue(input) },
   };
 }

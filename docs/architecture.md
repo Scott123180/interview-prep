@@ -179,6 +179,21 @@ built-in file overrides it.
   basis (409 `stale`), then writes one `re-plan` line that holds the whole previous plan, so one
   Undo reverts it (D-218). `diffOf` and the `PlanDiff` component are public, so 015's proposals
   can reuse them. Contracts: `specs/014-replan/contracts/`.
+- Coach chat (feature 015) lives in `apps/server/src/coach/`. Each conversation is one file,
+  `coach/<date>-<mode>-<slug>.md`: front matter (mode, title, the sources it may see, provider,
+  model and effort, the linked session or question, proposals and their state) and a readable
+  transcript under `## You · <time>` and `## Coach · <time>` headings (D-229). A reply runs on the
+  `coach` job's long-lived conversation (`openConversation`, prompt id `coach/<mode>`, system =
+  `prompts/coach/system.md` plus the mode's prompt). The context is rebuilt from the other
+  modules' public views on every message, within fixed budgets per source (24,000 characters in
+  all, D-225), and sent wrapped by `prompts/coach/context.md` only when it changed (D-223). A
+  conversation opened again, or after a failure or Stop, starts a new provider conversation that
+  first gets the newest 30,000 characters of the transcript (`prompts/coach/resume.md`, D-230).
+  A plan change is a `<plan-change>` JSON block at the end of a reply; the stream filter keeps it
+  out of the shown text (D-221, D-226). The plan module turns it into a proposal with 012's
+  enforcement (`plan/coach.ts`, `trimIncoming`), previews it with 014's `diffOf` and basis, and
+  applies it through the same `writeProposal` path as a re-plan: one `coach` line, one Undo
+  (D-227, D-228). Contracts: `specs/015-coach-chat/contracts/`.
 
 ## AI: Claude and Gemini through their CLIs
 

@@ -3,6 +3,9 @@ import { currentWeek, type Entry, entriesOf, type ReplanContext, stateOf } from 
 import { countsTowardFoundation, totalMinutes as totalMinutesOf, weekFlags } from './enforce.ts';
 import type { Proposal } from './options.ts';
 
+/** What a diff needs of a proposal: a re-plan option's or the coach's (015). */
+export type DiffInput = Pick<Proposal, 'plan' | 'notes' | 'kept' | 'warnings'>;
+
 /** A proposal against the plan it was made from (research R8): what changes, hours per week, readiness practice. Pure. */
 
 export type PlanDiff = Pick<ReplanPreview, 'changes' | 'weeks' | 'readiness' | 'warnings'>;
@@ -10,7 +13,7 @@ export type PlanDiff = Pick<ReplanPreview, 'changes' | 'weeks' | 'readiness' | '
 const KIND_ORDER: readonly DiffEntry['kind'][] = ['drop', 'keep', 'move', 'add'];
 const skipped = (item: PlanItemFile) => item.status === 'skipped';
 
-function changesOf(ctx: ReplanContext, proposal: Proposal): DiffEntry[] {
+function changesOf(ctx: ReplanContext, proposal: DiffInput): DiffEntry[] {
   const before = new Map(entriesOf(ctx.plan).map((e) => [e.item.id, e]));
   const after = new Map(entriesOf(proposal.plan).map((e) => [e.item.id, e]));
   const kept = new Set(proposal.kept);
@@ -50,7 +53,7 @@ function readinessOf(ctx: ReplanContext, after: PlanFile): DiffTarget[] {
   }));
 }
 
-export function diffOf(ctx: ReplanContext, proposal: Proposal): PlanDiff {
+export function diffOf(ctx: ReplanContext, proposal: DiffInput): PlanDiff {
   const from = currentWeek(ctx.plan, ctx.today) ?? 1;
   const readiness = readinessOf(ctx, proposal.plan);
   const flags = proposal.plan.weeks.flatMap((w, i) => (i + 1 < from ? [] : weekFlags(w.items, proposal.plan.rules, weekCapacity(proposal.plan, i)).map((f) => `Week ${i + 1}: ${f.message}`)));

@@ -1,0 +1,94 @@
+import type { CoachMode, CoachSources, CoachSubject, HistoryEntry, HistoryQuery, RoleDetail } from '@interview-prep/shared';
+import type { ContentLibrary } from '../content/index.ts';
+import type { FeedbackService } from '../feedback/index.ts';
+import type { HistoryService, SessionFact } from '../history/index.ts';
+import type { Inbox } from '../inbox/index.ts';
+import type { PlanService } from '../plan/index.ts';
+import type { RoleService } from '../roles/index.ts';
+import type { ContextInput, SessionLine, SubjectData } from './context.ts';
+
+/**
+ * Reads what the coach may be sent from the other modules' public interfaces, on every message
+ * (FR-010). Only the sources that are on are read.
+ */
+export interface SourceDeps {
+  content: Pick<ContentLibrary, 'snapshot'>;
+  plans: Pick<PlanService, 'view' | 'catchUp'>;
+  roles: Pick<RoleService, 'list' | 'get'>;
+  history: Pick<HistoryService, 'list' | 'facts' | 'attempts'>;
+  feedback: Pick<FeedbackService, 'view'>;
+  inbox: Pick<Inbox, 'view'>;
+}
+
+const isActive = (r: { archived: boolean; stage: string }) => !r.archived && r.stage !== 'closed';
+const dayText = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+/** "Behavioral mock — Dec 9, 2026 · Northwind Robotics". */
+export const sessionLabel = (e: Pick<HistoryEntry, 'type' | 'startedAt' | 'role'>) => `${e.type.name} mock — ${dayText(e.startedAt)}${e.role ? ` · ${e.role.name}` : ''}`;
+
+function weakest(fact: SessionFact | undefined): string[] {
+  return [...(fact?.dimensions ?? [])].filter((d) => d.score <= 2).sort((a, b) => a.score - b.score).slice(0, 2).map((d) => d.name);
+}
+
+export function createSources(deps: SourceDeps) {
+  async function activeRoles(): Promise<{ slug: string; name: string }[]> {
+    return (await deps.roles.list()).roles.filter(isActive).map((r) => ({ slug: r.slug, name: `${r.company} · ${r.title}` }));
+  }
+
+  /** Newest finished sessions with at least one answer, newest first. */
+  async function recentSessions(): Promise<HistoryEntry[]> {
+    const [list, facts] = await Promise.all([deps.history.list({} as HistoryQuery), deps.history.facts()]);
+    const answered = new Set(facts.filter((f) => f.answered && f.status !== 'active').map((f) => f.id));
+    return list.sessions.filter((e) => answered.has(e.id)).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+  }
+
+  async function subject(value: CoachSubject | null): Promise<SubjectData | null> {
+    if (!value) return null;
+    if (value.kind === 'session') {
+      const view = await deps.feedback.view(value.id).catch(() => undefined);
+      if (!view) return { kind: 'session', id: value.id, label: value.id, missing: true };
+      const label = `${view.session.labels.type} mock — ${dayText(view.session.startedAt)}`;
+      return { kind: 'session', id: value.id, label, session: view.session, report: view.report };
+    }
+    const question = deps.content.snapshot().questionsById.get(value.id);
+    if (!question) return { kind: 'question', id: value.id, label: value.id, missing: true };
+    const attempts = (await deps.history.attempts(value.id)).attempts.filter((a) => a.entries.some((e) => e.speaker === 'you'));
+    return { kind: 'question', id: value.id, label: question.title, question, attempts: attempts.sort((a, b) => b.startedAt.localeCompare(a.startedAt)) };
+  }
+
+  async function plan(mode: CoachMode): Promise<ContextInput['plan']> {
+    const view = await deps.plans.view();
+    if (!view.plan) return null;
+    const checkIn = mode === 'check-in' && view.plan.currentWeek !== null;
+    const options = checkIn ? (await deps.plans.catchUp().catch(() => undefined))?.options.filter((o) => o.available).map((o) => ({ label: o.label, summary: o.summary })) : [];
+    return { body: view.plan, today: view.today, options: options ?? [] };
+  }
+
+  async function roleDetails(slugs: readonly string[] | null): Promise<RoleDetail[]> {
+    if (!slugs) return [];
+    return (await Promise.all(slugs.map((s) => deps.roles.get(s).catch(() => undefined)))).filter((d) => d !== undefined);
+  }
+
+  async function sessionLines(): Promise<SessionLine[]> {
+    const [entries, facts] = await Promise.all([recentSessions(), deps.history.facts()]);
+    const byId = new Map(facts.map((f) => [f.id, f]));
+    return entries.map((e) => ({ day: e.startedAt.slice(0, 10), type: e.type.name, role: e.role?.name ?? null, round: e.round, score: byId.get(e.id)?.score ?? null, weakest: weakest(byId.get(e.id)) }));
+  }
+
+  async function inboxItems(): Promise<ContextInput['inbox']> {
+    const view = await deps.inbox.view();
+    return view.items.filter((i) => i.status !== 'dismissed').sort((a, b) => b.received.localeCompare(a.received));
+  }
+
+  /** The context data for one message: only the sources that are on are read. */
+  async function gather(mode: CoachMode, sources: CoachSources, value: CoachSubject | null): Promise<ContextInput> {
+    const [subjectData, planData, roles, sessions, inbox] = await Promise.all([
+      subject(value), sources.plan ? plan(mode) : null, roleDetails(sources.roles), sources.sessions ? sessionLines() : [], sources.inbox ? inboxItems() : [],
+    ]);
+    return { mode, sources, subject: subjectData, plan: planData, roles, sessions, inbox };
+  }
+
+  return { activeRoles, recentSessions, subject, gather };
+}
+
+export type Sources = ReturnType<typeof createSources>;

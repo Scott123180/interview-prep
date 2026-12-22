@@ -51,8 +51,9 @@ describe('API views', () => {
       plan: { week: 1, ended: false, done: 1, planned: 4, plannedMinutes: 240, availableMinutes: 300, items: [{ id: 'i2', title: 'Pitch run', layer: 'kestrel', layerName: 'Kestrel Health', kind: 'mock', minutes: 30, status: 'todo' }], schedule: ON_TRACK_SCHEDULE },
       upcoming: [{ slug: 'kestrel', company: 'Kestrel Health', title: 'Staff SWE', name: 'Recruiter screen', date: '2026-12-23', days: 1, readiness: null }],
       lastSession: { id: 's1', startedAt: '2026-12-21T10:00:00.000Z', type: 'Behavioral', signal: 'lean-hire', graded: true },
-      inbox: { new: 2 }, unconfirmed: [{ slug: 'ferrous', company: 'Ferrous Pay' }], readiness: [],
+      inbox: { new: 2 }, unconfirmed: [{ slug: 'ferrous', company: 'Ferrous Pay' }], readiness: [], coach: { checkInDue: true },
     });
     expect(parsed.plan?.items[0]?.layerName).toBe('Kestrel Health');
+    expect(parsed.coach.checkInDue).toBe(true);
   });
 });

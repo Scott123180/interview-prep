@@ -1,6 +1,28 @@
 # Fake interviewer for the E2E journeys (AI_PROVIDER=fake). Each new conversation replays these
 # replies in order: the opening question, a follow-up, then the closing.
 conversation:
+  # Fake coach (015): every message gets the same reply, so resumed conversations stay predictable.
+  coach/ask:
+    - cases:
+        - when: ""
+          reply: "Spend most of this week on your stories, then one mock. Keep each answer under two minutes."
+  # The debrief ends with a plan-change block (D-221): drop the blog reading, add a retelling drill.
+  coach/debrief:
+    - cases:
+        - when: ""
+          reply: |
+            Your story ends before the result. Retell it once with the number, and skip the blog reading this week.
+            <plan-change>
+            {"summary": "Practice closing with a result", "changes": [{"op": "drop", "item": "i3", "reason": "make room for the retelling"}, {"op": "add", "week": 2, "title": "Retell the launch story with a result", "kind": "drill", "minutes": 30, "layer": "foundation", "category": "behavioral", "reason": "your debrief: the story ends before the result"}]}
+            </plan-change>
+  coach/check-in:
+    - cases:
+        - when: ""
+          reply: "You missed two items last week. Trim to essentials keeps your onsite prep; want me to propose it?"
+  coach/prep:
+    - cases:
+        - when: ""
+          reply: "Start from your own answer: what did the data show? Outline it in three points, then say it out loud."
   interviewer/system:
     - "Hello, thanks for making the time. Tell me about a time you strongly disagreed with someone at work."
     - "[[FOLLOW_UP]] What would you do differently next time?"

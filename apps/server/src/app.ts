@@ -27,6 +27,8 @@ import { createPickService } from './picks/index.ts';
 import { createTodayService } from './today/index.ts';
 import { pickRoutes } from './routes/picks.ts';
 import { todayRoutes } from './routes/today.ts';
+import { createCoachService } from './coach/index.ts';
+import { coachRoutes } from './routes/coach.ts';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
@@ -49,6 +51,8 @@ export interface AppDeps {
   inbox?: { now?: () => number; watchSource?: WatchSource; timers?: Timers };
   /** The plan's clock (012); defaults to the roles clock. */
   plan?: { now?: () => number };
+  /** The coach's clock (015); defaults to the plan clock. */
+  coach?: { now?: () => number };
 }
 
 /** Build the API. Routes are tested in-process with `app.request()`; no port is opened. */
@@ -85,7 +89,9 @@ export function createApp(deps: AppDeps): Hono {
   app.route('/api', planRoutes(plans));
   const picks = createPickService({ content: deps.content, ai: deps.ai, plans, roles, history, now: planNow });
   app.route('/api', pickRoutes(picks));
-  app.route('/api', todayRoutes(createTodayService({ plans, roles, history, inbox })));
+  const coach = createCoachService({ content: deps.content, ai: deps.ai, plans, roles, history, feedback, inbox, now: deps.coach?.now ?? planNow });
+  app.route('/api', coachRoutes(coach));
+  app.route('/api', todayRoutes(createTodayService({ plans, roles, history, inbox, coach })));
   app.notFound((c) => c.json(apiError('not_found', `No API route for ${c.req.method} ${c.req.path}.`), 404));
   app.onError((error, c) => {
     console.error(error);

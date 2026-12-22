@@ -9,6 +9,7 @@ import { ImportScreen } from './questionImport/index.ts';
 import { RoleFormScreen, RoleScreen, RolesScreen } from './roles/index.ts';
 import { SettingsScreen } from './settings/index.ts';
 import { TodayScreen } from './today/index.ts';
+import { CoachScreen } from './coach/index.ts';
 import { AppLayout, destinations, NotFound, PlaceholderScreen } from './shell/index.ts';
 
 const placeholders = destinations.filter((d) => d.milestone !== null);
@@ -41,6 +42,7 @@ export function App() {
         <Route path="/plan" element={<PlanScreen />} />
         <Route path="/plan/start" element={<IntakeScreen />} />
         <Route path="/plan/catch-up" element={<CatchUpScreen />} />
+        <Route path="/coach/:id?" element={<CoachScreen />} />
         <Route path="/settings" element={<SettingsScreen />} />
         <Route path="*" element={<NotFound />} />
       </Route>

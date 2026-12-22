@@ -10,7 +10,7 @@ const entry = (id: string, extra: Partial<HistoryEntry> = {}): HistoryEntry => (
   id, startedAt: '2026-12-21T10:00:00.000Z', endedAt: null, status: 'completed', type: { id: 'behavioral', name: 'Behavioral' }, level: { id: 'senior_em', name: 'Senior EM' }, persona: { id: 'p', name: 'P' },
   questionCount: 1, durationMs: null, report: { state: 'ready', signal: 'lean-hire' }, match: null, role: null, round: null, ...extra,
 });
-const input = (extra: Partial<TodayInput> = {}): TodayInput => ({ library: true, today: TODAY, plan: null, roles: [], rounds: [], sessions: [], inboxNew: 0, ...extra });
+const input = (extra: Partial<TodayInput> = {}): TodayInput => ({ library: true, today: TODAY, plan: null, roles: [], rounds: [], sessions: [], inboxNew: 0, lastCheckIn: null, ...extra });
 
 describe('todayView', () => {
   it('counts active roles and names the next dated event', () => {
@@ -62,5 +62,14 @@ describe('todayView', () => {
     expect(view.unconfirmed).toEqual([{ slug: 'a', company: 'a' }, { slug: 'b', company: 'b' }]);
     expect(view.inbox.new).toBe(2);
     expect(view.readiness).toHaveLength(1);
+  });
+
+  it('nudges a weekly check-in while a plan runs and none happened in 7 days (D-232)', () => {
+    const plan = planBody([]);
+    expect(todayView(input({ plan })).coach).toEqual({ checkInDue: plan.currentWeek !== null });
+    expect(todayView(input({ plan: { ...plan, currentWeek: 1 }, lastCheckIn: '2026-12-20T10:00:00.000Z' })).coach.checkInDue).toBe(false);
+    expect(todayView(input({ plan: { ...plan, currentWeek: 1 }, lastCheckIn: '2026-12-10T10:00:00.000Z' })).coach.checkInDue).toBe(true);
+    expect(todayView(input({ plan: { ...plan, currentWeek: 1 }, library: false })).coach.checkInDue).toBe(false);
+    expect(todayView(input()).coach.checkInDue).toBe(false);
   });
 });

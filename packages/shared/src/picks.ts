@@ -110,5 +110,7 @@ export const TodayViewSchema = z.object({
   inbox: z.object({ new: z.number().int().min(0) }),
   unconfirmed: z.array(z.object({ slug: z.string(), company: z.string() })),
   readiness: z.array(ReadinessViewSchema),
+  /** Today's weekly check-in nudge (015, D-232). */
+  coach: z.object({ checkInDue: z.boolean() }),
 });
 export type TodayView = z.infer<typeof TodayViewSchema>;

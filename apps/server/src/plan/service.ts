@@ -83,8 +83,10 @@ export function createPlanService(options: PlanServiceOptions) {
     return readPlanLog((await readOrNone(file)) ?? '', file);
   }
 
-  async function append(dir: string, line: Omit<ChangeLine, 'id'>): Promise<void> {
-    await appendPlanLine(join(dir, PLAN_CHANGES_FILE), { id: (await readLog(dir)).nextId, ...line });
+  async function append(dir: string, line: Omit<ChangeLine, 'id'>): Promise<string> {
+    const id = (await readLog(dir)).nextId;
+    await appendPlanLine(join(dir, PLAN_CHANGES_FILE), { id, ...line });
+    return id;
   }
 
   const savePlan = (dir: string, plan: PlanFile) => writeFileAtomic(join(dir, PLAN_FILE), renderPlanFile(plan));
@@ -241,12 +243,18 @@ export function createPlanService(options: PlanServiceOptions) {
       if (state.log.undone.has(changeId)) throw conflict('already_undone', 'This change was already undone.');
       if (!matchesPatch(state.plan, line.after)) throw conflict('overtaken', 'A later change moved these items. Undo it first.');
       const restored = applyPatch(state.plan, line.before);
-      const next = line.source === 're-plan' && restored && state.plan ? keepDoneMarks(restored, state.plan) : restored;
+      const next = (line.source === 're-plan' || line.source === 'coach') && restored && state.plan ? keepDoneMarks(restored, state.plan) : restored;
       if (next === null) await rm(join(state.dir, PLAN_FILE), { force: true });
       else await savePlan(state.dir, next);
       await appendPlanLine(join(state.dir, PLAN_CHANGES_FILE), { id: state.log.nextId, at: iso(), undo: changeId });
       return viewOf(await current(state.dir));
     });
+  }
+
+  /** The ids of every undone change in the whole log (the view lists only the newest changes). */
+  async function undoneChanges(): Promise<ReadonlySet<string>> {
+    const dir = folder();
+    return dir === undefined ? new Set() : new Set((await readLog(dir)).undone.keys());
   }
 
   /** The re-plan (014): catch-up, previews and Apply share the queue, the reconcile and the log. */
@@ -263,10 +271,13 @@ export function createPlanService(options: PlanServiceOptions) {
     rebuild: { make: (ctx, dir, basis) => rebuild.make(ctx, dir, basis).catch((error: unknown) => { throw aiFailed(error); }), saved: rebuild.saved },
   });
 
-  return { view, intake, build, setStatus, saveRules, undo, catchUp: replan.catchUp, preview: replan.preview, apply: replan.apply };
+  return {
+    view, intake, build, setStatus, saveRules, undo, catchUp: replan.catchUp, preview: replan.preview, apply: replan.apply,
+    proposalPreview: replan.proposalPreview, applyProposal: replan.applyProposal, undoneChanges,
+  };
 }
 
-/** Undoing a re-plan keeps the items marked done by hand since (research R8). */
+/** Undoing a re-plan or a coach change keeps the items marked done by hand since (research R8, 015). */
 function keepDoneMarks(restored: PlanFile, now: PlanFile): PlanFile {
   const done = new Set(now.weeks.flatMap((w) => w.items).filter((i) => i.status === 'done').map((i) => i.id));
   return { ...restored, weeks: restored.weeks.map((w) => ({ ...w, items: w.items.map((i) => (done.has(i.id) ? { ...i, status: 'done' as const } : i)) })) };

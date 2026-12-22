@@ -35,4 +35,11 @@ describe('PlanDiff', () => {
     render(<PlanDiff preview={preview('pause')} />);
     expect(screen.getByText('Your plan has no readiness targets.')).toBeInTheDocument();
   });
+
+  it('takes a coach preview (no option) and its own title (015)', () => {
+    const { option: _o, input: _i, ...view } = TRIM;
+    render(<PlanDiff preview={view} title="What this change does" />);
+    const region = screen.getByRole('region', { name: 'What this change does' });
+    expect(within(region).getByRole('heading', { name: 'What this change does' })).toBeInTheDocument();
+  });
 });

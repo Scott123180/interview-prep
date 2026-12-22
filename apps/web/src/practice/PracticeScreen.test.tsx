@@ -92,7 +92,7 @@ describe('Practice screen', () => {
     expect(radio('General')).toBeChecked();
     expect(radio(/^At the end/)).toBeChecked();
     expect(radio(/^After each answer.*later feature/)).toBeDisabled();
-    expect(radio(/^Live coach hints.*M4/)).toBeDisabled();
+    expect(radio(/^Live coach hints.*Coming later/)).toBeDisabled();
     expect(radio(/^Typing/)).toBeChecked();
     expect(radio(/^Push to talk.*M5/)).toBeDisabled();
     expect(screen.getByText(/typed answers go to the AI provider set for the Interviewer job/)).toBeInTheDocument();

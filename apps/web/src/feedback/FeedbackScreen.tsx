@@ -23,7 +23,7 @@ function Report({ view, retryPrimary, grade }: { view: FeedbackView; retryPrimar
       {report.questions.map((q) => (
         <QuestionReview key={q.number} question={q} session={view.session} exists={!view.missingQuestions.includes(q.id)} primary={retryPrimary && q.number === weakest} />
       ))}
-      <NextSteps steps={report.nextSteps} />
+      <NextSteps steps={report.nextSteps} session={view.session.id} />
       <p className="hint">Report saved to <code>{view.file}</code></p>
       <div className="actions">
         <GradeAgain onReplace={() => grade(true)} />

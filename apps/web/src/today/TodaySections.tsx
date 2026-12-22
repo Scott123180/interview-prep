@@ -8,6 +8,16 @@ import { inboxLine, lastLine, shortDay } from './format.ts';
 
 const STATE_TEXT = { done: '✓ Done', skipped: 'Skipped' } as const;
 
+/** The weekly check-in nudge (015, D-194, D-232). */
+export function CheckIn({ view }: { view: TodayView }) {
+  if (!view.coach.checkInDue) return null;
+  return (
+    <section className="card" aria-label="Weekly check-in">
+      <p>Review your week with the coach. <Link to="/coach?mode=check-in">Check in</Link></p>
+    </section>
+  );
+}
+
 export function Nudges({ view }: { view: TodayView }) {
   if (view.unconfirmed.length === 0) return null;
   return (
