@@ -77,8 +77,8 @@ do today.
 
 | # | Feature | Scope | Screens | Status |
 |---|---------|-------|---------|--------|
-| 018 | company-research | Research agents (CLI with WebSearch and WebFetch), cited and dated briefs per role, values added to grading, persona from research, reported questions collected into a role collection marked unverified | role (Research tab) | building |
-| 019 | story-bank | STAR stories as files, coverage matrix, story candidates from the inbox, rehearse a story | story-bank | todo |
+| 018 | company-research | Research agents (CLI with WebSearch and WebFetch), cited and dated briefs per role, values added to grading, persona from research, reported questions collected into a role collection marked unverified | role (Research tab) | done (suite 29.8 s) |
+| 019 | story-bank | STAR stories as files, coverage matrix, story candidates from the inbox, rehearse a story | story-bank | building |
 
 ## M7 — System design and coding rounds · status: todo
 
