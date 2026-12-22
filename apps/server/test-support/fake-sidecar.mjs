@@ -1,4 +1,4 @@
-// A Node stand-in for sidecars/stt (contracts/sidecar.md) used by the process tests: real spawn,
+// A Node stand-in for the sidecars (016 sidecars/stt, 017 /synthesize of sidecars/tts) used by the process tests: real spawn,
 // same handshake and endpoints, no Python and no model. FAKE_SIDECAR picks the behaviour.
 import { createServer } from 'node:http';
 
@@ -25,6 +25,10 @@ const server = createServer((req, res) => {
     if (req.url === '/transcribe' && mode === 'crash-on-transcribe') {
       process.stderr.write('Segmentation fault\n');
       process.exit(139);
+    }
+    if (req.url === '/synthesize') {
+      res.writeHead(200, { 'content-type': 'audio/wav' });
+      return res.end(`RIFF:${req.headers['content-type']}:${Buffer.concat(chunks).toString()}`);
     }
     const body = req.url === '/health' ? { state: 'idle', model: 'small', device: null, error: null } : { ...transcript, bytes: Buffer.concat(chunks).length };
     res.writeHead(200, { 'content-type': 'application/json' });

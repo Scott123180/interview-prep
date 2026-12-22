@@ -53,6 +53,8 @@ export const PracticeSetupSchema = z.object({
   role: PracticeRoleSchema.optional(),
   /** Absent means typing (sessions before 016). */
   answerBy: AnswerBySchema.optional(),
+  /** Speak the interviewer's turns (017); absent means off (sessions before 017). */
+  interviewerVoice: z.boolean().optional(),
 });
 export type PracticeSetup = z.infer<typeof PracticeSetupSchema>;
 

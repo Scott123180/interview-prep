@@ -121,6 +121,14 @@ describe('practice for a role (011)', () => {
   });
 });
 
+describe('interviewer voice (017)', () => {
+  it('accepts an interviewer voice switch, absent by default', () => {
+    expect(PracticeSetupSchema.parse({ ...setup, interviewerVoice: true }).interviewerVoice).toBe(true);
+    expect(PracticeSetupSchema.parse(setup).interviewerVoice).toBeUndefined();
+    expect(PracticeSetupSchema.safeParse({ ...setup, interviewerVoice: 'yes' }).success).toBe(false);
+  });
+});
+
 describe('voice answers (016)', () => {
   it('accepts an answer mode in the setup and refuses an unknown one', () => {
     expect(PracticeSetupSchema.parse({ ...setup, answerBy: 'push-to-talk' }).answerBy).toBe('push-to-talk');

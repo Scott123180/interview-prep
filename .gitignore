@@ -15,3 +15,6 @@ sidecars/stt/.venv/
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# Text-to-speech sidecar (017)
+sidecars/tts/.venv/

@@ -97,6 +97,8 @@ export const AttemptSchema = z.object({
   report: ReportSummarySchema,
   entries: z.array(TranscriptEntrySchema),
   review: AttemptReviewSchema.nullable(),
+  /** Kept answer audio (017): the index into `entries` and the file in the session's audio folder. */
+  recordings: z.array(z.object({ entry: z.number().int().min(0), file: z.string() })).default([]),
 });
 export type Attempt = z.infer<typeof AttemptSchema>;
 

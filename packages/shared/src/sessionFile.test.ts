@@ -100,6 +100,11 @@ describe('voice answers in the front matter (016)', () => {
     expect(parsed.delivery).toHaveLength(2);
   });
 
+  it('reads interviewer_voice (017)', () => {
+    expect(SessionFrontMatterSchema.parse({ ...frontMatter, interviewer_voice: true }).interviewer_voice).toBe(true);
+    expect(SessionFrontMatterSchema.parse(frontMatter).interviewer_voice).toBeUndefined();
+  });
+
   it('reads a file written before voice answers with an empty delivery list', () => {
     expect(SessionFrontMatterSchema.parse(frontMatter).delivery).toEqual([]);
   });

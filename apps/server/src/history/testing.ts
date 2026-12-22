@@ -28,6 +28,8 @@ export interface SessionSpec {
   entries?: TranscriptEntry[];
   role?: string;
   round?: string;
+  /** Delivery entries (016) with kept audio files (017). */
+  delivery?: Array<{ answer: number; audio?: string }>;
 }
 
 /** A valid `session.md`; `ended: null` leaves the end out. */
@@ -50,6 +52,7 @@ export function sessionMd(spec: SessionSpec): string {
     questions: rest.questions ?? ['q-incident', 'q-unclear'],
     ...(rest.role ? { role: rest.role } : {}),
     ...(rest.round ? { round: rest.round } : {}),
+    ...(rest.delivery ? { delivery: rest.delivery.map((d) => ({ seconds: 10, words: 20, wpm: 120, fillers: { total: 0, counts: {} }, pauses: { count: 0, longest: 0 }, ...d })) } : {}),
   };
   return `---\n${stringify(front)}---\n${renderTranscript('Behavioral', entries, titles)}`;
 }

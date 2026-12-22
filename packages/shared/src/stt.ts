@@ -27,6 +27,9 @@ export const SttSettingsSchema = z.object({
   keepAudio: z.boolean(),
 });
 export type SttSettings = z.infer<typeof SttSettingsSchema>;
+/** PUT /api/settings/stt: only the given keys change (017, D-267). */
+export const SttSettingsPatchSchema = SttSettingsSchema.partial();
+export type SttSettingsPatch = z.infer<typeof SttSettingsPatchSchema>;
 
 export const DEFAULT_STT_SETTINGS: SttSettings = { model: 'small', device: 'auto', startAtLaunch: false, keepAudio: false };
 

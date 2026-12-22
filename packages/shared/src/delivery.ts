@@ -26,6 +26,23 @@ export const DeliveryEntrySchema = DeliveryMetricsSchema.extend({
 });
 export type DeliveryEntry = z.infer<typeof DeliveryEntrySchema>;
 
+/**
+ * Kept answer audio by transcript entry index: answer n is the session's nth "You" entry
+ * (D-272). The value is the file name in the session's `audio/` folder.
+ */
+export function answerRecordings(entries: readonly { speaker: string }[], delivery: readonly DeliveryEntry[]): Map<number, string> {
+  const audio = new Map(delivery.filter((d) => d.audio).map((d) => [d.answer, d.audio!.slice('audio/'.length)]));
+  const found = new Map<number, string>();
+  let answer = 0;
+  entries.forEach((e, i) => {
+    if (e.speaker !== 'you') return;
+    answer += 1;
+    const file = audio.get(answer);
+    if (file) found.set(i, file);
+  });
+  return found;
+}
+
 export interface TimedWord {
   start: number;
   end: number;
