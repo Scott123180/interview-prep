@@ -1637,3 +1637,137 @@ details > summary {
 .timeline-note .input {
   flex: 1 1 14rem;
 }
+
+/* Inbox (010) */
+.inbox-add {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.inbox-add .drop-zone {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.inbox-add .drop-zone .field {
+  align-items: center;
+}
+
+.inbox-paste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.inbox-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.inbox-section h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.inbox-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.inbox-item-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.inbox-item h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.field-inline {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+}
+
+.field-inline .select {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.suggestion-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.suggestion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.suggestion-applied,
+.suggestion-dismissed,
+.suggestion-imported {
+  background: var(--color-surface-muted);
+}
+
+.suggestion-sentence {
+  margin: 0;
+  font-weight: var(--weight-bold);
+}
+
+.suggestion-quote {
+  margin: 0;
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--color-border-strong);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.suggestion-outcome {
+  color: var(--color-text-muted);
+  font-weight: var(--weight-bold);
+}
+
+.suggestion-edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.change-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.change-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.inbox-text {
+  max-height: 20rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

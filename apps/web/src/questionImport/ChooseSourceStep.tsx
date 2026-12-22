@@ -1,4 +1,4 @@
-import { type DragEvent, useCallback } from 'react';
+import { type DragEvent, useCallback, useState } from 'react';
 import { FormatHelp } from './FormatHelp.tsx';
 import { pathOf } from './selection.ts';
 
@@ -8,6 +8,9 @@ interface Props {
   onAdd: (files: File[]) => void;
   onClear: () => void;
   onRead: () => void;
+  /** Where Find questions sends the text (constitution V), once known. */
+  privacy: string;
+  onFind: (text: string) => void;
 }
 
 const ACCEPT = '.md,.yaml,.yml,.json,.csv';
@@ -15,8 +18,9 @@ const ACCEPT = '.md,.yaml,.yml,.json,.csv';
 /** React has no typed prop for the folder picker, so the attribute is set on the element (research R8). */
 const folderPicker = (input: HTMLInputElement | null) => input?.setAttribute('webkitdirectory', '');
 
-/** Step 1: pick files or a folder, or drop files; then read them (FR-003 to FR-006). */
-export function ChooseSourceStep({ files, busy, onAdd, onClear, onRead }: Props) {
+/** Step 1: pick files or a folder, or drop files, then read them (004 FR-003 to FR-006); or paste text for the AI to pull questions out of (010 FR-026). */
+export function ChooseSourceStep({ files, busy, onAdd, onClear, onRead, privacy, onFind }: Props) {
+  const [text, setText] = useState('');
   const picked = useCallback((input: HTMLInputElement) => {
     onAdd([...(input.files ?? [])]);
     input.value = '';
@@ -49,9 +53,17 @@ export function ChooseSourceStep({ files, busy, onAdd, onClear, onRead }: Props)
             <button type="button" className="button-ghost" onClick={onClear}>Clear</button>
           </div>
         )}
-        <p className="hint">Pasting text for the AI to pull questions out of arrives in M3.</p>
         <div className="actions">
           <button type="button" className="button-primary" disabled={files.length === 0 || busy} onClick={onRead}>Read files</button>
+        </div>
+        <h3>Or paste text</h3>
+        <div className="field">
+          <label htmlFor="import-text">Paste text</label>
+          <textarea id="import-text" className="input textarea" rows={6} value={text} placeholder="Paste interview notes, an email or a list of questions" onChange={(e) => setText(e.target.value)} />
+          {privacy && <p className="hint">{privacy}</p>}
+        </div>
+        <div className="actions">
+          <button type="button" className="button" disabled={text.trim() === '' || busy} onClick={() => onFind(text)}>Find questions</button>
         </div>
       </div>
       <FormatHelp />

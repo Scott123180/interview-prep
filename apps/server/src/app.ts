@@ -18,6 +18,9 @@ import { createHistoryService } from './history/index.ts';
 import { historyRoutes } from './routes/history.ts';
 import { createRoleService } from './roles/index.ts';
 import { roleRoutes } from './routes/roles.ts';
+import { createInbox } from './inbox/index.ts';
+import { inboxRoutes } from './routes/inbox.ts';
+import type { Timers, WatchSource } from './content/index.ts';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
@@ -36,6 +39,8 @@ export interface AppDeps {
   practice?: { now?: () => number; random?: () => number };
   /** Clock for role timestamps and next dates; tests inject a fixed one. */
   roles?: { now?: () => number };
+  /** The inbox's clock and watched-folder source (010); without a source nothing is watched. */
+  inbox?: { now?: () => number; watchSource?: WatchSource; timers?: Timers };
 }
 
 /** Build the API. Routes are tested in-process with `app.request()`; no port is opened. */
@@ -55,13 +60,16 @@ export function createApp(deps: AppDeps): Hono {
   app.route('/api', contentRoutes(deps.content, collections.smartFilter));
   const writer = createQuestionWriter(deps.content);
   app.route('/api', questionBankRoutes({ writer, collections }));
-  app.route('/api', importRoutes(createImporter({ content: deps.content, writer, collections })));
+  const importer = createImporter({ content: deps.content, writer, collections, ai: deps.ai });
+  app.route('/api', importRoutes(importer));
   const practice = createPracticeService({ content: deps.content, ai: deps.ai, smartFilter: collections.smartFilter, ...deps.practice });
   app.route('/api', practiceRoutes(practice));
   const feedback = createFeedbackService({ content: deps.content, ai: deps.ai, practice, now: deps.practice?.now });
   app.route('/api', feedbackRoutes(feedback));
   app.route('/api', historyRoutes(createHistoryService({ content: deps.content, practice, feedback })));
-  app.route('/api', roleRoutes(createRoleService({ content: deps.content, ai: deps.ai, now: deps.roles?.now })));
+  const roles = createRoleService({ content: deps.content, ai: deps.ai, now: deps.roles?.now });
+  app.route('/api', roleRoutes(roles));
+  app.route('/api', inboxRoutes(createInbox({ content: deps.content, ai: deps.ai, roles, importer, now: deps.inbox?.now ?? deps.roles?.now, ...deps.inbox })));
   app.notFound((c) => c.json(apiError('not_found', `No API route for ${c.req.method} ${c.req.path}.`), 404));
   app.onError((error, c) => {
     console.error(error);

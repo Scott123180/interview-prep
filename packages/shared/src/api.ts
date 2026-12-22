@@ -56,6 +56,12 @@ export const ApiErrorCodes = [
   'no_rubric',
   'report_exists',
   'ai_failed',
+  'busy',
+  'not_pending',
+  'no_role',
+  'no_change',
+  'changed_since',
+  'already_undone',
 ] as const;
 export type ApiErrorCode = (typeof ApiErrorCodes)[number];
 

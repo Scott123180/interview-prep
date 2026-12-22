@@ -27,7 +27,7 @@ export const destinations: readonly Destination[] = [
   destination('story-bank', 'Story bank', 'Reusable STAR stories mapped to competencies, with a coverage matrix and rehearsal.', 'M6'),
   destination('history', 'History', 'Every session by week, with filters, transcript search, the full transcript and attempt comparison.', null),
   destination('coach', 'Coach', 'Talk with your coach by voice or text: ask, check in, debrief, and apply the plan changes it proposes.', 'M4'),
-  destination('inbox', 'Inbox', 'Drop or paste job descriptions, emails and notes, and apply or dismiss the suggestions taken from them.', 'M3'),
+  destination('inbox', 'Inbox', 'Drop or paste job descriptions, emails and notes, and apply or dismiss the suggestions taken from them.', null),
   destination('settings', 'Settings', 'Where your library lives. AI providers, voices and privacy settings arrive in later milestones.', null),
 ];
 

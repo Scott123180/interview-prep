@@ -1,7 +1,7 @@
 import type { FieldError, ImportFile, QuestionDraft } from '@interview-prep/shared';
 import { describe, expect, it } from 'vitest';
 import { BankError } from '../questionBank/index.ts';
-import { type PreviewDeps, previewFiles } from './preview.ts';
+import { type PreviewDeps, previewEntries, previewFiles } from './preview.ts';
 
 const deps: PreviewDeps = {
   taxonomy: {
@@ -106,5 +106,24 @@ describe('previewFiles', () => {
 
     expect(() => previewFiles(manyBig, deps)).toThrow(BankError);
     expect(() => preview(file('a.csv', manyRows))).toThrow(/1,000 questions/);
+  });
+});
+
+describe('previewEntries', () => {
+  it('reviews questions found in text like file rows: given categories, keyword guesses, duplicates', () => {
+    const result = previewEntries('pasted text', [
+      { text: 'Walk me through a graph search.', category: 'coding', subcategory: 'graphs', tags: ['bfs'] },
+      { text: 'Describe a dispute you settled.' },
+      { text: 'Tell me about a conflict with a peer.' },
+      { text: 'Something else entirely.', category: 'cooking', subcategory: 'pasta' },
+    ], deps);
+    expect(result.rows.map((r) => [r.file, r.location, r.status, r.draft?.category, r.guess])).toEqual([
+      ['pasted text', 'question 1', 'new', 'coding', 'file'],
+      ['pasted text', 'question 2', 'new', 'behavioral', 'keywords'],
+      ['pasted text', 'question 3', 'duplicate', 'behavioral', 'keywords'],
+      ['pasted text', 'question 4', 'needs-category', undefined, 'none'],
+    ]);
+    expect(result.rows[0]!.draft?.tags).toEqual(['bfs']);
+    expect(result).toMatchObject({ fileCount: 1, questionCount: 4 });
   });
 });

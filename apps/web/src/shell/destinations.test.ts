@@ -38,7 +38,7 @@ describe('destinations', () => {
       'story-bank': 'M6',
       history: null,
       coach: 'M4',
-      inbox: 'M3',
+      inbox: null,
       settings: null,
     });
   });
