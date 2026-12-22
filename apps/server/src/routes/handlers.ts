@@ -1,4 +1,5 @@
 import { type Context } from 'hono';
+import { stream } from 'hono/streaming';
 import type { z } from 'zod';
 import { apiError } from '../errors.ts';
 import { BankError } from '../questionBank/index.ts';
@@ -35,4 +36,16 @@ export async function respond(c: Context, handler: () => Promise<Response>): Pro
     if (!(error instanceof BankError)) throw error;
     return c.json(apiError(error.code, error.message, undefined, error.fields), error.status);
   }
+}
+
+/** Write each event as one NDJSON line; the producer keeps running if the client goes away (D-080, D-097). */
+export function ndjson(c: Context, events: AsyncIterable<unknown>): Response {
+  c.header('Content-Type', 'application/x-ndjson; charset=utf-8');
+  c.header('Cache-Control', 'no-store');
+  return stream(c, async (out) => {
+    for await (const event of events) {
+      if (out.aborted) break;
+      await out.write(`${JSON.stringify(event)}\n`);
+    }
+  });
 }

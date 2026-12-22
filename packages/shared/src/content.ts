@@ -99,6 +99,8 @@ export const RubricDimensionSchema = z.object({
   name: Text,
   description: Text,
   expectations: z.record(LevelIdSchema, Text).optional(),
+  /** What a strong answer visibly does (007). */
+  signals: TextList,
 });
 
 export const RubricFileSchema = z
@@ -107,6 +109,8 @@ export const RubricFileSchema = z
     name: Text,
     description: Text.optional(),
     categories: z.array(EntityIdSchema).min(1, 'List at least one category this rubric grades.'),
+    /** The tracks this rubric serves; missing means both (007, D-095). */
+    tracks: z.array(TrackSchema).optional(),
     dimensions: z.array(RubricDimensionSchema).min(1, 'List at least one dimension.'),
   })
   .superRefine((rubric, ctx) => addDuplicateIdIssues(rubric.dimensions, ['dimensions'], ctx));

@@ -84,6 +84,7 @@ export const RubricSchema = z.object({
   name: z.string(),
   description: z.string().optional(),
   categories: z.array(z.string()),
+  tracks: z.array(TrackSchema).optional(),
   dimensions: z.array(RubricDimensionSchema),
   ...Located,
 });

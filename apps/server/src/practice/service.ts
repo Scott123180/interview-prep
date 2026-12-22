@@ -35,7 +35,7 @@ function resolveSetup(content: ContentLibrary, setup: PracticeSetup): Resolved {
   if (!level) throw invalidSetup('level', `There is no level "${setup.level}" on the scale.`);
   const persona = content.snapshot().personas.find((p) => p.id === setup.persona && p.kind === 'interviewer');
   if (!persona) throw invalidSetup('persona', `There is no interviewer persona "${setup.persona}".`);
-  if (setup.feedback === 'after-each') throw invalidSetup('feedback', 'Feedback after each answer arrives with the feedback report.');
+  if (setup.feedback === 'after-each') throw invalidSetup('feedback', 'Feedback after each answer arrives in a later feature.');
   return { typeName: category.name, level, persona };
 }
 

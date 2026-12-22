@@ -1,0 +1,80 @@
+# Behavioral rubric for individual contributor candidates (007).
+# Scores are 1-5 against the target level: 3 meets the bar described under `expectations` for
+# that level, 1-2 is below it, 4-5 is above it. `signals` are things a strong answer visibly does.
+name: Behavioral (individual contributors)
+description: Story-based questions for senior and staff-plus engineers. Grades the story and the scope of influence it shows.
+categories: [behavioral]
+tracks: [ic]
+dimensions:
+  - id: structure
+    name: Structure (STAR)
+    description: Situation and task are brief, actions are the bulk of the answer, and the story ends on a result.
+    expectations:
+      senior: Situation and task in a few sentences, actions in order, a clear result.
+      staff: Same, and the setup explains why the problem mattered beyond the candidate's team.
+      senior_staff: Frames the problem at the level of an organization and tells the story around the key decision.
+      principal: Frames the company-level stakes in a sentence and structures the story around the bet and its outcome.
+    signals:
+      - Gets to the candidate's own task quickly
+      - Spends more words on actions than on background
+      - Ends with an explicit result
+  - id: specifics
+    name: Specifics and technical depth
+    description: Concrete technical facts — systems, constraints, numbers, the options considered and why one was chosen.
+    expectations:
+      senior: Names the systems and constraints and gives at least one number for the problem and the outcome.
+      staff: Explains the options considered and the trade-off chosen, with numbers for impact.
+      senior_staff: Shows the technical reasoning that convinced other teams, with measured results across them.
+      principal: Connects the technical decision to company outcomes and explains what evidence would have changed it.
+    signals:
+      - Names at least two options and why one won
+      - Quantifies impact (latency, cost, incidents, time saved)
+      - Mentions a constraint that shaped the decision
+  - id: ownership
+    name: Ownership
+    description: What the candidate personally drove, decided and fixed, including mistakes and follow-through.
+    expectations:
+      senior: Owns their part end to end, including a mistake and what they changed after it.
+      staff: Takes ownership of problems no one owned and drives them to a result across team boundaries.
+      senior_staff: Owns outcomes for an area across many teams and keeps them on track without authority.
+      principal: Owns long-lived technical bets for the company, including reversing them when evidence changes.
+    signals:
+      - Separates "I" from "we"
+      - Owns a mistake without blaming others
+      - Follows through after the first fix
+  - id: influence
+    name: Influence and collaboration
+    description: How the candidate brings others along — disagreements, reviews, mentoring, writing, aligning teams.
+    expectations:
+      senior: Disagrees constructively with peers and helps teammates through reviews or pairing.
+      staff: Aligns several teams on a design or direction and mentors other senior engineers.
+      senior_staff: Changes how an organization builds software through writing, standards and sponsorship.
+      principal: Shapes executive and company-wide technical direction and grows other technical leaders.
+    signals:
+      - Describes how they changed someone's mind, with the argument used
+      - Credits others and grows them
+      - Shows a decision that stuck after they stepped away
+  - id: concision
+    name: Concision
+    description: The answer fits a two-to-three minute spoken answer and stays on the question.
+    expectations:
+      senior: Answers the question in about two minutes of speaking, without detours.
+      staff: Same, and picks the right level of technical detail for the interviewer.
+      senior_staff: Same, and summarizes the arc in one sentence before going deeper.
+      principal: Same, and stops when the point is made.
+    signals:
+      - Answers the question in the first or second sentence
+      - Leaves out background that does not change the story
+      - Stops after the result
+  - id: delivery
+    name: Delivery
+    description: In a typed interview, how clearly the answer reads — plain sentences, few fillers and hedges.
+    expectations:
+      senior: Plain sentences with few fillers and hedges.
+      staff: Same, and explains technical points so a non-specialist could follow.
+      senior_staff: Same, and states positions and uncertainty plainly.
+      principal: Same, and sounds like someone who briefs executives.
+    signals:
+      - Few filler words or hedges
+      - Short paragraphs, one idea each
+      - Technical terms explained when first used

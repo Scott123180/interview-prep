@@ -1,0 +1,86 @@
+# Leadership and strategy rubric (007): technical strategy, prioritization, org design.
+# Questions opt in with `rubric: leadership-strategy`. Scores are 1-5 against the target level.
+name: Leadership and strategy
+description: Questions about direction, prioritization and organization design for managers and staff-plus engineers.
+categories: [people-management]
+dimensions:
+  - id: framing
+    name: Problem framing
+    description: The candidate states the problem in terms of business and user outcomes, with the constraints that matter.
+    expectations:
+      em: Frames the problem for one team with its main constraint (time, people, risk).
+      senior_em: Frames it across teams and with product partners, naming the trade-off at stake.
+      director: Frames it for a group in business terms and time horizons (this quarter, this year).
+      sr_director: Frames it against company goals and the market, and says what not to do.
+      senior: Frames the technical problem with its users and its main constraint.
+      staff: Frames it across teams and explains why it matters now.
+      senior_staff: Frames it for an organization, connecting technical health to business outcomes.
+      principal: Frames it for the company over years, including the bet being made.
+    signals:
+      - Names who is affected and how
+      - States a constraint or a deadline
+      - Separates goals from solutions
+  - id: options
+    name: Options and trade-offs
+    description: The candidate weighs real alternatives, explains the trade-off chosen and what would change the decision.
+    expectations:
+      em: Compares at least two options with their costs for the team.
+      senior_em: Compares options across teams, including doing nothing, with costs and risks.
+      director: Weighs options at group level with second-order effects (hiring, morale, dependencies).
+      sr_director: Weighs strategic options with long-term consequences and reversibility.
+      senior: Compares technical options with their costs.
+      staff: Compares options across systems, including migration cost and risk.
+      senior_staff: Weighs options with organizational cost and how teams adopt them.
+      principal: Weighs bets over years and how they could be reversed.
+    signals:
+      - At least two options compared
+      - The chosen trade-off stated plainly
+      - Says what evidence would change the decision
+  - id: alignment
+    name: Alignment and influence
+    description: How the candidate gets partners, teams and leadership to agree and keeps them aligned.
+    expectations:
+      em: Gets product and the team to agree on the plan and keeps them informed.
+      senior_em: Aligns several teams and partners; handles a stakeholder who disagrees.
+      director: Aligns peers and executives; uses written strategy and regular reviews.
+      sr_director: Aligns the executive team and the wider org; changes how decisions are made.
+      senior: Gets the team and its partners to agree on a technical direction.
+      staff: Aligns several teams on a design or standard.
+      senior_staff: Aligns an organization through writing and sponsorship.
+      principal: Aligns executives and the company on technical direction.
+    signals:
+      - Describes how disagreement was resolved
+      - Uses a written artifact or a forum
+      - Agreement held over time
+  - id: execution
+    name: Execution and results
+    description: The plan turned into results, with milestones, measurement and course corrections.
+    expectations:
+      em: Delivers the plan with milestones and reports progress with a metric.
+      senior_em: Delivers across teams and corrects course when data says so.
+      director: Delivers multi-quarter outcomes and adapts the organization to them.
+      sr_director: Delivers company-level outcomes and builds the mechanisms to sustain them.
+      senior: Delivers the technical change with measured results.
+      staff: Delivers a cross-team change with measured results.
+      senior_staff: Delivers an org-wide change and keeps it from regressing.
+      principal: Delivers a long-term bet and shows its effect on the company.
+    signals:
+      - Milestones or checkpoints named
+      - A metric before and after
+      - A course correction described
+  - id: communication
+    name: Communication
+    description: The answer is structured, concise and specific; it states the position first and the reasons after.
+    expectations:
+      em: States the position, then the reasons, in about two minutes.
+      senior_em: Same, and handles pushback in follow-ups without losing the thread.
+      director: Same, and sounds like a strategy update to executives.
+      sr_director: Same, and is candid about uncertainty and risk.
+      senior: States the position, then the reasons.
+      staff: Same, at the right level of technical detail.
+      senior_staff: Same, and summarizes the arc first.
+      principal: Same, and is candid about uncertainty.
+    signals:
+      - Position stated first
+      - Few fillers and hedges
+      - Ends on the result

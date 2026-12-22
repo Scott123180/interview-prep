@@ -5,3 +5,33 @@ conversation:
     - "Hello, thanks for making the time. Tell me about a time you strongly disagreed with someone at work."
     - "[[FOLLOW_UP]] What would you do differently next time?"
     - "[[END]] Thank you, that is all the time we have today."
+
+# Fake grader for the feedback journey (007). Quotes come from the answers typed in
+# e2e/feedback.spec.ts and e2e/practice.spec.ts; dimensions match content/rubrics/behavioral-em.yaml.
+complete:
+  grader/system:
+    signal: lean-hire
+    summary: You bring data to a disagreement. The story ends before a measurable result.
+    dimensions:
+      - { id: structure, score: 4, comment: Clear situation and action., evidence: ["The situation was a disagreement about a launch date."] }
+      - { id: specifics, score: 2, comment: No numbers for the launch or the result., evidence: [] }
+      - { id: ownership, score: 4, comment: You say what you decided., evidence: ["I decided to bring data."] }
+      - { id: leadership, score: 3, comment: Involving the team is the right instinct., evidence: ["I would involve the team earlier."] }
+      - { id: concision, score: 4, comment: Short and on topic., evidence: [] }
+      - { id: delivery, score: 3, comment: Plain sentences., evidence: [] }
+    questions:
+      - number: 1
+        score: 3
+        comment: Say what the data showed and what happened to the launch.
+        strengths: [You brought data instead of opinions]
+        gaps: [No result, No numbers]
+        highlights:
+          - { quote: "I decided to bring data.", kind: strong, note: "" }
+          - { quote: "we would ship sooner", kind: vague, note: Say how much sooner. }
+        outline:
+          - { label: Situation, text: Disagreement about a launch date }
+          - { label: Action, text: "You brought data: [add: which numbers]" }
+          - { label: Result, text: "[add: the launch date you agreed and what happened]" }
+    nextSteps:
+      - Retell this story and end it with the launch result.
+      - Practice three conflict questions, naming one number in each.

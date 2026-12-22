@@ -179,4 +179,17 @@ describe('buildSnapshot: issues by file and field (US3)', () => {
       ['categories.0', 'error'],
     ]);
   });
+
+  it('lets a library rubric replace the built-in one with the same id, and names the field of a broken one (007)', async () => {
+    const builtIn = stringify({ name: 'Built-in', categories: ['behavioral'], dimensions: [{ id: 'a', name: 'A', description: 'x' }] });
+    const mine = stringify({ name: 'Mine', categories: ['behavioral'], tracks: ['em'], dimensions: [{ id: 'b', name: 'B', description: 'y', signals: ['Shows it'] }] });
+    const broken = stringify({ name: 'Broken', categories: ['behavioral'], dimensions: [{ id: 'c', description: 'z' }] });
+    const r = await roots({ 'rubrics/behavioral.yaml': builtIn }, { 'rubrics/behavioral.yaml': mine, 'rubrics/broken.yaml': broken });
+
+    const snapshot = await buildSnapshot(r);
+
+    expect(snapshot.rubrics.map((x) => [x.id, x.name, x.tracks, x.dimensions[0]?.signals])).toEqual([['behavioral', 'Mine', ['em'], ['Shows it']]]);
+    expect(snapshot.issues.map((i) => [i.file.endsWith('rubrics/broken.yaml'), i.field])).toEqual([[true, 'dimensions.0.name']]);
+  });
 });
+

@@ -1,5 +1,4 @@
 import {
-  ApiErrorSchema,
   CollectionListSchema,
   PersonaListSchema,
   type PracticeSetup,
@@ -12,8 +11,8 @@ import {
   type TurnEvent,
   TurnEventSchema,
 } from '@interview-prep/shared';
-import { jsonBody, type RequestError, request, type Result, UNREACHABLE } from '../api/request.ts';
-import { readNdjson } from './ndjson.ts';
+import { jsonBody, type RequestError, request, type Result } from '../api/request.ts';
+import { postNdjson } from '../api/ndjson.ts';
 
 /** Client for the practice API (specs/006-text-mock-interview/contracts/api.md). */
 
@@ -35,31 +34,10 @@ export const saveScratchpad = (id: string, text: string) => request(ScratchpadSa
 
 const LOST: RequestError = { code: 'unreachable', message: 'The connection to the app server was lost during the reply. Your session is saved; reload the page to continue.' };
 
-async function errorOf(response: Response): Promise<RequestError> {
-  const body: unknown = await response.json().catch(() => undefined);
-  const parsed = ApiErrorSchema.safeParse(body);
-  return parsed.success ? parsed.data.error : UNREACHABLE;
-}
-
 /**
  * Start the interviewer's next turn and pass each event to `onEvent` as it streams (FR-013, research R1).
  * Resolves when the stream ends; a refusal before streaming comes back as an error.
  */
-export async function streamTurn(id: string, answer: string | undefined, onEvent: (event: TurnEvent) => void): Promise<Result<null>> {
-  let response: Response;
-  try {
-    response = await fetch(`${sessionUrl(id)}/turns`, jsonBody('POST', answer === undefined ? {} : { answer }));
-  } catch {
-    return { ok: false, error: UNREACHABLE };
-  }
-  if (!response.ok || !response.body) return { ok: false, error: await errorOf(response) };
-  try {
-    for await (const value of readNdjson(response.body)) {
-      const event = TurnEventSchema.safeParse(value);
-      if (event.success) onEvent(event.data);
-    }
-  } catch {
-    return { ok: false, error: LOST };
-  }
-  return { ok: true, data: null };
+export function streamTurn(id: string, answer: string | undefined, onEvent: (event: TurnEvent) => void): Promise<Result<null>> {
+  return postNdjson(`${sessionUrl(id)}/turns`, answer === undefined ? {} : { answer }, TurnEventSchema, onEvent, LOST);
 }
