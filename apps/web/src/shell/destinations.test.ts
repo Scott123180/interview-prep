@@ -31,14 +31,14 @@ describe('destinations', () => {
     const milestones = Object.fromEntries(destinations.map((d) => [d.id, d.milestone]));
     expect(milestones).toEqual({
       today: 'M4',
-      roles: 'M3',
+      roles: null,
       plan: 'M4',
       practice: null,
       'question-bank': null,
       'story-bank': 'M6',
       history: null,
       coach: 'M4',
-      inbox: 'M3',
+      inbox: null,
       settings: null,
     });
   });

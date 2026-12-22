@@ -35,3 +35,46 @@ complete:
     nextSteps:
       - Retell this story and end it with the launch result.
       - Practice three conflict questions, naming one number in each.
+
+  # Fake level calibration for the roles journey (009): any EM role maps to Senior EM.
+  calibration/system:
+    level: senior_em
+    confidence: high
+    rationale: Leading several teams through leads is Senior EM scope on the app's scale.
+    evidence:
+      - { source: job_description, text: "Lead two teams of engineers through their leads" }
+      - { source: level_name, text: "M2 is the second manager level" }
+
+  # Fake inbox extraction (010), chosen by text in e2e/inbox.spec.ts. The recruiter email names
+  # the Larkspur fixture role; one suggestion's quote is not in the text, so it is left out.
+  extraction/inbox-system:
+    cases:
+      - when: "Next steps with Larkspur Systems"
+        answer:
+          summary: Larkspur's recruiter moves you to screening and books a phone screen.
+          role: { slug: larkspur-systems-engineering-manager, quote: "Engineering Manager role at Larkspur Systems" }
+          suggestions:
+            - { kind: stage, quote: "move you to the screening stage", stage: screening }
+            - { kind: contact, quote: "Dana Ruiz, Recruiter at Larkspur Systems", name: Dana Ruiz, relation: Recruiter, email: dana@larkspur.example }
+            - { kind: round, quote: "a phone screen on January 6", name: Phone screen, date: "2027-01-06" }
+            - { kind: note, quote: "The team loved your writing sample", text: The team loved the writing sample. }
+      - when: "Osprey Mobility is hiring"
+        answer:
+          summary: A job description for a Senior Engineering Manager at Osprey Mobility.
+          role: null
+          suggestions:
+            - { kind: new-role, quote: "Senior Engineering Manager, Fleet Software (M3)", company: Osprey Mobility, title: "Senior Engineering Manager, Fleet Software", track: em, levelName: M3, jobDescription: true }
+
+  # Fake question extraction for the Import paste box (010), quotes from e2e/inbox.spec.ts.
+  extraction/questions-system:
+    questions:
+      - { text: How do you decide when to split a team?, quote: "How do you decide when to split a team?", category: null, subcategory: null, tags: [] }
+      - { text: Tell me about an incident you led end to end., quote: "Tell me about an incident you led end to end.", category: null, subcategory: null, tags: [] }
+
+  # Fake job description themes (011) for the role e2e/practice-for-role.spec.ts adds; the quotes
+  # are in its job description. The third quote is not, so it is left out.
+  extraction/themes-system:
+    themes:
+      - { name: Incident leadership, keywords: [incident, on-call], quote: "lead incident response and on-call" }
+      - { name: Mentoring leads, keywords: [mentoring, coaching], quote: "Experience mentoring tech leads" }
+      - { name: Budgets, keywords: [budget], quote: "Own a 4 million budget" }

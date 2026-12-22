@@ -5,6 +5,7 @@ import {
   FeedbackTimingSchema,
   PracticeSourceSchema,
   PushbackSchema,
+  ROUND_MAX,
   QUESTION_COUNTS,
   SESSION_MINUTES,
   type TranscriptEntry,
@@ -36,6 +37,9 @@ export const SessionFrontMatterSchema = z.object({
   ai: AiUsedSchema,
   paused_ms: z.number().int().min(0).default(0),
   questions: z.array(EntityIdSchema).default([]),
+  /** The role the session was for and its round (011). */
+  role: EntityIdSchema.optional(),
+  round: z.string().trim().min(1).max(ROUND_MAX).optional(),
 });
 export type SessionFrontMatter = z.infer<typeof SessionFrontMatterSchema>;
 

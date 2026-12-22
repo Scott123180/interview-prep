@@ -7,6 +7,8 @@ import type { ValidSession } from './sessionIndex.ts';
 export interface RecordContext {
   snapshot: ContentSnapshot;
   running: (id: string) => boolean;
+  /** Role slug → company, for sessions practiced for a role (011). */
+  roleNames?: ReadonlyMap<string, string>;
 }
 
 type FrontMatter = ValidSession['read']['record']['frontMatter'];
@@ -49,6 +51,8 @@ export function toEntry(session: ValidSession, ctx: RecordContext): HistoryEntry
     durationMs: durationOf(fm),
     report: reportSummary(session.report),
     match: null,
+    role: fm.role === undefined ? null : named(fm.role, ctx.roleNames?.get(fm.role)),
+    round: fm.round ?? null,
   };
 }
 
@@ -58,8 +62,14 @@ export function subcategoriesOf(session: ValidSession, snapshot: ContentSnapshot
   return new Set(ids.filter((id): id is string => id !== undefined));
 }
 
-/** Filter choices from the whole record: present types, subcategories and personas (FR-008). */
-export function listOptions(sessions: readonly ValidSession[], snapshot: ContentSnapshot): HistoryOptions {
+/** Role slug → name: the company, plus the title when another role has the same company (011). */
+export function roleNamesOf(roles: readonly { slug: string; company: string; title: string }[]): Map<string, string> {
+  const shared = (company: string) => roles.filter((r) => r.company === company).length > 1;
+  return new Map(roles.map((r) => [r.slug, shared(r.company) ? `${r.company} · ${r.title}` : r.company]));
+}
+
+/** Filter choices from the whole record: present types, subcategories, personas and roles (FR-008; 011 FR-022). */
+export function listOptions(sessions: readonly ValidSession[], snapshot: ContentSnapshot, roleNames: ReadonlyMap<string, string> = new Map()): HistoryOptions {
   const fms = sessions.map((s) => s.read.record.frontMatter);
   const types = new Set(fms.map((fm) => fm.type));
   const subcategories = new Set(sessions.flatMap((s) => [...subcategoriesOf(s, snapshot)]));
@@ -67,9 +77,11 @@ export function listOptions(sessions: readonly ValidSession[], snapshot: Content
   const known = categories.filter((c) => types.has(c.id)).map((c) => ({ id: c.id, name: c.name }));
   const unknown = [...types].filter((id) => !categories.some((c) => c.id === id)).sort().map((id) => named(id, undefined));
   const personaIds = [...new Set(fms.map((fm) => fm.persona))];
+  const roleIds = [...new Set(fms.flatMap((fm) => (fm.role === undefined ? [] : [fm.role])))];
   return {
     types: [...known, ...unknown],
     subcategories: categories.flatMap((c) => c.subcategories.filter((s) => subcategories.has(s.id)).map((s) => ({ id: s.id, name: s.name, type: c.id }))),
     personas: personaIds.map((id) => named(id, snapshot.personas.find((p) => p.id === id)?.name)).sort((a, b) => a.name.localeCompare(b.name)),
+    roles: roleIds.map((id) => named(id, roleNames.get(id))).sort((a, b) => a.name.localeCompare(b.name)),
   };
 }

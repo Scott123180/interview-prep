@@ -5,11 +5,13 @@ import {
   type PracticeSetup,
   type Question,
   QUESTION_COUNTS,
+  type RoleDetail,
   type Scale,
   SESSION_MINUTES,
   type SessionLength,
   type TaxonomyWithCounts,
 } from '@interview-prep/shared';
+import type { RoleNotes } from './rolePrefill.ts';
 
 /** What the setup form offers, and its defaults (FR-002 to FR-008). */
 export interface SetupOptions {
@@ -47,9 +49,18 @@ function defaultLevel(scale: Scale): string {
   return (levels.find((l) => l.id === PREFERRED_LEVEL) ?? levels[0])?.id ?? '';
 }
 
+/** The role being practiced for, with the notes shown beside it and the round chosen. */
+export interface Chosen {
+  detail: RoleDetail;
+  notes: RoleNotes;
+  round: string | undefined;
+}
+
 export interface Prefill {
   question?: Question | undefined;
   setup?: PracticeSetup | undefined;
+  /** A role from the address (`?role=&round=`) or the earlier setup (011). */
+  role?: { detail: RoleDetail; round: string | undefined } | undefined;
 }
 
 /** The form's starting values: an earlier setup, a question to practice, or the defaults. */

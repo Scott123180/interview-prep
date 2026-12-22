@@ -41,16 +41,16 @@ and everything is plain files.
 | 007 | feedback-report | Grading against rubric files (structured output), hiring signal, per-question review with highlights, stronger outline from your own answer, next steps, retry | feedback | done (suite 14.5 s) |
 | 008 | history | Sessions list grouped by week, filters, transcript search, session detail, compare attempts on a question | history (Sessions tab), question (attempts) | done (suite 15.5 s) |
 
-## M3 — Roles and context · status: todo
+## M3 — Roles and context · status: approved
 
 **Outcome:** you track several roles, each with its own level and process, fed by pasted emails
 and dropped files.
 
 | # | Feature | Scope | Screens | Status |
 |---|---------|-------|---------|--------|
-| 009 | roles-pipeline | Role files, Roles board with stages, role detail (Overview and Timeline), level scale calibration (AI-suggested with evidence, user-confirmed) | roles, role | todo |
-| 010 | context-inbox | Drop, paste and watch folder; AI extraction into suggestions; apply or dismiss with a change log; new role from a job description; questions extracted from pasted text (completes import) | context-inbox, import | todo |
-| 011 | practice-for-role | Mock tailored to a role: confirmed level, job description themes, rounds; "Practice for" option in Practice | setup, role (Prep tab) | todo |
+| 009 | roles-pipeline | Role files, Roles board with stages, role detail (Overview and Timeline), level scale calibration (AI-suggested with evidence, user-confirmed) | roles, role | done (suite 17 s) |
+| 010 | context-inbox | Drop, paste and watch folder; AI extraction into suggestions; apply or dismiss with a change log; new role from a job description; questions extracted from pasted text (completes import) | context-inbox, import | done (suite 18.6 s) |
+| 011 | practice-for-role | Mock tailored to a role: confirmed level, job description themes, rounds; "Practice for" option in Practice | setup, role (Prep tab) | done (suite 19.3 s) |
 
 ## M4 — Coach and the layered plan · status: todo
 

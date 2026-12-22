@@ -86,3 +86,18 @@ export function previewFiles(files: readonly ImportFile[], deps: PreviewDeps): P
   });
   return { rows, fileCount: read.filter((r) => !r.skipped).length, questionCount: rows.filter((r) => r.draft).length };
 }
+
+/** A question found in pasted text or an inbox item (D-145); the category is the AI's guess. */
+export interface FoundEntry {
+  text: string;
+  category?: string;
+  subcategory?: string;
+  tags?: string[];
+}
+
+/** Review rows for found questions, built like a file's rows (location "question N"). */
+export function previewEntries(label: string, entries: readonly FoundEntry[], deps: PreviewDeps): PreviewResponse {
+  const build = rowBuilder(deps, createDuplicateFinder(deps.questions));
+  const rows = entries.map((e, i) => build.entry(label, { location: `question ${i + 1}`, raw: { text: e.text, category: e.category, subcategory: e.subcategory, tags: e.tags } }));
+  return { rows, fileCount: 1, questionCount: rows.filter((r) => r.draft).length };
+}

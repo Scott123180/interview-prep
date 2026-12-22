@@ -4,11 +4,16 @@
 # `keywords` (optional) help the importer guess a category for questions that do not name one:
 # a keyword matches the start of a word, so "underperform" also matches "underperforming".
 # A category's name, a subcategory's name and its id count as keywords too.
+#
+# `rounds` (optional) name this interview type in a role's round names ("Onsite: behavioral
+# (values)"), so Practice can preselect the type for a round (011). The category's name and id
+# count too; the earliest match in the round name wins.
 categories:
   - id: behavioral
     name: Behavioral
     description: STAR stories, values, collaboration
     keywords: [tell me about a time, describe a time, give an example]
+    rounds: [behavioral, behavioural, values, culture, leadership principles]
     subcategories:
       - { id: leadership, name: Leadership, keywords: [lead, led, influence, inspir, motivat, raised the bar, standard] }
       - { id: conflict, name: Conflict, keywords: [conflict, disagree, dispute, tension, pushback, push back, argument] }
@@ -21,6 +26,7 @@ categories:
     name: People management
     description: Hiring, performance, org design, strategy
     keywords: [your team, your reports, direct report, as a manager, managers]
+    rounds: [people management, people manager, management]
     subcategories:
       - { id: hiring, name: Hiring, keywords: [hire, hiring, recruit, interview loop, candidate, onboard] }
       - { id: performance, name: Performance, keywords: [underperform, performance, low performer, feedback, pip] }
@@ -33,6 +39,7 @@ categories:
     name: System design
     description: Requirements, architecture, trade-offs
     keywords: [design, architect, scale, scalab, distributed]
+    rounds: [system design, architecture, design]
     subcategories:
       - { id: storage, name: Storage, keywords: [database, storage, store, shard, replicat, cache, schema, blob, file system] }
       - { id: messaging, name: Messaging, keywords: [queue, messag, pub sub, kafka, event driven, notification, webhook, background job] }
@@ -46,6 +53,7 @@ categories:
     name: Coding
     description: Algorithms, thinking out loud, tests
     keywords: [implement, algorithm, function, write a, complexity, big o]
+    rounds: [coding, algorithms, programming, live code]
     subcategories:
       - { id: arrays-strings, name: Arrays & strings, keywords: [array, string, substring, anagram, palindrome, frequen, characters] }
       - { id: intervals, name: Intervals, keywords: [interval, meeting room, overlap, calendar] }
@@ -57,6 +65,7 @@ categories:
   - id: open-ended
     name: Open-ended
     description: Tell me about yourself, why us, questions for them
+    rounds: [recruiter, phone screen, screen, intro, introduction, chat]
     subcategories:
       - { id: intro-pitch, name: Intro & pitch, keywords: [tell me about yourself, introduce yourself, walk me through your background, elevator pitch] }
       - { id: why-us, name: Why us, keywords: [why do you want, why this, why our, why here, why join] }

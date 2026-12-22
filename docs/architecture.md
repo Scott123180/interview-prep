@@ -93,6 +93,47 @@ built-in file overrides it.
   session, D-110), the attempts at one question (`GET /api/questions/:id/attempts`) and delete
   (`DELETE /api/sessions/:id`, refused while running or grading). The session page reuses 007's
   `GET /api/sessions/:id/feedback`. Contracts: `specs/008-history/contracts/`.
+- Roles (feature 009) go through the server's `apps/server/src/roles/` module. Each role is a
+  library folder `roles/<slug>/` holding `role.yaml` (snake_case, `RoleFileSchema` in shared) and an
+  append-only `timeline.jsonl` (`TimelineEventSchema`, one event per line; bad lines are reported
+  by number). The role index is stat-checked on every read like 008's (D-125). Every change reads
+  `role.yaml` from disk, applies a pure rule, writes it atomically through one queue and appends its
+  timeline events. "Suggest level" makes one `forJob('calibration').complete` call (prompts in
+  `prompts/calibration/`) with only the role's company, title, track, level name and job
+  description plus the track's levels, and an answer schema whose level is an enum of that track
+  (D-126). The answer is stored as `level` with `status: suggested`, or as a pending `suggestion`
+  beside a confirmed level (D-124); only the person's confirmation sets `status: confirmed`. AI
+  failures answer 502 `ai_failed` and change nothing (D-127). Contracts:
+  `specs/009-roles-pipeline/contracts/`.
+- The context inbox (feature 010) goes through `apps/server/src/inbox/`. Each item is
+  `inbox/<date>-<slug>.md` (YAML front matter: title, source, received, status, role, extraction,
+  suggestions with their state; the raw text as body). Pasted text and dropped `.txt`, `.md`,
+  `.eml` (postal-mime) and `.pdf` (unpdf) files become items; files saved into `inbox/` are
+  adopted on the next list or when the chokidar watcher (depth 0, injectable like 002's) settles,
+  and their originals move to `inbox/done/` (D-135, D-138). Extract runs only on press: one
+  `forJob('extraction').complete` call per item (prompts in `prompts/extraction/`), the answer
+  checked against a schema and every suggestion's quote looked up in the text with the shared
+  `findQuote` (D-139); suggestions without their quote are dropped and counted. Applying a
+  suggestion writes through the roles module (`applyChange`, `create`, D-140) with `via` on the
+  timeline event, and appends a line to `inbox/changes.jsonl`; Undo reverts it, or refuses when
+  the role changed since (D-132, D-146). Questions in an item, and text pasted in Import
+  (`POST /api/import/paste`), go through 004's review step (D-145). Contracts:
+  `specs/010-context-inbox/contracts/`.
+- Practice for a role (feature 011) spans the roles, practice and history modules. Job
+  description themes live in `roles/<slug>/themes.yaml` (status, `extracted_with`, a 16-hex
+  fingerprint of the job description that marks them out of date when it changes, D-157). They are
+  extracted only on press by one `forJob('extraction').complete` call (`prompts/extraction/themes-*`)
+  that sends only company, title and job description; quotes not found with `findQuote` are
+  dropped and counted (D-158). Saving the list confirms it, and only confirmed themes are used
+  (D-154). A session with `setup.role` is checked against the role (`practice/roleContext.ts`:
+  active, the round one of its own). Questions are ordered by a deterministic theme score (3 tag,
+  2 subcategory, 1 title or text, per theme, D-159), then never practiced first. The interviewer
+  gets the role through `prompts/interviewer/role-context.md` in the `role_context` variable
+  (D-161). The session front matter keeps `role` and `round`. When a role session ends with at
+  least one answer, a `practiced` event is appended to the role's timeline (D-155, D-160). History
+  filters by `role`. Round names map to types and personas through the `rounds` words in
+  `content/taxonomy.yaml` and persona front matter (D-153, D-163). Contracts:
+  `specs/011-practice-for-role/contracts/`.
 
 ## AI: Claude and Gemini through their CLIs
 
@@ -138,6 +179,7 @@ and controls reasoning depth. On Opus 5.5 thinking is always on, and effort is t
 | `coach` (chat, debriefs, recommendations) | `claude-opus-5-5` | `medium` | Reasoning over history, at conversational speed. |
 | `planner` (plan generation, re-plan) | `claude-opus-5-5` | `high` | Multi-constraint scheduling, run rarely. |
 | `extraction` (inbox, import, job descriptions) | `claude-opus-5-5` | `low` | Structured extraction is easy and runs often. |
+| `calibration` (a role's level on the app scale) | `claude-opus-5-5` | `medium` | A judgment call over a small input, run rarely (D-118). |
 | `research` (company agents, with web tools) | `claude-opus-5-5` | `medium` | Many tool calls. Higher effort costs time for little gain. |
 
 Alternatives, each a one-line config change:

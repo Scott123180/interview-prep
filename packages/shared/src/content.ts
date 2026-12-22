@@ -70,6 +70,8 @@ export const CategorySchema = z.object({
   name: Text,
   description: Text.optional(),
   keywords: Keywords,
+  /** Words naming this type in a role's round names (011, D-153). */
+  rounds: Keywords,
   subcategories: z.array(SubcategorySchema).default([]),
 });
 export type Category = z.infer<typeof CategorySchema>;
@@ -124,6 +126,8 @@ export const PersonaFrontMatterSchema = z.object({
   kind: z.enum(PersonaKinds),
   pushback: z.enum(PushbackLevels).default('medium'),
   voice: Text.optional(),
+  /** Words naming this interviewer in a role's round names (011, D-163). */
+  rounds: Keywords,
 });
 export type PersonaFrontMatter = z.infer<typeof PersonaFrontMatterSchema>;
 

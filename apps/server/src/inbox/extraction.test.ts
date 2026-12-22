@@ -1,0 +1,65 @@
+import type { ExtractionAnswer } from '@interview-prep/shared';
+import { describe, expect, it } from 'vitest';
+import { createPromptLoader } from '../ai/index.ts';
+import { checkAnswer, extractionRequest } from './extraction.ts';
+import { makeItem, makeRole } from './testing.ts';
+
+const TEXT = 'Hi! I’m Dana Ruiz, Recruiter at Larkspur. We would like to move you to the screening stage — a phone screen on January 6.';
+const ROLES = new Set(['larkspur']);
+const answer = (suggestions: ExtractionAnswer['suggestions'], role: ExtractionAnswer['role'] = null): ExtractionAnswer => ({ summary: 'Recruiter email.', role, suggestions });
+
+describe('extractionRequest', () => {
+  it('renders the item, today and one line per role', async () => {
+    const prompt = await extractionRequest(createPromptLoader(), makeItem({ text: TEXT }), [makeRole({ levelName: 'M2' })], '2026-12-21');
+    expect(prompt).toContain('Today: 2026-12-21');
+    expect(prompt).toContain('- larkspur: Larkspur Systems · Engineering Manager (stage: applied; their level: M2)');
+    expect(prompt).toContain(TEXT);
+  });
+
+  it('says when there are no roles yet', async () => {
+    expect(await extractionRequest(createPromptLoader(), makeItem(), [], '2026-12-21')).toContain('(no roles yet)');
+  });
+});
+
+describe('checkAnswer', () => {
+  it('keeps suggestions whose quote is in the text, storing the exact passage, and counts the rest', () => {
+    const checked = checkAnswer(answer([
+      { kind: 'stage', quote: 'move you to the screening stage - a phone screen', stage: 'screening' },
+      { kind: 'contact', quote: "I'm Dana Ruiz, Recruiter", name: 'Dana Ruiz', relation: 'Recruiter', email: null },
+      { kind: 'note', quote: 'They loved your design round', text: 'Loved the design round' },
+    ]), TEXT, ROLES, 1);
+    expect(checked.suggestions.map((s) => [s.id, s.kind, s.quote, s.state])).toEqual([
+      ['s1', 'stage', 'move you to the screening stage — a phone screen', 'pending'],
+      ['s2', 'contact', 'I’m Dana Ruiz, Recruiter', 'pending'],
+    ]);
+    expect(checked.dropped).toBe(1);
+  });
+
+  it('keeps only the questions whose quote is found, and drops an empty questions suggestion', () => {
+    const q = (text: string, quote: string) => ({ text, quote, category: null, subcategory: null, tags: [] });
+    const checked = checkAnswer(answer([
+      { kind: 'questions', quote: 'x', questions: [q('Why Larkspur?', 'Recruiter at Larkspur'), q('Invented', 'not in the text')] },
+      { kind: 'questions', quote: 'y', questions: [q('Also invented', 'nowhere')] },
+    ]), TEXT, ROLES, 1);
+    expect(checked.suggestions).toHaveLength(1);
+    expect(checked.suggestions[0]).toMatchObject({ kind: 'questions', quote: 'Recruiter at Larkspur', questions: [{ text: 'Why Larkspur?' }] });
+    expect(checked.dropped).toBe(2);
+  });
+
+  it('keeps a role match only for a library role with a real quote, and then drops a new-role proposal', () => {
+    const newRole = { kind: 'new-role' as const, quote: 'Larkspur', company: 'Larkspur', title: 'EM', track: 'em' as const, levelName: null, jobDescription: false };
+    expect(checkAnswer(answer([newRole], { slug: 'larkspur', quote: 'Recruiter at Larkspur' }), TEXT, ROLES, 1)).toMatchObject({ role: { slug: 'larkspur' }, suggestions: [], dropped: 0 });
+    expect(checkAnswer(answer([newRole], { slug: 'unknown', quote: 'Larkspur' }), TEXT, ROLES, 1)).toMatchObject({ role: null, suggestions: [{ kind: 'new-role' }] });
+  });
+
+  it('drops a suggestion that failed validation (null) and counts it, keeping the rest', () => {
+    const checked = checkAnswer(answer([null, { kind: 'stage', quote: 'screening stage', stage: 'screening' }]), TEXT, ROLES, 1);
+    expect(checked.suggestions.map((s) => s.kind)).toEqual(['stage']);
+    expect(checked.dropped).toBe(1);
+  });
+
+  it('numbers ids after the ones the item already has', () => {
+    const checked = checkAnswer(answer([{ kind: 'stage', quote: 'screening stage', stage: 'screening' }]), TEXT, ROLES, 4);
+    expect(checked.suggestions[0]!.id).toBe('s4');
+  });
+});

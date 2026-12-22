@@ -16,6 +16,8 @@ function row(overrides: Partial<HistoryEntry> = {}, extra: Partial<Row> = {}): R
     durationMs: 1_800_000,
     report: { state: 'ready', signal: 'lean-hire' },
     match: null,
+    role: null,
+    round: null,
     ...overrides,
   };
   const text = 'During a canary rollout the error rate jumped.';
@@ -69,5 +71,14 @@ describe('localDay', () => {
   it('gives the local calendar day of an instant', () => {
     const d = new Date(2026, 11, 9, 23, 30);
     expect(localDay(d.toISOString())).toBe('2026-12-09');
+  });
+});
+
+describe('role filter (011)', () => {
+  it('keeps only the sessions for the chosen role', () => {
+    const forRole = row({ role: { id: 'northwind', name: 'Northwind Robotics' } });
+    expect(matches({ role: 'northwind' }, forRole)).toBe(true);
+    expect(matches({ role: 'kestrel' }, forRole)).toBe(false);
+    expect(matches({ role: 'northwind' })).toBe(false);
   });
 });

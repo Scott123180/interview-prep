@@ -1,11 +1,13 @@
-import type { PracticeSetup, PracticeSource, Pushback, Question } from '@interview-prep/shared';
-import { useCallback, useEffect, useState } from 'react';
+import type { PracticeSetup, PracticeSource, Pushback, Question, RoleSummary } from '@interview-prep/shared';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import type { RequestError } from '../api/request.ts';
 import { dataOf, useApi } from '../api/useApi.ts';
-import { createSession, getQuestionsOf } from './api.ts';
+import { createSession, getQuestionsOf, getRole } from './api.ts';
 import { ChoiceGroup } from './ChoiceGroup.tsx';
-import { defaultSetup, LENGTH_OPTIONS, lengthKey, type Prefill, type SetupOptions, typeOptions } from './setupForm.ts';
+import { GENERAL, nextRound, PracticeFor } from './PracticeFor.tsx';
+import { applyRole, clearRole } from './rolePrefill.ts';
+import { type Chosen, defaultSetup, LENGTH_OPTIONS, lengthKey, type Prefill, type SetupOptions, typeOptions } from './setupForm.ts';
 
 type Change = (change: Partial<PracticeSetup>) => void;
 interface PartProps {
@@ -136,12 +138,60 @@ function Refusal({ error }: { error: RequestError }) {
   );
 }
 
+const GENERAL_PRIVACY = 'Your typed answers go to the AI provider set for the Interviewer job in Settings. Your scratchpad stays on this computer.';
+const ROLE_PRIVACY = "Sent to the interviewer: your typed answers, and this role's company, title, level, confirmed themes and round. Your scratchpad stays on this computer.";
+
+/** The form's first values; a role from the address or an earlier setup is applied (FR-007). */
+function initial(options: SetupOptions, prefill: Prefill): { setup: PracticeSetup; chosen: Chosen | null } {
+  const setup = defaultSetup(options, prefill);
+  const role = prefill.role;
+  if (!role) return { setup: prefill.setup ? clearRole(setup) : setup, chosen: null };
+  const applied = applyRole(setup, options, role.detail.role, role.round);
+  // Practice again keeps the earlier choices; only its round follows what the Round select can show.
+  const kept = { ...setup, role: role.round ? { slug: role.detail.role.slug, round: role.round } : { slug: role.detail.role.slug } };
+  return { setup: prefill.setup ? kept : applied.setup, chosen: { detail: role.detail, notes: applied.notes, round: role.round } };
+}
+
+/** "Practice for" state: picking a role loads it and applies it; General drops it (FR-001–FR-006). */
+function useRoleChoice(options: SetupOptions, setup: PracticeSetup, setSetup: (s: PracticeSetup) => void, start: Chosen | null) {
+  const [chosen, setChosen] = useState<Chosen | null>(start);
+  const [loading, setLoading] = useState(false);
+  // The latest setup and role request: a role arriving late applies to the form as it is then, and only the last pick counts.
+  const latest = useRef(setup);
+  useEffect(() => {
+    latest.current = setup;
+  }, [setup]);
+  const request = useRef(0);
+  const apply = (detail: Chosen['detail'], round: string | undefined) => {
+    const applied = applyRole(latest.current, options, detail.role, round);
+    setSetup(applied.setup);
+    setChosen({ detail, notes: applied.notes, round });
+  };
+  async function onRole(slug: string) {
+    const mine = ++request.current;
+    if (slug === GENERAL) {
+      setLoading(false);
+      setChosen(null);
+      return setSetup(clearRole(latest.current));
+    }
+    setLoading(true);
+    const result = await getRole(slug);
+    if (mine !== request.current) return;
+    setLoading(false);
+    if (result.ok) apply(result.data, nextRound(result.data));
+  }
+  const onRound = (round: string | undefined) => chosen && apply(chosen.detail, round);
+  return { chosen, loading, onRole: (slug: string) => void onRole(slug), onRound };
+}
+
 const ready = (setup: PracticeSetup) => setup.persona !== '' && !(setup.source.kind === 'question' && !setup.source.question) && !(setup.source.kind === 'collection' && !setup.source.collection);
 
 /** The All options form (contracts/ui.md /practice; FR-002 to FR-010). */
-export function SetupForm({ options, prefill }: { options: SetupOptions; prefill: Prefill }) {
+export function SetupForm({ options, prefill, roles }: { options: SetupOptions; prefill: Prefill; roles: readonly RoleSummary[] }) {
   const navigate = useNavigate();
-  const [setup, setSetup] = useState(() => defaultSetup(options, prefill));
+  const [start0] = useState(() => initial(options, prefill));
+  const [setup, setSetup] = useState(start0.setup);
+  const role = useRoleChoice(options, setup, setSetup, start0.chosen);
   const [state, setState] = useState<{ busy: boolean; error?: RequestError }>({ busy: false });
   const change: Change = useCallback((c) => setSetup((s) => ({ ...s, ...c })), []);
   async function start() {
@@ -156,12 +206,12 @@ export function SetupForm({ options, prefill }: { options: SetupOptions; prefill
       <TypeChoice {...parts} />
       <div className="setup-pair">
         <LevelChoice {...parts} />
-        <ChoiceGroup legend="Practice for" name="practice-for" value="generic" onChange={() => undefined} choices={[{ value: 'generic', label: 'Generic level only' }]} hint="Practice for a role arrives in M3." />
+        <PracticeFor roles={roles} {...role} />
       </div>
       <InterviewerChoice {...parts} />
       <SourceChoice {...parts} prefilled={prefill.question} />
       <Timing setup={setup} change={change} />
-      <p className="hint">Your typed answers go to the AI provider set for the Interviewer job in Settings. Your scratchpad stays on this computer.</p>
+      <p className="hint">{role.chosen ? ROLE_PRIVACY : GENERAL_PRIVACY}</p>
       <div className="actions">
         <button type="submit" className="button-primary" disabled={state.busy || !ready(setup)}>Start interview</button>
         {state.error && <Refusal error={state.error} />}

@@ -54,7 +54,7 @@ function SessionsPanel() {
   const search = paramsFromQuery(query).toString();
   const { state } = useApi(() => getHistory(search), search);
   const update = (next: QueryState) => setParams(paramsFromQuery(next), { replace: true });
-  const options = state.kind === 'ok' ? state.data.options : { types: [], subcategories: [], personas: [] };
+  const options = state.kind === 'ok' ? state.data.options : { types: [], subcategories: [], personas: [], roles: [] };
   return (
     <>
       <HistoryFilters query={query} options={options} onChange={update} />

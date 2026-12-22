@@ -29,6 +29,7 @@ export function matchesQuery(row: Row, query: HistoryQuery, terms: readonly stri
   const { entry } = row;
   if (query.type !== undefined && entry.type.id !== query.type) return false;
   if (query.persona !== undefined && entry.persona.id !== query.persona) return false;
+  if (query.role !== undefined && entry.role?.id !== query.role) return false;
   if (query.subcategory !== undefined && !row.subcategories.has(query.subcategory)) return false;
   if (!matchesGrading(entry.report, query.grading)) return false;
   if (query.from !== undefined && row.day < query.from) return false;

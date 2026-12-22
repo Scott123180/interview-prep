@@ -1,10 +1,11 @@
 import type { ImportResult, ImportRow, PreviewResponse } from '@interview-prep/shared';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import type { RequestError } from '../api/request.ts';
 import { dataOf, useApi } from '../api/useApi.ts';
 import { useDocumentTitle } from '../shell/index.ts';
-import { confirmImport, getTaxonomy, previewImport } from './api.ts';
+import { getQuestionsPreview, markImported, privacyLine } from '../inbox/index.ts';
+import { confirmImport, getPasteInfo, getTaxonomy, previewImport, previewPasted } from './api.ts';
 import { ChooseSourceStep } from './ChooseSourceStep.tsx';
 import { DoneStep } from './DoneStep.tsx';
 import { type Choice, choose, confirmItems, doneCounts, initialReview, type Review, toggle } from './review.ts';
@@ -29,7 +30,10 @@ function refusal(error: RequestError, rows: ImportRow[]): string {
   return error.code === 'validation_failed' ? ['Nothing was imported.', ...details].join(' ') : error.message;
 }
 
-/** The import flow's state and actions: chosen files, preview, review, result. */
+/** Where the questions under review came from: files, pasted text (010), or an inbox suggestion (010). */
+type Origin = { kind: 'files' } | { kind: 'paste'; dropped: number } | { kind: 'inbox'; item: string; suggestion: string; source: string };
+
+/** The import flow's state and actions: chosen files or pasted text, preview, review, result. */
 function useImportFlow() {
   const [step, setStep] = useState<Step>('choose');
   const [files, setFiles] = useState<File[]>([]);
@@ -38,6 +42,7 @@ function useImportFlow() {
   const [result, setResult] = useState<ImportResult>();
   const [status, setStatus] = useState({ message: '', isError: false });
   const [busy, setBusy] = useState(false);
+  const [origin, setOrigin] = useState<Origin>({ kind: 'files' });
 
   const add = (more: File[]) => setFiles((current) => {
     const seen = new Set(current.map(pathOf));
@@ -61,10 +66,34 @@ function useImportFlow() {
     }
     if (!selection.ok) return fail(selection.message);
     if (!response?.ok) return fail(response?.error.message ?? '');
-    setPreview(response.data);
-    setReview(initialReview(response.data.rows));
+    toReview(response.data, { kind: 'files' });
+  }
+
+  function toReview(found: PreviewResponse, from: Origin) {
+    setPreview(found);
+    setReview(initialReview(found.rows));
+    setOrigin(from);
     setStatus({ message: '', isError: false });
     setStep('review');
+  }
+
+  /** One extraction call on press; a failure stays on step 1 with its message (FR-026, FR-014). */
+  async function find(text: string) {
+    setBusy(true);
+    setStatus({ message: 'Finding questions… this can take a minute.', isError: false });
+    const response = await previewPasted(text);
+    setBusy(false);
+    if (!response.ok) return fail(response.error.message);
+    toReview(response.data.preview, { kind: 'paste', dropped: response.data.dropped });
+  }
+
+  /** Open an inbox item's questions at the review step (FR-025). */
+  async function fromInbox(item: string, suggestion: string) {
+    setBusy(true);
+    const response = await getQuestionsPreview(item, suggestion);
+    setBusy(false);
+    if (!response.ok) return fail(response.error.message);
+    toReview(response.data.preview, { kind: 'inbox', item, suggestion, source: response.data.source });
   }
 
   async function importChecked() {
@@ -73,11 +102,13 @@ function useImportFlow() {
     const confirmedRows = rows.filter((r) => review[r.key]?.checked && r.draft);
     setBusy(true);
     setStatus({ message: `Importing ${plural(items.length, 'question')}…`, isError: false });
-    const response = await confirmImport({ source: sourceLabel(files), items });
+    const source = origin.kind === 'files' ? sourceLabel(files) : origin.kind === 'paste' ? 'pasted text' : origin.source;
+    const response = await confirmImport({ source, items });
+    const recorded = response.ok && origin.kind === 'inbox' ? await markImported(origin.item, origin.suggestion, response.data.collection.id) : undefined;
     setBusy(false);
     if (!response.ok) return fail(refusal(response.error, confirmedRows));
     setResult(response.data);
-    setStatus({ message: '', isError: false });
+    setStatus(recorded && !recorded.ok ? { message: `Imported, but the inbox could not mark the suggestion: ${recorded.error.message}`, isError: true } : { message: '', isError: false });
     setStep('done');
   }
 
@@ -85,19 +116,39 @@ function useImportFlow() {
     setFiles([]);
     setPreview(undefined);
     setResult(undefined);
+    setOrigin({ kind: 'files' });
     setStep('choose');
   }
 
   const onToggle = (row: ImportRow, checked: boolean) => setReview((r) => toggle(r, row, checked));
   const onChoose = (row: ImportRow, choice: Choice) => setReview((r) => choose(r, row, choice));
-  return { step, setStep, files, add, clear: () => setFiles([]), preview, review, result, status, busy, read, importChecked, restart, onToggle, onChoose };
+  return { step, setStep, files, add, clear: () => setFiles([]), preview, review, result, status, busy, origin, read, find, fromInbox, importChecked, restart, onToggle, onChoose };
+}
+
+/** The review summary for questions that did not come from files. */
+function summaryOf(origin: Origin, preview: PreviewResponse): string | undefined {
+  if (origin.kind === 'files') return undefined;
+  const found = `Found ${plural(preview.questionCount, 'question')} in ${origin.kind === 'paste' ? 'pasted text' : `“${origin.source}”`}.`;
+  if (origin.kind === 'inbox' || origin.dropped === 0) return found;
+  return `${found} ${origin.dropped} ${origin.dropped === 1 ? 'was' : 'were'} left out because ${origin.dropped === 1 ? 'its quote is' : 'their quotes are'} not in the text.`;
 }
 
 /** Import questions (wireframe `import`): choose source → review → done. */
 export function ImportScreen() {
   useDocumentTitle('Import questions');
   const flow = useImportFlow();
+  const navigate = useNavigate();
+  const [search] = useSearchParams();
+  const inboxItem = search.get('inbox');
+  const inboxSuggestion = search.get('suggestion');
   const taxonomy = dataOf(useApi(getTaxonomy).state);
+  const pasteInfo = dataOf(useApi(getPasteInfo).state);
+  useEffect(() => {
+    if (inboxItem && inboxSuggestion) void flow.fromInbox(inboxItem, inboxSuggestion);
+    // Opened once per inbox link.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inboxItem, inboxSuggestion]);
+  const fromInbox = flow.origin.kind === 'inbox';
   const heading = useRef<HTMLHeadingElement>(null);
   const first = useRef(true);
   useEffect(() => {
@@ -114,12 +165,16 @@ export function ImportScreen() {
         {STEPS.map((s) => <li key={s.id} aria-current={s.id === flow.step ? 'step' : undefined}>{s.label}</li>)}
       </ol>
       <h2 ref={heading} tabIndex={-1} className="step-title">{title}</h2>
-      {flow.step === 'choose' && <ChooseSourceStep files={flow.files} busy={flow.busy} onAdd={flow.add} onClear={flow.clear} onRead={() => void flow.read()} />}
+      {flow.step === 'choose' && (
+        <ChooseSourceStep files={flow.files} busy={flow.busy} onAdd={flow.add} onClear={flow.clear} onRead={() => void flow.read()}
+          privacy={pasteInfo ? privacyLine(pasteInfo.extraction, 'Find questions sends the text', 'Find questions') : ''}
+          onFind={(text) => void flow.find(text)} />
+      )}
       {flow.step === 'review' && flow.preview && (
         <ReviewStep preview={flow.preview} review={flow.review} taxonomy={taxonomy} busy={flow.busy} onToggle={flow.onToggle} onChoose={flow.onChoose}
-          onImport={() => void flow.importChecked()} onBack={() => flow.setStep('choose')} />
+          summary={summaryOf(flow.origin, flow.preview)} onImport={() => void flow.importChecked()} onBack={() => (fromInbox ? void navigate('/inbox') : flow.setStep('choose'))} />
       )}
-      {flow.step === 'done' && flow.result && flow.preview && <DoneStep result={flow.result} skipped={doneCounts(flow.preview.rows, flow.review)} onMore={flow.restart} />}
+      {flow.step === 'done' && flow.result && flow.preview && <DoneStep result={flow.result} skipped={doneCounts(flow.preview.rows, flow.review)} onMore={flow.restart} backToInbox={fromInbox} />}
       <p role="status" className={flow.status.isError ? 'status status-error' : 'status'}>{flow.status.message}</p>
     </section>
   );

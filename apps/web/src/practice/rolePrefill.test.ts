@@ -1,0 +1,50 @@
+import type { PracticeSetup, Role } from '@interview-prep/shared';
+import { describe, expect, it } from 'vitest';
+import { collections, personas, scale, taxonomy } from './fixtures.ts';
+import { applyRole, clearRole } from './rolePrefill.ts';
+import { defaultSetup, type SetupOptions } from './setupForm.ts';
+
+const options: SetupOptions = {
+  taxonomy: { ...taxonomy, categories: taxonomy.categories.map((c) => (c.id === 'behavioral' ? { ...c, rounds: ['values'] } : c.id === 'people-management' ? { ...c, rounds: ['management'] } : c)) },
+  scale,
+  personas: personas.map((p) => (p.id === 'bar-raiser' ? { ...p, rounds: ['bar raiser'] } : p)),
+  collections,
+};
+const base: PracticeSetup = { ...defaultSetup(options), type: 'people-management', level: 'em' };
+const mapping = (id: string, status: 'suggested' | 'confirmed') => ({ id, status, setBy: 'ai' as const, confidence: null, rationale: null, evidence: [], forLevelName: null, at: '2026-12-01T09:00:00.000Z', confirmedAt: null });
+const role = (over: Partial<Pick<Role, 'track' | 'level'>> = {}): Pick<Role, 'slug' | 'track' | 'level'> => ({ slug: 'northwind', track: 'em', level: mapping('senior_em', 'confirmed'), ...over });
+
+describe('applyRole', () => {
+  it('selects the confirmed level, the type the round names first and records the role and round', () => {
+    const { setup, notes } = applyRole(base, options, role(), 'Onsite: values, management');
+    expect(setup).toMatchObject({ level: 'senior_em', type: 'behavioral', source: { kind: 'category' }, role: { slug: 'northwind', round: 'Onsite: values, management' } });
+    expect(notes).toEqual({ level: 'confirmed', laterType: undefined });
+  });
+
+  it('marks a suggested level, and keeps a level of the track when none is mapped', () => {
+    expect(applyRole(base, options, role({ level: mapping('senior_em', 'suggested') }), undefined).notes.level).toBe('suggested');
+    const none = applyRole({ ...base, level: 'senior' }, options, role({ level: null }), undefined);
+    expect(none.setup.level).toBe('em');
+    expect(none.notes.level).toBe('none');
+    expect(applyRole(base, options, role({ level: null }), undefined).setup.level).toBe('em');
+    expect(applyRole(base, options, role({ track: 'ic', level: mapping('gone', 'confirmed') }), undefined)).toMatchObject({ setup: { level: 'senior' }, notes: { level: 'none' } });
+  });
+
+  it('keeps the type when the round names a type that arrives later, and says so', () => {
+    const { setup, notes } = applyRole(base, options, role(), 'System design: data platform');
+    expect(setup.type).toBe('people-management');
+    expect(notes.laterType).toEqual({ name: 'System design', later: 'M7' });
+  });
+
+  it('picks the interviewer the round names with its pushback, and keeps a collection source', () => {
+    const withCollection = { ...base, source: { kind: 'collection' as const, collection: 'loop' } };
+    const { setup } = applyRole(withCollection, options, role(), 'Bar raiser (values)');
+    expect(setup).toMatchObject({ persona: 'bar-raiser', pushback: 'high', type: 'behavioral', source: { kind: 'collection', collection: 'loop' } });
+  });
+
+  it('leaves type and interviewer alone without a round, and General drops only the role', () => {
+    const { setup } = applyRole(base, options, role(), undefined);
+    expect(setup).toEqual({ ...base, level: 'senior_em', role: { slug: 'northwind' } });
+    expect(clearRole(setup)).toEqual({ ...base, level: 'senior_em' });
+  });
+});

@@ -1,4 +1,4 @@
-import { ConfirmRequestSchema, IMPORT_LIMITS, PreviewRequestSchema } from '@interview-prep/shared';
+import { ConfirmRequestSchema, IMPORT_LIMITS, PasteRequestSchema, PreviewRequestSchema } from '@interview-prep/shared';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { apiError } from '../errors.ts';
@@ -19,5 +19,7 @@ export function importRoutes(importer: Importer): Hono {
   });
   return new Hono()
     .post('/import/preview', limit, (c) => respond(c, async () => c.json(importer.preview(await body(c, PreviewRequestSchema, 400, tooManyFiles)))))
+    .get('/import/paste', (c) => respond(c, async () => c.json(await importer.pasteInfo())))
+    .post('/import/paste', limit, (c) => respond(c, async () => c.json(await importer.previewPasted((await body(c, PasteRequestSchema, 422)).text))))
     .post('/import', limit, (c) => respond(c, async () => c.json(await importer.confirm(await body(c, ConfirmRequestSchema, 400, tooManyItems)), 201)));
 }

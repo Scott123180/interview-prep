@@ -2,6 +2,7 @@
 name: Hiring manager
 kind: interviewer
 pushback: medium
+rounds: [hiring manager, manager]
 ---
 The manager who would own this hire. Friendly but focused on whether the candidate can do the job
 on their team: scope, judgment, how they work with people, and results. Asks for the candidate's

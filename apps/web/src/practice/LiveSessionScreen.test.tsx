@@ -29,6 +29,13 @@ function api(routes: { get?: SessionView | (() => SessionView); turn?: (call: Ca
 const open = (user = userEvent.setup()) => renderAt('/live/s-1', '/live/:id', <LiveSessionScreen />, user);
 
 describe('Live session screen', () => {
+  it('names the role a role session is for (011)', async () => {
+    const labels = { type: 'Behavioral', level: 'Senior EM', persona: 'Hiring manager', role: 'Northwind Robotics' };
+    api({ get: sessionView({ labels }), turn: () => turnReply('Hello.', { ...asking, labels }) });
+    open();
+    expect(await screen.findByText(/· Senior EM · For Northwind Robotics$/)).toBeInTheDocument();
+  });
+
   it('starts the opening turn by itself and streams it under a focused header', async () => {
     let release!: () => void;
     const gate = new Promise<void>((r) => (release = r));
@@ -122,7 +129,7 @@ describe('Live session screen', () => {
     await user.click(await screen.findByRole('button', { name: 'End interview' }));
     expect(window.confirm).toHaveBeenCalledWith('End the interview now? Your transcript is saved.');
     expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/end'))).toBe(true);
-    expect(screen.getByTestId('location')).toHaveTextContent('/feedback/s-1');
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/feedback/s-1'));
     expect(screen.getByTestId('location')).toHaveAttribute('data-state', '{"grade":true}');
   });
 

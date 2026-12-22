@@ -39,6 +39,8 @@ export interface LiveSessionDeps {
   prompts: InterviewerPrompts;
   store: SessionStore;
   now(): number;
+  /** Called once when the session stops being active (closing turn or End), after it is saved (011). */
+  onEnded?: ((view: SessionView) => Promise<void>) | undefined;
 }
 
 type FileStatus = SessionFrontMatter['status'];
@@ -89,6 +91,8 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
       ai: init.ai,
       paused_ms: pausedMs,
       questions: questions.slice(0, asked).map((q) => q.id),
+      ...(setup.role ? { role: setup.role.slug } : {}),
+      ...(setup.role?.round ? { round: setup.role.round } : {}),
     };
   }
 
@@ -164,6 +168,7 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
     }
     // A failed save must not undo the reply: the next change rewrites the whole file (D-088).
     await persist().catch((error: unknown) => console.error('Saving the session after a reply failed', error));
+    if (kind === 'closing') await deps.onEnded?.(view());
   }
 
   async function failed(error: unknown): Promise<TurnFailure> {
@@ -262,6 +267,7 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
     failure = null;
     await dropConversation();
     await persist();
+    await deps.onEnded?.(view());
     return view();
   }
 

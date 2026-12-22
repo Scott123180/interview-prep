@@ -1459,3 +1459,368 @@ details > summary {
     grid-template-columns: 1fr;
   }
 }
+
+/* Roles (009): board, lanes, cards, role page. */
+.board {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.lane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 7rem;
+  padding: var(--space-3);
+  background: var(--color-surface-muted);
+  border: 1px dashed transparent;
+  border-radius: var(--radius-md);
+}
+
+.lane-over {
+  border-color: var(--color-accent);
+}
+
+.lane-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.lane-cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.role-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: grab;
+}
+
+/* Closed roles look quieter without lowering text contrast (constitution VII). */
+.role-card-closed {
+  background: var(--color-surface-muted);
+  border-style: dashed;
+}
+
+.role-card-company {
+  font-weight: var(--weight-bold);
+}
+
+.role-card-stage {
+  margin-top: var(--space-1);
+}
+
+.archived-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.role-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.rows-field {
+  gap: var(--space-3);
+}
+
+.rows-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.rows-row .field {
+  flex: 1 1 10rem;
+}
+
+.rows-field > .button {
+  align-self: flex-start;
+}
+
+.role-overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.role-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.pre-wrap {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.steps li[aria-current='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-soft-text);
+  font-weight: var(--weight-medium);
+}
+
+.steps li.step-suggested {
+  border-style: dashed;
+  border-color: var(--color-accent);
+  color: var(--color-text);
+}
+
+.level-candidate {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--color-accent-soft);
+  border-radius: var(--radius-md);
+}
+
+.level-candidate p {
+  margin: 0;
+}
+
+.evidence {
+  margin: 0;
+}
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timeline li {
+  display: grid;
+  grid-template-columns: 6rem 1fr;
+  gap: var(--space-3);
+}
+
+.timeline time {
+  font-weight: var(--weight-medium);
+}
+
+.timeline-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.timeline-note .input {
+  flex: 1 1 14rem;
+}
+
+/* Inbox (010) */
+.inbox-add {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.inbox-add .drop-zone {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.inbox-add .drop-zone .field {
+  align-items: center;
+}
+
+.inbox-paste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.inbox-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.inbox-section h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.inbox-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.inbox-item-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.inbox-item h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.field-inline {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+}
+
+.field-inline .select {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.suggestion-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.suggestion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.suggestion-applied,
+.suggestion-dismissed,
+.suggestion-imported {
+  background: var(--color-surface-muted);
+}
+
+.suggestion-sentence {
+  margin: 0;
+  font-weight: var(--weight-bold);
+}
+
+.suggestion-quote {
+  margin: 0;
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--color-border-strong);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.suggestion-outcome {
+  color: var(--color-text-muted);
+  font-weight: var(--weight-bold);
+}
+
+.suggestion-edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.change-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.change-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.inbox-text {
+  max-height: 20rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* 011: Practice for a role, and the role Prep tab. */
+.practice-for {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.practice-for .hint {
+  margin: 0;
+}
+
+.themes-list li,
+.prep-rounds li,
+.prep-sessions li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.themes-list li:last-child,
+.prep-rounds li:last-child,
+.prep-sessions li:last-child {
+  border-bottom: none;
+}
+
+.themes-list q {
+  flex-basis: 100%;
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+.themes-editor ol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.theme-edit-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)) auto;
+  align-items: end;
+  gap: var(--space-2);
+}
+
+@media (max-width: 30rem) {
+  .theme-edit-row {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,13 +1,14 @@
-import type { PracticeSetup, Question } from '@interview-prep/shared';
+import { localDay, type PracticeSetup, type Question, upcomingRounds } from '@interview-prep/shared';
 import type { Result } from '../api/request.ts';
 import { useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import { dataOf, useApi } from '../api/useApi.ts';
 import { useDocumentTitle } from '../shell/index.ts';
 import { Tabs } from '../ui/Tabs.tsx';
-import { getCollections, getPersonas, getQuestion, getScale, getTaxonomy } from './api.ts';
+import { getCollections, getPersonas, getQuestion, getRole, getRoles, getScale, getTaxonomy } from './api.ts';
+import { activeRoles } from './PracticeFor.tsx';
 import { SetupForm } from './SetupForm.tsx';
-import type { SetupOptions } from './setupForm.ts';
+import type { Prefill, SetupOptions } from './setupForm.ts';
 
 const TABS = [
   { id: 'pick', label: "Coach's pick" },
@@ -26,10 +27,31 @@ function CoachsPick({ onSeeAll }: { onSeeAll: () => void }) {
   );
 }
 
-/** Loads what the form offers, plus the question or setup it is prefilled from (D-076). */
+type RolePrefill = NonNullable<Prefill['role']>;
+
+/**
+ * The role to start with: `?role=&round=` or the earlier setup's role. An unknown, archived or
+ * closed role means General; an unknown round means none; no round asked means the next one (FR-007).
+ */
+async function loadRolePrefill(slug: string, round: string | null): Promise<Result<RolePrefill | undefined>> {
+  const none = { ok: true as const, data: undefined };
+  if (!slug) return none;
+  const result = await getRole(slug);
+  if (!result.ok || result.data.role.archived || result.data.role.stage === 'closed') return none;
+  const rounds = upcomingRounds(result.data.role.rounds, localDay()).map((r) => r.name);
+  const chosen = round === null ? rounds[0] : rounds.find((name) => name === round);
+  return { ok: true, data: { detail: result.data, round: chosen } };
+}
+
+/** Loads what the form offers, plus the question, setup or role it is prefilled from (D-076, 011). */
 function AllOptions() {
-  const questionId = useSearchParams()[0].get('question') ?? '';
+  const [params] = useSearchParams();
+  const questionId = params.get('question') ?? '';
   const earlier = (useLocation().state as { setup?: PracticeSetup } | null)?.setup;
+  const roleSlug = params.get('role') ?? earlier?.role?.slug ?? '';
+  const roundParam = params.get('role') ? params.get('round') : (earlier?.role?.round ?? (earlier ? '' : null));
+  const roles = useApi(getRoles);
+  const rolePrefill = useApi(() => loadRolePrefill(roleSlug, roundParam), `${roleSlug}|${roundParam}`);
   const taxonomy = useApi(getTaxonomy);
   const scale = useApi(getScale);
   const personas = useApi(getPersonas);
@@ -40,9 +62,11 @@ function AllOptions() {
   const failed = states.find((s) => s.kind === 'error');
   if (failed?.kind === 'error') return <p role="alert" className="status status-error">{failed.error.message}</p>;
   const [t, s, p, c] = [dataOf(taxonomy.state), dataOf(scale.state), dataOf(personas.state), dataOf(collections.state)];
-  if (!t || !s || !p || !c || prefill.state.kind === 'loading') return <p className="hint">Loading the options…</p>;
+  if (!t || !s || !p || !c || [prefill, roles, rolePrefill].some((x) => x.state.kind === 'loading')) return <p className="hint">Loading the options…</p>;
   const options: SetupOptions = { taxonomy: t, scale: s, personas: p.personas, collections: c.collections };
-  return <SetupForm options={options} prefill={{ question: dataOf(prefill.state), setup: earlier }} />;
+  // Roles that cannot be read only leave "General": practice itself never waits on them.
+  const roleList = activeRoles(dataOf(roles.state)?.roles ?? []);
+  return <SetupForm options={options} roles={roleList} prefill={{ question: dataOf(prefill.state), setup: earlier, role: dataOf(rolePrefill.state) }} />;
 }
 
 /** Practice (wireframe `setup`): Coach's pick (M4) and All options (FR-001). */

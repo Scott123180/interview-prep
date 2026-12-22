@@ -1,4 +1,4 @@
-/** Quote matching against the candidate's answers (research R3, D-096). */
+/** Quote matching against a source text (research R3, D-096; shared since D-139). */
 
 const SINGLE_QUOTES = /[‘’‚‛′`]/;
 const DOUBLE_QUOTES = /[“”„‟″]/;

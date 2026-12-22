@@ -4,8 +4,9 @@ import { type AttemptList, ENTITY_ID_PATTERN, type HistoryEntry, type HistoryLis
 import type { ContentLibrary } from '../content/index.ts';
 import type { FeedbackService } from '../feedback/index.ts';
 import { PracticeError, type PracticeService } from '../practice/index.ts';
+import type { RoleService } from '../roles/index.ts';
 import { attemptsOf } from './attempts.ts';
-import { listOptions, type RecordContext, subcategoriesOf, toEntry } from './entries.ts';
+import { listOptions, type RecordContext, roleNamesOf, subcategoriesOf, toEntry } from './entries.ts';
 import { localDay, matchesQuery, type Row } from './filter.ts';
 import { searchTerms } from './fold.ts';
 import { createSessionIndex, type IndexedSession, isValid, type ValidSession } from './sessionIndex.ts';
@@ -17,6 +18,8 @@ export interface HistoryServiceOptions {
   practice: Pick<PracticeService, 'isRunning' | 'release'>;
   /** Refusing a delete while grading, and forgetting the last failure (D-112). */
   feedback: Pick<FeedbackService, 'release'>;
+  /** Role names for sessions practiced for a role (011); without it roles show by slug. */
+  roles?: Pick<RoleService, 'list'>;
 }
 
 const newestFirst = (a: HistoryEntry, b: HistoryEntry) => Date.parse(b.startedAt) - Date.parse(a.startedAt) || b.id.localeCompare(a.id);
@@ -31,25 +34,29 @@ function rowOf(session: ValidSession, ctx: RecordContext): Row & { session: Vali
 
 /** The session record: list with filters and search, attempts at a question, delete (contracts/api.md). */
 export function createHistoryService(options: HistoryServiceOptions) {
-  const { content, practice, feedback } = options;
+  const { content, practice, feedback, roles } = options;
   const index = createSessionIndex({ libraryDir: () => content.roots().libraryDir });
-  const context = (): RecordContext => ({ snapshot: content.snapshot(), running: practice.isRunning });
+  async function roleNames(): Promise<Map<string, string>> {
+    const list = roles ? await roles.list() : undefined;
+    return roleNamesOf(list?.roles ?? []);
+  }
+  const context = async (): Promise<RecordContext> => ({ snapshot: content.snapshot(), running: practice.isRunning, roleNames: await roleNames() });
 
   async function list(query: HistoryQuery): Promise<HistoryList> {
     const all = await index.load();
     const valid = all.filter(isValid);
-    const ctx = context();
+    const ctx = await context();
     const terms = query.q === undefined ? [] : searchTerms(query.q);
     const sessions = valid
       .map((s) => rowOf(s, ctx))
       .filter((row) => matchesQuery(row, query, terms))
       .map(({ entry, session }) => (terms.length > 0 ? { ...entry, match: findSnippet(session.text, session.folded, terms) } : entry))
       .sort(newestFirst);
-    return { sessions, total: valid.length, options: listOptions(valid, ctx.snapshot), issues: issuesOf(all), library: content.roots().libraryDir !== undefined };
+    return { sessions, total: valid.length, options: listOptions(valid, ctx.snapshot, ctx.roleNames), issues: issuesOf(all), library: content.roots().libraryDir !== undefined };
   }
 
   async function attempts(questionId: string): Promise<AttemptList> {
-    return { attempts: attemptsOf(questionId, (await index.load()).filter(isValid), context()) };
+    return { attempts: attemptsOf(questionId, (await index.load()).filter(isValid), await context()) };
   }
 
   /** Delete the session folder; refused while running or grading (FR-018, FR-019). */

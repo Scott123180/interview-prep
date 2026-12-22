@@ -1,6 +1,7 @@
-import { plannedQuestionCount, type PracticeSetup, type Question } from '@interview-prep/shared';
+import { plannedQuestionCount, type PracticeSetup, type Question, type Theme } from '@interview-prep/shared';
 import type { ContentLibrary } from '../content/index.ts';
 import { invalidSetup } from './errors.ts';
+import { themeScore } from './themeScore.ts';
 
 export interface SelectionDeps {
   content: ContentLibrary;
@@ -10,6 +11,8 @@ export interface SelectionDeps {
   practiced(): Promise<Set<string>>;
   /** A number in [0, 1), injected so tests are deterministic. */
   random(): number;
+  /** The role's confirmed themes (011); none for general practice. */
+  themes?: readonly Theme[];
 }
 
 const noMatch = (what: string) => invalidSetup('source', `No questions match this choice: ${what}. Pick another source or level.`);
@@ -51,11 +54,16 @@ function shuffled<T>(items: readonly T[], random: () => number): T[] {
   return out;
 }
 
-/** The session's questions: never practiced first, the rest shuffled, up to the planned count (research R6). */
+/**
+ * The session's questions, up to the planned count: the best theme score first (role sessions,
+ * D-159), then never practiced before practiced, then shuffled (research R6). The sort is stable.
+ */
 export async function planQuestions(setup: PracticeSetup, deps: SelectionDeps): Promise<Question[]> {
   const found = await candidates(setup, deps);
   if (found.length === 0) throw noMatch(setup.source.kind === 'collection' ? `the collection "${setup.source.collection}"` : 'the chosen questions');
   const practiced = await deps.practiced();
-  const order = shuffled(found, deps.random).sort((a, b) => Number(practiced.has(a.id)) - Number(practiced.has(b.id)));
+  const taxonomy = deps.content.snapshot().taxonomy;
+  const score = new Map(found.map((q) => [q.id, themeScore(q, deps.themes ?? [], taxonomy)]));
+  const order = shuffled(found, deps.random).sort((a, b) => score.get(b.id)! - score.get(a.id)! || Number(practiced.has(a.id)) - Number(practiced.has(b.id)));
   return order.slice(0, plannedQuestionCount(setup.length));
 }

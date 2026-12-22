@@ -6,7 +6,8 @@ const loader = createPromptLoader();
 const prompts = createInterviewerPrompts(loader);
 
 const FILES: Record<string, string[]> = {
-  'interviewer/system': ['persona_name', 'persona_description', 'pushback', 'type_name', 'type_guidance', 'level_name', 'level_summary', 'question_count', 'max_follow_ups'],
+  'interviewer/system': ['persona_name', 'persona_description', 'pushback', 'type_name', 'type_guidance', 'level_name', 'level_summary', 'question_count', 'max_follow_ups', 'role_context'],
+  'interviewer/role-context': ['company', 'title', 'company_level', 'level_name', 'themes', 'round'],
   'interviewer/open': ['question_number', 'question'],
   'interviewer/answer': ['answer', 'instruction'],
   'interviewer/step-follow-up-or-next': ['follow_ups_left', 'suggested_follow_ups', 'question_number', 'question'],
@@ -82,5 +83,20 @@ describe('createInterviewerPrompts', () => {
     const message = await prompts.resume(transcript, 'PENDING');
     expect(message).toContain('Interviewer: Q?');
     expect(message).toContain('PENDING');
+  });
+});
+
+describe('role context (011)', () => {
+  const role = { slug: 'northwind', company: 'Northwind', title: 'Senior EM', companyLevel: 'M2', round: 'Onsite', themes: [{ name: 'Incidents', keywords: ['incident', 'on-call'], quote: null, setBy: 'you' as const }] };
+
+  it('adds the role block with company, title, both levels, themes and round', async () => {
+    const system = await prompts.system({ ...setting, role });
+    for (const part of ['## The role', 'Company: Northwind', 'Job title: Senior EM', "The company's level name: M2", "Level on the app's scale: Senior EM", 'Round: Onsite', '- Incidents (incident, on-call)']) expect(system).toContain(part);
+  });
+
+  it('says what is not known and leaves the block out for general practice', async () => {
+    const system = await prompts.system({ ...setting, role: { ...role, companyLevel: null, round: undefined, themes: [] } });
+    for (const part of ["The company's level name: not given", 'Round: not specified', '(no confirmed themes)']) expect(system).toContain(part);
+    expect(await prompts.system(setting)).not.toContain('## The role');
   });
 });

@@ -20,14 +20,14 @@ function destination(id: string, label: string, purpose: string, milestone: stri
 /** The wireframe app navigation, in order (docs/wireframes/index.html, `.anav`). */
 export const destinations: readonly Destination[] = [
   destination('today', 'Today', "The coach's pick for what to practice next, with coming-up interviews, plan items and readiness by role.", 'M4'),
-  destination('roles', 'Roles', "A pipeline of every role you're pursuing, each with its level, interview process, research and timeline.", 'M3', ['/offers']),
+  destination('roles', 'Roles', "A pipeline of every role you're pursuing, each with its level, interview process and timeline.", null, ['/offers']),
   destination('plan', 'Prep plan', 'Your week-by-week plan: a foundation for every role plus an overlay per role, with what changed and why.', 'M4'),
   destination('practice', 'Practice', "Mock interviews: start the coach's pick, or choose the type, level, persona and length yourself.", null, ['/live', '/feedback']),
   destination('question-bank', 'Question bank', 'Browse, search, add and import questions by category, subcategory and collection, all stored as plain files.', null),
   destination('story-bank', 'Story bank', 'Reusable STAR stories mapped to competencies, with a coverage matrix and rehearsal.', 'M6'),
   destination('history', 'History', 'Every session by week, with filters, transcript search, the full transcript and attempt comparison.', null),
   destination('coach', 'Coach', 'Talk with your coach by voice or text: ask, check in, debrief, and apply the plan changes it proposes.', 'M4'),
-  destination('inbox', 'Inbox', 'Drop or paste job descriptions, emails and notes, and apply or dismiss the suggestions taken from them.', 'M3'),
+  destination('inbox', 'Inbox', 'Drop or paste job descriptions, emails and notes, and apply or dismiss the suggestions taken from them.', null),
   destination('settings', 'Settings', 'Where your library lives. AI providers, voices and privacy settings arrive in later milestones.', null),
 ];
 

@@ -2,8 +2,10 @@ import { Navigate, Route, Routes } from 'react-router';
 import { QuestionBankScreen, QuestionDetailScreen, QuestionFormScreen } from './questionBank/index.ts';
 import { FeedbackScreen } from './feedback/index.ts';
 import { HistoryScreen, SessionScreen } from './history/index.ts';
+import { InboxScreen } from './inbox/index.ts';
 import { LiveSessionScreen, PracticeScreen } from './practice/index.ts';
 import { ImportScreen } from './questionImport/index.ts';
+import { RoleFormScreen, RoleScreen, RolesScreen } from './roles/index.ts';
 import { SettingsScreen } from './settings/index.ts';
 import { AppLayout, destinations, NotFound, PlaceholderScreen } from './shell/index.ts';
 
@@ -28,6 +30,11 @@ export function App() {
         <Route path="/feedback/:id" element={<FeedbackScreen />} />
         <Route path="/history" element={<HistoryScreen />} />
         <Route path="/history/:id" element={<SessionScreen />} />
+        <Route path="/roles" element={<RolesScreen />} />
+        <Route path="/roles/new" element={<RoleFormScreen />} />
+        <Route path="/roles/:slug" element={<RoleScreen />} />
+        <Route path="/roles/:slug/edit" element={<RoleFormScreen />} />
+        <Route path="/inbox" element={<InboxScreen />} />
         <Route path="/settings" element={<SettingsScreen />} />
         <Route path="*" element={<NotFound />} />
       </Route>

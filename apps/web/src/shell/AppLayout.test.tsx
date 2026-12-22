@@ -47,11 +47,11 @@ describe('app shell navigation', () => {
   });
 
   it('shows the placeholder heading, purpose and milestone', () => {
-    renderAt('/roles');
+    renderAt('/plan');
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Roles' })).toBeInTheDocument();
-    expect(screen.getByText(/A pipeline of every role/)).toBeInTheDocument();
-    expect(screen.getByText('Coming in M3')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Prep plan' })).toBeInTheDocument();
+    expect(screen.getByText(/Your week-by-week plan/)).toBeInTheDocument();
+    expect(screen.getByText('Coming in M4')).toBeInTheDocument();
   });
 
   it('names the current screen in the document title', () => {

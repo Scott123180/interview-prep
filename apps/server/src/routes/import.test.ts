@@ -1,8 +1,9 @@
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { ApiErrorSchema, type ConfirmItem, ImportResultSchema, PreviewResponseSchema } from '@interview-prep/shared';
+import { ApiErrorSchema, type ConfirmItem, ImportResultSchema, PastePreviewSchema, PasteInfoSchema, PreviewResponseSchema } from '@interview-prep/shared';
 import { describe, expect, it } from 'vitest';
+import { createAiRuntime } from '../ai/index.ts';
 import { createApp } from '../app.ts';
 import { createContentLibrary } from '../content/index.ts';
 import { questionMd, writeBuiltIn } from '../content/testing.ts';
@@ -102,5 +103,42 @@ describe('POST /api/import', () => {
     const res = await post('/api/import', { source: 'a.csv', items: Array.from({ length: 1001 }, (_, i) => item(`Q ${i}`)) });
 
     expect(res.status).toBe(413);
+  });
+});
+
+describe('POST /api/import/paste', () => {
+  const TEXT = 'They asked: Tell me about a time you disagreed with your manager.';
+  async function pasteApp(answer: unknown) {
+    const dir = await tempDir();
+    await writeBuiltIn(join(dir, 'content'), { 'questions/peer.md': questionMd({ id: 'peer', title: 'Peer conflict' }, 'Tell me about a conflict with a peer.') });
+    const content = await createContentLibrary({ builtInDir: join(dir, 'content'), libraryDir: join(dir, 'library') });
+    const ai = await createAiRuntime({ env: { AI_PROVIDER: 'fake' }, personalFile: join(dir, 'ai.yaml'), fakeScript: { complete: { 'extraction/questions-system': answer } } });
+    const app = createApp({ env: {}, homeDir: dir, content, ai });
+    const post = (body: unknown) => app.request('/api/import/paste', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    return Object.assign(post, { info: () => app.request('/api/import/paste') });
+  }
+  const found = { text: 'Tell me about a time you disagreed with your manager.', quote: 'Tell me about a time you disagreed with your manager', category: null, subcategory: null, tags: [] };
+
+  it('answers the review rows of the questions found, under the pasted-text label', async () => {
+    const post = await pasteApp({ questions: [found, { ...found, text: 'Made up?', quote: 'nowhere in it' }] });
+    const res = await post({ text: TEXT });
+    expect(res.status).toBe(200);
+    const body = PastePreviewSchema.parse(await res.json());
+    expect(body.preview.rows.map((r) => [r.file, r.location, r.draft?.text])).toEqual([['pasted text', 'question 1', found.text]]);
+    expect(body).toMatchObject({ dropped: 1, ai: { provider: 'fake', model: 'claude-opus-5-5', effort: 'low' } });
+  });
+
+  it('names where the text would go without sending anything', async () => {
+    const post = await pasteApp({ questions: [] });
+    const res = await post.info();
+    expect(PasteInfoSchema.parse(await res.json())).toEqual({ extraction: { provider: 'fake', model: 'claude-opus-5-5', effort: 'low' } });
+  });
+
+  it('answers 422 for empty text and 502 with a plain message when the AI fails', async () => {
+    const post = await pasteApp({ fail: 'not_signed_in' });
+    expect((await post({ text: '   ' })).status).toBe(422);
+    const res = await post({ text: TEXT });
+    expect(res.status).toBe(502);
+    expect(await errorOf(res)).toMatchObject({ code: 'ai_failed', message: expect.stringMatching(/sign/i) });
   });
 });

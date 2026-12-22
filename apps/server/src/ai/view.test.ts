@@ -35,9 +35,9 @@ describe('rowStatus', () => {
 });
 
 describe('jobRows', () => {
-  it('lists the six jobs with labels, settings and web tools for research', () => {
+  it('lists the seven jobs with labels, settings and web tools for research', () => {
     const rows = jobRows(DEFAULT_JOB_SETTINGS, [ok('claude'), ok('antigravity', helium)], false);
-    expect(rows.map((r) => r.label)).toEqual(['Interviewer', 'Coach and plan', 'Grader', 'Planner', 'Import and extraction', 'Company research']);
+    expect(rows.map((r) => r.label)).toEqual(['Interviewer', 'Coach and plan', 'Grader', 'Planner', 'Import and extraction', 'Level calibration', 'Company research']);
     expect(rows.filter((r) => r.webTools).map((r) => r.job)).toEqual(['research']);
     expect(rows[2]).toMatchObject({ job: 'grader', setting: DEFAULT_JOB_SETTINGS.grader, status: { state: 'ready' } });
   });

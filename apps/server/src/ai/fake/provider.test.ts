@@ -32,6 +32,14 @@ describe('FakeProvider', () => {
     await expect(fake.complete({ ...choice, promptId: 'system/test', prompt: 'p', schema: Reply, timeoutMs: 10 })).rejects.toMatchObject({ kind: 'usage_limit', source: 'fake' });
   });
 
+  it('answers with the first case whose text occurs in the prompt', async () => {
+    const fake = createFakeProvider({ complete: { 'x/y': { cases: [{ when: 'Larkspur', answer: { reply: 'email' } }, { when: 'Kestrel', answer: { reply: 'posting' } }] } } });
+    const ask = (prompt: string) => fake.complete({ ...choice, promptId: 'x/y', prompt, schema: Reply, timeoutMs: 10 });
+    expect(await ask('A Kestrel job posting')).toEqual({ reply: 'posting' });
+    expect(await ask('Larkspur and Kestrel')).toEqual({ reply: 'email' });
+    await expect(ask('Something else')).rejects.toMatchObject({ kind: 'crashed' });
+  });
+
   it('fails as crashed when nothing is scripted for the prompt', async () => {
     await expect(createFakeProvider({}).complete({ ...choice, promptId: 'x/y', prompt: 'p', schema: Reply, timeoutMs: 10 })).rejects.toMatchObject({ kind: 'crashed' });
   });
@@ -43,6 +51,12 @@ describe('FakeProvider', () => {
     expect((await collect(conversation.send('Done'))).join('')).toBe('Thanks.');
     await expect(collect(conversation.send('More?'))).rejects.toMatchObject({ kind: 'crashed' });
     await conversation.close();
+  });
+
+  it('records the system prompt a conversation was opened with', () => {
+    const fake = createFakeProvider();
+    fake.openConversation({ ...choice, promptId: 'interviewer/system', system: 'You are the interviewer.', turnTimeoutMs: 10 });
+    expect(fake.calls[0]).toMatchObject({ kind: 'conversation', promptId: 'interviewer/system', system: 'You are the interviewer.' });
   });
 
   it('records every request', async () => {

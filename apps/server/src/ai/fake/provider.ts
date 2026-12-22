@@ -22,12 +22,21 @@ export const FAKE_GEMINI_MODELS: GeminiModel[] = [
   { id: 'gemini-helium', label: 'Gemini Helium', efforts: FAKE_EFFORTS },
 ];
 
-export type FakeCall = { kind: 'complete' | 'conversation' | 'send'; promptId: string; model: string; effort: Effort; prompt?: string };
+/** One call the fake received; `system` is kept for conversations so tests can check what an interviewer was told (011). */
+export type FakeCall = { kind: 'complete' | 'conversation' | 'send'; promptId: string; model: string; effort: Effort; prompt?: string; system?: string };
 
 const FailSchema = z.object({ fail: FailureKindSchema }).strict();
+/** Several answers for one prompt id, chosen by text in the prompt (D-143). */
+const CasesSchema = z.object({ cases: z.array(z.object({ when: z.string(), answer: z.unknown() })) }).strict();
 
-function answer(script: FakeScript, promptId: string): unknown {
+function entryFor(script: FakeScript, promptId: string, prompt: string): unknown {
   const entry = script.complete?.[promptId];
+  const cases = CasesSchema.safeParse(entry);
+  return cases.success ? cases.data.cases.find((c) => prompt.includes(c.when))?.answer : entry;
+}
+
+function answer(script: FakeScript, promptId: string, prompt: string): unknown {
+  const entry = entryFor(script, promptId, prompt);
   if (entry === undefined) throw new AiFailure('crashed', 'fake', `No scripted answer for ${promptId}`);
   const fail = FailSchema.safeParse(entry);
   if (fail.success) throw new AiFailure(fail.data.fail, 'fake', `Scripted ${fail.data.fail}`);
@@ -57,11 +66,11 @@ export function createFakeProvider(script: FakeScript = DEFAULT_FAKE_SCRIPT): Ll
     calls,
     async complete<T>(request: CompleteRequest<T>): Promise<T> {
       calls.push({ kind: 'complete', promptId: request.promptId, model: request.model, effort: request.effort, prompt: request.prompt });
-      return parseStructured(request.schema, answer(script, request.promptId), 'fake');
+      return parseStructured(request.schema, answer(script, request.promptId, request.prompt), 'fake');
     },
     openConversation(request: ConversationRequest): LlmConversation {
       const call = { promptId: request.promptId, model: request.model, effort: request.effort };
-      calls.push({ kind: 'conversation', ...call });
+      calls.push({ kind: 'conversation', ...call, system: request.system });
       return fakeConversation(script.conversation?.[request.promptId], request.promptId, (prompt) => calls.push({ kind: 'send', ...call, prompt }));
     },
   };

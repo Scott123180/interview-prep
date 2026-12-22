@@ -24,6 +24,7 @@ interface SubScreen {
 
 /** Two graded fixture sessions (e2e/fixtures/library/, seeded by the config) ask this question. */
 const GRADED = '2026-12-09-behavioral-hiring-manager';
+const NORTHWIND = 'northwind-robotics-senior-em-autonomy-platform';
 
 async function compareTwoAttempts(page: Page) {
   const card = page.getByRole('region', { name: 'Your attempts' });
@@ -40,6 +41,14 @@ const subScreens: SubScreen[] = [
   { id: 'history-session', path: `/history/${GRADED}`, heading: /^Behavioral mock — / },
   { id: 'feedback-report', path: `/feedback/${GRADED}`, heading: /^Behavioral mock — / },
   { id: 'question-attempts', path: '/question-bank/questions/behavioral-led-incident', heading: 'Leading a production incident', prepare: compareTwoAttempts },
+  // Fixture roles (009, e2e/fixtures/library/roles/): Roles is captured with the nav screens above.
+  { id: 'role-detail', path: `/roles/${NORTHWIND}`, heading: 'Northwind Robotics' },
+  { id: 'role-timeline', path: `/roles/${NORTHWIND}?tab=timeline`, heading: 'Northwind Robotics' },
+  // Confirmed themes (011, themes.yaml) and the fixture session practiced for Northwind.
+  { id: 'role-prep', path: `/roles/${NORTHWIND}?tab=prep`, heading: 'Northwind Robotics', prepare: (page) => expect(page.getByRole('region', { name: 'Recent sessions' }).getByRole('listitem')).toHaveCount(1) },
+  { id: 'role-suggested-level', path: '/roles/ferrous-pay-engineering-manager-payments', heading: 'Ferrous Pay' },
+  // Fixture inbox items (010, e2e/fixtures/library/inbox/): Inbox is captured with the nav screens above.
+  { id: 'import-paste', path: '/question-bank/import', heading: 'Import questions', prepare: (page) => page.getByRole('textbox', { name: 'Paste text' }).fill('Loop notes. How do you decide when to split a team?') },
 ];
 
 subScreens.forEach((screen, index) => {
