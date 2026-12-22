@@ -134,6 +134,22 @@ built-in file overrides it.
   filters by `role`. Round names map to types and personas through the `rounds` words in
   `content/taxonomy.yaml` and persona front matter (D-153, D-163). Contracts:
   `specs/011-practice-for-role/contracts/`.
+- The prep plan (feature 012) goes through `apps/server/src/plan/`. One plan lives in
+  `plans/main/` (D-175): `intake.yaml` (the Getting started answers), `plan.yaml` (start Monday,
+  weekly minutes, rules, layers with the dated rounds they are keyed to, weeks of items, readiness
+  targets) and an append-only `changes.jsonl` (change lines with before/after patches, and undo
+  lines, D-178). Build saves the intake, then makes one `forJob('planner').complete` call
+  (`prompts/planner/`, 300 s) outside the write queue; the answer is checked against the library
+  (`answer.ts`: unknown layers, weeks and references dropped and counted) and the rules are
+  enforced in code (`enforce.ts`: items moved off non-practice days, mocks over the limit and
+  overlay items trimmed until the foundation floor and the weekly capacity hold; a week without
+  foundation time rejects the draft, D-177). Item states from sessions (`progress.ts`, D-180),
+  readiness labels (`readiness.ts`, D-181), layer shares and week flags are derived on read, never
+  stored. Every read first reconciles round dates with the roles (`adjust.ts`): a moved round
+  shifts its keyed items by whole plan weeks and logs `auto-adjust` (D-179). Undo applies a line's
+  `before` patch only while the plan still holds its `after` (else 409 `overtaken`). What changed
+  merges `inbox.changes()` into the plan's log without moving files (D-172); facts come from
+  `history.facts()` (D-182). Contracts: `specs/012-prep-plan/contracts/`.
 
 ## AI: Claude and Gemini through their CLIs
 

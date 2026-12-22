@@ -47,10 +47,10 @@ describe('app shell navigation', () => {
   });
 
   it('shows the placeholder heading, purpose and milestone', () => {
-    renderAt('/plan');
+    renderAt('/coach');
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Prep plan' })).toBeInTheDocument();
-    expect(screen.getByText(/Your week-by-week plan/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Coach' })).toBeInTheDocument();
+    expect(screen.getByText(/Talk with your coach/)).toBeInTheDocument();
     expect(screen.getByText('Coming in M4')).toBeInTheDocument();
   });
 

@@ -33,6 +33,13 @@ async function compareTwoAttempts(page: Page) {
   await expect(page.getByRole('region', { name: 'Comparison' })).toBeVisible();
 }
 
+/** The role's readiness card with one number shown (D-007: label, number on press). */
+async function showReadinessNumber(page: Page) {
+  const card = page.getByRole('region', { name: 'Readiness and plan' });
+  await card.getByRole('button', { name: /On track|Almost there|Needs work|Not measured yet/ }).first().click();
+  await card.scrollIntoViewIfNeeded();
+}
+
 /** Sub-screens of built screens: question bank (003), session page, feedback and attempts (007, 008). */
 const subScreens: SubScreen[] = [
   { id: 'question-bank-collections', path: '/question-bank?tab=collections', heading: 'Question bank' },
@@ -49,6 +56,9 @@ const subScreens: SubScreen[] = [
   { id: 'role-suggested-level', path: '/roles/ferrous-pay-engineering-manager-payments', heading: 'Ferrous Pay' },
   // Fixture inbox items (010, e2e/fixtures/library/inbox/): Inbox is captured with the nav screens above.
   { id: 'import-paste', path: '/question-bank/import', heading: 'Import questions', prepare: (page) => page.getByRole('textbox', { name: 'Paste text' }).fill('Loop notes. How do you decide when to split a team?') },
+  // The fixture plan (012, e2e/fixtures/plan-library/): Prep plan is captured with the nav screens above.
+  { id: 'plan-intake', path: '/plan/start', heading: "Let's build your prep plan" },
+  { id: 'role-prep-readiness', path: `/roles/${NORTHWIND}?tab=prep`, heading: 'Northwind Robotics', prepare: showReadinessNumber },
 ];
 
 subScreens.forEach((screen, index) => {

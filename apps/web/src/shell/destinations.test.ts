@@ -32,7 +32,7 @@ describe('destinations', () => {
     expect(milestones).toEqual({
       today: 'M4',
       roles: null,
-      plan: 'M4',
+      plan: null,
       practice: null,
       'question-bank': null,
       'story-bank': 'M6',

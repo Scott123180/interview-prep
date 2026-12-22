@@ -78,3 +78,23 @@ complete:
       - { name: Incident leadership, keywords: [incident, on-call], quote: "lead incident response and on-call" }
       - { name: Mentoring leads, keywords: [mentoring, coaching], quote: "Experience mentoring tech leads" }
       - { name: Budgets, keywords: [budget], quote: "Own a 4 million budget" }
+
+  # Fake planner (012) for the role e2e/plan.spec.ts adds (Heron Labs · Senior EM). Its overlay
+  # mock asks behavioral-led-incident, so finishing that session marks the item done.
+  planner/system:
+    note: Heron's onsite is the nearest date, so its incident mock comes first.
+    foundation: Core stories and people management at Senior EM.
+    overlays:
+      - { role: heron-labs-senior-em, summary: Incident leadership and values for the onsite. }
+    weeks:
+      - week: 1
+        theme: Stories and the Heron mock
+        items:
+          - { title: Heron incident mock, layer: heron-labs-senior-em, also: [foundation], kind: mock, minutes: 45, day: sat, category: behavioral, question: behavioral-led-incident, collection: null, round: Onsite, condition: null, reason: Heron's onsite asks about incidents. }
+          - { title: Write six core stories, layer: foundation, also: [], kind: story, minutes: 60, day: mon, category: null, question: null, collection: null, round: null, condition: null, reason: Every role draws on the same stories. }
+      - week: 2
+        theme: People management
+        items:
+          - { title: Managing an underperformer, layer: foundation, also: [], kind: drill, minutes: 45, day: wed, category: people-management, question: people-underperformer, collection: null, round: null, condition: null, reason: People management is part of every EM loop. }
+    readiness:
+      - { layer: heron-labs-senior-em, round: Onsite, category: behavioral, target: 3.5 }

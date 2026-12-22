@@ -12,12 +12,15 @@ export interface E2eEnvironment {
 /** Fixture sessions with reports (specs/008-history/contracts/files.md), copied into each run's library. */
 export const FIXTURE_LIBRARY = 'e2e/fixtures/library';
 
+/** The screenshot fixture plan (012), laid over the fixture library for the gate screenshots only. */
+export const FIXTURE_PLAN_LIBRARY = 'e2e/fixtures/plan-library';
+
 /**
- * One temporary folder per run, holding the app config and the library (seeded from `seed`).
+ * One temporary folder per run, holding the app config and the library (seeded from `seed`, in order).
  * Playwright loads the config in the runner and in each worker; the folder path is kept in an
  * environment variable so workers (which inherit it) reuse the runner's folder.
  */
-export function e2eEnvironment(name: string, options: { seed?: string } = {}): E2eEnvironment {
+export function e2eEnvironment(name: string, options: { seed?: string | string[] } = {}): E2eEnvironment {
   const key = `INTERVIEW_PREP_E2E_TMP_${name.toUpperCase()}`;
   const existing = process.env[key];
   const tmpDir = existing ?? mkdtempSync(join(tmpdir(), `interview-prep-${name}-`));
@@ -25,7 +28,7 @@ export function e2eEnvironment(name: string, options: { seed?: string } = {}): E
   if (!existing) {
     process.env[key] = tmpDir;
     mkdirSync(env.libraryDir);
-    if (options.seed) cpSync(options.seed, env.libraryDir, { recursive: true });
+    for (const seed of [options.seed ?? []].flat()) cpSync(seed, env.libraryDir, { recursive: true });
     writeFileSync(env.configFile, `library: ${env.libraryDir}\n`);
   }
   return env;

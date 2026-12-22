@@ -28,6 +28,19 @@ export async function body<S extends z.ZodType>(c: Context, schema: S, status: 4
   throw status === 400 ? new BankError('invalid_request', message, 400) : new BankError('validation_failed', message, 422, [{ field, message: issue?.message ?? message }]);
 }
 
+/** A whole form checked at once, so every invalid field is named (contracts/api.md). */
+export async function formBody<T>(c: Context, schema: z.ZodType<T>): Promise<T> {
+  const json: unknown = await c.req.json().catch(() => undefined);
+  if (json === undefined) throw new BankError('invalid_request', 'Send a JSON body.', 400);
+  const parsed = schema.safeParse(json);
+  if (parsed.success) return parsed.data;
+  const seen = new Set<string>();
+  const fields = parsed.error.issues
+    .map((i) => ({ field: i.path.map(String).join('.') || 'form', message: i.message }))
+    .filter((f) => !seen.has(f.field) && seen.add(f.field));
+  throw new BankError('validation_failed', 'Fix the highlighted fields; nothing was saved.', 422, fields);
+}
+
 /** Run a handler, turning expected write failures into ApiError responses. */
 export async function respond(c: Context, handler: () => Promise<Response>): Promise<Response> {
   try {

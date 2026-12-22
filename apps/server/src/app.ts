@@ -21,6 +21,8 @@ import { roleRoutes } from './routes/roles.ts';
 import { createInbox } from './inbox/index.ts';
 import { inboxRoutes } from './routes/inbox.ts';
 import type { Timers, WatchSource } from './content/index.ts';
+import { createPlanService } from './plan/index.ts';
+import { planRoutes } from './routes/plan.ts';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
@@ -41,6 +43,8 @@ export interface AppDeps {
   roles?: { now?: () => number };
   /** The inbox's clock and watched-folder source (010); without a source nothing is watched. */
   inbox?: { now?: () => number; watchSource?: WatchSource; timers?: Timers };
+  /** The plan's clock (012); defaults to the roles clock. */
+  plan?: { now?: () => number };
 }
 
 /** Build the API. Routes are tested in-process with `app.request()`; no port is opened. */
@@ -67,9 +71,12 @@ export function createApp(deps: AppDeps): Hono {
   app.route('/api', practiceRoutes(practice));
   const feedback = createFeedbackService({ content: deps.content, ai: deps.ai, practice, now: deps.practice?.now });
   app.route('/api', feedbackRoutes(feedback));
-  app.route('/api', historyRoutes(createHistoryService({ content: deps.content, practice, feedback, roles })));
+  const history = createHistoryService({ content: deps.content, practice, feedback, roles });
+  app.route('/api', historyRoutes(history));
   app.route('/api', roleRoutes(roles));
-  app.route('/api', inboxRoutes(createInbox({ content: deps.content, ai: deps.ai, roles, importer, now: deps.inbox?.now ?? deps.roles?.now, ...deps.inbox })));
+  const inbox = createInbox({ content: deps.content, ai: deps.ai, roles, importer, now: deps.inbox?.now ?? deps.roles?.now, ...deps.inbox });
+  app.route('/api', inboxRoutes(inbox));
+  app.route('/api', planRoutes(createPlanService({ content: deps.content, ai: deps.ai, roles, history, inbox, now: deps.plan?.now ?? deps.roles?.now })));
   app.notFound((c) => c.json(apiError('not_found', `No API route for ${c.req.method} ${c.req.path}.`), 404));
   app.onError((error, c) => {
     console.error(error);

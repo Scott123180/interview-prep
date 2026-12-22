@@ -1,0 +1,102 @@
+import type { PlanItemFile, RulesFile, WeekFile } from '@interview-prep/shared';
+import { describe, expect, it } from 'vitest';
+import { enforcePlan, foundationMinutes, moveOffDays, nearestPracticeDay, weekFlags } from './enforce.ts';
+
+const RULES: RulesFile = { practice_days: ['mon', 'wed', 'thu', 'sat'], max_mocks_per_week: 3, foundation_floor: 25 };
+let n = 0;
+function item(layer: string, minutes: number, extra: Partial<PlanItemFile> = {}): PlanItemFile {
+  n += 1;
+  return { id: `i${n}`, title: `${layer} ${n}`, layer, also: [], kind: 'drill', minutes, reason: 'Why.', ...extra };
+}
+const week = (...items: PlanItemFile[]): WeekFile => ({ theme: 'Week', items });
+const titles = (w: WeekFile | undefined) => w?.items.map((i) => i.title);
+
+describe('nearestPracticeDay', () => {
+  it('tries one day later, one earlier, two later, and so on, within the week', () => {
+    expect(nearestPracticeDay('tue', ['mon', 'wed'])).toBe('wed');
+    expect(nearestPracticeDay('sun', ['mon', 'sat'])).toBe('sat');
+    expect(nearestPracticeDay('fri', ['mon', 'wed'])).toBe('wed');
+  });
+});
+
+describe('moveOffDays', () => {
+  it('moves items on days that are not practice days and lists the moves', () => {
+    const items = [item('foundation', 30, { day: 'sun' }), item('foundation', 30, { day: 'mon' }), item('foundation', 30)];
+    const result = moveOffDays(items, ['mon', 'sat']);
+    expect(result.items.map((i) => i.day)).toEqual(['sat', 'mon', undefined]);
+    expect(result.moved).toEqual([{ id: items[0]!.id, from: 'sun', to: 'sat' }]);
+  });
+});
+
+describe('enforcePlan', () => {
+  it('keeps a plan that already fits', () => {
+    const weeks = [week(item('foundation', 60), item('kestrel', 60))];
+    expect(enforcePlan(weeks, RULES, 300)).toEqual({ ok: true, weeks, trimmed: [] });
+  });
+
+  it('trims an over-capacity week from the end until it fits, listing each drop', () => {
+    const a = item('foundation', 120);
+    const b = item('northwind', 120);
+    const c = item('northwind', 90);
+    const result = enforcePlan([week(a, b, c)], RULES, 300);
+    expect(result.ok && titles(result.weeks[0])).toEqual([a.title, b.title]);
+    expect(result.ok && result.trimmed).toEqual([{ week: 1, title: c.title, why: 'over 5 h' }]);
+  });
+
+  it('skips foundation items whose removal would break the floor when trimming to capacity', () => {
+    const a = item('northwind', 150);
+    const b = item('northwind', 100);
+    const f = item('foundation', 80);
+    const result = enforcePlan([week(a, b, f)], RULES, 300);
+    expect(result.ok && titles(result.weeks[0])).toEqual([a.title, f.title]);
+  });
+
+  it('drops overlay items from the end until the foundation is at the floor', () => {
+    const f = item('foundation', 20);
+    const a = item('northwind', 60);
+    const b = item('northwind', 60);
+    const c = item('kestrel', 60);
+    const result = enforcePlan([week(f, a, b, c)], RULES, 600);
+    expect(result.ok && titles(result.weeks[0])).toEqual([f.title, a.title]);
+    expect(result.ok && result.trimmed.map((t) => t.why)).toEqual(['foundation below 25%', 'foundation below 25%']);
+  });
+
+  it('counts shared items toward the foundation', () => {
+    const shared = item('northwind', 60, { also: ['foundation'] });
+    const weeks = [week(shared, item('northwind', 60))];
+    expect(foundationMinutes(weeks[0]!.items)).toBe(60);
+    expect(enforcePlan(weeks, RULES, 300)).toMatchObject({ ok: true, trimmed: [] });
+  });
+
+  it('drops mocks beyond the weekly limit from the end', () => {
+    const mocks = [1, 2, 3].map(() => item('foundation', 30, { kind: 'mock' }));
+    const result = enforcePlan([week(...mocks)], { ...RULES, max_mocks_per_week: 2 }, 300);
+    expect(result.ok && titles(result.weeks[0])).toEqual([mocks[0]!.title, mocks[1]!.title]);
+    expect(result.ok && result.trimmed[0]!.why).toBe('more than 2 mocks');
+  });
+
+  it('moves items off non-practice days before checking time', () => {
+    const result = enforcePlan([week(item('foundation', 30, { day: 'sun' }))], RULES, 300);
+    expect(result.ok && result.weeks[0]!.items[0]!.day).toBe('sat');
+  });
+
+  it('refuses a draft with overlay time and no foundation time in a week', () => {
+    const result = enforcePlan([week(item('foundation', 30)), week(item('northwind', 60))], RULES, 300);
+    expect(result).toEqual({ ok: false, reason: "The planner's draft left week 2 without foundation time. Try again." });
+  });
+
+  it('refuses a draft with no item left', () => {
+    expect(enforcePlan([week(), week()], RULES, 300)).toEqual({ ok: false, reason: "The planner's draft has no items. Try again." });
+  });
+});
+
+describe('weekFlags', () => {
+  it('flags over capacity, too many mocks and a foundation below the floor, without changing anything', () => {
+    const items = [item('northwind', 200, { kind: 'mock' }), item('northwind', 100, { kind: 'mock' }), item('foundation', 30)];
+    expect(weekFlags(items, { ...RULES, max_mocks_per_week: 1 }, 300)).toEqual([
+      { kind: 'over-capacity', message: 'Over by 30 min.' },
+      { kind: 'mocks', message: '2 mocks planned; the rules allow 1.' },
+      { kind: 'floor', message: 'Foundation is 9% of this week; the rules keep 25%.' },
+    ]);
+  });
+});
