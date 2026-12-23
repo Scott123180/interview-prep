@@ -80,12 +80,12 @@ do today.
 | 018 | company-research | Research agents (CLI with WebSearch and WebFetch), cited and dated briefs per role, values added to grading, persona from research, reported questions collected into a role collection marked unverified | role (Research tab) | done (suite 29.8 s) |
 | 019 | story-bank | STAR stories as files, coverage matrix, story candidates from the inbox, rehearse a story | story-bank | done (suite 32.6 s) |
 
-## M7 — System design and coding rounds · status: in-progress
+## M7 — System design and coding rounds · status: awaiting-review
 
 | # | Feature | Scope | Screens | Status |
 |---|---------|-------|---------|--------|
 | 020 | system-design-round | Phase tracker, notes, Excalidraw diagram serialized to text for the interviewer and grader, design rubric | live-system-design | done (suite 33.8 s) |
-| 021 | coding-round | CodeMirror editor, local sandboxed test runner, hint ladder, silence nudge | live-coding | building |
+| 021 | coding-round | CodeMirror editor, local sandboxed test runner, hint ladder, silence nudge | live-coding | done (suite 35.7 s) |
 
 ## M8 — Trends, full loop, offers · status: todo
 
