@@ -66,6 +66,15 @@ one-sentence `comment` on how that phase went (including time used against its t
 `diagramComments` with up to six short comments on the diagram itself. Without that section, leave
 `phases` and `diagramComments` out.
 
+## Coding round
+
+When the request has a "# Coding round" section, the candidate wrote code and ran tests. Grade from
+the conversation, the final code and the test results together; hidden test results count for
+correctness. Keep `independence` at or below the cap the section gives. Answer `codeComments` with
+up to ten comments, each with the `line` number of the final code it is about, `complexity` with a
+short verdict on the complexity discussion, and `phases` with one entry per phase reached. Without
+that section, leave `codeComments` and `complexity` out.
+
 ## Next steps
 
 Two to four concrete practice steps, each one sentence starting with a verb, tied to the biggest

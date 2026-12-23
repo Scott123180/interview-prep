@@ -1,6 +1,7 @@
 import type { Rubric, TranscriptEntry } from '@interview-prep/shared';
 import type { PromptLoader } from '../ai/index.ts';
 import { companyValuesText } from './companyValues.ts';
+import { codingRequest } from './codingReview.ts';
 import { designRequest } from './designReview.ts';
 import type { AnsweredQuestion, GradingContext } from './context.ts';
 import { storyText } from './storyPoints.ts';
@@ -46,6 +47,7 @@ export function createGraderPrompts(prompts: PromptLoader) {
         company_values: companyValuesText(ctx.values),
         story: storyText(ctx.story),
         design: await designRequest(prompts, ctx.view.design),
+        coding: await codingRequest(prompts, ctx.view.coding),
         questions: questionsText(ctx.answered),
       }),
   };

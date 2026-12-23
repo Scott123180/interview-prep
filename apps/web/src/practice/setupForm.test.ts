@@ -5,12 +5,12 @@ import { defaultSetup, LENGTH_OPTIONS, lengthForType, lengthKey, typeOptions } f
 const options = { taxonomy, scale, personas, collections };
 
 describe('typeOptions', () => {
-  it('offers each taxonomy category, with coding in M7 and the full loop in M8', () => {
+  it('offers each taxonomy category, with the full loop in M8', () => {
     expect(typeOptions(taxonomy).map((t) => [t.id, t.later ?? null])).toEqual([
       ['behavioral', null],
       ['people-management', null],
       ['system-design', null],
-      ['coding', 'M7'],
+      ['coding', null],
       ['open-ended', null],
       ['full-loop', 'M8'],
     ]);
@@ -40,8 +40,10 @@ describe('defaultSetup', () => {
     expect(defaultSetup(options, { question: question({ id: 'under', category: 'people-management' }) })).toMatchObject({ type: 'people-management', source: { kind: 'question', question: 'under' } });
   });
 
-  it('ignores a question whose type is not available yet', () => {
+  it('ignores a coding question without tests, and takes one with tests for a 45-minute round (021)', () => {
     expect(defaultSetup(options, { question: question({ id: 'g', category: 'coding' }) })).toMatchObject({ type: 'behavioral', source: { kind: 'category' } });
+    const coding = { function: 'f', languages: { python: { signature: 's', starter: 'p' }, typescript: { signature: 's', starter: 't' } }, examples: [], constraints: [], hintCount: 3, hiddenCount: 2 };
+    expect(defaultSetup(options, { question: question({ id: 'g', category: 'coding', coding }) })).toMatchObject({ type: 'coding', source: { kind: 'question', question: 'g' }, length: { kind: 'minutes', minutes: 45 } });
   });
 
   it('takes a whole earlier setup ("Practice again")', () => {

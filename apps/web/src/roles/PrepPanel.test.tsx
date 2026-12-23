@@ -129,7 +129,8 @@ describe('Prep tab: rounds, sessions and readiness', () => {
     const items = await within(rounds).findAllByRole('listitem');
     expect(items.map((i) => i.textContent?.replace(/Practice this round.*/, ''))).toEqual([expect.stringContaining('Values'), expect.stringContaining('Coding: data')]);
     expect(items[0]).toHaveTextContent('Behavioral');
-    expect(items[1]).toHaveTextContent('Coding · coming in M7');
+    expect(items[1]).toHaveTextContent('Coding');
+    expect(items[1]).not.toHaveTextContent('coming in');
     expect(within(rounds).getByRole('link', { name: 'Practice this round: Values' })).toHaveAttribute('href', `/practice?role=${SLUG}&round=Values`);
     expect(within(rounds).getByRole('link', { name: 'Practice for Northwind Robotics' })).toHaveAttribute('href', `/practice?role=${SLUG}`);
   });

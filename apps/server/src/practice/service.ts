@@ -1,4 +1,4 @@
-import { type DesignPhaseId, type DesignSaveRequest, isDesignType, LATER_TYPES, type Level, localDay, type RecordingView, type Persona, type PracticeSetup, type Question, type SessionView, type TurnEvent } from '@interview-prep/shared';
+import { type CodeSaveRequest, type CodingConfig, DEFAULT_CODING_CONFIG, type CodingProblem, type DesignSaveRequest, isCodingType, isDesignType, type RunRequest, LATER_TYPES, type Level, localDay, type RecordingView, type Persona, type PracticeSetup, type Question, type SessionView, type TurnEvent } from '@interview-prep/shared';
 import type { RoleService } from '../roles/index.ts';
 import type { StoryService } from '../stories/index.ts';
 import type { AiRuntime } from '../ai/index.ts';
@@ -6,7 +6,11 @@ import type { SttRuntime } from '../stt/index.ts';
 import { randomUUID } from 'node:crypto';
 import type { ContentLibrary } from '../content/index.ts';
 import { practicedQuestionIds } from '../questionBank/index.ts';
+import { type CodeRunner, readCodingProblem } from '../coding/index.ts';
+import { createCodingPrompts } from './codingPrompts.ts';
+import { type CodingRound, createCodingRound } from './codingRound.ts';
 import { createDesignState } from './design.ts';
+import { createDesignRound, type DesignRound } from './designRound.ts';
 import { createDesignPrompts } from './designPrompts.ts';
 import { invalidSetup, PracticeError, sessionNotFound } from './errors.ts';
 import { createInterviewerPrompts, type StoryContext } from './interviewerPrompts.ts';
@@ -29,6 +33,8 @@ export interface PracticeServiceOptions {
   stories?: Pick<StoryService, 'story' | 'competencies' | 'markRehearsed'>;
   /** Speech to text for voice answers (016). */
   stt?: Pick<SttRuntime, 'transcribe' | 'keepAudio' | 'fillers'> | undefined;
+  /** The local test runner and its settings for coding rounds (021). */
+  coding?: { runner: CodeRunner; config?: CodingConfig } | undefined;
 }
 
 interface Resolved {
@@ -62,8 +68,13 @@ export function createPracticeService(options: PracticeServiceOptions) {
   const store = createSessionStore(content);
   const prompts = createInterviewerPrompts(ai.prompts);
   const designPrompts = createDesignPrompts(ai.prompts, prompts);
+  const codingPrompts = createCodingPrompts(ai.prompts, prompts);
+  const codingConfig = options.coding?.config ?? DEFAULT_CODING_CONFIG;
   const sessions = new Map<string, LiveSession>();
+  /** The round of each running round session (020 design, 021 coding). */
+  const rounds = new Map<string, DesignRound | CodingRound>();
   const interviewer = ai.forJob('interviewer');
+  const coach = ai.forJob('coach');
 
   /** After a role session ends with an answer, its role's timeline says so (FR-021, D-155); never fails the session. */
   async function recordPractice(view: SessionView): Promise<void> {
@@ -95,9 +106,10 @@ export function createPracticeService(options: PracticeServiceOptions) {
 
   /** The interviewer's system prompt: the system design variant for design rounds (020). */
   function systemPrompt(setup: PracticeSetup, resolved: Resolved, questionCount: number, role: RoleContext | undefined, story: StoryContext | undefined): Promise<string> {
-    if (isDesignType(setup.type)) {
+    if (isDesignType(setup.type) || isCodingType(setup.type)) {
       const { persona, level } = resolved;
-      return designPrompts.system({ personaName: persona.name, personaDescription: persona.description, pushback: setup.pushback, levelName: level.name, levelSummary: level.summary, length: setup.length, role });
+      const setting = { personaName: persona.name, personaDescription: persona.description, pushback: setup.pushback, levelName: level.name, levelSummary: level.summary, length: setup.length, role };
+      return isDesignType(setup.type) ? designPrompts.system(setting) : codingPrompts.system(setting);
     }
     return prompts.system({
       personaName: resolved.persona.name,
@@ -119,18 +131,46 @@ export function createPracticeService(options: PracticeServiceOptions) {
     const story = await resolveStory(setup.story);
     const practiced = () => practicedQuestionIds(content.roots().libraryDir);
     const design = isDesignType(setup.type);
-    // A system design round has exactly one design question (FR-002).
-    const planned: PracticeSetup = design ? { ...setup, length: { kind: 'questions', count: 1 } } : setup;
+    const coding = isCodingType(setup.type);
+    // A system design or coding round has exactly one question (020 FR-002, 021 FR-001).
+    const planned: PracticeSetup = design || coding ? { ...setup, length: { kind: 'questions', count: 1 } } : setup;
     const questions = await planQuestions(planned, { content, smartFilter: options.smartFilter, practiced, random, themes: role?.themes ?? [] });
+    const problem = coding ? await codingProblem(questions[0]!) : undefined;
     const system = await systemPrompt(setup, resolved, questions.length, role, story);
     const aiUsed = await interviewer.setting();
     const startedAt = now();
     const { id, file } = await store.allocate(new Date(startedAt), setup.type, setup.persona);
     const labels = { type: resolved.typeName, level: resolved.level.name, persona: resolved.persona.name, ...(role ? { role: role.company } : {}), ...(story ? { story: story.title } : {}) };
-    const session = createLiveSession({ id, file, setup, labels, ai: aiUsed, questions, system, startedAt }, { interviewer, prompts, store, now, onEnded, voice: options.stt, design: design ? { state: createDesignState({ length: setup.length }), prompts: designPrompts } : undefined });
+    const round = design
+      ? createDesignRound({ id, length: setup.length, state: createDesignState({ length: setup.length }), prompts: designPrompts, store, now })
+      : problem
+        ? createCodingRound({ id, length: setup.length, question: questions[0]!, problem, prompts: codingPrompts, store, runner: runner(), coach, silenceMs: codingConfig.silence_nudge_seconds * 1000, now })
+        : undefined;
+    const session = createLiveSession({ id, file, setup, labels, ai: aiUsed, questions, system, startedAt }, { interviewer, prompts, store, now, onEnded, voice: options.stt, round: round?.round });
     sessions.set(id, session);
+    if (round) rounds.set(id, round);
     await session.persist();
     return session.view();
+  }
+
+  /** The question's full coding problem from its file (hidden tests included; D-351); 422 when it has none. */
+  async function codingProblem(question: Question): Promise<CodingProblem> {
+    const problem = await readCodingProblem(question.file);
+    if (!problem) throw invalidSetup('source', `"${question.title}" has no tests yet, so it cannot be a coding round.`);
+    return problem;
+  }
+
+  function runner(): CodeRunner {
+    if (!options.coding) throw new PracticeError('not_coding', 'Coding rounds are not set up in this app.', 503);
+    return options.coding.runner;
+  }
+
+  /** The running coding round of a session; 409 for other sessions. */
+  async function codingRound(id: string): Promise<{ session: LiveSession; round: CodingRound }> {
+    const session = await live(id);
+    const round = rounds.get(id);
+    if (round?.kind !== 'coding') throw new PracticeError('not_coding', 'This is not a coding session.', 409);
+    return { session, round };
   }
 
   async function stored(id: string): Promise<StoredSession & { ok: true }> {
@@ -186,6 +226,7 @@ export function createPracticeService(options: PracticeServiceOptions) {
   function release(id: string): void {
     if (isRunning(id)) throw new PracticeError('session_active', 'This interview is still running. End it before deleting it.', 409);
     sessions.delete(id);
+    rounds.delete(id);
   }
 
   return {
@@ -198,8 +239,38 @@ export function createPracticeService(options: PracticeServiceOptions) {
     turn: async (id: string, answer?: string, recording?: string): Promise<AsyncIterable<TurnEvent>> => (await live(id)).startTurn(answer, recording),
     pause: async (id: string) => (await live(id)).pause(),
     /** Save a design round's scene and/or notes (020); only while it runs. */
-    saveDesign: async (id: string, request: DesignSaveRequest) => (await live(id)).saveDesign(request),
-    setPhase: async (id: string, phase: DesignPhaseId) => (await live(id)).setPhase(phase),
+    saveDesign: async (id: string, request: DesignSaveRequest) => {
+      const session = await live(id);
+      const round = rounds.get(id);
+      if (round?.kind !== 'design') throw new PracticeError('not_design', 'This is not a system design session.', 409);
+      return session.update(() => round.save(request));
+    },
+    setPhase: async (id: string, phase: string) => (await live(id)).setPhase(phase),
+    /** Autosave a coding round's code (021 FR-006). */
+    saveCode: async (id: string, request: CodeSaveRequest) => {
+      const { session, round } = await codingRound(id);
+      return session.update(() => round.saveCode(request));
+    },
+    /** Run or Submit the code against the tests (021 FR-008, FR-012). */
+    run: async (id: string, request: RunRequest) => {
+      const { session, round } = await codingRound(id);
+      const result = await session.update((elapsedMs) => round.run(request, elapsedMs));
+      return { result, session: session.view() };
+    },
+    /** Reveal the next hint (021 FR-013). */
+    hint: async (id: string) => {
+      const { session, round } = await codingRound(id);
+      const shown = await session.update((elapsedMs) => round.hint(elapsedMs));
+      return { ...shown, session: session.view() };
+    },
+    /** The interviewer speaks up after a silence (021 FR-014, D-345). */
+    nudge: async (id: string) => {
+      const { session, round } = await codingRound(id);
+      return session.interject(
+        (elapsedMs) => round.nextNudge(elapsedMs),
+        (elapsedMs, text) => round.recordNudge(elapsedMs, text),
+      );
+    },
     /** The saved scene of a session, live or ended (020). */
     diagram: async (id: string) => {
       if (!sessions.has(id)) await stored(id);

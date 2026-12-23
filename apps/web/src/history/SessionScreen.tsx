@@ -1,6 +1,7 @@
-import { type DesignView, HIRING_SIGNAL_LABELS, type FeedbackView } from '@interview-prep/shared';
+import { type CodingView, type DesignView, HIRING_SIGNAL_LABELS, type FeedbackView } from '@interview-prep/shared';
 import { Link, useParams } from 'react-router';
 import { useApi } from '../api/useApi.ts';
+import { CodeView, TestResults } from '../coding/index.ts';
 import { DiagramView } from '../design/index.ts';
 import { screenTitle, SessionFacts } from '../feedback/index.ts';
 import { useDocumentTitle } from '../shell/index.ts';
@@ -29,6 +30,16 @@ function ReportCard({ view }: { view: FeedbackView }) {
       <h2 id="report-title">Feedback</h2>
       {body}
     </section>
+  );
+}
+
+/** A coding round's final code (read-only) and its final test results, before the transcript (021 FR-022). */
+function CodingCards({ coding }: { coding: CodingView }) {
+  return (
+    <>
+      <CodeView language={coding.language} code={coding.code[coding.language]} />
+      <TestResults run={coding.final ?? coding.lastRun} running={false} title="Test results" />
+    </>
   );
 }
 
@@ -63,9 +74,10 @@ function Loaded({ view }: { view: FeedbackView }) {
       <ReportCard view={view} />
       <SessionDelivery session={session} />
       {session.design && <DesignCards id={session.id} design={session.design} />}
+      {session.coding && <CodingCards coding={session.coding} />}
       <h2>Transcript</h2>
       <TranscriptSections session={session} report={view.report} missing={view.missingQuestions} />
-      {!session.design && <Scratchpad text={session.scratchpad} />}
+      {!session.design && !session.coding && <Scratchpad text={session.scratchpad} />}
       <DeleteSession id={session.id} startedAt={session.startedAt} />
     </>
   );

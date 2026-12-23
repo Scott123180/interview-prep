@@ -1,4 +1,4 @@
-import type { CollectionSummary, Persona, Question, Scale, SessionView, TaxonomyWithCounts } from '@interview-prep/shared';
+import type { CodingView, CollectionSummary, Persona, Question, RunResult, Scale, SessionView, TaxonomyWithCounts } from '@interview-prep/shared';
 
 /** Test-only fixtures for the practice screens. */
 
@@ -76,3 +76,35 @@ export function sessionView(overrides: Partial<SessionView> = {}): SessionView {
     ...overrides,
   };
 }
+
+const MIN = 60_000;
+
+/** A coding round's view (021): the problem, phases, no runs or hints yet. */
+export const codingView: CodingView = {
+  problem: {
+    id: 'coding-two-payments', title: 'Find two payments that add up to a refund', difficulty: 'easy', statement: 'Return the indices of two payments that add up to the refund.', function: 'twoPayments',
+    languages: { python: { signature: 'def twoPayments(payments, refund)', starter: 'def twoPayments(payments, refund):\n    return []\n' }, typescript: { signature: 'function twoPayments(payments: number[], refund: number): number[]', starter: 'export function twoPayments(payments: number[], refund: number): number[] {\n  return [];\n}\n' } },
+    examples: [{ name: 'Example 1', input: '[1250, 399, 5000, 850, 2100], 2100', expected: '[0, 3]' }], constraints: ['0 ≤ n ≤ 10⁵'], hintCount: 3,
+  },
+  language: 'python',
+  code: {},
+  phase: 'clarify',
+  phases: [
+    { id: 'clarify', name: 'Clarify', budgetMs: 5 * MIN, usedMs: MIN, state: 'current' },
+    { id: 'approach', name: 'Approach', budgetMs: 5 * MIN, usedMs: 0, state: 'upcoming' },
+    { id: 'code', name: 'Code', budgetMs: 20 * MIN, usedMs: 0, state: 'upcoming' },
+  ],
+  suggested: null,
+  hints: [],
+  nudges: [],
+  lastRun: null,
+  final: null,
+  running: false,
+  silenceMs: 60_000,
+};
+
+/** A finished run of the examples (021). */
+export const passingRun: RunResult = {
+  mode: 'run', language: 'python', status: 'completed', message: null, passed: 1, total: 1, hidden: null, output: '', durationMs: 40, atMs: 120_000, auto: false,
+  tests: [{ name: 'Example 1', input: '[1250, 399, 5000, 850, 2100], 2100', expected: '[0, 3]', actual: '[0, 3]', passed: true, stdout: '', error: null, ms: 0.1 }],
+};

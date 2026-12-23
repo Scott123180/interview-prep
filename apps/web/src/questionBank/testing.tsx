@@ -56,7 +56,7 @@ export const collections: CollectionSummary[] = [
 
 const MEMBERS: Record<string, string[]> = { loop: ['under'], imported: ['peer'], 'smart:never-practiced': ['peer', 'manager', 'under'] };
 
-const summary = ({ text: _t, followUps: _f, signals: _s, rubric: _r, starterCode: _c, tests: _x, ...rest }: Question): QuestionSummary => rest;
+const summary = ({ text: _t, followUps: _f, signals: _s, rubric: _r, starterCode: _c, tests: _x, coding: _p, ...rest }: Question): QuestionSummary => rest;
 
 /** A stand-in for GET /api/questions: the fixture questions filtered like the server would. */
 function listQuestions(params: URLSearchParams, all: Question[]) {

@@ -114,7 +114,9 @@ export function createQuestionWriter(content: ContentLibrary): QuestionWriter {
     await precheck(libraryDir, draft, id);
     const rel = await targetPath(libraryDir, existing, draft);
     const own = existing.origin === 'library' ? existing.file : undefined;
-    const extra = own ? unknownKeys(previous) : {};
+    // A copy of a built-in question keeps its coding problem (021): the form does not edit it.
+    const coding = previous.coding === undefined ? {} : { coding: previous.coding };
+    const extra = own ? unknownKeys(previous) : coding;
     return save({ libraryDir, rel, id, replaces: own }, draft, keptFromQuestion(existing, extra));
   }
 

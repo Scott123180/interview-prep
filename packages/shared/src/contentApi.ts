@@ -1,3 +1,4 @@
+import { CodingProblemSummarySchema } from './coding.ts';
 import { z } from 'zod';
 import {
   CollectionKinds,
@@ -35,6 +36,8 @@ export const QuestionSchema = z.object({
   rubric: z.string().optional(),
   starterCode: z.string().optional(),
   tests: z.array(z.object({ input: z.string(), expected: z.string() })).optional(),
+  /** The coding problem without hidden tests, hints or reference complexity (021). */
+  coding: CodingProblemSummarySchema.optional(),
   source: QuestionSourceSchema,
   /** false: reported by candidates, not verified (018). */
   verified: z.boolean().optional(),
@@ -43,7 +46,7 @@ export const QuestionSchema = z.object({
 });
 export type Question = z.infer<typeof QuestionSchema>;
 
-export const QuestionSummarySchema = QuestionSchema.omit({ text: true, followUps: true, signals: true, rubric: true, starterCode: true, tests: true });
+export const QuestionSummarySchema = QuestionSchema.omit({ text: true, followUps: true, signals: true, rubric: true, starterCode: true, tests: true, coding: true });
 export type QuestionSummary = z.infer<typeof QuestionSummarySchema>;
 
 /** GET /api/questions query. */

@@ -1,6 +1,8 @@
 import {
+  BASE_CODING_MINUTES,
   BASE_DESIGN_MINUTES,
   type CollectionSummary,
+  isCodingType,
   isDesignType,
   LATER_TYPES,
   type Persona,
@@ -78,10 +80,17 @@ export function generalPersona(personas: readonly Persona[]): Persona | undefine
   return general.find((p) => p.id === PREFERRED_PERSONA) ?? general[0];
 }
 
-/** A system design round is timed by phase: a question count becomes its 45-minute base (020). */
+/** The base minutes of a round timed by phase (020 design, 021 coding); undefined for other types. */
+const roundMinutes = (type: string) => (isDesignType(type) ? BASE_DESIGN_MINUTES : isCodingType(type) ? BASE_CODING_MINUTES : undefined);
+
+/** A system design or coding round is timed by phase: a question count becomes its 45-minute base (020, 021). */
 export function lengthForType(type: string, length: SessionLength): SessionLength {
-  return isDesignType(type) && length.kind === 'questions' ? { kind: 'minutes', minutes: BASE_DESIGN_MINUTES } : length;
+  const minutes = roundMinutes(type);
+  return minutes !== undefined && length.kind === 'questions' ? { kind: 'minutes', minutes } : length;
 }
+
+/** A question Practice can start with: its type is available, and a coding problem has tests (021). */
+const practicable = (q: Question, available: readonly { id: string }[]) => available.some((t) => t.id === q.category) && (!isCodingType(q.category) || q.coding !== undefined);
 
 /** The form's starting values: an earlier setup, a question to practice, or the defaults. */
 export function defaultSetup(options: SetupOptions, prefill: Prefill = {}): PracticeSetup {
@@ -89,7 +98,7 @@ export function defaultSetup(options: SetupOptions, prefill: Prefill = {}): Prac
   const available = typeOptions(options.taxonomy).filter((t) => !t.later);
   const persona = generalPersona(options.personas);
   const q = prefill.question;
-  const practiceQuestion = q && available.some((t) => t.id === q.category) ? q : undefined;
+  const practiceQuestion = q && practicable(q, available) ? q : undefined;
   const type = practiceQuestion?.category ?? available.find((t) => t.id === prefill.type)?.id ?? available[0]?.id ?? '';
   return {
     type,
@@ -97,7 +106,7 @@ export function defaultSetup(options: SetupOptions, prefill: Prefill = {}): Prac
     persona: persona?.id ?? '',
     pushback: persona?.pushback ?? 'medium',
     source: practiceQuestion ? { kind: 'question', question: practiceQuestion.id } : { kind: 'category' },
-    length: { kind: 'minutes', minutes: isDesignType(type) ? BASE_DESIGN_MINUTES : 35 },
+    length: { kind: 'minutes', minutes: roundMinutes(type) ?? 35 },
     feedback: 'end',
   };
 }

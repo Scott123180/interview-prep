@@ -1,6 +1,6 @@
-import type { DesignPhaseId, SessionView, TurnEvent } from '@interview-prep/shared';
+import type { SessionView, TurnEvent } from '@interview-prep/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { endSession, getSession, pauseSession, resumeSession, setDesignPhase, streamTurn } from './api.ts';
+import { endSession, getSession, pauseSession, resumeSession, setRoundPhase, streamTurn } from './api.ts';
 
 const POLL_MS = 1000;
 
@@ -89,6 +89,10 @@ export function useLiveSession(id: string) {
     pause: () => act(pauseSession),
     resume: () => act(resumeSession),
     end: () => act(endSession),
-    setPhase: (phase: DesignPhaseId) => act((id) => setDesignPhase(id, phase)),
+    setPhase: (phase: string) => act((id) => setRoundPhase(id, phase)),
+    /** A view a round's own call returned (a run, a hint, a nudge; 021). */
+    setView,
+    /** Show a round call's error like other session errors (021). */
+    setError: (error: string) => setState((s) => ({ ...s, error })),
   };
 }
