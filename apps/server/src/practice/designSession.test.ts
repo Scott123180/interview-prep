@@ -1,6 +1,6 @@
 import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { PracticeSetup, TurnEvent } from '@interview-prep/shared';
+import type { DesignSaveRequest, PracticeSetup, TurnEvent } from '@interview-prep/shared';
 import { describe, expect, it } from 'vitest';
 import { AiFailure, createPromptLoader, type LlmConversation } from '../ai/index.ts';
 import { createContentLibrary } from '../content/index.ts';
@@ -9,6 +9,7 @@ import { createDesignState } from './design.ts';
 import { createDesignPrompts } from './designPrompts.ts';
 import { createInterviewerPrompts } from './interviewerPrompts.ts';
 import { createLiveSession } from './liveSession.ts';
+import { createDesignRound } from './designRound.ts';
 import { readSessionText } from './sessionFile.ts';
 import { createSessionStore } from './store.ts';
 
@@ -55,12 +56,13 @@ async function designSession(replies: (string | AiFailure)[]) {
   const clock = { now: Date.UTC(2026, 11, 22, 9, 0) };
   const { id, file } = await store.allocate(new Date(clock.now), 'system-design', 'staff-engineer');
   const interviewer = scriptedInterviewer(replies);
+  const design = createDesignRound({ id, length: setup.length, state: createDesignState({ length: setup.length }), prompts: designPrompts, store, now: () => clock.now });
   const live = createLiveSession(
     {
       id, file, setup, labels: { type: 'System design', level: 'Staff', persona: 'Staff engineer' }, ai: { provider: 'fake', model: 'm', effort: 'low' },
       questions: [{ id: 'design-url-shortener', title: 'Design a URL shortener', text: 'Design a URL shortener.', followUps: [] }], system: 'SYSTEM', startedAt: clock.now,
     },
-    { interviewer, prompts, store, now: () => clock.now, design: { state: createDesignState({ length: setup.length }), prompts: designPrompts } },
+    { interviewer, prompts, store, now: () => clock.now, round: design.round },
   );
   await live.persist();
   const record = async () => {
@@ -68,7 +70,8 @@ async function designSession(replies: (string | AiFailure)[]) {
     if (!read.ok) throw new Error(read.issue.message);
     return read.record;
   };
-  return { live, interviewer, clock, file, record, store, id, folder: join(dir, 'library', 'sessions', id) };
+  const saveDesign = (request: DesignSaveRequest) => live.update(() => design.save(request));
+  return { live, saveDesign, interviewer, clock, file, record, store, id, folder: join(dir, 'library', 'sessions', id) };
 }
 
 async function turn(live: ReturnType<typeof createLiveSession>, answer?: string): Promise<TurnEvent | undefined> {
@@ -88,8 +91,8 @@ describe('a system design session', () => {
   });
 
   it('saves the scene without deleted elements, the notes and the diagram text', async () => {
-    const { live, folder, record } = await designSession([]);
-    const saved = await live.saveDesign({ scene: { elements: client }, notes: '- 100M/day' });
+    const { live, saveDesign, folder, record } = await designSession([]);
+    const saved = await saveDesign({ scene: { elements: client }, notes: '- 100M/day' });
     expect(saved.diagram).toBe('Components: Client');
     const file = JSON.parse(await readFile(join(folder, 'diagram.excalidraw'), 'utf8'));
     expect(file).toMatchObject({ type: 'excalidraw', version: 2, files: {} });
@@ -100,9 +103,9 @@ describe('a system design session', () => {
   });
 
   it('sends the diagram and notes with the first answer after a change and not again', async () => {
-    const { live, interviewer } = await designSession(['Q?', '[[FOLLOW_UP]] Who uses it?', '[[FOLLOW_UP]] How many?']);
+    const { saveDesign, live, interviewer } = await designSession(['Q?', '[[FOLLOW_UP]] Who uses it?', '[[FOLLOW_UP]] How many?']);
     await turn(live);
-    await live.saveDesign({ scene: { elements: client }, notes: 'Shorten and redirect.' });
+    await saveDesign({ scene: { elements: client }, notes: 'Shorten and redirect.' });
     await turn(live, 'Users shorten links.');
     await turn(live, 'About 100M redirects a day.');
     expect(interviewer.log.sent[1]).toContain('Components: Client');
@@ -122,18 +125,18 @@ describe('a system design session', () => {
   });
 
   it('snapshots the diagram text at the answers where it changed', async () => {
-    const { live, record } = await designSession(['Q?', '[[FOLLOW_UP]] A?', '[[FOLLOW_UP]] B?']);
+    const { saveDesign, live, record } = await designSession(['Q?', '[[FOLLOW_UP]] A?', '[[FOLLOW_UP]] B?']);
     await turn(live);
-    await live.saveDesign({ scene: { elements: client } });
+    await saveDesign({ scene: { elements: client } });
     await turn(live, 'one');
     await turn(live, 'two');
     expect((await record()).frontMatter.design?.snapshots).toEqual([{ answer: 1, diagram: 'Components: Client' }]);
   });
 
   it('gives a restarted conversation the whole board again', async () => {
-    const { live, interviewer } = await designSession(['Q?', new AiFailure('timeout', 'fake', 'slow'), '[[FOLLOW_UP]] Again?']);
+    const { saveDesign, live, interviewer } = await designSession(['Q?', new AiFailure('timeout', 'fake', 'slow'), '[[FOLLOW_UP]] Again?']);
     await turn(live);
-    await live.saveDesign({ scene: { elements: client } });
+    await saveDesign({ scene: { elements: client } });
     expect((await turn(live, 'answer'))?.type).toBe('failure');
     await turn(live);
     expect(interviewer.log.sent.at(-1)).toContain('interrupted');
@@ -141,9 +144,9 @@ describe('a system design session', () => {
   });
 
   it('refuses board saves and phase changes once the session ended', async () => {
-    const { live } = await designSession([]);
+    const { saveDesign, live } = await designSession([]);
     await live.end();
-    await expect(live.saveDesign({ notes: 'late' })).rejects.toMatchObject({ code: 'session_ended' });
+    await expect(saveDesign({ notes: 'late' })).rejects.toMatchObject({ code: 'session_ended' });
     await expect(live.setPhase('estimates')).rejects.toMatchObject({ code: 'session_ended' });
   });
 });

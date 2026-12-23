@@ -1,5 +1,6 @@
-import { designPhases, type PracticeSetup, type SessionView } from '@interview-prep/shared';
+import { DEFAULT_CODING_CONFIG, designPhases, type PracticeSetup, problemView, type SessionView } from '@interview-prep/shared';
 import type { ContentLibrary } from '../content/index.ts';
+import { codingFromFile } from './codingRound.ts';
 import type { StoredSession } from './store.ts';
 
 type FrontMatter = (StoredSession & { ok: true })['record']['frontMatter'];
@@ -35,12 +36,21 @@ function designOf(fm: FrontMatter, setup: PracticeSetup, notes: string): Session
   return { phase: fm.design.phase, phases: designPhases(timeline, elapsed, setup.length), suggested: null, diagram: fm.design.diagram, notes };
 }
 
+/** A coding round's code, phases, hints and runs as its files hold them (021); the problem from the content, null when gone. */
+function codingOf(fm: FrontMatter, setup: PracticeSetup, stored: StoredSession & { ok: true }, content: ContentLibrary): SessionView['coding'] {
+  if (!fm.coding) return undefined;
+  const question = fm.questions[0] === undefined ? undefined : content.getQuestion(fm.questions[0]);
+  const problem = question?.coding ? problemView(question, question.coding) : null;
+  return codingFromFile(fm.coding, { length: setup.length, elapsedMs: elapsedOf(fm), code: stored.code, problem, silenceMs: DEFAULT_CODING_CONFIG.silence_nudge_seconds * 1000 });
+}
+
 /** A session read back from its file (no live session): status `interrupted` without an end (FR-027). */
 export function fileView(stored: StoredSession & { ok: true }, content: ContentLibrary): SessionView {
   const { frontMatter: fm, entries, titles } = stored.record;
   const asked = fm.questions.length;
   const setup = setupOf(fm);
   const design = designOf(fm, setup, stored.notes);
+  const coding = codingOf(fm, setup, stored, content);
   return {
     id: fm.id,
     file: stored.file,
@@ -64,5 +74,6 @@ export function fileView(stored: StoredSession & { ok: true }, content: ContentL
     scratchpad: stored.scratchpad,
     delivery: fm.delivery,
     ...(design ? { design } : {}),
+    ...(coding ? { coding } : {}),
   };
 }

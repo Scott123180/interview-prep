@@ -46,3 +46,19 @@ export function designTurnKind(step: DesignStep | 'open', marker: Marker | undef
   if (step === 'close' || (step === 'design-wrap-up' && marker === 'END')) return 'closing';
   return 'follow-up';
 }
+
+/** What the interviewer may do after an answer in a coding round (021): the design steps' shape. */
+export type CodingStep = 'coding' | 'coding-over' | 'coding-wrap-up' | 'close';
+
+export function codingStep({ timeUp, phase, over }: { timeUp: boolean; phase: string; over: boolean }): CodingStep {
+  if (timeUp) return 'close';
+  if (phase === 'wrap-up') return 'coding-wrap-up';
+  return over ? 'coding-over' : 'coding';
+}
+
+/** One problem per round: after the opening every reply is a follow-up, until the close or an end in Wrap-up. */
+export function codingTurnKind(step: CodingStep | 'open', marker: Marker | undefined): InterviewerTurnKind {
+  if (step === 'open') return 'question';
+  if (step === 'close' || (step === 'coding-wrap-up' && marker === 'END')) return 'closing';
+  return 'follow-up';
+}

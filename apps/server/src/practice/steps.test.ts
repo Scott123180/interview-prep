@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { designStep, designTurnKind, nextStep, turnKind } from './steps.ts';
+import { codingStep, codingTurnKind, designStep, designTurnKind, nextStep, turnKind } from './steps.ts';
 
 describe('nextStep after an answer', () => {
   it('allows a follow-up or the next question while both remain', () => {
@@ -57,5 +57,21 @@ describe('system design steps (020)', () => {
     expect(designTurnKind('design-wrap-up', 'FOLLOW_UP')).toBe('follow-up');
     expect(designTurnKind('design-wrap-up', 'END')).toBe('closing');
     expect(designTurnKind('close', undefined)).toBe('closing');
+  });
+});
+
+describe('coding steps (021)', () => {
+  it('closes when time is up, wraps up in Wrap-up, steers on when over the timebox', () => {
+    expect(codingStep({ timeUp: true, phase: 'code', over: false })).toBe('close');
+    expect(codingStep({ timeUp: false, phase: 'wrap-up', over: true })).toBe('coding-wrap-up');
+    expect(codingStep({ timeUp: false, phase: 'code', over: true })).toBe('coding-over');
+    expect(codingStep({ timeUp: false, phase: 'clarify', over: false })).toBe('coding');
+  });
+
+  it('makes every reply after the opening a follow-up until the close or an END in Wrap-up', () => {
+    expect(codingTurnKind('open', undefined)).toBe('question');
+    expect(codingTurnKind('coding', 'END')).toBe('follow-up');
+    expect(codingTurnKind('coding-wrap-up', 'END')).toBe('closing');
+    expect(codingTurnKind('close', undefined)).toBe('closing');
   });
 });

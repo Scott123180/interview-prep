@@ -18,6 +18,42 @@ follow_ups:
   - How would you compress a file too big for memory?
   - What is the longest the output can be?
   - How would you test it?
+coding:
+  function: compress
+  languages:
+    python:
+      signature: "def compress(s: str) -> str"
+      starter: |
+        def compress(s):
+            # Return the run-length form when it is shorter, else s.
+            pass
+    typescript:
+      signature: "function compress(s: string): string"
+      starter: |
+        export function compress(s: string): string {
+          // Return the run-length form when it is shorter, else s.
+          return s;
+        }
+  examples:
+    - { args: ["aaabccdddd"], expected: "a3b1c2d4" }
+    - { args: ["abc"], expected: "abc" }
+    - { args: [""], expected: "" }
+  hidden:
+    - { name: "one character", args: ["a"], expected: "a" }
+    - { name: "same length keeps the original", args: ["aa"], expected: "aa" }
+    - { args: ["aaa"], expected: "a3" }
+    - { args: ["aabbcc"], expected: "aabbcc" }
+    - { name: "two-digit run", args: ["zzzzzzzzzzzz"], expected: "z12" }
+    - { name: "case matters", args: ["aaAA"], expected: "aaAA" }
+    - { args: ["abbbbbbbbbbbbbbbbbbbbbbbb"], expected: "a1b24" }
+  constraints:
+    - "0 ≤ len(s) ≤ 10⁵"
+    - "Letters only; a and A are different characters"
+  hints:
+    - "Walk the string once, keeping the current character and the length of its run."
+    - "When a run ends, append the character and its count to a list of pieces; join them at the end and compare the length with the original."
+    - "pieces = []; i = 0; while i < n: j = i; while j < n and s[j] == s[i]: j += 1; pieces += [s[i], str(j - i)]; i = j; out = join(pieces); return out if len(out) < n else s"
+  complexity: { time: "O(n)", space: "O(n)" }
 ---
 Write a function that compresses a string by replacing each run of the same character with the character followed by the run length, but only when that makes the result shorter. Otherwise return the original string.
 
@@ -27,4 +63,4 @@ compress("abc")        -> "abc"    (a1b1c1 would be longer)
 compress("")           -> ""
 ```
 
-Then write the matching `decompress`, assuming the original string contains letters only.
+Then write the matching `decompress`, assuming the original string contains letters only. The tests check `compress`; talk `decompress` through with your interviewer.

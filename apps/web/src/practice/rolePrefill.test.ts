@@ -30,10 +30,10 @@ describe('applyRole', () => {
     expect(applyRole(base, options, role({ track: 'ic', level: mapping('gone', 'confirmed') }), undefined)).toMatchObject({ setup: { level: 'senior' }, notes: { level: 'none' } });
   });
 
-  it('keeps the type when the round names a type that arrives later, and says so', () => {
+  it('takes a coding round as a coding session since 021', () => {
     const { setup, notes } = applyRole(base, options, role(), 'Coding: data platform');
-    expect(setup.type).toBe('people-management');
-    expect(notes.laterType).toEqual({ name: 'Coding', later: 'M7' });
+    expect(setup.type).toBe('coding');
+    expect(notes.laterType).toBeUndefined();
   });
 
   it('picks the interviewer the round names with its pushback, and keeps a collection source', () => {

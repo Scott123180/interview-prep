@@ -1,0 +1,106 @@
+# Coding rubric for both tracks (021). Scores are 1-5 against the target level: 3 meets the bar
+# described under `expectations` for that level, 1-2 is below it, 4-5 is above it. The grader reads
+# the transcript, the final code, the test results (hidden tests included), the hints used and the
+# phase timeline. Manager levels are held to working, readable code and clear reasoning; engineer
+# levels to code and testing that get stronger with scope. The app caps Independence by the hints
+# used: at most 5 minus the number of hints, and never below 1 (D-347).
+name: Coding
+description: Live coding rounds for engineers and engineering managers. Grades understanding, approach and complexity, code quality, correctness and testing, communication and independence.
+categories: [coding]
+dimensions:
+  - id: understanding
+    name: Problem understanding
+    description: Restates the problem, asks about inputs, outputs, edge cases and constraints before coding, and checks the examples.
+    expectations:
+      em: Restates the problem and asks about the obvious edge cases (empty input, duplicates) before coding.
+      senior_em: Same, and confirms the constraints that change the approach (input size, ordering) with the interviewer.
+      director: Same, and states assumptions explicitly when the interviewer leaves them open.
+      sr_director: Same, and frames the problem in its real use (who calls it, how often) when that changes the solution.
+      senior: Restates the problem, asks about edge cases and constraints, and walks one example by hand before coding.
+      staff: Same, and finds the constraint that drives the approach (input size, memory, ordering) without prompting.
+      senior_staff: Same, and spots ambiguities the examples hide and agrees how to treat them.
+      principal: Same, and generalises the problem when that makes the solution simpler or more useful.
+    signals:
+      - Asks about empty input, duplicates and limits before coding
+      - Walks an example by hand
+      - States assumptions out loud
+  - id: approach
+    name: Approach and complexity
+    description: Explains an approach before coding, compares alternatives, and states time and space complexity correctly.
+    expectations:
+      em: Explains a working approach before coding and gives its time complexity.
+      senior_em: Same, and names one faster or simpler alternative with its trade-off.
+      director: Same, and gives time and space complexity correctly for the final code.
+      sr_director: Same, and reasons about when the simple approach is good enough for the real use.
+      senior: Explains an efficient approach before coding and states time and space complexity correctly.
+      staff: Same, and starts from the brute force, improves it with a clear reason, and knows the lower bound.
+      senior_staff: Same, and compares two good approaches on constants, memory and readability.
+      principal: Same, and chooses the approach for the system it lives in (streaming input, concurrency, scale).
+    signals:
+      - Says the approach before writing code
+      - Gives time and space complexity, and they are right
+      - Improves on the brute force with a reason
+  - id: code-quality
+    name: Code quality
+    description: Writes readable, well-structured code with clear names, small steps and idiomatic use of the language.
+    expectations:
+      em: Writes readable code with clear names that another engineer could follow.
+      senior_em: Same, and keeps functions small and avoids repeated logic.
+      director: Same, and uses the language's standard library where it fits.
+      sr_director: Same, and points out what they would change in production code (errors, logging, tests).
+      senior: Writes clean, idiomatic code with clear names and no dead code.
+      staff: Same, and structures it so the core idea is obvious (helpers, early returns) and handles errors deliberately.
+      senior_staff: Same, and writes code that is easy to change for the likely next requirement.
+      principal: Same, and the code reads as an example of the team's best practice.
+    signals:
+      - Clear names, no dead code
+      - Small functions or clear steps
+      - Idiomatic use of the language
+  - id: correctness
+    name: Correctness and testing
+    description: The code works, including hidden tests; the candidate tests it by running examples, tracing by hand and adding edge cases, and fixes bugs methodically.
+    expectations:
+      em: The code passes the examples and most hidden tests; bugs are fixed once found.
+      senior_em: Same, and the candidate traces one example by hand or runs the tests before saying it is done.
+      director: Same, and names the edge cases they did not test.
+      sr_director: Same, and explains how they would test it in production.
+      senior: The code passes all visible and hidden tests or nearly; the candidate tests edge cases and debugs methodically.
+      staff: Same, and the candidate finds their own bugs before the tests do, and adds edge cases without prompting.
+      senior_staff: Same, and reasons about failure modes (overflow, recursion depth, huge inputs).
+      principal: Same, and tests systematically (equivalence classes, boundaries) in little time.
+    signals:
+      - Runs the tests and reads the failures
+      - Traces an example by hand
+      - Tests empty and boundary inputs
+      - Hidden tests pass
+  - id: communication
+    name: Communication
+    description: Thinks out loud, keeps the interviewer informed, takes hints and questions well, and explains decisions clearly.
+    expectations:
+      em: Talks through the approach and the code so the interviewer can follow.
+      senior_em: Same, and answers questions about the code directly.
+      director: Same, and summarises the solution and its trade-offs at the end.
+      sr_director: Same, and adapts the explanation to the listener.
+      senior: Thinks out loud while coding and answers questions about complexity and edge cases clearly.
+      staff: Same, and checks in at decision points and explains why, not only what.
+      senior_staff: Same, and leads the discussion of trade-offs and follow-ups.
+      principal: Same, and makes a hard idea easy to follow.
+    signals:
+      - Thinks out loud; few long silences
+      - Answers complexity and edge case questions directly
+      - Summarises at the end
+  - id: independence
+    name: Independence
+    description: Solves the problem with few hints. The app caps this score by the hints used (5 minus hints, at least 1).
+    expectations:
+      em: Reaches a working solution with at most a couple of hints.
+      senior_em: Same, and uses a hint well when given one.
+      director: Same, and recognises when to ask for help instead of stalling.
+      sr_director: Same.
+      senior: Reaches a working, efficient solution with at most one hint.
+      staff: Reaches the efficient solution without hints.
+      senior_staff: Same, and drives the follow-ups without prompting.
+      principal: Same.
+    signals:
+      - Needs no hints, or one used well
+      - Gets unstuck on their own after a silence

@@ -451,6 +451,57 @@ step if the text form misses something.
 CodeMirror 6 is the editor (MIT, light). Tests run locally in a child process (Python or Node)
 with a timeout, a temporary directory and no network, decided in the M7 spec.
 
+### Feature 021 as built
+
+- **Problems.** A coding question carries an optional `coding:` block in its front matter
+  (D-351): function name, signature and starter code for Python and TypeScript, example and hidden
+  tests (`args`, `expected`), constraints, three or four hints, optional reference complexity and
+  `compare: unordered`. The content index and the question API keep only a summary (hidden tests
+  and hints stay in the file); a round reads the full block from the file when it starts. A
+  library copy of a built-in question keeps the block when edited. Seven seed problems have it;
+  their reference solutions pass every test in both languages (`seedProblems.test.ts`).
+- **Round seam.** 006's live session takes an optional `Round` (`practice/round.ts`, D-348): the
+  prompt id, the opening, the message after each answer, the turn kinds, the resume context,
+  phases, the end hook and the extra front matter and view. 020's design round and 021's coding
+  round both plug in there; phases share `packages/shared/src/phases.ts` and the web
+  `PhaseTracker` (D-353: Clarify 5, Approach 5, Code 20, Test 7, Complexity 3, Wrap-up 5).
+- **Runner** (`apps/server/src/coding/`). Each run makes a fresh temp folder holding only the
+  solution and a harness (`harness/harness.py`, `harness/harness.mjs`), spawns the language in
+  its own process group with a minimal environment (`PATH`, `HOME` = the folder, `LANG`), and
+  removes the folder afterwards. Limits come from `config/coding.yaml`: a wall-clock timeout
+  (5 s) that kills the whole group, an output cap (64 KB) and a memory cap (256 MB: Python
+  `RLIMIT_AS`, Node `--max-old-space-size`). TypeScript runs on the server's own Node (type
+  stripping) with `--permission`, reads and writes allowed only in the run folder, no child
+  processes, workers or network (D-352). Python runs with `-I -S -B`; the harness blocks
+  sockets, subprocesses and `multiprocessing` with an audit hook and module stubs. The harness
+  compares results itself and prints one marked JSON line per test, so printed output never
+  confuses the protocol. **This is best-effort isolation of your own code on your own machine,
+  not a security boundary (D-350).** Python is found on `PATH` (3.8+) or via
+  `INTERVIEW_PREP_PYTHON`; without it Python runs answer a typed "Python not found" status and
+  TypeScript still works. The runner tests run real processes (Python must be installed, D-356).
+- **Session folder.** `solution.py` / `solution.ts` hold the code (D-349); `session.md` front
+  matter `coding:` holds the language, phase timeline, hints with times, nudge times, run count,
+  the last run and the final evaluation (D-346). At the end the final code runs against every
+  test unless that exact code was just submitted (D-354).
+- **Interviewer.** `prompts/interviewer/coding*.md`. With each answer it gets the phase and its
+  time, the code with line numbers only when it changed since its last turn, the latest results
+  only when new (hidden tests as counts), and any silence nudges (D-343).
+- **Hints.** Rungs 1-2 are the prepared hints; later rungs are tailored to the current code by
+  one `coach` job call (`prompts/coach/coding-hint.md`), falling back to the prepared hint with a
+  note (D-344). Hints are not in the transcript; each one caps Independence at 5 minus hints
+  (D-347).
+- **Silence nudge.** The page counts silence (no edit, answer, interviewer turn or run; paused
+  while tests run or the interviewer replies) and after `silence_nudge_seconds` (60) asks the
+  server for one line from `prompts/interviewer/coding-nudges.md`, shown as the interviewer
+  (D-345). No AI call.
+- **Grading.** `content/rubrics/coding.yaml` (six dimensions, every EM and IC level);
+  `prompts/grader/coding.md` adds the final code, results with hidden tests, hints, the cap and
+  phases. The report adds tests, hints, the complexity verdict, comments by code line and the
+  phase review; History shows the final code read-only and the final results.
+- **Bundle.** CodeMirror loads only through `React.lazy` (`coding/LazyEditor.tsx`): a separate
+  chunk of about 550 KB (minified, before gzip) fetched when a coding screen opens. Component tests
+  replace the editor with a textarea; the E2E journey types into the real editor.
+
 ## Testing setup (constitution II and III)
 
 | Command | What it runs | When |

@@ -205,3 +205,37 @@ describe('Feedback screen: system design round (020)', () => {
     expect(await screen.findByText('Your answers, final diagram and notes are sent to claude.')).toBeInTheDocument();
   });
 });
+
+describe('Feedback screen: coding round (021)', () => {
+  const coding = {
+    language: 'python' as const,
+    tests: { status: 'completed', passed: 2, total: 2, hidden: { passed: 5, total: 6 } },
+    hints: [{ rung: 1, at: 95, text: 'Use a map from amount to index.' }],
+    cap: 4,
+    complexity: 'Stated O(n) time and space, correctly.',
+    comments: [{ line: 2, comment: 'Name this map by what it holds.' }],
+    phases: [{ id: 'clarify', name: 'Clarify', budget: 300, used: 200, reached: true, comment: 'Asked about duplicates.' }],
+  };
+  const withCode = (view: FeedbackView): FeedbackView => ({ ...view, session: { ...view.session, coding: { problem: null, language: 'python', code: { python: 'def f(p, r):\n    seen = {}\n    return []\n' }, phase: 'wrap-up', phases: [], suggested: null, hints: [], nudges: [], lastRun: null, final: null, running: false, silenceMs: 60_000 } } });
+
+  it('shows the tests with hidden counts, the hints used with the cap, the complexity, comments under their code line and phases', async () => {
+    api(withCode(ready({ report: report({ coding }) })));
+    open();
+    expect(await screen.findByText('2 of 2 visible tests passed · hidden tests: 5 of 6 passed')).toBeInTheDocument();
+    const hints = screen.getByRole('region', { name: 'Hints used' });
+    expect(within(hints).getByText('Use a map from amount to index.')).toBeInTheDocument();
+    expect(within(hints).getByText('Independence is capped at 4/5 for the hints used.')).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Complexity' })).getByText(coding.complexity)).toBeInTheDocument();
+    const comments = screen.getByRole('region', { name: 'Code comments' });
+    const line2 = within(comments).getAllByRole('listitem')[1]!;
+    expect(line2).toHaveTextContent('seen = {}');
+    expect(line2).toHaveTextContent('Line 2: Name this map by what it holds.');
+    expect(within(screen.getByRole('region', { name: 'Phase review' })).getByText('Asked about duplicates.')).toBeInTheDocument();
+  });
+
+  it('says the final code and test results are sent to the grader', async () => {
+    api(withCode(feedbackView()));
+    open();
+    expect(await screen.findByText('Your answers, final code, test results and hints used are sent to claude.')).toBeInTheDocument();
+  });
+});

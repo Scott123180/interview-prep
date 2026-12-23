@@ -18,6 +18,40 @@ follow_ups:
   - What if rooms have different capacities?
   - How does it change if bookings arrive one at a time?
   - Can you beat O(n log n) if times are small integers?
+coding:
+  function: minRooms
+  languages:
+    python:
+      signature: "def minRooms(meetings: list[list[int]]) -> int"
+      starter: |
+        def minRooms(meetings):
+            # Return the fewest rooms so no overlapping meetings share one.
+            return 0
+    typescript:
+      signature: "function minRooms(meetings: number[][]): number"
+      starter: |
+        export function minRooms(meetings: number[][]): number {
+          // Return the fewest rooms so no overlapping meetings share one.
+          return 0;
+        }
+  examples:
+    - { args: [[[0, 30], [5, 10], [15, 20]]], expected: 2 }
+    - { args: [[[7, 10], [2, 4]]], expected: 1 }
+  hidden:
+    - { name: "no meetings", args: [[]], expected: 0 }
+    - { name: "touching meetings share a room", args: [[[1, 5], [5, 10]]], expected: 1 }
+    - { name: "nested", args: [[[1, 10], [2, 9], [3, 8]]], expected: 3 }
+    - { args: [[[1, 2]]], expected: 1 }
+    - { args: [[[9, 10], [4, 9], [4, 17]]], expected: 2 }
+    - { args: [[[0, 5], [1, 2], [1, 10], [6, 7], [3, 4]]], expected: 3 }
+  constraints:
+    - "0 ≤ n ≤ 10⁴"
+    - "Meetings are [start, end): one ending at 5 and one starting at 5 can share a room"
+  hints:
+    - "Think about the moments when a meeting starts or ends. When do you need the most rooms at once?"
+    - "Sort the start times and the end times separately, or keep a min-heap of end times of meetings in progress."
+    - "starts = sorted(s); ends = sorted(e); rooms = best = 0; j = 0; for s in starts: while ends[j] <= s: rooms -= 1; j += 1; rooms += 1; best = max(best, rooms); return best"
+  complexity: { time: "O(n log n)", space: "O(n)" }
 ---
 Given meetings as [start, end) pairs, return the minimum number of rooms needed so that no two overlapping meetings share a room.
 

@@ -10,6 +10,7 @@ import type { RoleValues } from './companyValues.ts';
 import { type GradingContext, gradingContext } from './context.ts';
 import { FEEDBACK_FILE, type FeedbackRead, readFeedbackText, renderFeedbackFile } from './feedbackFile.ts';
 import { createGraderPrompts, GRADER_PROMPT_ID } from './graderPrompts.ts';
+import { capIndependence, checkCoding } from './codingReview.ts';
 import { checkDesign } from './designReview.ts';
 import { checkStoryPoints, type GradingStory } from './storyPoints.ts';
 
@@ -108,7 +109,9 @@ export function createFeedbackService(options: FeedbackServiceOptions) {
     const values = ctx.values ? { values: { company: ctx.values.company, names: ctx.values.values.map((v) => v.name) } } : {};
     const story = ctx.story ? { story: checkStoryPoints(ctx.story, graded.storyPoints) } : {};
     const design = ctx.view.design ? { design: checkDesign(ctx.view.design, graded) } : {};
-    return { session: ctx.view.id, graded: gradedAt, level, rubric: { id: rubric.id, name: rubric.name }, ai: setting, signal: graded.signal, summary: graded.summary, ...checked, ...values, ...story, ...design, nextSteps: graded.nextSteps };
+    const coding = ctx.view.coding ? { coding: checkCoding(ctx.view.coding, graded) } : {};
+    if (ctx.view.coding) checked.dimensions = capIndependence(checked.dimensions, ctx.view.coding.hints.length);
+    return { session: ctx.view.id, graded: gradedAt, level, rubric: { id: rubric.id, name: rubric.name }, ai: setting, signal: graded.signal, summary: graded.summary, ...checked, ...values, ...story, ...design, ...coding, nextSteps: graded.nextSteps };
   }
 
   /** The grading task: runs to its end whatever happens to its readers (FR-008). */

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { SessionLength } from './practiceApi.ts';
+import { type PhaseDef, phaseAfter, roundBudgetsMs as budgetsOf, type RoundPhaseChange as GenericPhaseChange, roundUsage as usageOf, phaseViewSchema, roundPhases } from './phases.ts';
 
 /** System design rounds (specs/020-system-design-round/data-model.md). */
 
@@ -11,7 +12,7 @@ export type DesignPhaseId = (typeof DESIGN_PHASE_IDS)[number];
 export const DesignPhaseIdSchema = z.enum(DESIGN_PHASE_IDS);
 
 /** The wireframe's phases and timeboxes for a 45-minute round (D-322). */
-export const DESIGN_PHASES: readonly { id: DesignPhaseId; name: string; minutes: number }[] = [
+export const DESIGN_PHASES: readonly PhaseDef<DesignPhaseId>[] = [
   { id: 'requirements', name: 'Requirements', minutes: 5 },
   { id: 'estimates', name: 'Estimates', minutes: 5 },
   { id: 'api', name: 'API', minutes: 5 },
@@ -24,57 +25,29 @@ export const BASE_DESIGN_MINUTES = 45;
 export const FIRST_PHASE: DesignPhaseId = 'requirements';
 
 export const phaseName = (id: DesignPhaseId) => DESIGN_PHASES.find((p) => p.id === id)!.name;
-const phaseIndex = (id: DesignPhaseId) => DESIGN_PHASE_IDS.indexOf(id);
 
 export function nextPhase(id: DesignPhaseId): DesignPhaseId | null {
-  return DESIGN_PHASE_IDS[phaseIndex(id) + 1] ?? null;
+  return phaseAfter(DESIGN_PHASES, id);
 }
 
 /** Each phase's timebox: the base scaled to the session minutes, in whole seconds (research R5). */
 export function phaseBudgetsMs(length: SessionLength): Map<DesignPhaseId, number> {
-  const scale = length.kind === 'minutes' ? length.minutes / BASE_DESIGN_MINUTES : 1;
-  return new Map(DESIGN_PHASES.map((p) => [p.id, Math.round(p.minutes * scale * 60) * 1000]));
+  return budgetsOf(DESIGN_PHASES, BASE_DESIGN_MINUTES, length);
 }
 
-export interface PhaseChange {
-  phase: DesignPhaseId;
-  /** Elapsed session time (pauses excluded) when the phase became current. */
-  atMs: number;
-}
+export type PhaseChange = GenericPhaseChange<DesignPhaseId>;
 
 /** Time spent in each phase: the sum of its segments, the last one running to `elapsedMs`. */
 export function phaseUsage(timeline: readonly PhaseChange[], elapsedMs: number): Map<DesignPhaseId, number> {
-  const usage = new Map<DesignPhaseId, number>(DESIGN_PHASE_IDS.map((id) => [id, 0]));
-  timeline.forEach((entry, i) => {
-    const end = timeline[i + 1]?.atMs ?? elapsedMs;
-    usage.set(entry.phase, usage.get(entry.phase)! + Math.max(0, end - entry.atMs));
-  });
-  return usage;
+  return usageOf(DESIGN_PHASES, timeline, elapsedMs);
 }
 
-export const PHASE_STATES = ['current', 'done', 'skipped', 'upcoming'] as const;
-export type PhaseState = (typeof PHASE_STATES)[number];
-
-export const DesignPhaseViewSchema = z.object({
-  id: DesignPhaseIdSchema,
-  name: z.string(),
-  budgetMs: z.number().int().min(0),
-  usedMs: z.number().int().min(0),
-  state: z.enum(PHASE_STATES),
-});
+export const DesignPhaseViewSchema = phaseViewSchema(DesignPhaseIdSchema);
 export type DesignPhaseView = z.infer<typeof DesignPhaseViewSchema>;
 
 /** Every phase with its timebox, time used and state (current, done, skipped, upcoming). */
 export function designPhases(timeline: readonly PhaseChange[], elapsedMs: number, length: SessionLength): DesignPhaseView[] {
-  const current = timeline.at(-1)?.phase ?? FIRST_PHASE;
-  const visited = new Set(timeline.map((t) => t.phase));
-  const furthest = Math.max(...[...visited].map(phaseIndex), phaseIndex(current));
-  const budgets = phaseBudgetsMs(length);
-  const usage = phaseUsage(timeline, elapsedMs);
-  return DESIGN_PHASES.map((p, i) => {
-    const state: PhaseState = p.id === current ? 'current' : visited.has(p.id) ? 'done' : i < furthest ? 'skipped' : 'upcoming';
-    return { id: p.id, name: p.name, budgetMs: budgets.get(p.id)!, usedMs: Math.round(usage.get(p.id)!), state };
-  });
+  return roundPhases(DESIGN_PHASES, BASE_DESIGN_MINUTES, timeline, elapsedMs, length);
 }
 
 /** `session.md` front matter key `design` (contracts/files.md). */
@@ -121,7 +94,8 @@ export const DesignSaveRequestSchema = z
 export type DesignSaveRequest = z.infer<typeof DesignSaveRequestSchema>;
 
 export const DesignSavedSchema = z.object({ savedAt: z.string(), diagram: z.string() });
-export const PhaseRequestSchema = z.object({ phase: DesignPhaseIdSchema });
+/** POST /api/sessions/:id/phase: a phase id of the session's round (design 020, coding 021); the round checks it. */
+export const PhaseRequestSchema = z.object({ phase: z.string().trim().min(1).max(40) });
 export const DiagramResponseSchema = z.object({ scene: SceneSchema.nullable(), issue: z.string().nullable() });
 export type DiagramResponse = z.infer<typeof DiagramResponseSchema>;
 

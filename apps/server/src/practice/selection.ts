@@ -1,4 +1,4 @@
-import { plannedQuestionCount, type PracticeSetup, type Question, type Theme } from '@interview-prep/shared';
+import { isCodingType, plannedQuestionCount, type PracticeSetup, type Question, type Theme } from '@interview-prep/shared';
 import type { ContentLibrary } from '../content/index.ts';
 import { invalidSetup } from './errors.ts';
 import { themeScore } from './themeScore.ts';
@@ -32,11 +32,17 @@ function fromQuestion(setup: PracticeSetup, id: string, deps: SelectionDeps): Qu
   const question = deps.content.getQuestion(id);
   if (!question) throw invalidSetup('source', `There is no question "${id}".`);
   if (question.category !== setup.type) throw invalidSetup('source', `"${question.title}" is not a question of this interview type.`);
+  if (isCodingType(setup.type) && question.coding === undefined) throw invalidSetup('source', `"${question.title}" has no tests yet, so it cannot be a coding round.`);
   return [question];
 }
 
-/** The questions the source offers for the type (and level, for category and random). */
+/** The questions the source offers for the type (and level, for category and random); coding rounds only take problems with tests (021). */
 async function candidates(setup: PracticeSetup, deps: SelectionDeps): Promise<Question[]> {
+  const found = await offered(setup, deps);
+  return isCodingType(setup.type) ? found.filter((q) => q.coding !== undefined) : found;
+}
+
+async function offered(setup: PracticeSetup, deps: SelectionDeps): Promise<Question[]> {
   const { source } = setup;
   if (source.kind === 'collection') return fromCollection(setup, source.collection, deps);
   if (source.kind === 'question') return fromQuestion(setup, source.question, deps);

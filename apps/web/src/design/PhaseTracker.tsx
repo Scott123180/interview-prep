@@ -1,15 +1,18 @@
-import { type DesignPhaseId, type DesignView, phaseName } from '@interview-prep/shared';
+import type { PhaseView } from '@interview-prep/shared';
 import { useEffect, useState } from 'react';
 import { phaseLabel, phaseTime, tickPhases } from './phaseClock.ts';
 
 interface PhaseTrackerProps {
-  design: DesignView;
+  /** The round's phases (020 design, 021 coding). */
+  phases: readonly PhaseView[];
+  /** The phase the interviewer suggests moving to, if any. */
+  suggested: { id: string; name: string } | null;
   /** When the view arrived; the current phase's time ticks on from it while `running`. */
   viewAt: number;
   running: boolean;
   /** Phase changes are refused once the session ended. */
   disabled: boolean;
-  onPhase: (phase: DesignPhaseId) => void;
+  onPhase: (phase: string) => void;
 }
 
 function usePassed(viewAt: number, running: boolean): number {
@@ -23,19 +26,18 @@ function usePassed(viewAt: number, running: boolean): number {
 }
 
 /** The interviewer's suggestion to move on, with Move on (D-324). */
-function Suggestion({ design, disabled, onPhase }: Pick<PhaseTrackerProps, 'design' | 'disabled' | 'onPhase'>) {
-  const next = design.suggested;
+function Suggestion({ suggested: next, disabled, onPhase }: Pick<PhaseTrackerProps, 'suggested' | 'disabled' | 'onPhase'>) {
   return (
     <div className="design-suggestion">
-      <p role="status" className="hint">{next ? `The interviewer suggests moving to ${phaseName(next)}.` : ''}</p>
-      {next && <button type="button" className="button" disabled={disabled} onClick={() => onPhase(next)}>Move on</button>}
+      <p role="status" className="hint">{next ? `The interviewer suggests moving to ${next.name}.` : ''}</p>
+      {next && <button type="button" className="button" disabled={disabled} onClick={() => onPhase(next.id)}>Move on</button>}
     </div>
   );
 }
 
 /** Phases with their timeboxes; click one to make it current (wireframe note 1, FR-010 to FR-012, D-333). */
-export function PhaseTracker({ design, viewAt, running, disabled, onPhase }: PhaseTrackerProps) {
-  const phases = tickPhases(design.phases, usePassed(viewAt, running));
+export function PhaseTracker({ phases: given, suggested, viewAt, running, disabled, onPhase }: PhaseTrackerProps) {
+  const phases = tickPhases(given, usePassed(viewAt, running));
   const index = phases.findIndex((p) => p.state === 'current');
   const next = phases[index + 1];
   return (
@@ -56,7 +58,7 @@ export function PhaseTracker({ design, viewAt, running, disabled, onPhase }: Pha
       </ol>
       <button type="button" className="button" disabled={disabled || !next} onClick={() => next && onPhase(next.id)}>Next phase</button>
       <p className="hint">Click a phase to make it current.</p>
-      <Suggestion design={design} disabled={disabled} onPhase={onPhase} />
+      <Suggestion suggested={suggested} disabled={disabled} onPhase={onPhase} />
     </section>
   );
 }

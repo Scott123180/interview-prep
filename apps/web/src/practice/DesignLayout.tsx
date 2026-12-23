@@ -1,8 +1,7 @@
 import { type DesignView, phaseName, type SessionView } from '@interview-prep/shared';
-import { type ReactNode, useState } from 'react';
+import type { ReactNode } from 'react';
 import { DiagramPanel, NotesPanel, PhaseTracker, useDesignBoard } from '../design/index.ts';
-import { lastInterviewerTurn } from '../speech/index.ts';
-import { Conversation } from './Conversation.tsx';
+import { InterviewerPane } from './InterviewerPane.tsx';
 import type { useLiveSession } from './useLiveSession.ts';
 
 type Send = (answer: string, recording?: string) => Promise<boolean>;
@@ -22,25 +21,6 @@ interface DesignLayoutProps {
   hideText: boolean;
 }
 
-/** The interviewer's last (or streaming) turn; the full transcript on demand (wireframe note 4). */
-function InterviewerPane({ view, live, voice, hideText }: Pick<DesignLayoutProps, 'view' | 'live' | 'voice' | 'hideText'>) {
-  const [open, setOpen] = useState(false);
-  const { streaming, sentAnswer } = live.state;
-  const last = streaming ?? lastInterviewerTurn(view.transcript);
-  return (
-    <section className="card design-interviewer" aria-label="Interviewer">
-      <h2 id="interviewer-title">Interviewer said</h2>
-      <p className="msg-text" aria-busy={streaming !== null}>{hideText ? <span className="hint">Text hidden</span> : last || '…'}</p>
-      <p role="status" className="visually-hidden">{streaming === null && last && !hideText ? `Interviewer: ${last}` : ''}</p>
-      {voice}
-      <div className="actions">
-        <button type="button" className="button" aria-expanded={open} aria-controls="design-transcript" onClick={() => setOpen(!open)}>{open ? 'Hide transcript' : 'Show transcript'}</button>
-      </div>
-      {open && <div id="design-transcript"><Conversation entries={view.transcript} streaming={null} sentAnswer={sentAnswer} hideInterviewer={hideText} /></div>}
-    </section>
-  );
-}
-
 /** A live system design round: phases, diagram, notes, the interviewer and the answer area (wireframe `live-system-design`). */
 export function DesignLayout({ view, viewAt, live, header, voice, problem, ending, answerArea, hideText }: DesignLayoutProps) {
   const { design } = view;
@@ -58,7 +38,7 @@ export function DesignLayout({ view, viewAt, live, header, voice, problem, endin
         <p>{view.questions[0]?.title ?? 'Starting…'}</p>
       </section>
       <div className="design-layout">
-        <PhaseTracker design={design} viewAt={viewAt} running={active && !view.paused} disabled={!active} onPhase={(p) => void live.setPhase(p)} />
+        <PhaseTracker phases={design.phases} suggested={design.suggested ? { id: design.suggested, name: phaseName(design.suggested) } : null} viewAt={viewAt} running={active && !view.paused} disabled={!active} onPhase={(p) => void live.setPhase(p)} />
         <DiagramPanel id={view.id} diagram={board.diagram} status={board.status} failed={board.failed} readOnly={!active} onScene={board.changeScene} />
         <NotesPanel initial={design.notes} onChange={board.changeNotes} status={board.status} disabled={!active} />
       </div>

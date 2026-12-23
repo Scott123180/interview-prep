@@ -1,14 +1,11 @@
 import {
   type AiUsedInfo,
   computeDelivery,
-  type DesignPhaseId,
-  type DesignSaveRequest,
   type DeliveryEntry,
   type RecordingView,
   type Transcript,
   MAX_FOLLOW_UPS,
   type PracticeSetup,
-  type Question,
   type SessionFrontMatter,
   type SessionPhase,
   type SessionView,
@@ -16,21 +13,19 @@ import {
   type TranscriptEntry,
   type TurnEvent,
   type TurnFailure,
-  serializeDiagram,
 } from '@interview-prep/shared';
 import { AiFailure, isAiFailure, type LlmConversation } from '../ai/index.ts';
 import { type Channel, createChannel } from './channel.ts';
 import { PracticeError } from './errors.ts';
 import { type InterviewerPrompts, plainTranscript } from './interviewerPrompts.ts';
-import type { BoardParts, DesignState } from './design.ts';
-import { DESIGN_SYSTEM_PROMPT_ID, type DesignPrompts } from './designPrompts.ts';
 import { SYSTEM_PROMPT_ID } from './interviewerPrompts.ts';
 import { createMarkerFilter } from './markers.ts';
+import type { PlannedQuestion, Round, RoundTurn } from './round.ts';
 import { renderSessionFile } from './sessionFile.ts';
-import { designStep, type DesignStep, designTurnKind, type InterviewerTurnKind, type Marker, nextStep, type Step, turnKind } from './steps.ts';
+import { type InterviewerTurnKind, type Marker, nextStep, type Step, turnKind } from './steps.ts';
 import type { SessionStore } from './store.ts';
 
-export type PlannedQuestion = Pick<Question, 'id' | 'title' | 'text' | 'followUps'>;
+export type { PlannedQuestion } from './round.ts';
 
 export interface LiveSessionInit {
   id: string;
@@ -53,11 +48,12 @@ export interface LiveSessionDeps {
   onEnded?: ((view: SessionView) => Promise<void>) | undefined;
   /** Voice answers (016): the filler list and whether to keep audio. */
   voice?: { fillers(): readonly string[]; keepAudio(): Promise<boolean> } | undefined;
-  /** A system design round (020): its phases, board and prompts; absent for other types. */
-  design?: { state: DesignState; prompts: DesignPrompts } | undefined;
+  /** A system design (020) or coding (021) round on the round seam (D-348); absent for other types. */
+  round?: Round | undefined;
 }
 
-type AnyStep = Step | DesignStep;
+/** A 006 step, or a round's own step name. */
+type AnyStep = Step | string;
 
 /** A transcribed recording held until the answer that sends it (research R5, D-249). */
 export interface PendingRecording {
@@ -79,7 +75,7 @@ const refuse = (code: 'session_busy' | 'session_ended' | 'session_paused' | 'inv
 /** One session's state machine around one interviewer conversation (data-model.md, research R2-R4). */
 export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) {
   const { setup, questions } = init;
-  const design = deps.design;
+  const round = deps.round;
   const limit = timeLimitMs(setup.length);
   const entries: TranscriptEntry[] = [];
   let asked = 0;
@@ -127,7 +123,7 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
       ...(setup.interviewerVoice !== undefined ? { interviewer_voice: setup.interviewerVoice } : {}),
       ...(setup.story ? { story: setup.story.slug } : {}),
       delivery: [...delivery],
-      ...(design ? { design: design.state.frontMatter() } : {}),
+      ...(round ? round.frontMatter() : {}),
     };
   }
 
@@ -156,7 +152,7 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
       scratchpad,
       failure,
       delivery: [...delivery],
-      ...(design ? { design: design.state.view(elapsed()) } : {}),
+      ...(round ? round.view(elapsed()) : {}),
     };
   }
 
@@ -170,15 +166,15 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
   /** The conversation to send on; a new one after a failure gets the transcript first (D-081). */
   function messageFor(message: string): { to: LlmConversation; text: Promise<string> } {
     if (conversation) return { to: conversation, text: Promise.resolve(message) };
-    conversation = deps.interviewer.openConversation({ promptId: design ? DESIGN_SYSTEM_PROMPT_ID : SYSTEM_PROMPT_ID, system: init.system });
+    conversation = deps.interviewer.openConversation({ promptId: round ? round.promptId : SYSTEM_PROMPT_ID, system: init.system });
     const lastTurn = entries.findLastIndex((e) => e.speaker === 'interviewer');
     const text = lastTurn === -1 ? Promise.resolve(message) : resumeMessage(plainTranscript(entries.slice(0, lastTurn + 1)), message);
     return { to: conversation, text };
   }
 
-  /** A restarted conversation gets the transcript, and in a design round the whole board again (research R3). */
+  /** A restarted conversation gets the transcript, and in a round its whole board or code again (020 research R3). */
   async function resumeMessage(transcript: string, message: string): Promise<string> {
-    const board = design ? await design.prompts.board(design.state.board(true)) : '';
+    const board = round ? await round.resumeContext() : '';
     return deps.prompts.resume(transcript, board ? `${board}\n\n${message}` : message);
   }
 
@@ -194,7 +190,7 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
     show(filter.end());
     if (!reply.trim()) throw new AiFailure('invalid_output', init.ai.provider, 'The reply was empty');
     const marker = filter.marker();
-    const kind = design ? designTurnKind(step as DesignStep | 'open', marker) : turnKind(step as Step, marker);
+    const kind = round ? round.turnKind(step, marker) : turnKind(step as Step, marker);
     return { kind, marker, text: reply.trim() };
   }
 
@@ -202,9 +198,9 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
     if (kind === 'question') {
       asked += 1;
       followUps = 0;
-      // A design round's replies are all follow-ups of its one question; the 006 limit does not apply.
-    } else if (kind === 'follow-up' && !design) followUps += 1;
-    if (design && marker === 'NEXT_PHASE' && kind === 'follow-up') design.state.suggestNext();
+      // A round's replies are all follow-ups of its one question; the 006 limit does not apply.
+    } else if (kind === 'follow-up' && !round) followUps += 1;
+    round?.onReply(kind, marker);
     entries.push({ speaker: 'interviewer', kind, question: kind === 'closing' ? null : asked, text });
     pending = undefined;
     phase = kind === 'closing' ? 'done' : 'answer';
@@ -212,6 +208,7 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
       status = 'completed';
       endedAt = deps.now();
       await dropConversation();
+      await round?.finish(elapsed());
     }
     // A failed save must not undo the reply: the next change rewrites the whole file (D-088).
     await persist().catch((error: unknown) => console.error('Saving the session after a reply failed', error));
@@ -277,41 +274,29 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
   }
 
   /** The 006 step and message after an answer. */
-  async function answerMessage(answer: string): Promise<{ step: AnyStep; message: string; board?: BoardParts }> {
+  async function answerMessage(answer: string): Promise<{ step: AnyStep; message: string; commit?: RoundTurn['commit'] }> {
     const late = timeUp();
     const step = nextStep({ asked, planned: questions.length, followUps, timeUp: late });
     const message = await deps.prompts.afterAnswer(answer, { step: step as Exclude<Step, 'open'>, followUpsLeft: MAX_FOLLOW_UPS - followUps, current: questions[asked - 1]!, next: questions[asked], nextNumber: asked + 1, timeUp: late });
     return { step, message };
   }
 
-  /** A design round's step and message: the phase, the board parts that changed, the instruction (research R3, R4). */
-  async function designMessage(d: NonNullable<typeof design>, answer: string): Promise<{ step: AnyStep; message: string; board?: BoardParts }> {
-    const status = d.state.status(elapsed());
-    const step = designStep({ timeUp: timeUp(), phase: status.phase, over: status.over });
-    const board = d.state.board(false);
-    const timeLeftMs = limit === null ? null : Math.max(0, limit - elapsed());
-    return { step, board, message: await d.prompts.afterAnswer(answer, { status, timeLeftMs, board, step }) };
-  }
-
-  const openMessage = () => (design ? design.prompts.open(questions[0]!.text, setup.length) : deps.prompts.open(questions[0]!));
+  const clock = () => ({ elapsedMs: elapsed(), timeLeftMs: limit === null ? null : Math.max(0, limit - elapsed()), timeUp: timeUp() });
+  const openMessage = () => (round ? round.open(questions[0]!) : deps.prompts.open(questions[0]!));
 
   /** Record the answer and decide the message for the interviewer's next turn. */
   async function prepare(answer: string | undefined, recordingId?: string): Promise<{ step: AnyStep; message: string }> {
     const held = heldRecording(recordingId);
     if (answer === undefined) return pending ?? { step: 'open', message: await openMessage() };
     // Render first: a prompt error must not leave the answer recorded while the client offers it again.
-    const next = design ? await designMessage(design, answer) : await answerMessage(answer);
+    const next: { step: AnyStep; message: string; commit?: RoundTurn['commit'] } = round ? await round.afterAnswer(answer, clock()) : await answerMessage(answer);
     if (status !== 'active') throw refuse('session_ended', 'This interview has ended.');
     entries.push({ speaker: 'you', kind: 'answer', question: asked, text: answer });
     const answerNumber = entries.filter((e) => e.speaker === 'you').length;
     // Any answer ends the turn's recording: a typed answer must not leave one for the next question.
     recording = undefined;
     if (held) delivery.push(await deliveryEntry(answer, held, answerNumber));
-    if (design) {
-      design.state.markSent(next.board ?? {});
-      design.state.snapshot(answerNumber);
-      design.state.clearSuggestion();
-    }
+    next.commit?.(answerNumber);
     phase = 'interviewer';
     pending = { step: next.step, message: next.message };
     await persist();
@@ -366,6 +351,7 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
     failure = null;
     recording = undefined;
     await dropConversation();
+    await round?.finish(elapsed());
     await persist();
     await deps.onEnded?.(view());
     return view();
@@ -383,32 +369,38 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
     return { id: held.id, transcript: held.transcript, delivery: computeDelivery(held.transcript.text, held.transcript, deps.voice?.fillers() ?? []) };
   }
 
-  function designOf(): NonNullable<typeof design> {
-    if (!design) throw new PracticeError('not_design', 'This is not a system design session.', 409);
+  function checkActive(): void {
     if (status !== 'active') throw refuse('session_ended', 'This interview has ended.');
-    return design;
   }
 
-  /** Save the scene (deleted elements dropped) and/or the notes, and the new diagram text (FR-008, FR-018). */
-  async function saveDesign(request: DesignSaveRequest): Promise<{ savedAt: string; diagram: string }> {
-    const d = designOf();
-    if (request.scene) {
-      const elements = request.scene.elements.filter((e) => e.isDeleted !== true);
-      await deps.store.writeDiagram(init.id, elements);
-      d.state.save({ diagram: serializeDiagram(elements) });
-    }
-    if (request.notes !== undefined) {
-      await deps.store.writeNotes(init.id, request.notes);
-      d.state.save({ notes: request.notes });
-    }
+  /** A round's own change (a board save, a run, a hint): only while the session runs; saved after. */
+  async function update<T>(change: (elapsedMs: number) => Promise<T> | T): Promise<T> {
+    checkActive();
+    const result = await change(elapsed());
     await persist();
-    return { savedAt: iso(deps.now()), diagram: d.state.frontMatter().diagram };
+    return result;
   }
 
-  /** Make a phase current at the elapsed time (FR-011); no interviewer turn starts (D-331). */
-  async function setPhase(id: DesignPhaseId): Promise<SessionView> {
-    const d = designOf();
-    if (d.state.setPhase(id, elapsed())) await persist();
+  /** An interviewer line between turns (021's silence nudge): only while waiting for an answer. */
+  async function interject(line: (elapsedMs: number) => Promise<string> | string, spoken?: (elapsedMs: number, text: string) => void): Promise<SessionView> {
+    const canSpeak = () => {
+      checkActive();
+      if (busy || phase !== 'answer' || pausedAt !== undefined || asked === 0) throw new PracticeError('nudge_refused', 'The interviewer cannot speak up right now.', 409);
+    };
+    canSpeak();
+    const text = await line(elapsed());
+    canSpeak(); // an answer may have started while the line was read
+    entries.push({ speaker: 'interviewer', kind: 'follow-up', question: asked, text });
+    spoken?.(elapsed(), text);
+    await persist();
+    return view();
+  }
+
+  /** Make a round's phase current at the elapsed time (020 FR-011); no interviewer turn starts (D-331). */
+  async function setPhase(id: string): Promise<SessionView> {
+    if (!round) throw new PracticeError('not_design', 'This session has no phases.', 409);
+    checkActive();
+    if (round.setPhase(id, elapsed())) await persist();
     return view();
   }
 
@@ -418,7 +410,7 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
     return iso(deps.now());
   }
 
-  return { view, persist, startTurn, pause, resume, end, saveScratchpad, saveDesign, setPhase, checkCanRecord, holdRecording, idle: () => running };
+  return { view, persist, startTurn, pause, resume, end, saveScratchpad, update, interject, setPhase, checkCanRecord, holdRecording, elapsed, idle: () => running };
 }
 
 export type LiveSession = ReturnType<typeof createLiveSession>;

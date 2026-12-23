@@ -7,6 +7,7 @@ import { ANSWER_CHOICES, effectiveMode, type SttAvailability, useSttAvailability
 import { AnswerBox } from './AnswerBox.tsx';
 import { AnswerShapePanel } from './AnswerShapePanel.tsx';
 import { ChoiceGroup } from './ChoiceGroup.tsx';
+import { CodingLayout } from './CodingLayout.tsx';
 import { Conversation } from './Conversation.tsx';
 import { DesignLayout } from './DesignLayout.tsx';
 import { ScratchpadPanel } from './ScratchpadPanel.tsx';
@@ -128,7 +129,7 @@ function Live({ id }: { id: string }) {
   async function end(beforeEnd?: () => Promise<void>) {
     if (!window.confirm('End the interview now? Your transcript is saved.')) return;
     voice.stop();
-    // A design round saves its board first: an ended session refuses saves (020).
+    // A design or coding round saves its board or code first: an ended session refuses saves (020, 021).
     await beforeEnd?.();
     if (await live.end()) navigate(sessionPage(id), { state: GRADE });
   }
@@ -143,6 +144,10 @@ function Live({ id }: { id: string }) {
   if (view.design) {
     // A system design round (020): phases, diagram and notes around the same 006 session.
     return <DesignLayout view={{ ...view, design: view.design }} viewAt={viewAt} live={live} header={header} voice={voiceControls} problem={problem} ending={<Ending view={view} />} answerArea={answerArea} hideText={hideText} />;
+  }
+  if (view.coding) {
+    // A coding round (021): problem, hints, editor and tests around the same 006 session.
+    return <CodingLayout view={{ ...view, coding: view.coding }} viewAt={viewAt} live={live} header={header} voice={voiceControls} problem={problem} ending={<Ending view={view} />} answerArea={answerArea} hideText={hideText} answerDraft={draft} recording={controls.recording} />;
   }
   return (
     <>

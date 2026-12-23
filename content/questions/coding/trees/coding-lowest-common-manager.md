@@ -18,7 +18,42 @@ follow_ups:
   - What if one employee might not be in the tree?
   - How would you do it with parent pointers only?
   - The chain is 100,000 people deep and recursion fails. Now what?
+coding:
+  function: lowestCommonManager
+  languages:
+    python:
+      signature: "def lowestCommonManager(reports: dict[str, list[str]], ceo: str, a: str, b: str) -> str"
+      starter: |
+        def lowestCommonManager(reports, ceo, a, b):
+            # reports maps a person to their direct reports.
+            return ceo
+    typescript:
+      signature: "function lowestCommonManager(reports: Record<string, string[]>, ceo: string, a: string, b: string): string"
+      starter: |
+        export function lowestCommonManager(reports: Record<string, string[]>, ceo: string, a: string, b: string): string {
+          // reports maps a person to their direct reports.
+          return ceo;
+        }
+  examples:
+    - { args: [{"ceo": ["ana", "raj"], "ana": ["li", "sam"], "raj": ["kim"], "li": [], "sam": [], "kim": []}, "ceo", "li", "sam"], expected: "ana" }
+    - { args: [{"ceo": ["ana", "raj"], "ana": ["li", "sam"], "raj": ["kim"], "li": [], "sam": [], "kim": []}, "ceo", "li", "kim"], expected: "ceo" }
+  hidden:
+    - { name: "a manager of the other", args: [{"ceo": ["ana", "raj"], "ana": ["li", "sam"], "raj": ["kim"], "li": [], "sam": [], "kim": []}, "ceo", "ana", "li"], expected: "ana" }
+    - { name: "the same person", args: [{"ceo": ["ana", "raj"], "ana": ["li", "sam"], "raj": ["kim"], "li": [], "sam": [], "kim": []}, "ceo", "li", "li"], expected: "li" }
+    - { args: [{"ceo": ["ana", "raj"], "ana": ["li", "sam"], "raj": ["kim"], "li": [], "sam": [], "kim": []}, "ceo", "ceo", "kim"], expected: "ceo" }
+    - { name: "a deep chain", args: [{"a": ["b"], "b": ["c"], "c": ["d", "e"]}, "a", "d", "e"], expected: "c" }
+    - { args: [{"a": ["b"], "b": ["c"], "c": ["d", "e"]}, "a", "b", "e"], expected: "b" }
+    - { name: "people without reports left out", args: [{"boss": ["x", "y"]}, "boss", "x", "y"], expected: "boss" }
+  constraints:
+    - "1 ≤ people ≤ 10⁵"
+    - "People with no reports may be missing from the map"
+    - "Both employees are in the tree"
+  hints:
+    - "Start at the CEO. For one person, what would you like to know about each of their reports' subtrees?"
+    - "Recurse: return how many of the two employees a subtree contains. The first person (deepest) whose subtree holds both is the answer."
+    - "def walk(p): found = (p == a) + (p == b) + sum(walk(r) for r in reports.get(p, [])); if found == 2 and answer is None: answer = p; return found"
+  complexity: { time: "O(n)", space: "O(h) for the recursion" }
 ---
 An org chart is a tree in which each person has a list of direct reports. Given the CEO and two employees, return their lowest common manager: the person furthest from the CEO who has both employees in their reporting chain. Each person counts as part of their own chain.
 
-Assume both employees are in the tree and names are unique.
+Assume both employees are in the tree and names are unique. The chart is given as a map from each person to their direct reports.

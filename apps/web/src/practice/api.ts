@@ -1,6 +1,5 @@
 import {
   CollectionListSchema,
-  type DesignPhaseId,
   PersonaListSchema,
   type PracticeSetup,
   QuestionListSchema,
@@ -38,7 +37,7 @@ export const pauseSession = (id: string) => request(SessionViewSchema, `${sessio
 export const resumeSession = (id: string) => request(SessionViewSchema, `${sessionUrl(id)}/resume`, { method: 'POST' });
 export const endSession = (id: string) => request(SessionViewSchema, `${sessionUrl(id)}/end`, { method: 'POST' });
 /** Make a phase of a system design round current (020). */
-export const setDesignPhase = (id: string, phase: DesignPhaseId) => request(SessionViewSchema, `${sessionUrl(id)}/phase`, jsonBody('POST', { phase }));
+export const setRoundPhase = (id: string, phase: string) => request(SessionViewSchema, `${sessionUrl(id)}/phase`, jsonBody('POST', { phase }));
 export const saveScratchpad = (id: string, text: string) => request(ScratchpadSavedSchema, `${sessionUrl(id)}/scratchpad`, jsonBody('PUT', { text }));
 
 const LOST: RequestError = { code: 'unreachable', message: 'The connection to the app server was lost during the reply. Your session is saved; reload the page to continue.' };

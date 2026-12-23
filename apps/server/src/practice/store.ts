@@ -1,6 +1,6 @@
 import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { type DiagramResponse, ENTITY_ID_PATTERN, type SceneElement, SceneFileSchema } from '@interview-prep/shared';
+import { type DiagramResponse, ENTITY_ID_PATTERN, type Language, LANGUAGES, type SceneElement, SceneFileSchema, SOLUTION_FILES } from '@interview-prep/shared';
 import type { ContentLibrary } from '../content/index.ts';
 import { serialized, writableLibrary, writeFileAtomic } from '../questionBank/index.ts';
 import { readSessionText, type SessionIssue, type SessionRecord } from './sessionFile.ts';
@@ -17,9 +17,15 @@ const localDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pa
 const sceneFile = (elements: readonly SceneElement[]) => ({ type: 'excalidraw', version: 2, source: 'interview-prep', elements, appState: { viewBackgroundColor: '#ffffff' }, files: {} });
 
 export type StoredSession =
-  | { ok: true; file: string; record: SessionRecord; scratchpad: string; notes: string }
+  | { ok: true; file: string; record: SessionRecord; scratchpad: string; notes: string; code: Partial<Record<Language, string>> }
   | { ok: false; issue: SessionIssue }
   | { ok: false; missing: true };
+
+/** The solution files of a coding session (021), by language; missing files are left out. */
+async function readSolutions(folder: string): Promise<Partial<Record<Language, string>>> {
+  const read = await Promise.all(LANGUAGES.map(async (l) => [l, await readFile(join(folder, SOLUTION_FILES[l]), 'utf8').catch(() => undefined)] as const));
+  return Object.fromEntries(read.filter(([, text]) => text !== undefined));
+}
 
 /** Session folders in the library: `sessions/<date>-<type>-<persona>[-n]/` (FR-026, FR-028). */
 export function createSessionStore(content: ContentLibrary) {
@@ -53,7 +59,8 @@ export function createSessionStore(content: ContentLibrary) {
     if (!parsed.ok) return parsed;
     const scratchpad = await readFile(join(libraryDir, 'sessions', id, SCRATCHPAD_FILE), 'utf8').catch(() => '');
     const notes = parsed.record.frontMatter.design ? await readFile(join(libraryDir, 'sessions', id, NOTES_FILE), 'utf8').catch(() => '') : '';
-    return { ok: true, file, record: parsed.record, scratchpad, notes };
+    const code = parsed.record.frontMatter.coding ? await readSolutions(join(libraryDir, 'sessions', id)) : {};
+    return { ok: true, file, record: parsed.record, scratchpad, notes, code };
   }
 
   /** The saved scene; `issue` names the file and the field when it cannot be read (contracts/files.md). */
@@ -81,6 +88,8 @@ export function createSessionStore(content: ContentLibrary) {
     /** The scene as Excalidraw's JSON file, readable and reopenable in Excalidraw (D-328). */
     writeDiagram: (id: string, elements: readonly SceneElement[]) =>
       queue(async () => writeFileAtomic(join(await folder(id), DIAGRAM_FILE), `${JSON.stringify(sceneFile(elements), null, 2)}\n`)),
+    /** A coding session's code in one language as a plain source file (021, D-349). */
+    writeSolution: (id: string, language: Language, code: string) => queue(async () => writeFileAtomic(join(await folder(id), SOLUTION_FILES[language]), code)),
     writeNotes: (id: string, text: string) => queue(async () => writeFileAtomic(join(await folder(id), NOTES_FILE), text)),
     write: (id: string, text: string) => queue(async () => writeFileAtomic(join(await folder(id), SESSION_FILE), text)),
     writeScratchpad: (id: string, text: string) => queue(async () => writeFileAtomic(join(await folder(id), SCRATCHPAD_FILE), text)),

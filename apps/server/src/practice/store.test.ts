@@ -52,7 +52,7 @@ describe('createSessionStore', () => {
     const fm = { ...frontMatter, id };
     await s.write(id, renderSessionFile({ ...record, frontMatter: fm }));
     expect(await readFile(file, 'utf8')).toContain('## Question 1 · Q one');
-    expect(await s.read(id)).toEqual({ ok: true, file, record: { frontMatter: fm, entries, titles: ['Q one'] }, scratchpad: '', notes: '' });
+    expect(await s.read(id)).toEqual({ ok: true, file, record: { frontMatter: fm, entries, titles: ['Q one'] }, scratchpad: '', notes: '', code: {} });
   });
 
   it('serializes writes so the last one wins', async () => {

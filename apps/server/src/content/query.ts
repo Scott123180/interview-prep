@@ -70,6 +70,6 @@ export function taxonomyWithCounts(snapshot: ContentSnapshot): TaxonomyWithCount
 }
 
 export function toSummary(question: Question): QuestionSummary {
-  const { text: _text, followUps: _followUps, signals: _signals, rubric: _rubric, starterCode: _starterCode, tests: _tests, ...summary } = question;
+  const { text: _text, followUps: _followUps, signals: _signals, rubric: _rubric, starterCode: _starterCode, tests: _tests, coding: _coding, ...summary } = question;
   return summary;
 }
