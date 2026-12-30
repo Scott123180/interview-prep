@@ -1,6 +1,6 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import type { GradeEvent } from '@interview-prep/shared';
+import type { DesignView, GradeEvent } from '@interview-prep/shared';
 import { stringify } from 'yaml';
 import { describe, expect, it, vi } from 'vitest';
 import { type AiRuntime, createAiRuntime, type FakeScript } from '../ai/index.ts';
@@ -41,7 +41,7 @@ function gated(ai: AiRuntime) {
 
 const NORTHWIND = { company: 'Northwind Robotics', values: [{ name: 'Safety first', description: 'Stop the line.', sources: ['https://x.example/v'] }] };
 
-async function setup(options: { script?: FakeScript; live?: boolean; gate?: boolean; now?: () => number; forRole?: boolean } = {}) {
+async function setup(options: { script?: FakeScript; live?: boolean; gate?: boolean; now?: () => number; forRole?: boolean; design?: DesignView } = {}) {
   const dir = await tempDir();
   const builtInDir = join(dir, 'content');
   await writeBuiltIn(builtInDir, { 'questions/people-underperformer.md': questionMd({ id: 'people-underperformer', title: 'Managing an underperformer' }), 'rubrics/behavioral-em.yaml': RUBRIC });
@@ -59,7 +59,9 @@ async function setup(options: { script?: FakeScript; live?: boolean; gate?: bool
   const live = options.live ? { get: async (id: string) => ({ ...(await sessions.get(id)), status: 'active' as const }) } : sessions;
   // A session practiced for a role whose values were accepted from research (018).
   const forRole = { get: async (id: string) => { const s = await sessions.get(id); return { ...s, setup: { ...s.setup, role: { slug: 'northwind' } } }; } };
-  const practice = options.forRole ? forRole : live;
+  // A system design round (020) carries its phases, diagram text and notes in the view.
+  const forDesign = { get: async (id: string) => ({ ...(await sessions.get(id)), design: options.design }) };
+  const practice = options.forRole ? forRole : options.design ? forDesign : live;
   const roleValues = async (slug: string) => (slug === 'northwind' ? NORTHWIND : undefined);
   const service = createFeedbackService({ content, ai, practice, roleValues, now: options.now ?? (() => NOW) });
   return { service, fake, release: gate.release, file: join(folder, 'feedback.md') };
@@ -298,3 +300,50 @@ describe('a session deleted while it is graded', () => {
   });
 });
 
+
+describe('grading a system design round (020)', () => {
+  const MIN = 60_000;
+  const design: DesignView = {
+    phase: 'wrap-up',
+    phases: [
+      { id: 'requirements', name: 'Requirements', budgetMs: 5 * MIN, usedMs: 6 * MIN, state: 'done' },
+      { id: 'wrap-up', name: 'Wrap-up', budgetMs: 5 * MIN, usedMs: MIN, state: 'current' },
+    ],
+    suggested: null,
+    diagram: 'Components: Client; Shortener service',
+    notes: '- 100M redirects/day',
+  };
+
+  it('sends the phase timeline, diagram text and notes, and saves the phase review and diagram comments', async () => {
+    const script = { complete: { 'grader/system': grade({ phases: [{ id: 'requirements', comment: 'Scoped well, a minute over.' }], diagramComments: ['Add a cache in front of the store.'] }) } };
+    const { service, fake, file } = await setup({ design, script });
+    const events = await collect(await service.grade(ID, false));
+    const prompt = graderCalls(fake)[0]?.prompt ?? '';
+    expect(prompt).toContain('# System design');
+    expect(prompt).toContain('Components: Client; Shortener service');
+    expect(prompt).toContain('- 100M redirects/day');
+    expect(prompt).toContain('- Requirements: 6:00 used of 5:00 (done), id requirements');
+    const done = events.at(-1);
+    const report = done?.type === 'done' ? done.feedback.report : null;
+    expect(report?.design).toEqual({
+      phases: [
+        { id: 'requirements', name: 'Requirements', budget: 300, used: 360, reached: true, comment: 'Scoped well, a minute over.' },
+        { id: 'wrap-up', name: 'Wrap-up', budget: 300, used: 60, reached: true, comment: '' },
+      ],
+      comments: ['Add a cache in front of the store.'],
+    });
+    const text = await readFile(file, 'utf8');
+    expect(text).toContain('## Phase review');
+    expect(text).toContain('| Requirements | 6:00 of 5:00 | Scoped well, a minute over. |');
+    expect(text).toContain('## Diagram comments');
+    expect(text).toContain('- Add a cache in front of the store.');
+  });
+
+  it('leaves the design section out for other sessions', async () => {
+    const { service, fake } = await setup();
+    const events = await collect(await service.grade(ID, false));
+    expect(graderCalls(fake)[0]?.prompt).not.toContain('# System design');
+    const done = events.at(-1);
+    expect(done?.type === 'done' ? done.feedback.report?.design : 'x').toBeUndefined();
+  });
+});

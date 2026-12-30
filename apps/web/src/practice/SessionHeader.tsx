@@ -28,13 +28,15 @@ interface HeaderProps {
   onPause: () => void;
   onResume: () => void;
   onEnd: () => void;
+  /** Replaces "Question N of M" (a system design round shows its phase, 020). */
+  tag?: string | undefined;
 }
 
 /** Live header: type · persona, question N of M, time, Pause/Resume, End (FR-012, FR-020, FR-021). */
-export function SessionHeader({ view, viewAt, busy, onPause, onResume, onEnd }: HeaderProps) {
+export function SessionHeader({ view, viewAt, busy, onPause, onResume, onEnd, tag }: HeaderProps) {
   const time = useClockText(view, viewAt);
   const active = view.status === 'active';
-  const progress = view.questionNumber === 0 ? 'Starting…' : `Question ${view.questionNumber} of ${view.questionCount}`;
+  const progress = tag ?? (view.questionNumber === 0 ? 'Starting…' : `Question ${view.questionNumber} of ${view.questionCount}`);
   return (
     <header className="live-header">
       <div className="live-title">

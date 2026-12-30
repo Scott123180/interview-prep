@@ -18,6 +18,13 @@ export function GradingPanel({ step, grader }: { step: GradingStep; grader: AiUs
   );
 }
 
+/** What grading sends to the provider (020 design, 021 coding). */
+function sentNote(view: FeedbackView, provider: string): string {
+  if (view.session.design) return `Your answers, final diagram and notes are sent to ${provider}.`;
+  if (view.session.coding) return `Your answers, final code, test results and hints used are sent to ${provider}.`;
+  return `Your answers are sent to ${provider}; your scratchpad is not.`;
+}
+
 /** No report yet: what grading sends where, and the button (FR-013). */
 export function GradePrompt({ view, onGrade }: { view: FeedbackView; onGrade: () => void }) {
   const { grader } = view;
@@ -25,7 +32,7 @@ export function GradePrompt({ view, onGrade }: { view: FeedbackView; onGrade: ()
     <section className="card" aria-labelledby="grade-title">
       <h2 id="grade-title">Feedback report</h2>
       <p>Grades with {grader.model} ({grader.provider}, {grader.effort} effort) against the {view.rubric?.name ?? 'session'} rubric.</p>
-      <p className="hint">Your answers are sent to {grader.provider}; your scratchpad is not.</p>
+      <p className="hint">{sentNote(view, grader.provider)}</p>
       <div className="actions"><button type="button" className="button-primary" onClick={onGrade}>Grade this session</button></div>
     </section>
   );

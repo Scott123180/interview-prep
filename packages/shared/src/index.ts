@@ -30,3 +30,7 @@ export * from './tts.ts';
 export * from './research.ts';
 export * from './stories.ts';
 export * from './storiesApi.ts';
+export * from './design.ts';
+export * from './diagramText.ts';
+export * from './phases.ts';
+export * from './coding.ts';

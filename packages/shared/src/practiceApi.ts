@@ -3,6 +3,8 @@ import { EffortSchema, FailureKindSchema, PROVIDER_IDS } from './aiApi.ts';
 import { EntityIdSchema, LevelIdSchema, PushbackLevels } from './content.ts';
 import { PersonaSchema } from './contentApi.ts';
 import { DeliveryEntrySchema } from './delivery.ts';
+import { CodingViewSchema, RunResultSchema } from './coding.ts';
+import { DesignViewSchema } from './design.ts';
 
 /** Practice setup, live session view and turn events (specs/006-text-mock-interview/data-model.md). */
 
@@ -60,8 +62,9 @@ export const PracticeSetupSchema = z.object({
 });
 export type PracticeSetup = z.infer<typeof PracticeSetupSchema>;
 
-/** Categories with a typed live screen in M2; the rest wait for their milestone (FR-002). */
-export const LATER_TYPES: Readonly<Record<string, string>> = { 'system-design': 'M7', coding: 'M7' };
+/** Categories whose live screen arrives in a later milestone (FR-002); system design arrived in 020. */
+/** Interview types that arrive in a later milestone, by id; none since coding rounds (021). */
+export const LATER_TYPES: Readonly<Record<string, string>> = {};
 export const MAX_FOLLOW_UPS = 2;
 export const MAX_ANSWER_LENGTH = 20_000;
 export const MAX_SCRATCHPAD_LENGTH = 100_000;
@@ -125,8 +128,23 @@ export const SessionViewSchema = z.object({
   failure: TurnFailureSchema.nullable(),
   /** Delivery of each voice answer (016); absent or empty when every answer was typed. */
   delivery: z.array(DeliveryEntrySchema).optional(),
+  /** The phases, diagram text and notes of a system design session (020); absent for other types. */
+  design: DesignViewSchema.optional(),
+  /** The problem, code, phases, hints and runs of a coding session (021); absent for other types. */
+  coding: CodingViewSchema.optional(),
 });
 export type SessionView = z.infer<typeof SessionViewSchema>;
+
+/** POST /api/sessions/:id/run (021). */
+export const RunResponseSchema = z.object({ result: RunResultSchema, session: SessionViewSchema });
+export type RunResponse = z.infer<typeof RunResponseSchema>;
+/** POST /api/sessions/:id/hints (021). */
+export const HintResponseSchema = z.object({
+  hint: z.object({ rung: z.number().int().min(1), atMs: z.number().int().min(0), text: z.string(), source: z.enum(['prepared', 'tailored']) }),
+  note: z.string().nullable(),
+  session: SessionViewSchema,
+});
+export type HintResponse = z.infer<typeof HintResponseSchema>;
 
 /** One NDJSON line of POST /api/sessions/:id/turns. */
 export const TurnEventSchema = z.discriminatedUnion('type', [

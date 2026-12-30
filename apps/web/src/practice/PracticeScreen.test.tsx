@@ -73,15 +73,23 @@ describe('Practice screen', () => {
     expect(await screen.findByRole('tab', { name: 'All options' })).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('offers the types, with system design and coding in M7 and the full loop in M8', async () => {
+  it('offers the types, with the full loop in M8 (system design arrived in 020, coding in 021)', async () => {
     stubApi();
     open();
 
     expect(await screen.findByRole('radio', { name: /^Behavioral/ })).toBeChecked();
-    expect(radio(/^System design.*Coming in M7/)).toBeDisabled();
-    expect(radio(/^Coding.*Coming in M7/)).toBeDisabled();
+    expect(radio(/^System design/)).toBeEnabled();
+    expect(radio(/^Coding/)).toBeEnabled();
     expect(radio(/^Full loop.*Coming in M8/)).toBeDisabled();
     expect(radio(/^Open-ended/)).toBeEnabled();
+  });
+
+  it('switches a question count to 45 minutes when System design is chosen (020)', async () => {
+    stubApi();
+    const { user } = open();
+    await user.click(await screen.findByRole('radio', { name: '1 question' }));
+    await user.click(radio(/^System design/));
+    expect(screen.getByRole('radio', { name: '45 min' })).toBeChecked();
   });
 
   it('groups the levels by track, offers General practice, and the unavailable feedback and voice options', async () => {

@@ -11,11 +11,12 @@ describe('plan item candidates', () => {
       item('i2', { status: 'done' }),
       item('i3', { status: 'skipped' }),
       item('i4', { kind: 'story', category: null }),
-      item('i5', { category: 'system-design' }),
-      item('i6', { category: null, question: 'design-notification-service' }),
+      item('i5', { category: 'coding' }),
+      item('i6', { category: null, question: 'coding-compress-runs' }),
       item('i7', { category: null, question: 'behavioral-conflict' }),
     ]);
-    expect(keys(context({ plan }))).toEqual(['item:i1', 'item:i7']);
+    // Coding is practicable since 021, so its to-do item counts.
+    expect(keys(context({ plan }))).toEqual(['item:i1', 'item:i5', 'item:i7']);
   });
 
   it('starts a story item at its story, else at the story bank, as the plan links do (019, D-310)', () => {
@@ -50,10 +51,10 @@ describe('round candidates', () => {
     expect(candidatesOf(ctx)[0]).toMatchObject({ title: 'Practice for Kestrel Health: Recruiter screen', kind: 'mock', type: 'open-ended', practice: { role: 'kestrel', round: 'Recruiter screen' } });
   });
 
-  it('leaves out done rounds, rounds that name only later types, and rounds a to-do plan item covers', () => {
+  it('leaves out done rounds and rounds a to-do plan item covers; coding rounds count since 021', () => {
     const plan = planBody([item('i1', { layer: 'kestrel', round: 'Onsite' })]);
-    const ctx = context({ plan, roles: rounds([{ name: 'Onsite', date: '2026-12-24' }, { name: 'System design', date: '2026-12-24' }, { name: 'Screen', date: '2026-12-24', done: true }]) });
-    expect(keys(ctx)).toEqual(['item:i1']);
+    const ctx = context({ plan, roles: rounds([{ name: 'Onsite', date: '2026-12-24' }, { name: 'Coding', date: '2026-12-24' }, { name: 'Screen', date: '2026-12-24', done: true }]) });
+    expect(keys(ctx)).toEqual(['item:i1', 'round:kestrel:Coding']);
   });
 });
 
@@ -71,20 +72,20 @@ describe('weak dimension candidates', () => {
     expect(candidate!.practice).toEqual({ role: 'kestrel', round: '', type: 'behavioral' });
   });
 
-  it('ignores feedback older than 30 days, beyond the newest 5 graded, of later types or of a score above 2', () => {
+  it('ignores feedback older than 30 days, beyond the newest 5 graded, or of a score above 2 (coding counts since 021)', () => {
     const graded = (id: string, day: string, extra = {}) => fact(id, { day, started: `${day}T10:00:00.000Z`, score: 3, dimensions: [{ id: `d-${id}`, name: id, score: 1 }], ...extra });
     const facts = [
       graded('old', '2026-11-21'), graded('six', '2026-12-10'), graded('a', '2026-12-15'), graded('b', '2026-12-16'), graded('c', '2026-12-17'), graded('d', '2026-12-18'),
-      graded('e', '2026-12-19', { type: 'system-design' }), fact('ok', { score: 4, dimensions: [{ id: 'x', name: 'X', score: 3 }] }),
+      graded('e', '2026-12-19', { type: 'coding' }), fact('ok', { score: 4, dimensions: [{ id: 'x', name: 'X', score: 3 }] }),
     ];
     const dimensionKeys = keys(context({ facts })).filter((k) => k.startsWith('dimension:'));
-    expect(dimensionKeys).toEqual(['dimension:people-management:d-d', 'dimension:people-management:d-c', 'dimension:people-management:d-b']);
+    expect(dimensionKeys).toEqual(['dimension:coding:d-e', 'dimension:people-management:d-d', 'dimension:people-management:d-c', 'dimension:people-management:d-b']);
   });
 });
 
 describe('never-practiced question candidates', () => {
   it('offers the first never-practiced question of each weak category', () => {
-    const plan = planBody([], { readiness: [row({ category: 'behavioral', label: 'needs-work' }), row({ category: 'people-management', label: 'on-track' }), row({ category: 'system-design', label: 'needs-work' })] });
+    const plan = planBody([], { readiness: [row({ category: 'behavioral', label: 'needs-work' }), row({ category: 'people-management', label: 'on-track' }), row({ category: 'coding', label: 'needs-work' })] });
     const facts = [fact('s1', { questions: ['behavioral-conflict'] })];
     expect(keys(context({ plan, facts }))).toEqual(['question:behavioral-led-incident']);
   });

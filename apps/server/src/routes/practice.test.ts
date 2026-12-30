@@ -71,7 +71,7 @@ describe('POST /api/sessions', () => {
   it('refuses each unusable choice, naming the field', async () => {
     const { app } = await setupApp();
     const cases: [Record<string, unknown>, string, RegExp][] = [
-      [{ type: 'coding' }, 'type', /arrive in M7/],
+      [{ type: 'coding' }, 'source', /No questions match/],
       [{ type: 'nope' }, 'type', /no interview type/],
       [{ level: 'cto' }, 'level', /no level/],
       [{ persona: 'coach' }, 'persona', /no interviewer persona/],

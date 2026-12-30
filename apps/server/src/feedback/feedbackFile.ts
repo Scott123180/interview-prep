@@ -1,4 +1,4 @@
-import { FeedbackFrontMatterSchema, type FeedbackReport, fromFrontMatter, HIRING_SIGNAL_LABELS, type ReportQuestion, toFrontMatter } from '@interview-prep/shared';
+import { FeedbackFrontMatterSchema, type FeedbackReport, formatClock, fromFrontMatter, HIRING_SIGNAL_LABELS, LANGUAGE_NAMES, type ReportCoding, type ReportDesign, type ReportQuestion, toFrontMatter } from '@interview-prep/shared';
 import { stringify } from 'yaml';
 import { parseFrontMatter } from '../content/index.ts';
 
@@ -15,6 +15,35 @@ function questionSection(q: ReportQuestion): string {
   return parts.join('\n\n');
 }
 
+const phaseRows = (phases: ReportDesign['phases']) => [
+  '| Phase | Time | Comment |',
+  '|---|---|---|',
+  ...phases.map((p) => `| ${cell(p.name)} | ${p.reached ? `${formatClock(p.used * 1000)} of ${formatClock(p.budget * 1000)}` : 'not reached'} | ${cell(p.comment)} |`),
+].join('\n');
+
+/** A system design round's phase review and diagram comments (020). */
+function designSections(design: ReportDesign | undefined): string[] {
+  if (!design) return [];
+  const comments = design.comments.length > 0 ? design.comments.map((c) => `- ${c}`).join('\n') : 'No comments on the diagram.';
+  return ['## Phase review', phaseRows(design.phases), '## Diagram comments', comments];
+}
+
+/** A coding round's tests, hints, complexity, code comments and phases (021). */
+function codingSections(coding: ReportCoding | undefined): string[] {
+  if (!coding) return [];
+  const t = coding.tests;
+  const tests = t ? `${t.passed} of ${t.total} visible tests passed${t.hidden ? ` · hidden tests: ${t.hidden.passed} of ${t.hidden.total} passed` : ''}${t.status === 'completed' ? '' : ` (${t.status})`}` : 'The tests were never run.';
+  const hints = coding.hints.length > 0 ? coding.hints.map((h) => `- Hint ${h.rung} at ${formatClock(h.at * 1000)}: ${h.text}`).join('\n') : 'No hints used.';
+  const comments = coding.comments.length > 0 ? coding.comments.map((c) => `- Line ${c.line}: ${c.comment}`).join('\n') : 'No comments on the code.';
+  return [
+    `## Tests (${LANGUAGE_NAMES[coding.language]})`, tests,
+    '## Hints used', coding.cap === null ? hints : `${hints}\n\nIndependence is capped at ${coding.cap}/5.`,
+    '## Complexity', coding.complexity || 'No comment on the complexity.',
+    '## Code comments', comments,
+    '## Phase review', phaseRows(coding.phases),
+  ];
+}
+
 /** The readable body (D-093): never read back. */
 function renderBody(report: FeedbackReport, typeName: string): string {
   const { ai } = report;
@@ -27,6 +56,8 @@ function renderBody(report: FeedbackReport, typeName: string): string {
     `AI-inferred with the ${report.rubric.name} rubric by ${ai.model} (${ai.provider}, ${ai.effort} effort) on ${report.graded.slice(0, 10)}.`,
     '## Rubric scores',
     ['| Dimension | Score |', '|---|---|', ...rows].join('\n'),
+    ...designSections(report.design),
+    ...codingSections(report.coding),
     ...report.questions.map(questionSection),
     '## Next steps',
     report.nextSteps.map((s, i) => `${i + 1}. ${s}`).join('\n'),

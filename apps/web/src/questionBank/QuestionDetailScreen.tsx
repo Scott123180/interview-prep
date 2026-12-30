@@ -1,4 +1,4 @@
-import { LATER_TYPES, type Question, type Scale, type TaxonomyWithCounts } from '@interview-prep/shared';
+import { isCodingType, LATER_TYPES, type Question, type Scale, type TaxonomyWithCounts } from '@interview-prep/shared';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { AttemptsCard } from '../history/index.ts';
@@ -44,14 +44,22 @@ function ListCard({ id, title, items, empty }: { id: string; title: string; item
 
 const practiceLink = (id: string) => `/practice?${new URLSearchParams({ question: id }).toString()}`;
 
-/** Practice this question: Practice prefilled with it (D-076); system design and coding wait for M7 (FR-011). */
-function PracticeAction({ q }: { q: Question }) {
+/** Why the question cannot be practiced yet: a later type, or a coding problem without tests (021); null when it can. */
+function practiceBlock(q: Question): string | null {
   const later = LATER_TYPES[q.category];
-  if (!later) return <Link className="button" to={practiceLink(q.id)}>Practice this question</Link>;
+  if (later) return `Coming in ${later}`;
+  if (isCodingType(q.category) && q.coding === undefined) return 'This problem has no tests yet.';
+  return null;
+}
+
+/** Practice this question: Practice prefilled with it (D-076); a coding problem needs its tests (021). */
+function PracticeAction({ q }: { q: Question }) {
+  const blocked = practiceBlock(q);
+  if (!blocked) return <Link className="button" to={practiceLink(q.id)}>Practice this question</Link>;
   return (
     <>
       <button type="button" className="button" disabled aria-describedby="practice-later">Practice this question</button>
-      <span id="practice-later" className="badge">Coming in {later}</span>
+      <span id="practice-later" className="badge">{blocked}</span>
     </>
   );
 }
@@ -93,7 +101,7 @@ function Detail({ q, taxonomy, scale }: { q: Question; taxonomy: TaxonomyWithCou
         <ListCard id="follow-ups-title" title="Likely follow-ups" items={q.followUps} empty="None yet. Add follow-ups the interviewer may ask with Edit." />
         <StoriesThatFit questionId={q.id} />
       </div>
-      <AttemptsCard questionId={q.id} practiceLink={LATER_TYPES[q.category] ? null : practiceLink(q.id)} />
+      <AttemptsCard questionId={q.id} practiceLink={practiceBlock(q) ? null : practiceLink(q.id)} />
       <div className="actions">
         <Link className="button-primary" to={`${BANK}/questions/${encodeURIComponent(q.id)}/edit`}>Edit</Link>
         <PracticeAction q={q} />

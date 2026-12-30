@@ -1,11 +1,14 @@
-import { PracticeSetupSchema, ScratchpadRequestSchema, TurnRequestSchema } from '@interview-prep/shared';
+import { DesignSaveRequestSchema, MAX_DESIGN_BODY_BYTES, PhaseRequestSchema, PracticeSetupSchema, ScratchpadRequestSchema, TurnRequestSchema } from '@interview-prep/shared';
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { apiError } from '../errors.ts';
 import type { PracticeService } from '../practice/index.ts';
 import { body, ndjson, respond } from './handlers.ts';
 import { audioBody, sttFailureResponse } from './stt.ts';
 
 /** Practice sessions (specs/006-text-mock-interview/contracts/api.md). */
 export function practiceRoutes(practice: PracticeService): Hono {
+  const designLimit = bodyLimit({ maxSize: MAX_DESIGN_BODY_BYTES, onError: (c) => c.json(apiError('too_large', 'That diagram is too large to save (2 MB).'), 413) });
   return new Hono()
     .post('/sessions', (c) => respond(c, async () => c.json(await practice.create(await body(c, PracticeSetupSchema)), 201)))
     .get('/sessions/:id', (c) => respond(c, async () => c.json(await practice.get(c.req.param('id')))))
@@ -30,6 +33,10 @@ export function practiceRoutes(practice: PracticeService): Hono {
     .post('/sessions/:id/pause', (c) => respond(c, async () => c.json(await practice.pause(c.req.param('id')))))
     .post('/sessions/:id/resume', (c) => respond(c, async () => c.json(await practice.resume(c.req.param('id')))))
     .post('/sessions/:id/end', (c) => respond(c, async () => c.json(await practice.end(c.req.param('id')))))
+    // System design rounds (020, specs/020-system-design-round/contracts/api.md).
+    .put('/sessions/:id/design', designLimit, (c) => respond(c, async () => c.json(await practice.saveDesign(c.req.param('id'), await body(c, DesignSaveRequestSchema)))))
+    .post('/sessions/:id/phase', (c) => respond(c, async () => c.json(await practice.setPhase(c.req.param('id'), (await body(c, PhaseRequestSchema)).phase))))
+    .get('/sessions/:id/diagram', (c) => respond(c, async () => c.json(await practice.diagram(c.req.param('id')))))
     .put('/sessions/:id/scratchpad', (c) =>
       respond(c, async () => {
         const { text } = await body(c, ScratchpadRequestSchema);

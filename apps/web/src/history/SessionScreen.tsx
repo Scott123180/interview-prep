@@ -1,6 +1,8 @@
-import { HIRING_SIGNAL_LABELS, type FeedbackView } from '@interview-prep/shared';
+import { type CodingView, type DesignView, HIRING_SIGNAL_LABELS, type FeedbackView } from '@interview-prep/shared';
 import { Link, useParams } from 'react-router';
 import { useApi } from '../api/useApi.ts';
+import { CodeView, TestResults } from '../coding/index.ts';
+import { DiagramView } from '../design/index.ts';
 import { screenTitle, SessionFacts } from '../feedback/index.ts';
 import { useDocumentTitle } from '../shell/index.ts';
 import { SessionDelivery } from '../voice/index.ts';
@@ -31,6 +33,38 @@ function ReportCard({ view }: { view: FeedbackView }) {
   );
 }
 
+/** A coding round's final code (read-only) and its final test results, before the transcript (021 FR-022). */
+function CodingCards({ coding }: { coding: CodingView }) {
+  return (
+    <>
+      <CodeView language={coding.language} code={coding.code[coding.language]} />
+      <TestResults run={coding.final ?? coding.lastRun} running={false} title="Test results" />
+    </>
+  );
+}
+
+/** A system design round's final diagram (read-only) and notes, before the transcript (FR-023). */
+function DesignCards({ id, design }: { id: string; design: DesignView }) {
+  return (
+    <>
+      <DiagramView id={id} diagram={design.diagram} />
+      <section className="card" aria-labelledby="design-notes-title">
+        <h2 id="design-notes-title">Notes</h2>
+        {design.notes.trim() ? <p className="scratchpad-text">{design.notes}</p> : <p className="hint">No notes.</p>}
+      </section>
+    </>
+  );
+}
+
+function Scratchpad({ text }: { text: string }) {
+  return (
+    <section className="card" aria-labelledby="scratchpad-title">
+      <h2 id="scratchpad-title">Scratchpad</h2>
+      {text ? <p className="scratchpad-text">{text}</p> : <p className="hint">Your scratchpad was empty.</p>}
+    </section>
+  );
+}
+
 function Loaded({ view }: { view: FeedbackView }) {
   const { session } = view;
   useDocumentTitle(screenTitle(session));
@@ -39,12 +73,11 @@ function Loaded({ view }: { view: FeedbackView }) {
       <SessionFacts session={session} />
       <ReportCard view={view} />
       <SessionDelivery session={session} />
+      {session.design && <DesignCards id={session.id} design={session.design} />}
+      {session.coding && <CodingCards coding={session.coding} />}
       <h2>Transcript</h2>
       <TranscriptSections session={session} report={view.report} missing={view.missingQuestions} />
-      <section className="card" aria-labelledby="scratchpad-title">
-        <h2 id="scratchpad-title">Scratchpad</h2>
-        {session.scratchpad ? <p className="scratchpad-text">{session.scratchpad}</p> : <p className="hint">Your scratchpad was empty.</p>}
-      </section>
+      {!session.design && !session.coding && <Scratchpad text={session.scratchpad} />}
       <DeleteSession id={session.id} startedAt={session.startedAt} />
     </>
   );

@@ -1,0 +1,121 @@
+# System design rubric for both tracks (020). Scores are 1-5 against the target level: 3 meets the
+# bar described under `expectations` for that level, 1-2 is below it, 4-5 is above it. The grader
+# reads the transcript, the final diagram as text, the candidate's notes and the phase timeline.
+# Manager levels are held to sound design judgment and to how they frame trade-offs for a team and
+# the business; engineer levels to technical depth that grows with scope.
+name: System design
+description: Design rounds for engineers and engineering managers. Grades scoping, numbers, interfaces, architecture, depth, scale and how the design is explained.
+categories: [system-design]
+dimensions:
+  - id: requirements
+    name: Requirements and scoping
+    description: Clarifies what the system must do and how well, agrees the scope, and names what is out of scope before designing.
+    expectations:
+      em: Lists the core functional and non-functional requirements and confirms the scope with the interviewer.
+      senior_em: Same, and asks about users, scale and constraints that change the design, and states what is left out.
+      director: Same, and ties the requirements to business goals, cost and the teams that would own the system.
+      sr_director: Same, and frames the problem as a multi-year platform decision with clear success measures.
+      senior: Lists the core functional and non-functional requirements with numbers (latency, availability) and confirms the scope.
+      staff: Same, and finds the requirements that drive the architecture (read/write mix, consistency) and states what is out of scope.
+      senior_staff: Same, and anticipates requirements of neighbouring systems and future use that change today's choices.
+      principal: Same, and reframes the problem when the stated one is not the right one, with the evidence for it.
+    signals:
+      - Separates functional from non-functional requirements
+      - Puts numbers on latency, availability and scale
+      - Says explicitly what is out of scope
+  - id: estimation
+    name: Estimation
+    description: Turns the requirements into rough traffic, storage and bandwidth numbers and uses them to make decisions.
+    expectations:
+      em: Estimates traffic and storage to the right order of magnitude.
+      senior_em: Same, and uses the numbers to decide what needs scaling.
+      director: Same, and connects the numbers to cost and capacity planning.
+      sr_director: Same, and to multi-year growth and budget.
+      senior: Estimates requests per second, peak, storage and bandwidth to the right order of magnitude, showing the arithmetic.
+      staff: Same, and uses the numbers to drive choices (sharding, caching, replicas) and sanity-checks them.
+      senior_staff: Same, and finds the number that decides the design and how sensitive the design is to it.
+      principal: Same, and argues cost and capacity across the whole company's fleet.
+    signals:
+      - Shows the arithmetic (per day to per second, peak factor)
+      - Estimates storage over a time horizon
+      - Uses a number to justify a design choice
+  - id: api-data-model
+    name: API and data model
+    description: Defines the main operations with their inputs and outputs, the main entities and keys, and where data lives.
+    expectations:
+      em: Names the main operations and entities.
+      senior_em: Same, with keys and a sensible choice of store for each.
+      director: Same, and explains how the interfaces let teams work independently.
+      sr_director: Same, and how they stay stable as the platform grows.
+      senior: Defines the main endpoints with parameters and responses, the entities with keys, and picks a store for each.
+      staff: Same, and covers pagination, idempotency and versioning, and shapes the data model around the access patterns.
+      senior_staff: Same, and designs the contracts other teams will build on, with migration paths.
+      principal: Same, and sets interface and data standards that hold across many systems.
+    signals:
+      - Gives each endpoint its inputs and outputs
+      - Names the primary key and the main access patterns
+      - Justifies the choice of database per entity
+  - id: architecture
+    name: High-level architecture
+    description: The main components and how a request flows through them; the diagram is clear and matches what is said.
+    expectations:
+      em: Draws the main components and explains the request flow end to end.
+      senior_em: Same, and the design meets the stated requirements without obvious gaps.
+      director: Same, and maps components to team ownership and operations.
+      sr_director: Same, and to an organization's platform strategy.
+      senior: Draws clients, services, stores and caches with correct connections and walks a read and a write through them.
+      staff: Same, and the design is simple for what it must do, with clear boundaries and no missing piece (cache, queue, load balancing) the numbers call for.
+      senior_staff: Same, and the design fits the wider system landscape and evolves without a rewrite.
+      principal: Same, and sets an architecture other teams adopt.
+    signals:
+      - Every component in the diagram has a job that is explained
+      - Arrows match the request flow described
+      - No component the requirements call for is missing
+  - id: deep-dive
+    name: Deep dive and trade-offs
+    description: Goes deep on the hardest parts and weighs alternatives with their costs.
+    expectations:
+      em: Explains one hard part and one alternative.
+      senior_em: Same, and states the trade-off chosen and why.
+      director: Same, and weighs the trade-off against team cost and delivery risk.
+      sr_director: Same, and against long-term organizational cost.
+      senior: Goes deep on one hard part (hot keys, consistency, cache invalidation) with at least two options and the reason for the choice.
+      staff: Same for two hard parts, naming what each option costs and when the choice would change.
+      senior_staff: Same, and finds the non-obvious failure or bottleneck and designs around it.
+      principal: Same, and grounds trade-offs in experience of systems at very large scale.
+    signals:
+      - Names at least two options for a hard part
+      - States what the chosen option gives up
+      - Says when the choice would change
+  - id: scalability
+    name: Scalability and reliability
+    description: How the design grows, fails and recovers; bottlenecks, replication, partitioning, monitoring.
+    expectations:
+      em: Names the main bottleneck and one way to scale past it.
+      senior_em: Same, and covers failure of the main components and how the team would notice.
+      director: Same, and covers operations, on-call and incident response for the system.
+      sr_director: Same, and reliability targets across the organization.
+      senior: Names bottlenecks and scales them (replication, partitioning, caching), and handles failure of each main component.
+      staff: Same, with availability targets, graceful degradation, and monitoring and alerts.
+      senior_staff: Same, and covers multi-region, data loss scenarios and recovery times.
+      principal: Same, and sets reliability practices for many systems.
+    signals:
+      - Says what happens when each main component fails
+      - Explains how data is partitioned or replicated
+      - Mentions monitoring or alerting
+  - id: communication
+    name: Communication
+    description: Drives the conversation through the phases, keeps to time, thinks aloud, and responds to hints.
+    expectations:
+      em: Explains the design clearly and moves through the phases.
+      senior_em: Same, keeps to the timeboxes and checks in with the interviewer.
+      director: Same, and summarizes decisions like a design review.
+      sr_director: Same, and frames decisions for an executive audience.
+      senior: Explains choices clearly, keeps to the timeboxes and uses the interviewer's hints.
+      staff: Same, drives the session without prompting and summarizes the decisions and open risks.
+      senior_staff: Same, and makes complex trade-offs easy to follow.
+      principal: Same, and leads the discussion like a design authority.
+    signals:
+      - Moves through the phases without being pushed
+      - Thinks aloud and checks assumptions
+      - Summarizes decisions at the end

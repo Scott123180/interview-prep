@@ -7,7 +7,9 @@ import { ANSWER_CHOICES, effectiveMode, type SttAvailability, useSttAvailability
 import { AnswerBox } from './AnswerBox.tsx';
 import { AnswerShapePanel } from './AnswerShapePanel.tsx';
 import { ChoiceGroup } from './ChoiceGroup.tsx';
+import { CodingLayout } from './CodingLayout.tsx';
 import { Conversation } from './Conversation.tsx';
+import { DesignLayout } from './DesignLayout.tsx';
 import { ScratchpadPanel } from './ScratchpadPanel.tsx';
 import { SessionHeader } from './SessionHeader.tsx';
 import { canStart, useLiveSession } from './useLiveSession.ts';
@@ -124,20 +126,38 @@ function Live({ id }: { id: string }) {
   const { voice, controls, setRecording, hideText } = useVoice(view, streaming);
   useDocumentTitle(view ? `${view.labels.type} interview` : 'Interview');
   if (!view) return live.state.loadError ? <p role="alert" className="status status-error">{live.state.loadError}</p> : <p className="hint">Loading the interview…</p>;
-  async function end() {
+  async function end(beforeEnd?: () => Promise<void>) {
     if (!window.confirm('End the interview now? Your transcript is saved.')) return;
     voice.stop();
+    // A design or coding round saves its board or code first: an ended session refuses saves (020, 021).
+    await beforeEnd?.();
     if (await live.end()) navigate(sessionPage(id), { state: GRADE });
+  }
+  const header = (tag?: string, beforeEnd?: () => Promise<void>) => (
+    <SessionHeader view={view} viewAt={viewAt} busy={streaming !== null || view.busy} onPause={() => { voice.stop(); void live.pause(); }} onResume={() => void live.resume()} onEnd={() => void end(beforeEnd)} tag={tag} />
+  );
+  const voiceControls = view.status === 'active' && <InterviewerVoice {...controls} />;
+  const problem = <TurnProblem view={view} error={error} streaming={streaming !== null} onRetry={() => void live.retry()} />;
+  const answerArea = (send: typeof live.send) => (
+    <AnswerArea view={view} live={{ ...live, send }} blocked={blockedReason(view, streaming !== null)} draft={draft} setDraft={setDraft} onReview={setReview} voice={voice} onRecording={setRecording} />
+  );
+  if (view.design) {
+    // A system design round (020): phases, diagram and notes around the same 006 session.
+    return <DesignLayout view={{ ...view, design: view.design }} viewAt={viewAt} live={live} header={header} voice={voiceControls} problem={problem} ending={<Ending view={view} />} answerArea={answerArea} hideText={hideText} />;
+  }
+  if (view.coding) {
+    // A coding round (021): problem, hints, editor and tests around the same 006 session.
+    return <CodingLayout view={{ ...view, coding: view.coding }} viewAt={viewAt} live={live} header={header} voice={voiceControls} problem={problem} ending={<Ending view={view} />} answerArea={answerArea} hideText={hideText} answerDraft={draft} recording={controls.recording} />;
   }
   return (
     <>
-      <SessionHeader view={view} viewAt={viewAt} busy={streaming !== null || view.busy} onPause={() => { voice.stop(); void live.pause(); }} onResume={() => void live.resume()} onEnd={() => void end()} />
+      {header()}
       <div className="live-layout">
         <div className="live-main-column">
-          {view.status === 'active' && <InterviewerVoice {...controls} />}
+          {voiceControls}
           <Conversation entries={view.transcript} streaming={streaming} sentAnswer={sentAnswer} hideInterviewer={hideText} />
-          <TurnProblem view={view} error={error} streaming={streaming !== null} onRetry={() => void live.retry()} />
-          {view.status === 'active' ? <AnswerArea view={view} live={live} blocked={blockedReason(view, streaming !== null)} draft={draft} setDraft={setDraft} onReview={setReview} voice={voice} onRecording={setRecording} /> : <Ending view={view} />}
+          {problem}
+          {view.status === 'active' ? answerArea(live.send) : <Ending view={view} />}
         </div>
         <aside className="live-side" aria-label="Your notes">
           <AnswerShapePanel answered={answeredSoFar(view)} draft={review?.text ?? draft} star={STAR_TYPES.has(view.setup.type)} delivery={{ current: review?.delivery ?? view.delivery?.at(-1), session: view.delivery ?? [] }} />

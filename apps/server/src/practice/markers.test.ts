@@ -37,3 +37,9 @@ describe('createMarkerFilter', () => {
     expect(run(['[['])).toMatchObject({ text: '[[', marker: undefined });
   });
 });
+
+describe('the system design marker (020)', () => {
+  it('strips [[NEXT_PHASE]] and reports it', () => {
+    expect(run(['[[NEXT_', 'PHASE]] Shall we ', 'move on?'])).toMatchObject({ text: 'Shall we move on?', marker: 'NEXT_PHASE' });
+  });
+});

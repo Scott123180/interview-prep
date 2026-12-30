@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LanguageSchema } from './coding.ts';
 import { EntityIdSchema } from './content.ts';
 import { AiUsedSchema, SessionViewSchema, TurnFailureSchema } from './practiceApi.ts';
 
@@ -59,7 +60,52 @@ export const GradeSchema = z.object({
   nextSteps: NextSteps,
   /** Only for story rehearsals (019): one entry per numbered key point. */
   storyPoints: z.array(StoryPointGradeSchema).max(20).optional(),
+  /** Only for system design rounds (020): a comment per phase and comments on the diagram. No caps here:
+   * a few extra items must not fail the whole grade; the report keeps known phases and six comments. */
+  phases: z.array(z.object({ id: z.string(), comment: z.string() })).optional(),
+  diagramComments: z.array(z.string()).optional(),
+  /** Only for coding rounds (021): comments tied to lines of the final code and a verdict on the complexity discussion. */
+  codeComments: z.array(z.object({ line: z.number().int(), comment: z.string() })).optional(),
+  complexity: z.string().optional(),
 });
+
+export const DESIGN_COMMENT_MAX = 300;
+/** A system design round's per-phase review and diagram comments (020); times in seconds. */
+export const ReportDesignSchema = z.object({
+  phases: z.array(
+    z.object({
+      id: z.string().min(1),
+      name: Text,
+      budget: z.number().int().min(0),
+      used: z.number().int().min(0),
+      reached: z.boolean(),
+      comment: z.string().default(''),
+    }),
+  ),
+  comments: z.array(z.string().max(DESIGN_COMMENT_MAX)).max(6).default([]),
+});
+export type ReportDesign = z.infer<typeof ReportDesignSchema>;
+
+export const CODE_COMMENT_MAX = 300;
+export const MAX_CODE_COMMENTS = 10;
+/** A coding round's review (021): final tests, hints used, the complexity discussion, comments by line, phases. */
+export const ReportCodingSchema = z.object({
+  language: LanguageSchema,
+  tests: z.object({
+    status: z.string().min(1),
+    passed: z.number().int().min(0),
+    total: z.number().int().min(0),
+    hidden: z.object({ passed: z.number().int().min(0), total: z.number().int().min(0) }).nullable(),
+  }).nullable(),
+  /** Hints used, with the time in seconds (FR-013). */
+  hints: z.array(z.object({ rung: z.number().int().min(1), at: z.number().int().min(0), text: z.string() })).default([]),
+  /** The independence score's cap from the hints (D-347). */
+  cap: z.number().int().min(1).max(5).nullable().default(null),
+  complexity: z.string().max(CODE_COMMENT_MAX * 2).default(''),
+  comments: z.array(z.object({ line: z.number().int().min(1), comment: z.string().max(CODE_COMMENT_MAX) })).max(MAX_CODE_COMMENTS).default([]),
+  phases: ReportDesignSchema.shape.phases.default([]),
+});
+export type ReportCoding = z.infer<typeof ReportCodingSchema>;
 
 export const REHEARSAL_LABELS = ['Situation', 'Task', 'Action', 'Result', 'Metric'] as const;
 /** The rehearsed story and its key points as judged (019); `landed: null` = not judged. */
@@ -96,6 +142,10 @@ const reportFields = {
   values: z.object({ company: Text, names: z.array(Text).min(1) }).optional(),
   /** The story this session rehearsed and its key points (019). */
   story: ReportStorySchema.optional(),
+  /** A system design round's phase review and diagram comments (020). */
+  design: ReportDesignSchema.optional(),
+  /** A coding round's tests, hints, complexity and code comments (021). */
+  coding: ReportCodingSchema.optional(),
   quotes: z.object({ repaired: z.number().int().min(0), dropped: z.number().int().min(0) }).default({ repaired: 0, dropped: 0 }),
 };
 

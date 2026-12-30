@@ -13,6 +13,11 @@ export interface SubScreen {
 /** Two graded fixture sessions (e2e/fixtures/library/, seeded by the config) ask this question. */
 const GRADED = '2026-12-09-behavioral-hiring-manager';
 const NORTHWIND = 'northwind-robotics-senior-em-autonomy-platform';
+/** The graded fixture system design round (020). */
+const DESIGN = '2026-12-15-system-design-staff-engineer';
+/** The graded fixture coding round (021). */
+const CODING = '2026-12-16-coding-staff-engineer';
+const CODING_SOLUTION = 'def twoPayments(payments, refund):\n    seen = {}\n    for j, x in enumerate(payments):\n        if refund - x in seen:\n            return [seen[refund - x], j]\n        seen[x] = j\n    return []\n';
 
 async function compareTwoAttempts(page: Page) {
   const card = page.getByRole('region', { name: 'Your attempts' });
@@ -63,6 +68,46 @@ async function interviewerSpeaking(page: Page) {
   const voice = page.getByRole('region', { name: 'Interviewer voice' });
   await expect(voice.getByRole('checkbox', { name: "Speak the interviewer's turns" })).toBeChecked();
   await expect(voice.getByRole('button', { name: 'Replay' })).toBeEnabled({ timeout: 10_000 });
+}
+
+/** A fixture diagram (020) drawn through the dev-only canvas hook: five labeled boxes and four bound arrows. */
+const DESIGN_DIAGRAM = [
+  { type: 'rectangle', id: 'app', x: 0, y: 120, width: 140, height: 60, label: { text: 'Mobile app' } },
+  { type: 'rectangle', id: 'api', x: 200, y: 120, width: 140, height: 60, label: { text: 'Upload API' } },
+  { type: 'rectangle', id: 'store', x: 400, y: 40, width: 170, height: 60, label: { text: 'Object storage' } },
+  { type: 'rectangle', id: 'db', x: 400, y: 200, width: 170, height: 60, label: { text: 'Metadata DB' } },
+  { type: 'rectangle', id: 'cdn', x: 210, y: 270, width: 120, height: 60, label: { text: 'CDN' } },
+  { type: 'arrow', x: 140, y: 150, width: 60, height: 0, start: { id: 'app' }, end: { id: 'api' }, label: { text: 'upload' } },
+  { type: 'arrow', x: 340, y: 140, width: 60, height: -70, start: { id: 'api' }, end: { id: 'store' } },
+  { type: 'arrow', x: 340, y: 165, width: 60, height: 65, start: { id: 'api' }, end: { id: 'db' } },
+  { type: 'arrow', x: 210, y: 300, width: -130, height: -120, start: { id: 'cdn' }, end: { id: 'app' }, label: { text: 'thumbnails' } },
+];
+
+/** A live system design round (020) with the fixture diagram, notes and the interviewer's reply to it. */
+async function liveDesignRound(page: Page) {
+  await page.getByRole('link', { name: 'Practice this question' }).click();
+  await page.getByRole('button', { name: 'Start interview' }).click();
+  await expect(page.getByRole('region', { name: 'Interviewer', exact: true })).toContainText('Start with the requirements.');
+  await page.waitForFunction(() => (window as { __designCanvas?: unknown }).__designCanvas !== undefined);
+  await page.evaluate((skeletons) => (window as unknown as { __designCanvas: { draw: (s: unknown[]) => void } }).__designCanvas.draw(skeletons), DESIGN_DIAGRAM);
+  await page.getByRole('textbox', { name: 'Notes' }).fill('## Requirements\n- Families share albums\n- 10M users, 2 uploads/day, 3 MB each\n\n## Estimates\n- ≈ 230 uploads/s, peak 700/s');
+  await page.getByRole('textbox', { name: 'Your answer' }).fill('Photos go from the app to an upload API, bytes to object storage and metadata to a database.');
+  await page.getByRole('button', { name: 'Send answer' }).click();
+  await expect(page.getByRole('region', { name: 'Interviewer', exact: true })).toContainText('I see these components');
+}
+
+/** A live coding round (021) with fixture code, its example results and one hint shown. */
+async function liveCodingRound(page: Page) {
+  await page.getByRole('link', { name: 'Practice this question' }).click();
+  await page.getByRole('button', { name: 'Start interview' }).click();
+  await expect(page.getByRole('region', { name: 'Interviewer', exact: true })).toContainText('find two payments');
+  await page.getByRole('textbox', { name: 'Code editor, Python' }).click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.insertText(CODING_SOLUTION);
+  await page.getByRole('button', { name: 'Run tests' }).click();
+  await expect(page.getByText('Run: 2 of 2 examples passed')).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Reveal hint 1 of 3' }).click();
+  await expect(page.getByRole('region', { name: 'Hints' })).toContainText('Hint 1');
 }
 
 /** Sub-screens of built screens: question bank (003), session page, feedback and attempts (007, 008). */
@@ -123,4 +168,20 @@ export const subScreens: SubScreen[] = [
     await expect(panel).toBeVisible();
     await panel.scrollIntoViewIfNeeded();
   } },
+  // M7: a live system design round, its report and the read-only diagram in History (020).
+  { id: 'live-system-design', path: '/question-bank/questions/design-photo-storage', heading: 'Design photo storage for a family-sharing app', prepare: liveDesignRound },
+  { id: 'system-design-report', path: `/feedback/${DESIGN}`, heading: /^System design mock — /, prepare: async (page) => {
+    const review = page.getByRole('region', { name: 'Phase review' });
+    await expect(review).toBeVisible();
+    await review.scrollIntoViewIfNeeded();
+  } },
+  { id: 'history-diagram', path: `/history/${DESIGN}`, heading: /^System design mock — /, prepare: (page) => expect(page.getByRole('group', { name: 'Final diagram (read-only)' }).locator('canvas').first()).toBeVisible({ timeout: 15_000 }) },
+  // M7: a live coding round with code and results, its report and the read-only code in History (021).
+  { id: 'live-coding', path: '/question-bank/questions/coding-two-payments', heading: 'Find two payments that add up to a refund', prepare: liveCodingRound },
+  { id: 'coding-report', path: `/feedback/${CODING}`, heading: /^Coding mock — /, prepare: async (page) => {
+    const comments = page.getByRole('region', { name: 'Code comments' });
+    await expect(comments).toBeVisible();
+    await comments.scrollIntoViewIfNeeded();
+  } },
+  { id: 'history-code', path: `/history/${CODING}`, heading: /^Coding mock — /, prepare: (page) => expect(page.getByRole('textbox', { name: 'Final code, Python' })).toBeVisible({ timeout: 15_000 }) },
 ];

@@ -55,6 +55,30 @@ describe('parseQuestion', () => {
     });
   });
 
+  it('keeps only a summary of a coding problem: no hidden tests, hints or reference complexity (021)', () => {
+    const coding = {
+      function: 'f',
+      languages: { python: { signature: 'def f(x)', starter: 'def f(x):\n    pass\n' }, typescript: { signature: 'function f(x)', starter: 'export function f(x) {}\n' } },
+      examples: [{ args: [1], expected: 2 }],
+      hidden: [{ name: 'secret-case', args: [5], expected: 6 }],
+      hints: ['first', 'second', 'third'],
+      complexity: { time: 'O(1)', space: 'O(1)' },
+    };
+
+    const { value, issues } = parseQuestion(src('questions/coding/x/q.md', questionMd({ id: 'q-c', coding })));
+
+    expect(issues).toEqual([]);
+    expect(value?.coding).toEqual({ function: 'f', languages: coding.languages, examples: coding.examples, constraints: [], hintCount: 3, hiddenCount: 1 });
+    expect(JSON.stringify(value)).not.toContain('secret-case');
+  });
+
+  it('names the file and field of an invalid coding problem', () => {
+    const { value, issues } = parseQuestion(src('questions/coding/x/q.md', questionMd({ id: 'q-c', coding: { function: 'f' } })));
+
+    expect(value).toBeUndefined();
+    expect(issues.map((i) => i.field)).toContain('coding.languages');
+  });
+
   it('reads an unverified research question with its source address as sourceUrl', () => {
     const text = questionMd({ id: 'q-r', source: 'research', verified: false, source_url: 'https://x.example/q' });
 

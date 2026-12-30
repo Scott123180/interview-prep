@@ -79,7 +79,8 @@ describe('round trip over the built-in questions (SC-003)', () => {
   it('renders every seed question into a file that loads back to the same values', async () => {
     const content = await createContentLibrary({ builtInDir: BUILT_IN_CONTENT_DIR });
     const snapshot = content.snapshot();
-    const stripLocation = ({ origin: _o, path: _p, file: _f, ...rest }: Question) => rest;
+    // The coding block (021) is not in the draft: the writer copies it from the file itself (questionWriter.test.ts).
+    const stripLocation = ({ origin: _o, path: _p, file: _f, coding: _c, ...rest }: Question) => rest;
 
     for (const question of snapshot.questions) {
       const text = renderQuestionFile(question.id, draftFromQuestion(question), keptFromQuestion(question));

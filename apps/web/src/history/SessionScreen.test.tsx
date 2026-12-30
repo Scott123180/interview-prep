@@ -1,14 +1,27 @@
 import { screen, within } from '@testing-library/react';
 import type { FeedbackView } from '@interview-prep/shared';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import type { EditorProps } from '../coding/editorProps.ts';
+import type { CanvasProps } from '../design/canvasProps.ts';
 import { type Reply, renderRoute, stubFetch } from '../test/fakeApi.tsx';
 import { feedbackView, graded, sessionView } from './fixtures.ts';
 import { SessionScreen } from './SessionScreen.tsx';
 
 const VIEW_URL = '/api/sessions/s-1/feedback';
 
-function api(view: FeedbackView | Reply, onDelete: Reply = { body: { deleted: 's-1' } }) {
+// Excalidraw stays out of component tests (020).
+vi.mock('../design/LazyCanvas.tsx', () => ({
+  LazyCanvas: ({ label, initialElements, viewMode }: CanvasProps & { label: string }) => <div role="group" aria-label={label} data-elements={initialElements.length} data-view={String(Boolean(viewMode))} />,
+}));
+
+// CodeMirror stays out of component tests (021).
+vi.mock('../coding/LazyEditor.tsx', () => ({
+  LazyEditor: ({ value, label, readOnly }: EditorProps) => <textarea aria-label={label} value={value} readOnly={readOnly} />,
+}));
+
+function api(view: FeedbackView | Reply, onDelete: Reply = { body: { deleted: 's-1' } }, diagram: Reply = { body: { scene: null, issue: null } }) {
   return stubFetch((call) => {
+    if (call.method === 'GET' && call.url === '/api/sessions/s-1/diagram') return diagram;
     if (call.method === 'GET' && call.url === VIEW_URL) return 'state' in view ? { body: view } : view;
     if (call.method === 'DELETE' && call.url === '/api/sessions/s-1') return onDelete;
     return undefined;
@@ -178,5 +191,47 @@ describe('Session page: delete', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('This session is being graded.');
     expect(location()).toHaveTextContent('/history/s-1');
+  });
+});
+
+describe('Session page: system design round (020)', () => {
+  const design = { phase: 'wrap-up' as const, phases: [], suggested: null, diagram: 'Components: Client; API server', notes: '- 100M/day' };
+  const designView = () => feedbackView({ session: sessionView({ design, scratchpad: 'unused' }) });
+
+  it('shows the final diagram read-only with its text form, and the notes in place of the scratchpad', async () => {
+    api(designView(), undefined, { body: { scene: { elements: [{ id: 'a', type: 'rectangle' }] }, issue: null } });
+    open();
+    expect(await screen.findByRole('group', { name: 'Final diagram (read-only)' })).toHaveAttribute('data-view', 'true');
+    expect(screen.getByText('Diagram as text')).toBeInTheDocument();
+    expect(screen.getByText('Components: Client; API server')).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Notes' })).getByText('- 100M/day')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Scratchpad' })).toBeNull();
+  });
+
+  it('says when nothing was drawn, or why the diagram cannot be shown', async () => {
+    api(designView());
+    open();
+    expect(await screen.findByText('Nothing was drawn.')).toBeInTheDocument();
+  });
+
+  it('names the problem with an unreadable diagram file', async () => {
+    api(designView(), undefined, { body: { scene: null, issue: 'diagram.excalidraw: elements.0.id: Invalid input' } });
+    open();
+    expect(await screen.findByText('The diagram cannot be shown: diagram.excalidraw: elements.0.id: Invalid input')).toBeInTheDocument();
+  });
+});
+
+describe('Session page: coding round (021)', () => {
+  const final = { mode: 'submit' as const, language: 'typescript' as const, status: 'completed' as const, message: null, passed: 1, total: 1, hidden: { passed: 3, total: 4 }, output: '', durationMs: 20, atMs: 1_500_000, auto: true, tests: [{ name: 'Example 1', input: '[1, 2], 3', expected: '[0, 1]', actual: '[0, 1]', passed: true, stdout: '', error: null, ms: 0.1 }] };
+  const coding = { problem: null, language: 'typescript' as const, code: { typescript: 'export function f() { return [0, 1]; }\n' }, phase: 'wrap-up' as const, phases: [], suggested: null, hints: [], nudges: [], lastRun: final, final, running: false, silenceMs: 60_000 };
+
+  it('shows the final code read-only and the final test results in place of the scratchpad', async () => {
+    api(feedbackView({ session: sessionView({ coding, scratchpad: 'unused' }) }));
+    open();
+    const code = await screen.findByRole('textbox', { name: 'Final code, TypeScript' });
+    expect(code).toHaveValue(coding.code.typescript);
+    expect(code).toHaveAttribute('readonly');
+    expect(within(screen.getByRole('region', { name: 'Test results' })).getByText('Submit: 1 of 1 visible tests passed · hidden tests: 3 of 4 passed')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Scratchpad' })).toBeNull();
   });
 });

@@ -1,0 +1,15 @@
+# Coding rounds (021). Read only: the app never writes it.
+#
+# silence_nudge_seconds: seconds without edits, runs, hints or answers before the interviewer asks
+#                        what you are thinking (wireframe live-coding note 5: about 60 s). 15-600.
+# timeout_seconds:       wall-clock limit for one Run or Submit; the program and its children are killed.
+# memory_mb:             heap limit for TypeScript (Node --max-old-space-size); Python gets twice this
+#                        as its address-space limit where the platform allows (Linux, macOS).
+# output_kb:             printed output kept per run; a program printing more is stopped.
+#
+# The runner is best-effort isolation for your own code on your own machine, not a security
+# boundary (docs/decisions.md D-350).
+silence_nudge_seconds: 60
+timeout_seconds: 5
+memory_mb: 256
+output_kb: 64

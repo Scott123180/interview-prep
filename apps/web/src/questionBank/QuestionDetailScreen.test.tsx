@@ -80,13 +80,28 @@ describe('QuestionDetailScreen (US1)', () => {
     expect(screen.queryByRole('button', { name: /Delete|Revert/ })).not.toBeInTheDocument();
   });
 
-  it('keeps Practice this question unavailable for coding and system design until M7', async () => {
+  it('links Practice this question for a system design question (020)', async () => {
+    stubApi(undefined, { questions: [question({ id: 'shortener', category: 'system-design', subcategory: 'storage' })] });
+    open('shortener');
+
+    expect(await screen.findByRole('link', { name: 'Practice this question' })).toHaveAttribute('href', '/practice?question=shortener');
+  });
+
+  it('keeps Practice this question unavailable for a coding problem without tests (021)', async () => {
     stubApi(undefined, { questions: [question({ id: 'graph', category: 'coding', subcategory: 'graphs' })] });
     open('graph');
 
     await screen.findByRole('heading', { level: 1 });
     expect(screen.getByRole('button', { name: 'Practice this question' })).toBeDisabled();
-    expect(screen.getByText('Coming in M7')).toBeInTheDocument();
+    expect(screen.getByText('This problem has no tests yet.')).toBeInTheDocument();
+  });
+
+  it('offers Practice this question for a coding problem with tests (021)', async () => {
+    const coding = { function: 'f', languages: { python: { signature: 'def f()', starter: 'def f():\n    pass\n' }, typescript: { signature: 'function f()', starter: 'export function f() {}\n' } }, examples: [], constraints: [], hintCount: 3, hiddenCount: 2 };
+    stubApi(undefined, { questions: [question({ id: 'graph', category: 'coding', subcategory: 'graphs', coding })] });
+    open('graph');
+
+    expect(await screen.findByRole('link', { name: 'Practice this question' })).toHaveAttribute('href', '/practice?question=graph');
   });
 
   it('says when no question has the id', async () => {

@@ -1,3 +1,4 @@
+import { CodingProblemSchema } from './coding.ts';
 import { z } from 'zod';
 
 /**
@@ -64,6 +65,8 @@ export const QuestionFrontMatterSchema = z.object({
   source_url: WebUrlSchema.optional(),
   starter_code: z.string().optional(),
   tests: z.array(z.object({ input: z.string(), expected: z.string() })).optional(),
+  /** A coding problem the runner can test (021, D-351). */
+  coding: CodingProblemSchema.optional(),
 });
 export type QuestionFrontMatter = z.infer<typeof QuestionFrontMatterSchema>;
 

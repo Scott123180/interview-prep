@@ -2,6 +2,7 @@ import { homedir } from 'node:os';
 import { serve } from '@hono/node-server';
 import { createAiRuntime, personalAiFile } from './ai/index.ts';
 import { createApp } from './app.ts';
+import { loadCodingConfig } from './coding/index.ts';
 import { inboxWatchSource } from './inbox/index.ts';
 import { resolveConfigPath } from './config/appConfig.ts';
 import { BUILT_IN_CONTENT_DIR, chokidarWatchSource, createContentLibrary } from './content/index.ts';
@@ -25,7 +26,8 @@ console.log(`Content: ${questions.length} questions loaded, ${issues.length} iss
 const ai = await createAiRuntime({ env, personalFile: personalAiFile(resolveConfigPath(env, homeDir)) });
 const stt = await createSttRuntime({ env, homeDir, personalFile: personalSttFile(resolveConfigPath(env, homeDir)) });
 const tts = await createTtsRuntime({ env, homeDir, personalFile: personalTtsFile(resolveConfigPath(env, homeDir)) });
-const app = createApp({ env, homeDir, content, ai, stt, tts, inbox: { watchSource: inboxWatchSource } });
+const codingConfig = await loadCodingConfig();
+const app = createApp({ env, homeDir, content, ai, stt, tts, inbox: { watchSource: inboxWatchSource }, coding: { config: codingConfig } });
 
 // The speech sidecars also exit on their own when this process's pipes to them close (D-245).
 void stt.startIfWanted().catch((error: unknown) => console.error('Starting speech to text failed', error));

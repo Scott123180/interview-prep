@@ -27,14 +27,99 @@ conversation:
     - "Hello, thanks for making the time. Tell me about a time you strongly disagreed with someone at work."
     - "[[FOLLOW_UP]] What would you do differently next time?"
     - "[[END]] Thank you, that is all the time we have today."
+  # The system design interviewer (020) echoes the components it reads in the diagram text, so the
+  # journey proves the drawing reached it; an answer without a changed diagram gets a phase suggestion.
+  interviewer/system-design:
+    - "Hi, thanks for joining. Let's design photo storage for a family-sharing app. Start with the requirements."
+    - cases:
+        - when: "Components:"
+          reply: "[[FOLLOW_UP]] I see these components: {{line:Components:}}. How does an upload flow through them?"
+        - when: ""
+          reply: "[[NEXT_PHASE]] That covers the requirements. Shall we move on to estimates?"
+  # The coding interviewer (021) echoes the latest test run it reads, so the journey proves the
+  # results reached it; other answers get a plain follow-up.
+  interviewer/coding:
+    - "Hi, thanks for joining. Today's problem: find two payments that add up to a refund. What would you like to clarify?"
+    - cases:
+        - when: "Submit in"
+          reply: "[[FOLLOW_UP]] I see your submit: {{line:Submit in}}. What is the complexity?"
+        - when: "Run in"
+          reply: "[[FOLLOW_UP]] I see your run: {{line:Run in}}. What edge cases worry you?"
+        - when: ""
+          reply: "[[FOLLOW_UP]] Sounds good. Go ahead."
 
 # Fake grader for the feedback journey (007). Quotes come from the answers typed in
 # e2e/feedback.spec.ts and e2e/practice.spec.ts; dimensions match content/rubrics/behavioral-em.yaml.
 complete:
   # A session for a role with accepted company values (018) is graded with the extra
   # company-values dimension; every other session gets the plain grade.
+  # A tailored hint for rung 3 and later of a coding round (021).
+  coach/coding-hint:
+    hint: "Look at your loop: store each amount's index in a map, and check the map for the refund minus the amount first."
   grader/system:
     cases:
+      # A coding round (021): the coding rubric's dimensions, comments by line, the complexity verdict.
+      - when: "# Coding round"
+        answer:
+          signal: hire
+          summary: A one-pass solution that passes every test, after one hint.
+          dimensions:
+            - { id: understanding, score: 4, comment: Asked about reuse first., evidence: [] }
+            - { id: approach, score: 4, comment: Hash map with the right complexity., evidence: [] }
+            - { id: code-quality, score: 4, comment: Short and clear., evidence: [] }
+            - { id: correctness, score: 5, comment: Every visible and hidden test passes., evidence: [] }
+            - { id: communication, score: 3, comment: Say more while coding., evidence: [] }
+            - { id: independence, score: 5, comment: One hint., evidence: [] }
+          questions:
+            - number: 1
+              score: 4
+              comment: Strong; narrate while you type.
+              strengths: [One pass]
+              gaps: [Quiet while coding]
+              highlights: []
+              outline:
+                - { label: Approach, text: Map from amount to index }
+                - { label: Test, text: Duplicates and no pair }
+          codeComments:
+            - { line: 2, comment: Name the map by what it holds. }
+          complexity: O(n) time and space, stated correctly.
+          phases:
+            - { id: clarify, comment: Quick and to the point. }
+          nextSteps:
+            - Narrate each step while you code.
+            - Try one problem without hints.
+      # A system design round (020): the design rubric's dimensions, a comment per phase reached and
+      # comments on the diagram.
+      - when: "# System design"
+        answer:
+          signal: lean-hire
+          summary: You scoped the problem and drew a clear upload path. Estimates were skipped.
+          dimensions:
+            - { id: requirements, score: 3, comment: Users and sharing were clear., evidence: [] }
+            - { id: estimation, score: 2, comment: No numbers for storage or traffic., evidence: [] }
+            - { id: api-data-model, score: 3, comment: Upload and read named., evidence: [] }
+            - { id: architecture, score: 3, comment: Client to API server is a start., evidence: [] }
+            - { id: deep-dive, score: 2, comment: Not reached., evidence: [] }
+            - { id: scalability, score: 2, comment: No replication or CDN., evidence: [] }
+            - { id: communication, score: 4, comment: You moved through the phases., evidence: [] }
+          questions:
+            - number: 1
+              score: 3
+              comment: Put numbers on storage before drawing.
+              strengths: [Clear components]
+              gaps: [No estimates]
+              highlights: []
+              outline:
+                - { label: Requirements, text: Families upload and share photos }
+                - { label: Estimates, text: "[add: photos per day and their size]" }
+          phases:
+            - { id: requirements, comment: Clear users and sharing rules. }
+            - { id: estimates, comment: Started but no numbers yet. }
+          diagramComments:
+            - Add object storage for the photo bytes behind the API server.
+          nextSteps:
+            - Estimate storage per year before drawing.
+            - Practice one deep dive on the upload path.
       # A story rehearsal (019) also judges the story's numbered key points; the points are the
       # story e2e/story-bank.spec.ts saves: 1 Situation, 2 Task, 3 Action, 4 Result.
       - when: "# Story rehearsal"

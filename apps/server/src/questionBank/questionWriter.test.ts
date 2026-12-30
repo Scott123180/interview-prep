@@ -176,6 +176,18 @@ describe('update', () => {
     expect(content.listQuestions({}).ok && content.snapshot().questions.filter((q) => q.id === 'a')).toHaveLength(1);
   });
 
+  it('keeps the coding problem of a built-in question in its library copy (021)', async () => {
+    const coding = { function: 'f', languages: { python: { signature: 'def f()', starter: 'def f():\n    pass\n' }, typescript: { signature: 'function f()', starter: 'export function f() {}\n' } }, examples: [{ args: [], expected: 1 }], hidden: [{ args: [], expected: 1 }], hints: ['a', 'b', 'c'] };
+    const { writer, libraryDir, builtInDir, content } = await setup();
+    await writeBuiltIn(builtInDir, { 'questions/behavioral/conflict/a.md': questionMd({ id: 'a', title: 'Built-in A', coding }, 'Tell me about A.') });
+    await content.reload();
+
+    await writer.update('a', draft({ title: 'Built-in A', subcategory: 'conflict' }));
+
+    const { data } = await frontMatterOf(join(libraryDir, 'questions/behavioral/conflict/a.md'));
+    expect(data.coding).toEqual(coding);
+  });
+
   it('suffixes the file name of a copy when the name is taken, keeping the id', async () => {
     const other = questionMd({ id: 'other' }, 'Other.');
     const { writer, libraryDir } = await setup({ 'questions/behavioral/conflict/a.md': other });
