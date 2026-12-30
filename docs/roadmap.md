@@ -91,6 +91,6 @@ do today.
 
 | # | Feature | Scope | Screens | Status |
 |---|---------|-------|---------|--------|
-| 022 | trends | History Trends tab, readiness model, delivery trends | history (Trends tab) | building |
-| 023 | full-loop | Multi-round sessions, as a role's real loop | setup | todo |
+| 022 | trends | History Trends tab, readiness model, delivery trends | history (Trends tab) | done (suite 35.7 s) |
+| 023 | full-loop | Multi-round sessions, as a role's real loop | setup | building |
 | 024 | offers | Offers comparison, priorities, negotiation coach (drafts, role-play) | offers | todo |
