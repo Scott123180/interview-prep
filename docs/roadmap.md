@@ -87,7 +87,7 @@ do today.
 | 020 | system-design-round | Phase tracker, notes, Excalidraw diagram serialized to text for the interviewer and grader, design rubric | live-system-design | done (suite 33.8 s) |
 | 021 | coding-round | CodeMirror editor, local sandboxed test runner, hint ladder, silence nudge | live-coding | done (suite 35.7 s) |
 
-## M8 — Trends, full loop, offers · status: awaiting-review
+## M8 — Trends, full loop, offers · status: approved
 
 | # | Feature | Scope | Screens | Status |
 |---|---------|-------|---------|--------|
