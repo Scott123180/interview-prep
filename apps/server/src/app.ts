@@ -37,6 +37,8 @@ import { createPickService } from './picks/index.ts';
 import { createTodayService } from './today/index.ts';
 import { pickRoutes } from './routes/picks.ts';
 import { todayRoutes } from './routes/today.ts';
+import { createTrendsService } from './trends/index.ts';
+import { trendsRoutes } from './routes/trends.ts';
 import { createCoachService } from './coach/index.ts';
 import { coachRoutes } from './routes/coach.ts';
 import type { SttRuntime } from './stt/index.ts';
@@ -129,6 +131,7 @@ export function createApp(deps: AppDeps): Hono {
   app.route('/api', planRoutes(plans));
   const picks = createPickService({ content: deps.content, ai: deps.ai, plans, roles, history, stories, now: planNow });
   app.route('/api', pickRoutes(picks));
+  app.route('/api', trendsRoutes(createTrendsService({ content: deps.content, history, plans })));
   const coach = createCoachService({ content: deps.content, ai: deps.ai, plans, roles, history, feedback, inbox, stories, now: deps.coach?.now ?? planNow });
   app.route('/api', coachRoutes(coach));
   app.route('/api', todayRoutes(createTodayService({ plans, roles, history, inbox, coach })));

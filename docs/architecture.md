@@ -502,6 +502,25 @@ with a timeout, a temporary directory and no network, decided in the M7 spec.
   chunk of about 550 KB (minified, before gzip) fetched when a coding screen opens. Component tests
   replace the editor with a textarea; the E2E journey types into the real editor.
 
+## Trends and the readiness trend (feature 022)
+
+- **Server.** `apps/server/src/trends/` owns no file. `GET /api/trends` reads `history.facts()`
+  (each fact now carries the session's `delivery` list from 016) and the plan view's day and
+  readiness rows, and computes the view in the pure `trendsOf` (`compute.ts`): the last 30 days
+  (today − 30 to today, 013's window) and the 30 days before, running sessions left out. Type rows
+  average each session's score (the mean of its report's rubric items, as readiness uses); the
+  weakest card pools rubric item scores by id (three lowest, ties by name); delivery sums the voice
+  answers with 016's `summarizeDelivery`. It depends on `history` and `plan`, so it is its own
+  module (history must not import plan). No AI call.
+- **Readiness model.** Readiness stays in `plan/readiness.ts` (D-181): the label rule and 013's
+  summary rule are unchanged; each row also carries `previous` (the mean of the up to three graded
+  sessions before the latest three) and `trend` (D-366, D-372). One rule, `changeOf` in
+  `packages/shared/src/change.ts`, decides up, down or steady everywhere (0.2 points for scores,
+  0.5 fillers per minute, 10 wpm; D-370). The web `readinessNumber` adds the trend, so every
+  readiness label (Plan, Today, Roles, role Prep, Trends) shows it on hover and press.
+- **Web.** `apps/web/src/history/TrendsPanel.tsx` (three cards with bars marked `aria-hidden`; the
+  values are text), wording in `trendText.ts`. Contracts: `specs/022-trends/contracts/`.
+
 ## Testing setup (constitution II and III)
 
 | Command | What it runs | When |

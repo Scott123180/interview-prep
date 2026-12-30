@@ -1,0 +1,114 @@
+import { ANSWER_TARGET_TEXT, type DeliveryTrend, type ItemTrend, type TrendsView, type TypeTrend } from '@interview-prep/shared';
+import { type ReactNode, useId } from 'react';
+import { Link } from 'react-router';
+import { useApi } from '../api/useApi.ts';
+import { ReadinessLabel } from '../ui/ReadinessLabel.tsx';
+import { getTrends } from './api.ts';
+import { minutesText, rateChangeText, scoreChangeText } from './trendText.ts';
+
+/** History's Trends tab (wireframe `history` pane `tr`, specs/022-trends/contracts/ui.md). */
+
+function Card({ title, children }: { title: string; children: ReactNode }) {
+  const id = useId();
+  return (
+    <section className="card trend-card" aria-labelledby={id}>
+      <h2 id={id}>{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function TypeRow({ row }: { row: TypeTrend }) {
+  return (
+    <li className="trend-row">
+      <span className="trend-name">{row.name}</span>
+      <span className="trend-bar" aria-hidden="true"><i style={{ width: `${Math.round((row.mean / 5) * 100)}%` }} /></span>
+      <b>{row.mean}</b>
+      <span className="hint">{`from ${row.sessions} session${row.sessions === 1 ? '' : 's'}`}</span>
+      {row.readiness && <ReadinessLabel readiness={row.readiness} />}
+    </li>
+  );
+}
+
+function TypeCard({ types }: { types: readonly TypeTrend[] }) {
+  return (
+    <Card title="Average score by type, last 30 days">
+      {types.length === 0 ? (
+        <p className="hint">No graded sessions in the last 30 days. <Link to="/practice">Start a mock interview</Link></p>
+      ) : (
+        <ul className="trend-list">{types.map((row) => <TypeRow key={row.type} row={row} />)}</ul>
+      )}
+    </Card>
+  );
+}
+
+function WeakestCard({ items }: { items: readonly ItemTrend[] }) {
+  return (
+    <Card title="Weakest rubric items">
+      {items.length === 0 ? (
+        <p className="hint">Nothing to rank yet: grade a session to see your weakest rubric items.</p>
+      ) : (
+        <ul className="trend-list">
+          {items.map((item) => (
+            <li key={item.id} className="trend-item">
+              <span className="trend-name">{item.name}</span>
+              <b>{item.mean}</b>
+              {item.change && <span className="hint">{scoreChangeText(item)}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+function Tile({ label, value, note }: { label: string; value: string; note: string }) {
+  const id = useId();
+  return (
+    <div role="group" aria-labelledby={id} className="card trend-tile">
+      <span id={id} className="hint">{label}</span>
+      <span className="trend-value">{value}</span>
+      {note && <span className="hint">{note}</span>}
+    </div>
+  );
+}
+
+const shown = (n: number | null, unit = '') => (n === null ? '—' : `${n}${unit}`);
+
+function DeliveryTiles({ delivery }: { delivery: DeliveryTrend | null }) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="trend-delivery">
+      <h2 id={id} className="visually-hidden">Delivery</h2>
+      {delivery === null ? (
+        <p className="card hint">Answer out loud in Practice to see your fillers, answer length and pace here. <Link to="/practice">Open Practice</Link></p>
+      ) : (
+        <div className="trend-tiles">
+          <Tile label="Fillers per minute" value={shown(delivery.fillersPerMinute)} note={rateChangeText(delivery.fillersChange, delivery.previousFillersPerMinute)} />
+          <Tile label="Average answer length" value={minutesText(delivery.averageSeconds)} note={ANSWER_TARGET_TEXT} />
+          <Tile label="Speaking pace" value={shown(delivery.wpm, ' wpm')} note={rateChangeText(delivery.paceChange, delivery.previousWpm)} />
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Trends({ view }: { view: TrendsView }) {
+  if (!view.library) return <p className="hint">Choose a library folder in Settings to keep your sessions. <Link to="/settings">Open Settings</Link></p>;
+  return (
+    <div className="trends">
+      <div className="trend-cards">
+        <TypeCard types={view.types} />
+        <WeakestCard items={view.weakest} />
+      </div>
+      <DeliveryTiles delivery={view.delivery} />
+    </div>
+  );
+}
+
+export function TrendsPanel() {
+  const { state } = useApi(getTrends, 'trends');
+  if (state.kind === 'loading') return <p className="hint">Loading your trends…</p>;
+  if (state.kind === 'error') return <p role="alert" className="status status-error">{state.error.message}</p>;
+  return <Trends view={state.data} />;
+}

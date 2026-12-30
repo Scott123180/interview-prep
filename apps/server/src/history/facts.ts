@@ -1,4 +1,4 @@
-import type { SessionStatus } from '@interview-prep/shared';
+import type { DeliveryMetrics, SessionStatus } from '@interview-prep/shared';
 import { statusOf } from './entries.ts';
 import { localDay } from './filter.ts';
 import type { ValidSession } from './sessionIndex.ts';
@@ -22,6 +22,8 @@ export interface SessionFact {
   score: number | null;
   /** The report's dimension scores (013 weak dimensions); [] without a readable report. */
   dimensions: { id: string; name: string; score: number }[];
+  /** The delivery metrics of each voice answer (016), for Trends (022); [] for typed sessions. */
+  delivery: DeliveryMetrics[];
 }
 
 function scoreOf(session: ValidSession): number | null {
@@ -53,6 +55,7 @@ export function factsOf(sessions: readonly ValidSession[], running: (id: string)
       answered: entries.some((e) => e.speaker === 'you'),
       score: scoreOf(session),
       dimensions: dimensionsOf(session),
+      delivery: fm.delivery.map(({ seconds, words, wpm, fillers, pauses }) => ({ seconds, words, wpm, fillers, pauses })),
     };
   });
 }
