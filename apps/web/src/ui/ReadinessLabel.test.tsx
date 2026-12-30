@@ -21,4 +21,12 @@ describe('ReadinessLabel', () => {
     expect(readinessNumber({ label: 'not-measured', mean: null, target: 3, sessions: 0 })).toBe('No graded sessions yet (target 3)');
     expect(readinessNumber({ label: 'on-track', mean: 4, target: 3, sessions: 1 })).toBe('4 of 5 (target 3) from 1 graded session');
   });
+
+  it('adds the trend against the graded sessions before the latest three', () => {
+    const row = { label: 'almost' as const, mean: 3.4, target: 3.5, sessions: 3 };
+    expect(readinessNumber({ ...row, previous: 2.9, trend: 'up' })).toBe('3.4 of 5 (target 3.5) from 3 graded sessions, up from 2.9');
+    expect(readinessNumber({ ...row, previous: 3.6, trend: 'down' })).toBe('3.4 of 5 (target 3.5) from 3 graded sessions, down from 3.6');
+    expect(readinessNumber({ ...row, previous: 3.3, trend: 'steady' })).toBe('3.4 of 5 (target 3.5) from 3 graded sessions, steady');
+    expect(readinessNumber({ ...row, previous: null, trend: null })).toBe('3.4 of 5 (target 3.5) from 3 graded sessions');
+  });
 });

@@ -184,4 +184,9 @@ export const subScreens: SubScreen[] = [
     await comments.scrollIntoViewIfNeeded();
   } },
   { id: 'history-code', path: `/history/${CODING}`, heading: /^Coding mock — /, prepare: (page) => expect(page.getByRole('textbox', { name: 'Final code, Python' })).toBeVisible({ timeout: 15_000 }) },
+  // M8: History's Trends tab over the fixture sessions (022).
+  { id: 'history-trends', path: '/history', heading: 'History', prepare: async (page) => {
+    await page.getByRole('tab', { name: 'Trends' }).click();
+    await expect(page.getByRole('region', { name: 'Weakest rubric items' })).toBeVisible();
+  } },
 ];

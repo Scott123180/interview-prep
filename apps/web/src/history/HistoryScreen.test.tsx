@@ -71,15 +71,20 @@ describe('History screen: the sessions list', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Deleted the session from Dec 9.');
   });
 
-  it('keeps Trends as a placeholder tab that arrives in M8', async () => {
-    api(historyList());
+  it('opens the Trends tab with one press', async () => {
+    stubFetch((call) => {
+      if (call.url.startsWith('/api/history')) return { body: historyList() };
+      if (call.url === '/api/trends') return { body: { library: true, today: '2026-12-30', from: '2026-11-30', types: [], weakest: [], delivery: null } };
+      return undefined;
+    });
     const { user } = open();
     await screen.findAllByRole('listitem');
     expect(screen.getByRole('tab', { name: 'Sessions' })).toHaveAttribute('aria-selected', 'true');
 
     await user.click(screen.getByRole('tab', { name: 'Trends' }));
 
-    expect(screen.getByRole('tabpanel')).toHaveTextContent('Coming in M8');
+    expect(await within(screen.getByRole('tabpanel')).findByRole('region', { name: 'Average score by type, last 30 days' })).toBeInTheDocument();
+    expect(screen.getByRole('tabpanel')).not.toHaveTextContent('Coming in M8');
   });
 });
 

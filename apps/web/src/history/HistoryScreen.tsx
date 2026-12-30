@@ -8,6 +8,7 @@ import { getHistory } from './api.ts';
 import { HistoryFilters } from './HistoryFilters.tsx';
 import { paramsFromQuery, queryFromParams, type QueryState } from './query.ts';
 import { SessionList } from './SessionList.tsx';
+import { TrendsPanel } from './TrendsPanel.tsx';
 
 const TABS = [
   { id: 'sessions', label: 'Sessions' },
@@ -65,7 +66,7 @@ function SessionsPanel() {
   );
 }
 
-/** History (wireframe `history`): the Sessions tab now, Trends in M8 (D-103). */
+/** History (wireframe `history`): the Sessions tab (008) and the Trends tab (022). */
 export function HistoryScreen() {
   useDocumentTitle('History');
   const [tab, setTab] = useState('sessions');
@@ -79,10 +80,7 @@ export function HistoryScreen() {
         {tab === 'sessions' ? (
           <SessionsPanel />
         ) : (
-          <div className="card card-muted">
-            <p className="hint">Charts of your scores and delivery arrive in M8.</p>
-            <p className="badge">Coming in M8</p>
-          </div>
+          <TrendsPanel />
         )}
       </div>
     </section>
