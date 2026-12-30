@@ -14,6 +14,11 @@ describe('readinessOf', () => {
     expect(readinessOf(target, facts)).toEqual({ mean: 3.9, sessions: 3, label: 'on-track', previous: 3, trend: 'up' });
   });
 
+  it('counts each graded loop round like any session of its round (023, FR-021)', () => {
+    const loop = (n: number, score: number) => fact(`l${n}`, { role: 'northwind', round: 'Onsite', score, loop: { id: 'x-loop', round: n, of: 2 } });
+    expect(readinessOf(target, [loop(1, 4), loop(2, 3), fact('ungraded', { role: 'northwind', round: 'Onsite', loop: { id: 'x-loop', round: 2, of: 2 } })])).toMatchObject({ mean: 3.5, sessions: 2, label: 'on-track' });
+  });
+
   it('says almost there within half a point and needs work below that', () => {
     expect(readinessOf(target, [fact('a', { role: 'northwind', score: 3 })]).label).toBe('almost');
     expect(readinessOf(target, [fact('a', { role: 'northwind', score: 2.9 })]).label).toBe('needs-work');

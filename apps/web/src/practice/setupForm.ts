@@ -1,9 +1,10 @@
 import {
-  BASE_CODING_MINUTES,
-  BASE_DESIGN_MINUTES,
+  FULL_LOOP,
+  LOOP_DEFAULT_MINUTES,
   type CollectionSummary,
   isCodingType,
   isDesignType,
+  roundLength,
   LATER_TYPES,
   type Persona,
   type PracticeSetup,
@@ -35,7 +36,7 @@ export interface TypeOption {
 
 export function typeOptions(taxonomy: TaxonomyWithCounts): TypeOption[] {
   const categories = taxonomy.categories.map((c) => ({ id: c.id, name: c.name, description: c.description, later: LATER_TYPES[c.id] }));
-  return [...categories, { id: 'full-loop', name: 'Full loop', description: 'Several rounds back to back', later: 'M8' }];
+  return [...categories, { id: FULL_LOOP, name: 'Full loop', description: 'Several rounds back to back' }];
 }
 
 export const LENGTH_OPTIONS: { label: string; length: SessionLength }[] = [
@@ -80,14 +81,11 @@ export function generalPersona(personas: readonly Persona[]): Persona | undefine
   return general.find((p) => p.id === PREFERRED_PERSONA) ?? general[0];
 }
 
-/** The base minutes of a round timed by phase (020 design, 021 coding); undefined for other types. */
-const roundMinutes = (type: string) => (isDesignType(type) ? BASE_DESIGN_MINUTES : isCodingType(type) ? BASE_CODING_MINUTES : undefined);
-
 /** A system design or coding round is timed by phase: a question count becomes its 45-minute base (020, 021). */
-export function lengthForType(type: string, length: SessionLength): SessionLength {
-  const minutes = roundMinutes(type);
-  return minutes !== undefined && length.kind === 'questions' ? { kind: 'minutes', minutes } : length;
-}
+export const lengthForType = roundLength;
+
+/** The length a type starts with: 45 minutes for rounds timed by phase and for a full loop's rounds (D-381), else 35. */
+export const defaultMinutes = (type: string): 35 | 45 => (isDesignType(type) || isCodingType(type) || type === FULL_LOOP ? LOOP_DEFAULT_MINUTES : 35);
 
 /** A question Practice can start with: its type is available, and a coding problem has tests (021). */
 const practicable = (q: Question, available: readonly { id: string }[]) => available.some((t) => t.id === q.category) && (!isCodingType(q.category) || q.coding !== undefined);
@@ -106,7 +104,7 @@ export function defaultSetup(options: SetupOptions, prefill: Prefill = {}): Prac
     persona: persona?.id ?? '',
     pushback: persona?.pushback ?? 'medium',
     source: practiceQuestion ? { kind: 'question', question: practiceQuestion.id } : { kind: 'category' },
-    length: { kind: 'minutes', minutes: roundMinutes(type) ?? 35 },
+    length: { kind: 'minutes', minutes: defaultMinutes(type) },
     feedback: 'end',
   };
 }

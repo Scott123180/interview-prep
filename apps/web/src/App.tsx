@@ -5,6 +5,7 @@ import { HistoryScreen, SessionScreen } from './history/index.ts';
 import { InboxScreen } from './inbox/index.ts';
 import { CatchUpScreen, IntakeScreen, PlanScreen } from './plan/index.ts';
 import { LiveSessionScreen, PracticeScreen } from './practice/index.ts';
+import { LoopScreen } from './loops/index.ts';
 import { ImportScreen } from './questionImport/index.ts';
 import { RoleFormScreen, RoleScreen, RolesScreen } from './roles/index.ts';
 import { SettingsScreen } from './settings/index.ts';
@@ -33,6 +34,7 @@ export function App() {
         <Route path="/question-bank/questions/:id/edit" element={<QuestionFormScreen />} />
         <Route path="/practice" element={<PracticeScreen />} />
         <Route path="/feedback/:id" element={<FeedbackScreen />} />
+        <Route path="/loops/:id" element={<LoopScreen />} />
         <Route path="/history" element={<HistoryScreen />} />
         <Route path="/history/:id" element={<SessionScreen />} />
         <Route path="/roles" element={<RolesScreen />} />

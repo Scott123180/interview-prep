@@ -1,4 +1,4 @@
-import type { DeliveryMetrics, SessionStatus } from '@interview-prep/shared';
+import type { DeliveryMetrics, HiringSignal, LoopLink, SessionStatus } from '@interview-prep/shared';
 import { statusOf } from './entries.ts';
 import { localDay } from './filter.ts';
 import type { ValidSession } from './sessionIndex.ts';
@@ -24,6 +24,10 @@ export interface SessionFact {
   dimensions: { id: string; name: string; score: number }[];
   /** The delivery metrics of each voice answer (016), for Trends (022); [] for typed sessions. */
   delivery: DeliveryMetrics[];
+  /** The report's hiring signal, null without a readable report (023 loop view). */
+  signal: HiringSignal | null;
+  /** The loop this session is a round of (023), or null. */
+  loop: LoopLink | null;
 }
 
 function scoreOf(session: ValidSession): number | null {
@@ -56,6 +60,8 @@ export function factsOf(sessions: readonly ValidSession[], running: (id: string)
       score: scoreOf(session),
       dimensions: dimensionsOf(session),
       delivery: fm.delivery.map(({ seconds, words, wpm, fillers, pauses }) => ({ seconds, words, wpm, fillers, pauses })),
+      signal: session.report?.ok ? session.report.report.signal : null,
+      loop: fm.loop ?? null,
     };
   });
 }

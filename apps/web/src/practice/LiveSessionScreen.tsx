@@ -10,6 +10,7 @@ import { ChoiceGroup } from './ChoiceGroup.tsx';
 import { CodingLayout } from './CodingLayout.tsx';
 import { Conversation } from './Conversation.tsx';
 import { DesignLayout } from './DesignLayout.tsx';
+import { LoopEnding } from './LoopEnding.tsx';
 import { ScratchpadPanel } from './ScratchpadPanel.tsx';
 import { SessionHeader } from './SessionHeader.tsx';
 import { canStart, useLiveSession } from './useLiveSession.ts';
@@ -27,6 +28,8 @@ function blockedReason(view: SessionView, streaming: boolean): string | undefine
 }
 
 function Ending({ view }: { view: SessionView }) {
+  // A loop round offers the next round first, not its feedback (023, FR-013).
+  if (view.setup.loop) return <LoopEnding view={view} link={view.setup.loop} />;
   if (view.status === 'interrupted') {
     return <p className="notice-warning">This session was interrupted when the app stopped. Its transcript is saved. <Link to={sessionPage(view.id)}>See your session</Link></p>;
   }
@@ -126,12 +129,14 @@ function Live({ id }: { id: string }) {
   const { voice, controls, setRecording, hideText } = useVoice(view, streaming);
   useDocumentTitle(view ? `${view.labels.type} interview` : 'Interview');
   if (!view) return live.state.loadError ? <p role="alert" className="status status-error">{live.state.loadError}</p> : <p className="hint">Loading the interview…</p>;
+  const inLoop = view.setup.loop !== undefined;
   async function end(beforeEnd?: () => Promise<void>) {
     if (!window.confirm('End the interview now? Your transcript is saved.')) return;
     voice.stop();
     // A design or coding round saves its board or code first: an ended session refuses saves (020, 021).
     await beforeEnd?.();
-    if (await live.end()) navigate(sessionPage(id), { state: GRADE });
+    // A loop round stays here for the between-rounds panel (023, FR-013).
+    if ((await live.end()) && !inLoop) navigate(sessionPage(id), { state: GRADE });
   }
   const header = (tag?: string, beforeEnd?: () => Promise<void>) => (
     <SessionHeader view={view} viewAt={viewAt} busy={streaming !== null || view.busy} onPause={() => { voice.stop(); void live.pause(); }} onResume={() => void live.resume()} onEnd={() => void end(beforeEnd)} tag={tag} />
@@ -176,7 +181,7 @@ export function LiveSessionScreen() {
   return (
     <main id="main" tabIndex={-1} className="live-screen" aria-labelledby="screen-title">
       {notice && <p className="notice-info">{notice}</p>}
-      <Live id={id} />
+      <Live key={id} id={id} />
     </main>
   );
 }

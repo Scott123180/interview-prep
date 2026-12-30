@@ -8,7 +8,7 @@ const role = (slug: string, extra: Partial<RoleSummary> = {}): RoleSummary => ({
 });
 const entry = (id: string, extra: Partial<HistoryEntry> = {}): HistoryEntry => ({
   id, startedAt: '2026-12-21T10:00:00.000Z', endedAt: null, status: 'completed', type: { id: 'behavioral', name: 'Behavioral' }, level: { id: 'senior_em', name: 'Senior EM' }, persona: { id: 'p', name: 'P' },
-  questionCount: 1, durationMs: null, report: { state: 'ready', signal: 'lean-hire' }, match: null, role: null, round: null, ...extra,
+  questionCount: 1, durationMs: null, report: { state: 'ready', signal: 'lean-hire' }, match: null, role: null, round: null, loop: null, ...extra,
 });
 const input = (extra: Partial<TodayInput> = {}): TodayInput => ({ library: true, today: TODAY, plan: null, roles: [], rounds: [], sessions: [], inboxNew: 0, lastCheckIn: null, ...extra });
 

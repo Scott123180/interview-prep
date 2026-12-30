@@ -1,0 +1,20 @@
+# A full loop (023): its rounds, in order, and the session each ran as.
+id: 2026-12-16-northwind-robotics-senior-em-autonomy-platform-loop
+created: 2026-12-09T15:55:00.000Z
+role: northwind-robotics-senior-em-autonomy-platform
+level: senior_em
+length:
+  minutes: 45
+rounds:
+  - name: Behavioral (values)
+    type: behavioral
+    persona: hiring-manager
+    session: 2026-12-09-behavioral-hiring-manager
+  - name: System design
+    type: system-design
+    persona: staff-engineer
+    session: 2026-12-15-system-design-staff-engineer
+  - name: Coding
+    type: coding
+    persona: staff-engineer
+    session: 2026-12-16-coding-staff-engineer

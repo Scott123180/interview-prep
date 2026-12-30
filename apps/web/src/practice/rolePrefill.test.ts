@@ -15,6 +15,12 @@ const mapping = (id: string, status: 'suggested' | 'confirmed') => ({ id, status
 const role = (over: Partial<Pick<Role, 'track' | 'level'>> = {}): Pick<Role, 'slug' | 'track' | 'level'> => ({ slug: 'northwind', track: 'em', level: mapping('senior_em', 'confirmed'), ...over });
 
 describe('applyRole', () => {
+  it('keeps a full loop as it is, with the role and its level (023)', () => {
+    const loop = { ...base, type: 'full-loop' };
+    const { setup } = applyRole(loop, options, role(), 'Onsite: values, management');
+    expect(setup).toMatchObject({ type: 'full-loop', persona: loop.persona, level: 'senior_em', role: { slug: 'northwind' } });
+  });
+
   it('selects the confirmed level, the type the round names first and records the role and round', () => {
     const { setup, notes } = applyRole(base, options, role(), 'Onsite: values, management');
     expect(setup).toMatchObject({ level: 'senior_em', type: 'behavioral', source: { kind: 'category' }, role: { slug: 'northwind', round: 'Onsite: values, management' } });

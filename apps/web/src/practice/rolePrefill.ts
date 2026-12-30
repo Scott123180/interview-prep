@@ -1,4 +1,4 @@
-import { LATER_TYPES, type PracticeSetup, type Role, roundPersona, roundTypes } from '@interview-prep/shared';
+import { FULL_LOOP, LATER_TYPES, type PracticeSetup, type Role, roundPersona, roundTypes } from '@interview-prep/shared';
 import { generalPersona, personasFor, type SetupOptions } from './setupForm.ts';
 
 /** What the form says next to a role's prefill (contracts/ui.md, FR-002, FR-005). */
@@ -25,6 +25,8 @@ function levelFor(role: RoleFacts, setup: PracticeSetup, options: SetupOptions):
 function roundHints(round: string | undefined, setup: PracticeSetup, options: SetupOptions, slug: string): { change: Partial<PracticeSetup>; laterType?: RoleNotes['laterType'] } {
   const first = round ? roundTypes(round, options.taxonomy.categories, LATER_TYPES)[0] : undefined;
   const change: Partial<PracticeSetup> = {};
+  // A full loop keeps its type: each of its rounds gets its own type and interviewer (023).
+  if (setup.type === FULL_LOOP) return { change };
   if (first && !first.later && first.id !== setup.type) {
     change.type = first.id;
     if (setup.source.kind === 'category' || setup.source.kind === 'question') change.source = { kind: 'category' };

@@ -4,7 +4,7 @@ title: Minimum number of meeting rooms
 category: coding
 subcategory: intervals
 tracks: [ic]
-levels: [senior, staff]
+levels: [senior, staff, senior_staff, principal]
 difficulty: medium
 tags: [intervals, heap, sweep-line]
 signals:

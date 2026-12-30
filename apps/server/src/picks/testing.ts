@@ -35,7 +35,7 @@ export function planBody(items: ItemView[], extra: Partial<PlanBody> = {}): Plan
 }
 
 export function fact(id: string, extra: Partial<SessionFact> = {}): SessionFact {
-  return { id, day: '2026-12-20', started: '2026-12-20T10:00:00.000Z', status: 'completed', type: 'people-management', questions: [], role: null, round: null, story: null, answered: true, score: null, dimensions: [], delivery: [], ...extra };
+  return { id, day: '2026-12-20', started: '2026-12-20T10:00:00.000Z', status: 'completed', type: 'people-management', questions: [], role: null, round: null, story: null, answered: true, score: null, dimensions: [], delivery: [], signal: null, loop: null, ...extra };
 }
 
 export function roleRounds(slug: string, rounds: RoleRounds['rounds'], extra: Partial<RoleRounds> = {}): RoleRounds {

@@ -53,6 +53,7 @@ export function toEntry(session: ValidSession, ctx: RecordContext): HistoryEntry
     match: null,
     role: fm.role === undefined ? null : named(fm.role, ctx.roleNames?.get(fm.role)),
     round: fm.round ?? null,
+    loop: fm.loop ?? null,
   };
 }
 

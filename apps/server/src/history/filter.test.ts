@@ -18,6 +18,7 @@ function row(overrides: Partial<HistoryEntry> = {}, extra: Partial<Row> = {}): R
     match: null,
     role: null,
     round: null,
+    loop: null,
     ...overrides,
   };
   const text = 'During a canary rollout the error rate jumped.';

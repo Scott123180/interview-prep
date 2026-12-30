@@ -129,6 +129,22 @@ describe('ScaleFileSchema', () => {
   });
 });
 
+describe('ScaleFileSchema standard loops (023)', () => {
+  const withLoop = (loop: unknown) => ({ tracks: { ...validScale.tracks, em: { ...validScale.tracks.em, loop } } });
+
+  it('parses an optional standard loop per track', () => {
+    const loop = [{ name: 'Recruiter screen', type: 'open-ended', persona: 'friendly-recruiter' }, { name: 'Behavioral', type: 'behavioral' }];
+    expect(ScaleFileSchema.parse(withLoop(loop)).tracks.em.loop).toEqual(loop);
+    expect(ScaleFileSchema.parse(validScale).tracks.ic.loop).toBeUndefined();
+  });
+
+  it('names the field of an empty, too long or malformed loop', () => {
+    expect(paths(ScaleFileSchema.safeParse(withLoop([])))).toEqual(['tracks.em.loop']);
+    expect(paths(ScaleFileSchema.safeParse(withLoop(Array.from({ length: 9 }, () => ({ name: 'B', type: 'behavioral' })))))).toEqual(['tracks.em.loop']);
+    expect(paths(ScaleFileSchema.safeParse(withLoop([{ name: '', type: 'Behavioral' }])))).toEqual(['tracks.em.loop.0.name', 'tracks.em.loop.0.type']);
+  });
+});
+
 describe('RubricFileSchema', () => {
   it('needs at least one category and one dimension', () => {
     expect(paths(RubricFileSchema.safeParse({ name: 'R', categories: [], dimensions: [] }))).toEqual(['categories', 'dimensions']);

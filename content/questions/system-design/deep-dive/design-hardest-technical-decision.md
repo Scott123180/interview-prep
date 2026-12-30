@@ -4,7 +4,7 @@ title: The hardest technical decision you made
 category: system-design
 subcategory: deep-dive
 tracks: [ic, em]
-levels: [staff, senior_staff, principal, senior_em, director]
+levels: [staff, senior_staff, principal, senior_em, director, sr_director]
 difficulty: hard
 tags: [deep-dive, decision-making, trade-offs]
 signals:

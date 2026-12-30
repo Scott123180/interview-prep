@@ -21,7 +21,7 @@ interview-prep/
 ```
 
 The user's own library defaults to `~/InterviewPrep` and has the same folder layout as
-`content/`, plus `roles/`, `inbox/`, `plans/`, `sessions/`, `stories/` and `collections/` (see the
+`content/`, plus `roles/`, `inbox/`, `plans/`, `sessions/`, `stories/`, `collections/` and `loops/` (see the
 wireframes README). The app merges built-in and user content. A user file whose id matches a
 built-in file overrides it.
 
@@ -520,6 +520,36 @@ with a timeout, a temporary directory and no network, decided in the M7 spec.
   readiness label (Plan, Today, Roles, role Prep, Trends) shows it on hover and press.
 - **Web.** `apps/web/src/history/TrendsPanel.tsx` (three cards with bars marked `aria-hidden`; the
   values are text), wording in `trendText.ts`. Contracts: `specs/022-trends/contracts/`.
+
+## Full loop (feature 023)
+
+- **A chain of ordinary sessions.** A full loop is no new engine (D-382): each round is a normal
+  practice session of an existing type (open-ended, behavioral, people management, system design,
+  coding), created through the practice service and run by the same live screen and round seam
+  (D-348). The plan lives in `loops/<id>.yaml` (`LoopFileSchema` in
+  `packages/shared/src/loops.ts`): level, length, answer mode, voice, the role, and 1-8 rounds of
+  `{ name, type, persona, role_round?, session? }`. Each round's `session.md` front matter carries
+  `loop: { id, round, of }`.
+- **Server.** `apps/server/src/loops/` (`file.ts` reads and writes loop files atomically through
+  one queue; `view.ts` builds the view from the file and `history.facts()`; `service.ts` plans,
+  checks and starts rounds). `POST /api/loops` checks every round up front with
+  `practice.check` (the same preparation as `create`, without writing) and refuses naming the
+  round, then saves the file and starts round 1; `POST /api/loops/:id/next` starts the next round
+  when none is running (409 `round_running`, `loop_finished`); `GET /api/loops/:id`. A role round
+  link is set only while the role still has that round (D-384). `POST /api/sessions` refuses a
+  body carrying `loop` (D-385).
+- **Plan.** Practice for a role uses its upcoming rounds (011's naming rules; a round listing
+  several interviews becomes one loop round each, D-387); General uses the track's standard loop,
+  `loop:` in `content/scale.yaml` (D-378). Length is per round; design and coding keep 45 min
+  phase timing (D-381).
+- **Grading and readiness.** Rounds are graded only on press, one after another, with 007's grader
+  from the loop page (`useGradeLoop`, D-379); no new AI job. The debrief is computed on read: the
+  lower median of the round signals, capped at lean-no when any round is strong-no (D-377).
+  Readiness and Trends need no loop rule: each graded round counts like any session of its type,
+  role and round. History rows and the session page link to the loop.
+- **Web.** `apps/web/src/practice/LoopRounds.tsx` (the Rounds section), `LoopEnding.tsx` (the
+  between-rounds panel), `apps/web/src/loops/LoopScreen.tsx` (`/loops/:id`). Contracts:
+  `specs/023-full-loop/contracts/`.
 
 ## Testing setup (constitution II and III)
 

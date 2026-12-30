@@ -73,14 +73,14 @@ describe('Practice screen', () => {
     expect(await screen.findByRole('tab', { name: 'All options' })).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('offers the types, with the full loop in M8 (system design arrived in 020, coding in 021)', async () => {
+  it('offers the types, with the full loop (system design arrived in 020, coding in 021, the full loop in 023)', async () => {
     stubApi();
     open();
 
     expect(await screen.findByRole('radio', { name: /^Behavioral/ })).toBeChecked();
     expect(radio(/^System design/)).toBeEnabled();
     expect(radio(/^Coding/)).toBeEnabled();
-    expect(radio(/^Full loop.*Coming in M8/)).toBeDisabled();
+    expect(radio(/^Full loop/)).toBeEnabled();
     expect(radio(/^Open-ended/)).toBeEnabled();
   });
 
@@ -335,6 +335,16 @@ describe('Practice for a role (011)', () => {
     await user.click(screen.getByRole('button', { name: 'Start interview' }));
     expect(body).toMatchObject({ level: 'em', pushback: 'low', role: { slug: SLUG } });
     expect((body as { role: object }).role).not.toHaveProperty('round');
+  });
+
+  it('drops the loop link of a loop round for Practice again, which runs as a single session (023)', async () => {
+    let body: unknown;
+    withRoles(northwind(), (b) => (body = b));
+    const earlier = { type: 'behavioral', level: 'em', persona: 'hiring-manager', pushback: 'low', source: { kind: 'category' }, length: { kind: 'questions', count: 1 }, feedback: 'end', loop: { id: 'x-loop', round: 2, of: 3 } };
+    const { user } = open({ pathname: '/practice', state: { setup: earlier } });
+    await user.click(await screen.findByRole('button', { name: 'Start interview' }));
+    await waitFor(() => expect(body).toMatchObject({ type: 'behavioral', level: 'em' }));
+    expect(body).not.toHaveProperty('loop');
   });
 
   it('opens on General for a role that cannot be found', async () => {

@@ -33,7 +33,10 @@ export function RoundsCard({ detail }: { detail: RoleDetail }) {
           ))}
         </ul>
       )}
-      <div className="actions"><Link className="button" to={practiceLink(role.slug)}>{`Practice for ${role.company}`}</Link></div>
+      <div className="actions">
+        <Link className="button" to={practiceLink(role.slug)}>{`Practice for ${role.company}`}</Link>
+        {rounds.length > 0 && <Link className="button" to={`/practice?${new URLSearchParams({ role: role.slug, type: 'full-loop' }).toString()}`}>Practice the full loop</Link>}
+      </div>
     </section>
   );
 }
