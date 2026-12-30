@@ -26,3 +26,18 @@ describe('edit form', () => {
     expect(editErrors(contact, { name: 'Dana', relation: '', email: '' })).toEqual({});
   });
 });
+
+describe('edit form: offer terms (024)', () => {
+  const offer = s({ kind: 'offer', levelName: null, currency: 'USD', base: 230000, bonusPercent: 10, equityKind: 'options', equityValue: null, equityShares: null, equityPercent: 0.08, strike: 4.1, vestingYears: null, cliffMonths: null, signOn: null, teamName: null, teamSize: null, decideBy: '2027-01-24' });
+
+  it('lists every offer field with the values as strings', () => {
+    expect(editFieldsOf(offer).map((f) => f.label)).toEqual(['Their level name', 'Currency', 'Base', 'Bonus target (%)', 'Equity', 'Grant value', 'Shares', 'Percent of company', 'Strike price', 'Vesting years', 'Cliff (months)', 'Sign-on', 'Team name', 'Team size', 'Decide by']);
+    expect(editValuesOf(offer)).toMatchObject({ base: '230000', equityKind: 'options', strike: '4.1', signOn: '' });
+  });
+
+  it('checks numbers typed with commas and names a bad one', () => {
+    const values = { ...editValuesOf(offer), base: '240,000' };
+    expect(editErrors(offer, values)).toEqual({});
+    expect(editErrors(offer, { ...values, bonusPercent: 'ten' })).toEqual({ bonusPercent: 'Use a number.' });
+  });
+});

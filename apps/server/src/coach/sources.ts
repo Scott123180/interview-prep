@@ -3,11 +3,12 @@ import type { ContentLibrary } from '../content/index.ts';
 import type { FeedbackService } from '../feedback/index.ts';
 import type { HistoryService, SessionFact } from '../history/index.ts';
 import type { Inbox } from '../inbox/index.ts';
+import type { OfferService } from '../offers/index.ts';
 import type { PlanService } from '../plan/index.ts';
 import type { RoleService } from '../roles/index.ts';
 import type { StoryService } from '../stories/index.ts';
 import { keyPointsOf } from '@interview-prep/shared';
-import type { ContextInput, SessionLine, StoryLine, SubjectData } from './context.ts';
+import type { ContextInput, OffersData, SessionLine, StoryLine, SubjectData } from './context.ts';
 
 /**
  * Reads what the coach may be sent from the other modules' public interfaces, on every message
@@ -22,6 +23,8 @@ export interface SourceDeps {
   inbox: Pick<Inbox, 'view'>;
   /** The story bank (019); without it the story source sends nothing. */
   stories?: Pick<StoryService, 'list' | 'competencies'>;
+  /** Offers (024); without it the offers source sends nothing and offer subjects read as deleted. */
+  offers?: Pick<OfferService, 'view'>;
 }
 
 const isActive = (r: { archived: boolean; stage: string }) => !r.archived && r.stage !== 'closed';
@@ -46,8 +49,24 @@ export function createSources(deps: SourceDeps) {
     return list.sessions.filter((e) => answered.has(e.id)).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
   }
 
+  async function offersData(): Promise<OffersData | null> {
+    if (!deps.offers) return null;
+    const view = await deps.offers.view();
+    return { today: view.today, open: view.open, decided: view.decided, priorities: view.priorities };
+  }
+
+  /** The offer a conversation is about (024): its view from the comparison, and its role. */
+  async function offerSubject(id: string): Promise<SubjectData> {
+    const data = await offersData();
+    const offer = data && [...data.open, ...data.decided].find((v) => v.offer.slug === id);
+    if (!offer) return { kind: 'offer', id, label: id, missing: true };
+    const role = await deps.roles.get(id).catch(() => null);
+    return { kind: 'offer', id, label: offer.head, offer, role };
+  }
+
   async function subject(value: CoachSubject | null): Promise<SubjectData | null> {
     if (!value) return null;
+    if (value.kind === 'offer') return offerSubject(value.id);
     if (value.kind === 'session') {
       const view = await deps.feedback.view(value.id).catch(() => undefined);
       if (!view) return { kind: 'session', id: value.id, label: value.id, missing: true };
@@ -97,13 +116,19 @@ export function createSources(deps: SourceDeps) {
 
   /** The context data for one message: only the sources that are on are read. */
   async function gather(mode: CoachMode, sources: CoachSources, value: CoachSubject | null): Promise<ContextInput> {
-    const [subjectData, planData, roles, sessions, inbox, stories] = await Promise.all([
+    const [subjectData, planData, roles, sessions, inbox, stories, offers] = await Promise.all([
       subject(value), sources.plan ? plan(mode) : null, roleDetails(sources.roles), sources.sessions ? sessionLines() : [], sources.inbox ? inboxItems() : [], sources.stories ? storyLines() : [],
+      sources.offers === true ? offersData() : null,
     ]);
-    return { mode, sources, subject: subjectData, plan: planData, roles, sessions, inbox, stories };
+    return { mode, sources, subject: subjectData, plan: planData, roles, sessions, inbox, stories, offers };
   }
 
-  return { activeRoles, recentSessions, subject, gather };
+  /** Open offers by role slug, for the subject line of a new conversation. */
+  async function openOffers(): Promise<{ slug: string; label: string }[]> {
+    return ((await offersData())?.open ?? []).map((v) => ({ slug: v.offer.slug, label: v.head }));
+  }
+
+  return { activeRoles, recentSessions, subject, gather, openOffers };
 }
 
 export type Sources = ReturnType<typeof createSources>;

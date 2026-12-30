@@ -34,6 +34,23 @@ const FIELDS: Record<Exclude<Suggestion['kind'], 'questions'>, EditField[]> = {
     { name: 'action', label: 'Action', type: 'textarea' },
     { name: 'result', label: 'Result', type: 'textarea' },
   ],
+  offer: [
+    { name: 'levelName', label: 'Their level name', type: 'text' },
+    { name: 'currency', label: 'Currency', type: 'text' },
+    { name: 'base', label: 'Base', type: 'text' },
+    { name: 'bonusPercent', label: 'Bonus target (%)', type: 'text' },
+    { name: 'equityKind', label: 'Equity', type: 'select', options: [{ value: '', label: 'Not given' }, { value: 'rsu', label: 'RSUs' }, { value: 'options', label: 'Options' }] },
+    { name: 'equityValue', label: 'Grant value', type: 'text' },
+    { name: 'equityShares', label: 'Shares', type: 'text' },
+    { name: 'equityPercent', label: 'Percent of company', type: 'text' },
+    { name: 'strike', label: 'Strike price', type: 'text' },
+    { name: 'vestingYears', label: 'Vesting years', type: 'text' },
+    { name: 'cliffMonths', label: 'Cliff (months)', type: 'text' },
+    { name: 'signOn', label: 'Sign-on', type: 'text' },
+    { name: 'teamName', label: 'Team name', type: 'text' },
+    { name: 'teamSize', label: 'Team size', type: 'text' },
+    { name: 'decideBy', label: 'Decide by', type: 'date' },
+  ],
 };
 
 /** The inputs of a suggestion's Edit form (none for questions, which are reviewed in Import). */

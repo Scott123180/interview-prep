@@ -1,0 +1,23 @@
+# An offer (024): the terms for one role. Edit by hand or on the Offers screen.
+role: ferrous-pay-engineering-manager-payments
+level_name: EM II
+level: em
+currency: USD
+base: 230000
+bonus_percent: 10
+equity:
+  kind: options
+  percent: 0.08
+  strike: 4.1
+  years: 4
+  cliff_months: 12
+team:
+  name: Payments core
+  size: 9
+team_match: false
+decide_by: 2027-01-24
+status: open
+source: inbox
+source_ref: 2026-12-27-your-offer-from-ferrous-pay
+created: 2026-12-27T10:00:00.000Z
+updated: 2026-12-27T10:00:00.000Z

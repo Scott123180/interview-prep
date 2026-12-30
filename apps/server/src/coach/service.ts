@@ -38,7 +38,11 @@ export interface CoachServiceOptions extends SourceDeps {
 const busyError = () => new BankError('coach_busy', 'The coach is still answering. Wait for the reply or press Stop.', 409);
 const notPending = () => new BankError('not_pending', 'This proposal was already applied or dismissed.', 409);
 const subjectOf = (front: CoachFrontMatter): CoachSubject | null =>
-  front.session ? { kind: 'session', id: front.session } : front.question ? { kind: 'question', id: front.question } : null;
+  front.session ? { kind: 'session', id: front.session } : front.question ? { kind: 'question', id: front.question } : front.offer ? { kind: 'offer', id: front.offer } : null;
+
+/** The front matter key of a subject. */
+const subjectFields = (subject: CoachSubject | null): Partial<Pick<CoachFrontMatter, 'session' | 'question' | 'offer'>> =>
+  subject === null ? {} : subject.kind === 'session' ? { session: subject.id } : subject.kind === 'question' ? { question: subject.id } : { offer: subject.id };
 
 function summaryOf(stored: StoredConversation): ConversationSummary {
   if (!stored.read.ok) return { id: stored.id, file: stored.file, mode: 'ask', title: stored.id, created: '', updated: '', issue: stored.read.issue };
@@ -70,11 +74,11 @@ export function createCoachService(options: CoachServiceOptions) {
 
   async function home(): Promise<CoachHome> {
     const library = store.folder() !== undefined;
-    const [coach, conversations, roles, sessions, plan] = await Promise.all([
-      job.setting(), store.list(), library ? sources.activeRoles() : [], library ? sources.recentSessions() : [], library ? options.plans.view() : undefined,
+    const [coach, conversations, roles, sessions, plan, offers] = await Promise.all([
+      job.setting(), store.list(), library ? sources.activeRoles() : [], library ? sources.recentSessions() : [], library ? options.plans.view() : undefined, library ? sources.openOffers() : [],
     ]);
     const list = conversations.map(summaryOf).sort((a, b) => b.updated.localeCompare(a.updated));
-    return { library, coach, hasPlan: plan?.plan != null, conversations: list, roles, sessions: sessions.slice(0, 20).map((e) => ({ id: e.id, label: sessionLabel(e), role: e.role?.id ?? null })) };
+    return { library, coach, hasPlan: plan?.plan != null, conversations: list, roles, sessions: sessions.slice(0, 20).map((e) => ({ id: e.id, label: sessionLabel(e), role: e.role?.id ?? null })), offers };
   }
 
   async function contextText(record: Pick<ConversationRecord, 'front'>): Promise<ReturnType<typeof buildContext>> {
@@ -83,7 +87,7 @@ export function createCoachService(options: CoachServiceOptions) {
 
   /** POST /api/coach/context: what the next message would send (FR-009). */
   async function context(request: CoachContextRequest): Promise<ContextSummary> {
-    const front = { mode: request.mode, sources: request.sources, ...(request.subject?.kind === 'session' ? { session: request.subject.id } : {}), ...(request.subject?.kind === 'question' ? { question: request.subject.id } : {}) } as CoachFrontMatter;
+    const front = { mode: request.mode, sources: request.sources, ...subjectFields(request.subject) } as CoachFrontMatter;
     const [built, ai] = await Promise.all([contextText({ front }), job.setting()]);
     const state = request.conversation ? live.peek(request.conversation) : undefined;
     const unchanged = state?.conversation !== undefined && built.text !== '' && state.sent === built.text;
@@ -153,14 +157,23 @@ export function createCoachService(options: CoachServiceOptions) {
     const at = iso();
     const id = conversationId(localDay(new Date(now())), request.mode, request.message, taken);
     const front: CoachFrontMatter = {
-      mode: request.mode, title: titleOf(request.message), created: at, updated: at, sources: request.sources, ai, proposals: [],
-      ...(subject?.kind === 'session' ? { session: subject.id } : {}), ...(subject?.kind === 'question' ? { question: subject.id } : {}),
+      mode: request.mode, title: titleOf(request.message), created: at, updated: at, sources: request.sources, ai, proposals: [], ...subjectFields(subject),
     };
     return { id, events: await begin(id, () => ({ front, messages: [yours(request.message)] })) };
   }
 
-  /** Debrief needs a session and prep a question; both must exist. Other modes have no subject. */
+  /** Offers and negotiation may be about one offer, which must exist (024). */
+  async function checkOffer(request: CoachStart): Promise<CoachSubject | null> {
+    if (request.subject === null) return null;
+    if (request.subject.kind !== 'offer') throw new BankError('validation_failed', 'Pick an offer, or none to talk about all of them.', 422, [{ field: 'subject', message: 'Pick an offer.' }]);
+    const found = await sources.subject(request.subject);
+    if (!found || 'missing' in found) throw new BankError('not_found', `There is no offer for the role "${request.subject.id}".`, 404);
+    return request.subject;
+  }
+
+  /** Debrief needs a session and prep a question; both must exist. Offers may name an offer; other modes have no subject. */
   async function checkSubject(request: CoachStart): Promise<CoachSubject | null> {
+    if (request.mode === 'offers') return checkOffer(request);
     const want = request.mode === 'debrief' ? 'session' : request.mode === 'prep' ? 'question' : null;
     if (want === null) return null;
     if (request.subject?.kind !== want) {

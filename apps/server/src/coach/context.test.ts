@@ -1,7 +1,7 @@
 import type { Attempt, Question } from '@interview-prep/shared';
 import { describe, expect, it } from 'vitest';
 import { BUDGETS, buildContext, fit } from './context.ts';
-import { ALL_OFF, contextInput, inboxItem, PLAN_BODY, REPORT, roleDetail, SESSION } from './testing.ts';
+import { ALL_OFF, contextInput, inboxItem, offerView, PLAN_BODY, REPORT, roleDetail, SESSION } from './testing.ts';
 
 const part = (built: ReturnType<typeof buildContext>, id: string) => built.parts.find((p) => p.id === id)!;
 
@@ -20,7 +20,7 @@ describe('buildContext', () => {
     const built = buildContext(contextInput({ sources: ALL_OFF }));
     expect(built.text).toBe('');
     expect(built.line).toBe('Only your messages are sent.');
-    expect(built.parts.map((p) => [p.id, p.on, p.available])).toEqual([['plan', false, true], ['roles', false, true], ['sessions', false, true], ['inbox', false, true], ['stories', false, true]]);
+    expect(built.parts.map((p) => [p.id, p.on, p.available])).toEqual([['plan', false, true], ['roles', false, true], ['sessions', false, true], ['inbox', false, true], ['stories', false, true], ['offers', false, true]]);
   });
 
   it('lists the story bank by title with competencies, strength, last rehearsed and cut STAR parts (019)', () => {
@@ -117,9 +117,53 @@ describe('buildContext', () => {
     const stories = Array.from({ length: 40 }, (_, i) => ({ title: `Story ${i}`, competencies: ['Conflict'], strength: 3, lastRehearsed: null, draft: false, parts: [{ label: 'Situation', text: huge }] }));
     const built = buildContext(contextInput({ mode: 'debrief', sources: { plan: true, roles: roles.map((r) => r.role.slug), sessions: true, inbox: true, stories: true }, subject: { kind: 'session', id: 's', label: 's', session, report: REPORT }, roles, sessions, inbox, stories }));
     const total = Object.values(BUDGETS).reduce((a, b) => a + b, 0);
-    expect(total).toBe(27_000);
+    expect(total).toBe(31_000);
     expect(part(built, 'stories').left).toMatch(/stories left out$/);
     expect(built.text.length).toBeLessThanOrEqual(total + 200);
     expect(part(built, 'subject').left).toMatch(/later parts? of the transcript left out$/);
+  });
+});
+
+describe('the offers source and subject (024)', () => {
+  const offers = (extra: Partial<NonNullable<Parameters<typeof contextInput>[0]>['offers']> = {}) => ({ today: '2027-01-18', open: [offerView()], decided: [], priorities: ['level' as const, 'team' as const], ...extra });
+
+  it('lists the priorities, then each open offer with its terms, estimate, levels and days left', () => {
+    // Act
+    const built = buildContext(contextInput({ mode: 'offers', sources: { ...ALL_OFF, offers: true }, offers: offers() }));
+    // Assert
+    expect(built.text).toContain('## Offers and priorities\nPriorities: Level, Team.');
+    expect(built.text).toContain('- Ferrous Pay · EM II (role: EM, Payments; their role level Senior EM): app level EM, below the role level Senior EM; USD; base 230,000; bonus target 10%; equity 0.08% options · strike 4.10 (4-yr vest · 1-yr cliff); sign-on none; year 1 estimate 253,000 + options (not valued); team Payments core, 9 people; work hybrid; decide by 2027-01-24 (6 days left)');
+    expect(part(built, 'offers')).toMatchObject({ on: true, label: 'Offers and priorities', detail: '1 open offer, 2 priorities' });
+  });
+
+  it('lists decided offers one line each, says when there are none, and when no priorities were given', () => {
+    const decided = [{ ...offerView(), reason: 'declined' as const }];
+    const built = buildContext(contextInput({ mode: 'offers', sources: { ...ALL_OFF, offers: true }, offers: offers({ open: [], decided, priorities: [] }) }));
+    expect(built.text).toContain('No priorities given.\nThere are no open offers.\nDecided: Ferrous Pay · EM II (declined).');
+    expect(buildContext(contextInput({ sources: { ...ALL_OFF, offers: true }, offers: offers({ open: [], priorities: [] }) })).text).toContain('There are no offers.');
+  });
+
+  it('sends no offer numbers while the source is off (SC-004)', () => {
+    const built = buildContext(contextInput({ mode: 'offers', sources: { ...ALL_OFF, plan: true }, offers: offers() }));
+    expect(built.text).not.toContain('230,000');
+    expect(built.text).not.toContain('Ferrous');
+    expect(part(built, 'offers')).toMatchObject({ on: false, detail: '' });
+  });
+
+  it('cuts the offers at their budget', () => {
+    const many = Array.from({ length: 60 }, (_, i) => offerView({ slug: `o${i}`, notes: 'n'.repeat(250) }, { head: `Company ${i} · EM` }));
+    const built = buildContext(contextInput({ mode: 'offers', sources: { ...ALL_OFF, offers: true }, offers: offers({ open: many }) }));
+    expect(part(built, 'offers').left).toMatch(/offers left out$/);
+    expect(built.text.length).toBeLessThanOrEqual(BUDGETS.offers + 40);
+  });
+
+  it('puts the subject offer and its role first, or says it was deleted', () => {
+    const subject = { kind: 'offer' as const, id: 'ferrous', label: 'Ferrous Pay · EM II', offer: offerView(), role: roleDetail('ferrous', 'Ferrous Pay') };
+    const built = buildContext(contextInput({ mode: 'offers', sources: ALL_OFF, subject }));
+    expect(built.text.startsWith('## The offer to focus on\n- Ferrous Pay · EM II')).toBe(true);
+    expect(built.text).toContain('Ferrous Pay · Senior EM · stage interviewing');
+    expect(part(built, 'subject')).toMatchObject({ label: 'This offer', detail: 'its terms and role' });
+    const gone = buildContext(contextInput({ mode: 'offers', sources: ALL_OFF, subject: { kind: 'offer', id: 'x', label: 'x', missing: true } }));
+    expect(part(gone, 'subject').detail).toBe('This offer was deleted.');
   });
 });

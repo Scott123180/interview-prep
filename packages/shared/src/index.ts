@@ -37,3 +37,4 @@ export * from './coding.ts';
 export * from './change.ts';
 export * from './trendsApi.ts';
 export * from './loops.ts';
+export * from './offers.ts';

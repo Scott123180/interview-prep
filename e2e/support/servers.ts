@@ -20,6 +20,9 @@ export const FIXTURE_PLAN_LIBRARY = 'e2e/fixtures/plan-library';
 /** The screenshot fixture stories and a graded rehearsal (019, D-313), for the gate screenshots only. */
 export const FIXTURE_STORY_LIBRARY = 'e2e/fixtures/story-library';
 
+/** Two screenshot fixture offers and priorities (024), for the gate screenshots only: the E2E journey types its own. */
+export const FIXTURE_OFFER_LIBRARY = 'e2e/fixtures/offer-library';
+
 /**
  * One temporary folder per run, holding the app config and the library (seeded from `seed`, in order).
  * Playwright loads the config in the runner and in each worker; the folder path is kept in an
