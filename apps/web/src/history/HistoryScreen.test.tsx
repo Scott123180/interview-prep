@@ -45,6 +45,13 @@ describe('History screen: the sessions list', () => {
     expect(await screen.findByRole('listitem')).toHaveTextContent('2 questions · Interrupted');
   });
 
+  it('links a loop round to its loop (023)', async () => {
+    api(historyList([entry({ id: 'a', loop: { id: 'x-loop', round: 2, of: 4 } })]));
+    open();
+    const row = await screen.findByRole('listitem');
+    expect(within(row).getByRole('link', { name: 'Loop round 2 of 4' })).toHaveAttribute('href', '/loops/x-loop');
+  });
+
   it('points to Practice when there are no sessions yet', async () => {
     api(historyList([]));
     open();
@@ -71,15 +78,20 @@ describe('History screen: the sessions list', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Deleted the session from Dec 9.');
   });
 
-  it('keeps Trends as a placeholder tab that arrives in M8', async () => {
-    api(historyList());
+  it('opens the Trends tab with one press', async () => {
+    stubFetch((call) => {
+      if (call.url.startsWith('/api/history')) return { body: historyList() };
+      if (call.url === '/api/trends') return { body: { library: true, today: '2026-12-30', from: '2026-11-30', types: [], weakest: [], delivery: null } };
+      return undefined;
+    });
     const { user } = open();
     await screen.findAllByRole('listitem');
     expect(screen.getByRole('tab', { name: 'Sessions' })).toHaveAttribute('aria-selected', 'true');
 
     await user.click(screen.getByRole('tab', { name: 'Trends' }));
 
-    expect(screen.getByRole('tabpanel')).toHaveTextContent('Coming in M8');
+    expect(await within(screen.getByRole('tabpanel')).findByRole('region', { name: 'Average score by type, last 30 days' })).toBeInTheDocument();
+    expect(screen.getByRole('tabpanel')).not.toHaveTextContent('Coming in M8');
   });
 });
 

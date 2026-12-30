@@ -49,6 +49,14 @@ describe('Session page: transcript and notes', () => {
     expect(screen.queryByRole('heading', { name: 'Delivery' })).toBeNull();
   });
 
+  it('says which loop a loop round belongs to (023)', async () => {
+    const view = feedbackView();
+    api({ ...view, session: { ...view.session, setup: { ...view.session.setup, loop: { id: 'x-loop', round: 1, of: 3 } } } });
+    open();
+    expect(await screen.findByText(/Part of a full loop:/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'round 1 of 3' })).toHaveAttribute('href', '/loops/x-loop');
+  });
+
   it('shows a Delivery card for a session answered by voice (016)', async () => {
     const delivery = [{ answer: 2, seconds: 90, words: 210, wpm: 140, fillers: { total: 3, counts: { um: 3 } }, pauses: { count: 1, longest: 2.5 } }];
     api(feedbackView({ session: sessionView({ delivery }) }));

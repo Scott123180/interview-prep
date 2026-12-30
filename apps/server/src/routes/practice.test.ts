@@ -60,6 +60,13 @@ async function turn(app: App, id: string, answer?: string): Promise<TurnEvent[]>
 const errorOf = async (res: Response) => ApiErrorSchema.parse(await res.json()).error;
 
 describe('POST /api/sessions', () => {
+  it('refuses a loop link: loop rounds start from their loop (023)', async () => {
+    const { app } = await setupApp();
+    const res = await post(app, '/api/sessions', { ...setup, loop: { id: 'x-loop', round: 1, of: 2 } });
+    expect(res.status).toBe(422);
+    expect(await errorOf(res)).toMatchObject({ message: 'Loop rounds start from their loop.', fields: [{ field: 'loop' }] });
+  });
+
   it('creates the session folder and file and returns the view', async () => {
     const { app } = await setupApp();
     const view = await create(app);

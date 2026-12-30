@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ENTITY_ID_PATTERN, TrackSchema } from './content.ts';
 import { AiUsedSchema } from './practiceApi.ts';
 import { DaySchema, EmailSchema, IsoSchema, ROLE_LIMITS, StageSchema, text } from './roles.ts';
+import { OfferTermsSchema } from './offers.ts';
 import { STORY_LIMITS } from './stories.ts';
 
 /**
@@ -33,13 +34,15 @@ export const ITEM_STATUSES = ['new', 'processed', 'dismissed'] as const;
 export type ItemStatus = (typeof ITEM_STATUSES)[number];
 export const SUGGESTION_STATES = ['pending', 'applied', 'dismissed', 'imported'] as const;
 export type SuggestionState = (typeof SUGGESTION_STATES)[number];
-export const SUGGESTION_KINDS = ['new-role', 'stage', 'round', 'contact', 'level-name', 'questions', 'note', 'story-candidate'] as const;
+export const SUGGESTION_KINDS = ['new-role', 'stage', 'round', 'contact', 'level-name', 'questions', 'note', 'story-candidate', 'offer'] as const;
 export const SuggestionKindSchema = z.enum(SUGGESTION_KINDS);
 export type SuggestionKind = (typeof SUGGESTION_KINDS)[number];
 /** Kinds that change the role the item is about. */
 export const ROLE_KINDS = ['stage', 'round', 'contact', 'level-name', 'note'] as const satisfies readonly SuggestionKind[];
 export type RoleKind = (typeof ROLE_KINDS)[number];
 export const isRoleKind = (kind: SuggestionKind): kind is RoleKind => (ROLE_KINDS as readonly string[]).includes(kind);
+/** Kinds that apply only once the item has a role: the role kinds and offer terms (024). */
+export const needsItemRole = (kind: SuggestionKind): boolean => isRoleKind(kind) || kind === 'offer';
 
 export const QuoteSchema = text(INBOX_LIMITS.quote);
 
@@ -76,6 +79,8 @@ export const KIND_FIELDS = {
     result: text(STORY_LIMITS.part).nullable(),
     competencies: z.preprocess((v) => v ?? [], z.array(z.string().trim().min(1).max(60)).max(STORY_LIMITS.candidateCompetencies)),
   }),
+  /** Offer terms from an offer letter (024); applied to the role's offer file. */
+  offer: OfferTermsSchema,
 } as const;
 export type KindFields<K extends SuggestionKind> = z.infer<(typeof KIND_FIELDS)[K]>;
 
@@ -88,9 +93,10 @@ const LevelNameAnswer = z.object({ kind: z.literal('level-name'), ...base, ...KI
 const QuestionsAnswer = z.object({ kind: z.literal('questions'), ...base, ...KIND_FIELDS.questions.shape });
 const NoteAnswer = z.object({ kind: z.literal('note'), ...base, ...KIND_FIELDS.note.shape });
 const StoryAnswer = z.object({ kind: z.literal('story-candidate'), ...base, ...KIND_FIELDS['story-candidate'].shape });
+const OfferAnswer = z.object({ kind: z.literal('offer'), ...base, ...KIND_FIELDS.offer.shape });
 
 /** One suggestion as the AI gives it: a union by kind, nullable fields given as null (research R3). */
-export const AiSuggestionSchema = z.union([NewRoleAnswer, StageAnswer, RoundAnswer, ContactAnswer, LevelNameAnswer, QuestionsAnswer, NoteAnswer, StoryAnswer]);
+export const AiSuggestionSchema = z.union([NewRoleAnswer, StageAnswer, RoundAnswer, ContactAnswer, LevelNameAnswer, QuestionsAnswer, NoteAnswer, StoryAnswer, OfferAnswer]);
 export type AiSuggestion = z.infer<typeof AiSuggestionSchema>;
 
 /**
@@ -126,6 +132,7 @@ export const SuggestionSchema = z.discriminatedUnion('kind', [
   QuestionsAnswer.extend(stateShape),
   NoteAnswer.extend(stateShape),
   StoryAnswer.extend(stateShape),
+  OfferAnswer.extend(stateShape),
 ]);
 export type Suggestion = z.infer<typeof SuggestionSchema>;
 

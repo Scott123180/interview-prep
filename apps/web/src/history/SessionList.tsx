@@ -1,4 +1,4 @@
-import type { HistoryEntry, SearchMatch } from '@interview-prep/shared';
+import { type HistoryEntry, loopRoundLabel, type SearchMatch } from '@interview-prep/shared';
 import { Fragment } from 'react';
 import { Link } from 'react-router';
 import { dayLabel, reportLabel, statusLabel } from './format.ts';
@@ -27,6 +27,7 @@ function Row({ entry }: { entry: HistoryEntry }) {
         <span className="history-facts">{facts}</span>
         <span className={entry.report.state === 'ready' ? 'tag tag-signal' : 'tag'}>{reportLabel(entry.report)}</span>
       </div>
+      {entry.loop && <Link className="history-loop" to={`/loops/${encodeURIComponent(entry.loop.id)}`}>{loopRoundLabel(entry.loop)}</Link>}
       {entry.match && <Snippet match={entry.match} />}
     </li>
   );

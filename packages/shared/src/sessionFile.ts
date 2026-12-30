@@ -7,6 +7,7 @@ import {
   AiUsedSchema,
   AnswerBySchema,
   FeedbackTimingSchema,
+  LoopLinkSchema,
   PracticeSourceSchema,
   PushbackSchema,
   ROUND_MAX,
@@ -21,7 +22,7 @@ export const FILE_SESSION_STATUSES = ['active', 'completed', 'ended-early'] as c
 
 const IsoTime = z.iso.datetime({ message: 'Use an ISO date and time, like 2026-12-21T09:30:00.000Z.' });
 
-const FileLengthSchema = z.union(
+export const FileLengthSchema = z.union(
   [z.object({ questions: z.union(QUESTION_COUNTS.map((n) => z.literal(n))) }).strict(), z.object({ minutes: z.union(SESSION_MINUTES.map((n) => z.literal(n))) }).strict()],
   { error: 'Use { questions: 1 | 3 | 5 } or { minutes: 15 | 35 | 45 | 60 }.' },
 );
@@ -55,6 +56,8 @@ export const SessionFrontMatterSchema = z.object({
   design: DesignFrontMatterSchema.optional(),
   /** The language, phases, hints, nudges and runs of a coding session (021). */
   coding: CodingFrontMatterSchema.optional(),
+  /** The full loop this session is a round of (023). */
+  loop: LoopLinkSchema.optional(),
 });
 export type SessionFrontMatter = z.infer<typeof SessionFrontMatterSchema>;
 

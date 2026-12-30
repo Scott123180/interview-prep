@@ -2,7 +2,7 @@ import type { CoachHome, CoachMode, CoachSources, CoachSubject, ContextSummary }
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { getContext } from './api.ts';
-import { runsOn } from './format.ts';
+import { providerName, runsOn } from './format.ts';
 
 /** "The coach can see" (wireframe `coach` note 3, FR-007 to FR-010): toggles and exactly what is sent. */
 
@@ -52,9 +52,9 @@ function RoleChoices({ sources, onChange, home, disabled }: Pick<Props, 'sources
 export function ContextPanel(props: Props) {
   const { sources, onChange, home, disabled } = props;
   const summary = useSummary(props);
-  const flag = (key: 'plan' | 'sessions' | 'inbox' | 'stories', label: string) => (
+  const flag = (key: 'plan' | 'sessions' | 'inbox' | 'stories' | 'offers', label: string) => (
     <label className="check">
-      <input type="checkbox" checked={sources[key]} disabled={disabled} onChange={(e) => onChange({ ...sources, [key]: e.target.checked })} /> {label}
+      <input type="checkbox" checked={sources[key] === true} disabled={disabled} onChange={(e) => onChange({ ...sources, [key]: e.target.checked })} /> {label}
     </label>
   );
   return (
@@ -69,6 +69,8 @@ export function ContextPanel(props: Props) {
       {flag('sessions', 'Recent sessions and reports')}
       {flag('inbox', 'Inbox items')}
       {flag('stories', 'Story bank')}
+      {flag('offers', 'Offers and priorities')}
+      {sources.offers === true && <p className="hint">{`Offer terms go to ${providerName((summary?.ai ?? home.coach).provider)} with your next message.`}</p>}
       {summary && (
         <>
           <p className="coach-sent">{summary.line}</p>

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { HIRING_SIGNALS, HighlightSchema, HiringSignalSchema } from './feedback.ts';
-import { SessionStatusSchema, TranscriptEntrySchema } from './practiceApi.ts';
+import { LoopLinkSchema, SessionStatusSchema, TranscriptEntrySchema } from './practiceApi.ts';
 
 /** Session record, filters, search and attempts (specs/008-history/data-model.md). */
 
@@ -56,6 +56,8 @@ export const HistoryEntrySchema = z.object({
   /** The role the session was for (011): its slug and company, or the slug when the role is gone. */
   role: NamedSchema.nullable(),
   round: z.string().nullable(),
+  /** The full loop the session is a round of (023). */
+  loop: LoopLinkSchema.nullable(),
 });
 export type HistoryEntry = z.infer<typeof HistoryEntrySchema>;
 

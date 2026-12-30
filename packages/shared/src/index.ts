@@ -34,3 +34,7 @@ export * from './design.ts';
 export * from './diagramText.ts';
 export * from './phases.ts';
 export * from './coding.ts';
+export * from './change.ts';
+export * from './trendsApi.ts';
+export * from './loops.ts';
+export * from './offers.ts';

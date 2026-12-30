@@ -16,6 +16,12 @@ tracks:
       - id: sr_director
         name: Sr Director
         summary: Leads a large organization or function; sets direction across groups, partners with executives, builds the leadership bench.
+    # The standard full loop for this track (023): practiced back to back when no role is chosen.
+    loop:
+      - { name: Recruiter screen, type: open-ended, persona: friendly-recruiter }
+      - { name: Hiring manager, type: people-management, persona: hiring-manager }
+      - { name: Behavioral, type: behavioral, persona: bar-raiser }
+      - { name: System design, type: system-design, persona: staff-engineer }
   ic:
     name: Individual contributor
     levels:
@@ -31,3 +37,9 @@ tracks:
       - id: principal
         name: Principal
         summary: Sets company-wide technical strategy; makes and explains bets that last years and is a trusted voice for executives.
+    # The standard full loop for this track (023): practiced back to back when no role is chosen.
+    loop:
+      - { name: Recruiter screen, type: open-ended, persona: friendly-recruiter }
+      - { name: Coding, type: coding, persona: staff-engineer }
+      - { name: System design, type: system-design, persona: staff-engineer }
+      - { name: Behavioral, type: behavioral, persona: bar-raiser }

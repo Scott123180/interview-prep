@@ -1,5 +1,8 @@
 import {
   CollectionListSchema,
+  type LoopRequest,
+  LoopStartedSchema,
+  LoopViewSchema,
   PersonaListSchema,
   type PracticeSetup,
   QuestionListSchema,
@@ -39,6 +42,12 @@ export const endSession = (id: string) => request(SessionViewSchema, `${sessionU
 /** Make a phase of a system design round current (020). */
 export const setRoundPhase = (id: string, phase: string) => request(SessionViewSchema, `${sessionUrl(id)}/phase`, jsonBody('POST', { phase }));
 export const saveScratchpad = (id: string, text: string) => request(ScratchpadSavedSchema, `${sessionUrl(id)}/scratchpad`, jsonBody('PUT', { text }));
+
+/** Full loops (023, specs/023-full-loop/contracts/api.md). */
+const loopUrl = (id: string) => `/api/loops/${encodeURIComponent(id)}`;
+export const createLoop = (body: LoopRequest) => request(LoopStartedSchema, '/api/loops', jsonBody('POST', body));
+export const getLoop = (id: string) => request(LoopViewSchema, loopUrl(id));
+export const startNextRound = (id: string) => request(LoopStartedSchema, `${loopUrl(id)}/next`, { method: 'POST' });
 
 const LOST: RequestError = { code: 'unreachable', message: 'The connection to the app server was lost during the reply. Your session is saved; reload the page to continue.' };
 

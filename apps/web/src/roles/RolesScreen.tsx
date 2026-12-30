@@ -108,7 +108,12 @@ export function RolesScreen() {
           <h1 id="screen-title">Roles</h1>
           {counts && <p className="hint">{`${counts.active} active · ${counts.closed} closed`}</p>}
         </div>
-        {list?.library && <Link to="/roles/new" className="button-primary">Add role</Link>}
+        {list?.library && (
+          <div className="actions">
+            <Link to="/offers" className="button">Compare offers</Link>
+            <Link to="/roles/new" className="button-primary">Add role</Link>
+          </div>
+        )}
       </div>
       <p role="status" className={status?.error ? 'status status-error' : 'status'}>{status?.text ?? passed}</p>
       {(state.kind === 'loading' || (state.kind === 'ok' && !list)) && <p className="hint">Loading your roles…</p>}

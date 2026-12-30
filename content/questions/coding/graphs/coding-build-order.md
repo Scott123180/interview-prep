@@ -4,7 +4,7 @@ title: Order build steps with dependencies
 category: coding
 subcategory: graphs
 tracks: [ic]
-levels: [senior, staff]
+levels: [senior, staff, senior_staff, principal]
 difficulty: medium
 tags: [graphs, topological-sort]
 signals:

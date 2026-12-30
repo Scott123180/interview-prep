@@ -7,6 +7,7 @@ import { BUILT_IN_CONTENT_DIR, createContentLibrary, type Timers, type WatchSour
 import { createCollectionStore, createQuestionWriter } from '../questionBank/index.ts';
 import { createImporter } from '../questionImport/index.ts';
 import { createRoleService } from '../roles/index.ts';
+import { createOfferService } from '../offers/index.ts';
 import { createStoryService } from '../stories/index.ts';
 import { useTempDir } from '../test-helpers.ts';
 import { INBOX_PROMPT_ID } from './extraction.ts';
@@ -338,5 +339,73 @@ describe('inbox: story candidates (019)', () => {
     await expect(inbox.undo('c1')).rejects.toMatchObject({ code: 'changed_since' });
     await rm(file);
     expect((await inbox.undo('c1')).items[0]!.suggestions[0]!.state).toBe('pending');
+  });
+});
+
+describe('inbox: offer terms (024)', () => {
+  const LETTER = 'Larkspur Systems is pleased to offer you the Engineering Manager role at a base salary of $230,000 with a 10% target bonus. Please reply by January 24.';
+  const OFFER_ANSWER: ExtractionAnswer = {
+    summary: 'Offer letter.',
+    role: { slug: SLUG, quote: 'Larkspur Systems is pleased to offer you' },
+    suggestions: [{ kind: 'offer', quote: 'a base salary of $230,000 with a 10% target bonus', levelName: null, currency: 'USD', base: 230000, bonusPercent: 10, equityKind: null, equityValue: null, equityShares: null, equityPercent: null, strike: null, vestingYears: null, cliffMonths: null, signOn: null, teamName: null, teamSize: null, decideBy: '2027-01-24' }],
+  };
+
+  async function withLetter(options: { role?: boolean } = {}) {
+    const ctx = await setup({ answer: OFFER_ANSWER });
+    if (options.role !== false) await ctx.roles.create(ROLE);
+    const offers = createOfferService({ content: ctx.content, roles: ctx.roles, ai: ctx.ai, now: () => NOW });
+    const inbox = createInbox({ content: ctx.content, ai: ctx.ai, roles: ctx.roles, importer: createImporter({ content: ctx.content, writer: createQuestionWriter(ctx.content), collections: createCollectionStore(ctx.content), ai: ctx.ai }), offers, now: () => NOW });
+    const id = (await inbox.add({ kind: 'paste', text: LETTER })).items[0]!.id;
+    await inbox.extract(id);
+    const offerFile = join(ctx.libraryDir!, 'offers', `${SLUG}.yaml`);
+    return { ...ctx, inbox, offers, id, offerFile };
+  }
+
+  it('writes the role offer on Apply and logs it with the earlier file (none)', async () => {
+    // Arrange
+    const { inbox, id, offerFile, changes } = await withLetter();
+    // Act
+    const view = await inbox.apply(id, 's1');
+    // Assert
+    expect(view.items[0]!.suggestions[0]).toMatchObject({ kind: 'offer', state: 'applied', change: 'c1' });
+    const text = await readFile(offerFile, 'utf8');
+    expect(text).toContain('base: 230000');
+    expect(text).toContain('source: inbox');
+    expect(text).toContain(`source_ref: ${id}`);
+    expect((await changes())[0]).toMatchObject({ type: 'offer', role: SLUG, summary: 'Offer terms: Larkspur Systems · Engineering Manager', before: null, after: { slug: SLUG } });
+  });
+
+  it('applies the edited terms, checked with the offer rules', async () => {
+    const { inbox, id, offerFile } = await withLetter();
+    await expect(inbox.apply(id, 's1', { base: '-1' })).rejects.toMatchObject({ code: 'validation_failed' });
+    await inbox.apply(id, 's1', { base: '235,000', signOn: '20000' });
+    expect(await readFile(offerFile, 'utf8')).toMatch(/base: 235000[\s\S]*sign_on: 20000/);
+  });
+
+  it('asks for the role first when the item is about none', async () => {
+    const { inbox, id } = await withLetter({ role: false });
+    await expect(inbox.apply(id, 's1')).rejects.toMatchObject({ code: 'no_role' });
+  });
+
+  it('restores the earlier offer byte for byte on Undo (SC-005), and removes one it created', async () => {
+    const { inbox, offers, id, offerFile } = await withLetter();
+    await offers.save(SLUG, { teamMatch: false, status: 'open', base: 200000, notes: 'Hand typed.' });
+    const earlier = await readFile(offerFile, 'utf8');
+    await inbox.apply(id, 's1');
+    expect(await readFile(offerFile, 'utf8')).toContain('notes: Hand typed.');
+    const view = await inbox.undo('c1');
+    expect(await readFile(offerFile, 'utf8')).toBe(earlier);
+    expect(view.items[0]!.suggestions[0]).toMatchObject({ state: 'pending', change: null });
+    await offers.remove(SLUG);
+    await inbox.apply(id, 's1');
+    await inbox.undo('c3');
+    await expect(readFile(offerFile, 'utf8')).rejects.toThrow();
+  });
+
+  it('refuses Undo once the offer was edited since', async () => {
+    const { inbox, id, offerFile } = await withLetter();
+    await inbox.apply(id, 's1');
+    await writeFile(offerFile, (await readFile(offerFile, 'utf8')).replace(/updated: .*/, 'updated: 2026-12-22T09:00:00.000Z'));
+    await expect(inbox.undo('c1')).rejects.toMatchObject({ code: 'changed_since' });
   });
 });

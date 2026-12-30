@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { droppedLine, privacyLine, sourceLine, suggestionSentence } from './format.ts';
 
 const base = { id: 's1', quote: 'q', state: 'pending', change: null, collection: null } as const;
+const NO_TERMS = { levelName: null, currency: null, base: null, bonusPercent: null, equityKind: null, equityValue: null, equityShares: null, equityPercent: null, strike: null, vestingYears: null, cliffMonths: null, signOn: null, teamName: null, teamSize: null, decideBy: null };
 const s = (fields: Record<string, unknown>) => ({ ...base, ...fields }) as unknown as Suggestion;
 
 describe('suggestionSentence', () => {
@@ -16,6 +17,9 @@ describe('suggestionSentence', () => {
     [{ kind: 'questions', questions: [{ text: 'a', quote: 'a', category: null, subcategory: null, tags: [] }] }, '1 interview question'],
     [{ kind: 'note', text: 'Cares about on-call.' }, 'Add note: Cares about on-call.'],
     [{ kind: 'story-candidate', title: 'On-call turnaround', situation: null, task: null, action: null, result: null, competencies: ['performance'] }, 'Story: On-call turnaround (performance)'],
+    [{ kind: 'offer', ...NO_TERMS, base: 230000, bonusPercent: 10, equityKind: 'options', equityPercent: 0.08, decideBy: '2027-01-24' }, 'Offer terms: base 230,000 · bonus 10% · 0.08% options · decide by Jan 24'],
+    [{ kind: 'offer', ...NO_TERMS, equityKind: 'rsu', equityValue: 600000, signOn: 40000 }, 'Offer terms: 600,000 RSU · sign-on 40,000'],
+    [{ kind: 'offer', ...NO_TERMS, teamName: 'Payments' }, 'Offer terms'],
   ])('describes %o', (fields, sentence) => {
     expect(suggestionSentence(s(fields), 2027)).toBe(sentence);
   });

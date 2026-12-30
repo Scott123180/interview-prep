@@ -16,6 +16,7 @@ import {
 import { type AiRuntime, isAiFailure } from '../ai/index.ts';
 import { type ContentLibrary, createDebouncedWatcher, type Timers, type WatchSource } from '../content/index.ts';
 import { BankError, serialized, writableLibrary, writeFileAtomic } from '../questionBank/index.ts';
+import type { OfferService } from '../offers/index.ts';
 import type { Importer } from '../questionImport/index.ts';
 import type { RoleService } from '../roles/index.ts';
 import type { StoryService } from '../stories/index.ts';
@@ -34,6 +35,8 @@ export interface InboxOptions {
   importer: Importer;
   /** The story bank (019): story candidates become draft stories; their competencies go to extraction. */
   stories?: Pick<StoryService, 'competencies' | 'createDraft' | 'removeDraft'>;
+  /** Offers (024): offer terms change the role's offer file. */
+  offers?: Pick<OfferService, 'applyTerms' | 'restore'>;
   /** Clock for received times, change times and "today"; tests inject a fixed one. */
   now?: () => number;
   /** Watch `inbox/` and pick up saved files at once (D-138); tests inject a fake or none. */
@@ -213,10 +216,20 @@ export function createInbox(options: InboxOptions) {
     return { line: { ...base, role: '', story: draft.slug, summary: `Draft story: ${draft.title}`, before: null, after: { slug: draft.slug, updated: draft.updated } }, item };
   }
 
+  /** Offer terms change the item's role's offer (FR-017, D-401); the line keeps the earlier file for Undo. */
+  async function applyOffer(item: InboxItem, s: Extract<Suggestion, { kind: 'offer' }>, base: Omit<ApplyLine, 'id' | 'role' | 'summary' | 'before' | 'after'>) {
+    if (!options.offers) throw conflict('invalid_request', 'Offers are not available.');
+    if (item.role === null) throw conflict('no_role', 'Create the role or pick one first.');
+    const { kind: _k, quote: _q, id: _i, state: _s, change: _c, collection: _l, ...terms } = s;
+    const applied = await options.offers.applyTerms(item.role, terms, item.id);
+    return { line: { ...base, role: item.role, summary: applied.summary, before: applied.before, after: applied.after }, item };
+  }
+
   /** The role change for one suggestion, through the roles write path; the change line it logs. */
   async function applyToRole(item: InboxItem, s: Suggestion, at: string): Promise<{ line: Omit<ApplyLine, 'id'>; item: InboxItem }> {
     const base = { at, item: item.id, suggestion: s.id, type: s.kind };
     if (s.kind === 'story-candidate') return applyStory(item, s, base);
+    if (s.kind === 'offer') return applyOffer(item, s, base);
     if (s.kind === 'new-role') {
       const input = RoleInputSchema.parse({ company: s.company, title: s.title, track: s.track, levelName: s.levelName ?? undefined, jobDescription: s.jobDescription ? item.text.slice(0, 50_000) : undefined });
       const { role } = await roles.create(input, { via: item.title });
@@ -264,6 +277,13 @@ export function createInbox(options: InboxOptions) {
     await options.stories.removeDraft(after.slug, after.updated);
   }
 
+  /** Put the offer back as it was, only while unchanged since the apply (D-401). */
+  async function undoOffer(line: ApplyLine): Promise<void> {
+    const after = line.after as { slug?: string; updated?: string } | null;
+    if (!options.offers || !after?.slug || !after.updated) throw conflict('invalid_request', 'This change cannot be undone here.');
+    await options.offers.restore(after.slug, line.before as { text: string } | null, after.updated);
+  }
+
   /** Revert one applied change (FR-021, D-146), log the undo and make the suggestion pending again. */
   function undo(changeId: string): Promise<InboxView> {
     return queue(async () => {
@@ -275,6 +295,7 @@ export function createInbox(options: InboxOptions) {
       const item = await itemOrNone(line.item);
       const via = item?.title ?? 'the inbox';
       if (line.type === 'story-candidate') await undoStory(line);
+      else if (line.type === 'offer') await undoOffer(line);
       else await roles.applyChange(line.role, (role, at) =>
         line.type === 'new-role'
           ? { role: { ...role, archived: true }, events: [{ at, kind: 'undone', text: `Undid: ${line.summary}`, via }, ...(role.archived ? [] : [{ at, kind: 'archived' as const, via }])] }

@@ -45,17 +45,19 @@ interface PracticeForProps {
   loading: boolean;
   onRole: (slug: string) => void;
   onRound: (round: string | undefined) => void;
+  /** A full loop runs every upcoming round, so no round is chosen (023). */
+  hideRound?: boolean;
 }
 
 /** "Practice for": General or one of the active roles, then the round (contracts/ui.md). */
-export function PracticeFor({ roles, chosen, loading, onRole, onRound }: PracticeForProps) {
+export function PracticeFor({ roles, chosen, loading, onRole, onRound, hideRound = false }: PracticeForProps) {
   const choices = [{ value: GENERAL, label: 'General' }, ...activeRoles(roles).map((r) => ({ value: r.slug, label: roleLabel(r) }))];
   return (
     <div className="practice-for">
       <ChoiceGroup legend="Practice for" name="practice-for" value={chosen?.detail.role.slug ?? GENERAL} choices={choices} onChange={onRole} hint={loading ? 'Loading the role…' : undefined} />
       {chosen && (
         <>
-          <RoundSelect detail={chosen.detail} round={chosen.round} onRound={onRound} />
+          {!hideRound && <RoundSelect detail={chosen.detail} round={chosen.round} onRound={onRound} />}
           <Notes detail={chosen.detail} notes={chosen.notes} />
         </>
       )}

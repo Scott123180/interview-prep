@@ -28,6 +28,8 @@ const modeParam = (raw: string | null): CoachMode => (COACH_MODES as readonly st
 function subjectParam(mode: CoachMode, params: URLSearchParams): CoachSubject | null {
   const session = params.get('session');
   const question = params.get('question');
+  const offer = params.get('offer');
+  if (mode === 'offers' && offer) return { kind: 'offer', id: offer };
   if (mode === 'debrief' && session) return { kind: 'session', id: session };
   if (mode === 'prep' && question) return { kind: 'question', id: question };
   return null;
@@ -43,6 +45,11 @@ function ModeChips({ mode, onPick }: { mode: CoachMode; onPick: (mode: CoachMode
   );
 }
 
+const SUBJECT_WORDS = { session: 'Debrief', question: 'Prep', offer: 'Offer' } as const;
+const offerLabel = (home: CoachHome, slug: string) => home.offers.find((o) => o.slug === slug)?.label ?? slug;
+/** "Ferrous Pay" from "Ferrous Pay · EM II". */
+const companyOf = (label: string) => label.split(' · ')[0] ?? label;
+
 function QuestionTitle({ id }: { id: string }) {
   const { state } = useApi(() => getQuestion(id), id);
   return <>{state.kind === 'ok' ? state.data.title : id}</>;
@@ -52,8 +59,12 @@ function QuestionTitle({ id }: { id: string }) {
 function SubjectLine({ mode, subject, home, chat, onSession }: { mode: CoachMode; subject: CoachSubject | null; home: CoachHome; chat: CoachChat; onSession: (id: string) => void }) {
   const known = chat.conversation?.subject;
   if (known) {
-    if (known.missing) return <p className="notice notice-warning">{known.kind === 'session' ? 'This session was deleted.' : 'This question was deleted.'}</p>;
-    return <p className="sub">{known.kind === 'session' ? 'Debrief' : 'Prep'}: {known.label}</p>;
+    if (known.missing) return <p className="notice notice-warning">{`This ${known.kind} was deleted.`}</p>;
+    return <p className="sub">{SUBJECT_WORDS[known.kind]}: {known.label}</p>;
+  }
+  if (mode === 'offers') {
+    if (subject?.kind === 'offer') return <p className="sub">Offer: {offerLabel(home, subject.id)}</p>;
+    return <p className="hint">About all your offers. <Link to="/offers">Open Offers</Link> to focus on one.</p>;
   }
   if (mode === 'debrief') {
     if (subject?.kind === 'session') {
@@ -157,7 +168,7 @@ function Coach({ home, reloadHome }: { home: CoachHome; reloadHome: () => void }
           <Chat messages={conversation?.messages ?? []} proposals={conversation?.proposals ?? []} sent={chat.sent} streaming={chat.streaming} onProposal={chat.proposal} />
           {conversation?.busy && chat.streaming === null && <p className="hint">The coach is still answering. Open the conversation again in a moment.</p>}
           <Failure chat={chat} />
-          <Composer key={`${id ?? 'new'}:${mode}:${subject?.id ?? ''}`} chat={chat} initial={id ? '' : starterFor(mode, params.get('from'))} disabled={disabled}
+          <Composer key={`${id ?? 'new'}:${mode}:${subject?.id ?? ''}`} chat={chat} initial={id ? '' : starterFor(mode, params.get('from'), subject?.kind === 'offer' ? companyOf(offerLabel(home, subject.id)) : null)} disabled={disabled}
             onSend={(message) => chat.send(message, sources, { mode, subject })} />
         </div>
         <div className="live-side">

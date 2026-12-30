@@ -66,7 +66,7 @@ describe('buildPlanBody', () => {
   });
 
   it('gives readiness per target with names', () => {
-    expect(buildPlanBody(input()).readiness).toEqual([{ layer: 'northwind', layerName: 'Northwind Robotics', round: 'Onsite', category: 'behavioral', categoryName: 'Behavioral', target: 3.5, mean: null, sessions: 0, label: 'not-measured' }]);
+    expect(buildPlanBody(input()).readiness).toEqual([{ layer: 'northwind', layerName: 'Northwind Robotics', round: 'Onsite', category: 'behavioral', categoryName: 'Behavioral', target: 3.5, mean: null, sessions: 0, label: 'not-measured', previous: null, trend: null }]);
   });
 });
 

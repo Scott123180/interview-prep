@@ -23,7 +23,7 @@ describe('conversation file (D-229)', () => {
   });
 
   it('names the file and field of a bad front matter or body', () => {
-    const bad = renderConversation({ front, messages }).replace('mode: ask', 'mode: offers');
+    const bad = renderConversation({ front, messages }).replace('mode: ask', 'mode: negotiate');
     expect(readConversationText(bad, '/lib/coach/x.md')).toEqual({ ok: false, issue: { file: '/lib/coach/x.md', field: 'mode', message: expect.any(String) } });
     expect(readConversationText('no front matter', '/f.md')).toMatchObject({ ok: false, issue: { field: '(file)' } });
     const body = renderConversation({ front, messages }).replace('## You · 2026-12-22T10:00:00.000Z', '## You · yesterday');

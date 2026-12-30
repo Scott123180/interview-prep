@@ -87,10 +87,10 @@ do today.
 | 020 | system-design-round | Phase tracker, notes, Excalidraw diagram serialized to text for the interviewer and grader, design rubric | live-system-design | done (suite 33.8 s) |
 | 021 | coding-round | CodeMirror editor, local sandboxed test runner, hint ladder, silence nudge | live-coding | done (suite 35.7 s) |
 
-## M8 — Trends, full loop, offers · status: todo
+## M8 — Trends, full loop, offers · status: approved
 
 | # | Feature | Scope | Screens | Status |
 |---|---------|-------|---------|--------|
-| 022 | trends | History Trends tab, readiness model, delivery trends | history (Trends tab) | todo |
-| 023 | full-loop | Multi-round sessions, as a role's real loop | setup | todo |
-| 024 | offers | Offers comparison, priorities, negotiation coach (drafts, role-play) | offers | todo |
+| 022 | trends | History Trends tab, readiness model, delivery trends | history (Trends tab) | done (suite 35.7 s) |
+| 023 | full-loop | Multi-round sessions, as a role's real loop | setup | done (suite 37.0 s) |
+| 024 | offers | Offers comparison, priorities, negotiation coach (drafts, role-play) | offers | done (suite 38.3 s) |

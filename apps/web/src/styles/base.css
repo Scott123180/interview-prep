@@ -3087,3 +3087,210 @@ details > summary {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* History › Trends (022) */
+.trends {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.trend-cards,
+.trend-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.trend-tiles {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.trend-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trend-row,
+.trend-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.trend-name {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
+.trend-bar {
+  flex: 2 1 6rem;
+  height: 0.5rem;
+  overflow: hidden;
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-lg);
+}
+
+.trend-bar i {
+  display: block;
+  height: 100%;
+  background: var(--color-accent);
+}
+
+.trend-tile {
+  gap: var(--space-1);
+}
+
+.trend-value {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-medium);
+}
+
+@media (max-width: 719.98px) {
+  .trend-cards,
+  .trend-tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Full loop (023): the rounds in Practice, the between-rounds panel and the loop page. */
+.loop-rounds {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.loop-round-list,
+.loop-rounds-report {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.loop-round {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  min-width: 0;
+}
+
+.loop-round legend {
+  padding: 0 var(--space-1);
+}
+
+.loop-round-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.loop-debrief p,
+.loop-round-row h3,
+.loop-round-row p {
+  margin: 0;
+}
+
+.history-loop {
+  align-self: flex-start;
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 479.98px) {
+  .loop-round {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Offers (024) */
+.offer-table-wrap {
+  max-width: 100%;
+}
+
+.offer-table th[scope='row'] {
+  white-space: nowrap;
+}
+
+.offer-table td,
+.offer-table td:nth-child(3),
+.offer-table td:nth-child(4) {
+  min-width: 10rem;
+  color: var(--color-text);
+  font-size: var(--text-md);
+}
+
+.offer-terms {
+  display: block;
+}
+
+.offer-warning {
+  color: var(--color-warning);
+  font-weight: var(--weight-medium);
+}
+
+.offer-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.offer-steps,
+.offer-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.offer-steps li,
+.offer-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.offer-add {
+  flex-wrap: wrap;
+}
+
+.offer-add .select {
+  width: auto;
+}
+
+.offer-steps li > span {
+  flex: 1 1 14rem;
+}
+
+.offer-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.offer-team-match {
+  align-self: end;
+}
+
+@media (max-width: 767.98px) {
+  .offer-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -7,7 +7,7 @@ import { FileIssueSchema } from './rolesApi.ts';
 
 /** Coach chat (specs/015-coach-chat/data-model.md): modes, sources, proposals, conversation files and API views. */
 
-export const COACH_MODES = ['ask', 'check-in', 'debrief', 'prep'] as const;
+export const COACH_MODES = ['ask', 'check-in', 'debrief', 'prep', 'offers'] as const;
 export const CoachModeSchema = z.enum(COACH_MODES);
 export type CoachMode = z.infer<typeof CoachModeSchema>;
 export const COACH_MODE_LABELS: Readonly<Record<CoachMode, string>> = {
@@ -15,6 +15,7 @@ export const COACH_MODE_LABELS: Readonly<Record<CoachMode, string>> = {
   'check-in': 'Weekly check-in',
   debrief: 'Debrief a session',
   prep: 'Prep a question',
+  offers: 'Offers and negotiation',
 };
 
 export const COACH_LIMITS = {
@@ -40,21 +41,26 @@ export const CoachSourcesSchema = z.object({
   inbox: z.boolean(),
   /** The story bank (019, D-309); absent in older conversation files, which means off. */
   stories: z.boolean().default(false),
+  /** Offers and priorities (024, D-400); absent in older conversation files, which means off. */
+  offers: z.boolean().optional(),
 });
 export type CoachSources = z.infer<typeof CoachSourcesSchema>;
 
-/** Defaults per mode (D-220, D-309): inbox items are never on by default; the story bank is on for Ask and Check-in. */
+/** Defaults per mode (D-220, D-309, D-400): inbox items are never on by default; the story bank is on for Ask and Check-in; offers only in their own mode. */
 export function defaultSources(mode: CoachMode, roles: { activeRoles: readonly string[]; sessionRole?: string | null }): CoachSources {
+  if (mode === 'offers') return { plan: false, roles: null, sessions: false, inbox: false, stories: false, offers: true };
   if (mode === 'prep') return { plan: false, roles: null, sessions: false, inbox: false, stories: false };
   if (mode === 'debrief') return { plan: true, roles: roles.sessionRole ? [roles.sessionRole] : null, sessions: true, inbox: false, stories: false };
   return { plan: true, roles: [...roles.activeRoles], sessions: true, inbox: false, stories: true };
 }
 
-export const sourcesOn = (s: CoachSources) => s.plan || s.sessions || s.inbox || s.stories || (s.roles !== null && s.roles.length > 0);
+export const sourcesOn = (s: CoachSources) => s.plan || s.sessions || s.inbox || s.stories || s.offers === true || (s.roles !== null && s.roles.length > 0);
 
 export const CoachSubjectSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('session'), id: z.string().min(1) }),
   z.object({ kind: z.literal('question'), id: EntityIdSchema }),
+  /** An offer, named by its role's slug (024). */
+  z.object({ kind: z.literal('offer'), id: EntityIdSchema }),
 ]);
 export type CoachSubject = z.infer<typeof CoachSubjectSchema>;
 
@@ -114,6 +120,8 @@ export const CoachFrontMatterSchema = z.object({
   ai: AiUsedSchema,
   session: z.string().min(1).optional(),
   question: EntityIdSchema.optional(),
+  /** The offer an Offers and negotiation conversation is about: its role's slug (024). */
+  offer: EntityIdSchema.optional(),
   proposals: z.array(ProposalEntrySchema).default([]),
 });
 export type CoachFrontMatter = z.infer<typeof CoachFrontMatterSchema>;
@@ -158,7 +166,7 @@ export const ProposalViewSchema = z.object({
 });
 export type ProposalView = z.infer<typeof ProposalViewSchema>;
 
-export const SubjectViewSchema = z.object({ kind: z.enum(['session', 'question']), id: z.string(), label: z.string(), missing: z.boolean() });
+export const SubjectViewSchema = z.object({ kind: z.enum(['session', 'question', 'offer']), id: z.string(), label: z.string(), missing: z.boolean() });
 export type SubjectView = z.infer<typeof SubjectViewSchema>;
 
 export const ConversationViewSchema = ConversationSummarySchema.extend({
@@ -181,10 +189,12 @@ export const CoachHomeSchema = z.object({
   roles: z.array(z.object({ slug: z.string(), name: z.string() })),
   /** Newest finished sessions; `role` is the slug of the role a session was for (debrief default, D-220). */
   sessions: z.array(z.object({ id: z.string(), label: z.string(), role: z.string().nullable().default(null) })),
+  /** Open offers by role slug, for the subject line of a new Offers and negotiation conversation (024). */
+  offers: z.array(z.object({ slug: z.string(), label: z.string() })).default([]),
 });
 export type CoachHome = z.infer<typeof CoachHomeSchema>;
 
-export const CONTEXT_PARTS = ['subject', 'plan', 'roles', 'sessions', 'inbox', 'stories'] as const;
+export const CONTEXT_PARTS = ['subject', 'plan', 'roles', 'sessions', 'inbox', 'stories', 'offers'] as const;
 export const ContextPartSchema = z.object({
   id: z.enum(CONTEXT_PARTS),
   label: z.string(),

@@ -133,12 +133,15 @@ describe('Prep tab: rounds, sessions and readiness', () => {
     expect(items[1]).not.toHaveTextContent('coming in');
     expect(within(rounds).getByRole('link', { name: 'Practice this round: Values' })).toHaveAttribute('href', `/practice?role=${SLUG}&round=Values`);
     expect(within(rounds).getByRole('link', { name: 'Practice for Northwind Robotics' })).toHaveAttribute('href', `/practice?role=${SLUG}`);
+    expect(within(rounds).getByRole('link', { name: 'Practice the full loop' })).toHaveAttribute('href', `/practice?role=${SLUG}&type=full-loop`);
   });
 
   it('says when there are no upcoming rounds', async () => {
     api(detail());
     open();
-    expect(await screen.findByRole('region', { name: 'Upcoming rounds' })).toHaveTextContent('No upcoming rounds.');
+    const rounds = await screen.findByRole('region', { name: 'Upcoming rounds' });
+    expect(rounds).toHaveTextContent('No upcoming rounds.');
+    expect(within(rounds).queryByRole('link', { name: 'Practice the full loop' })).toBeNull();
   });
 
   it('lists the five most recent sessions for the role with their signal', async () => {

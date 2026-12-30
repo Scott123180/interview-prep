@@ -106,10 +106,13 @@ describe('Inbox screen', () => {
       suggestion({ kind: 'new-role', company: 'Kestrel Health', title: 'Staff Software Engineer', track: 'ic', levelName: 'L6', jobDescription: true }),
       suggestion({ kind: 'contact', name: 'Dana Ruiz', relation: 'Recruiter', email: null }, { id: 's2' }),
       questions,
+      suggestion({ kind: 'offer', levelName: null, currency: null, base: 230000, bonusPercent: null, equityKind: null, equityValue: null, equityShares: null, equityPercent: null, strike: null, vestingYears: null, cliffMonths: null, signOn: null, teamName: null, teamSize: null, decideBy: null }, { id: 's4' }),
     ] })] }));
     open();
     const list = await within(await waiting()).findByRole('list', { name: 'Suggestions' });
     const rows = within(list).getAllByRole('listitem');
+    expect(rows[3]).toHaveTextContent('Create the role or pick one first.');
+    expect(within(rows[3]!).getByRole('button', { name: 'Apply' })).toBeDisabled();
     expect(within(rows[0]!).getByRole('button', { name: 'Create role' })).toBeEnabled();
     expect(rows[1]).toHaveTextContent('Create the role or pick one first.');
     expect(within(rows[1]!).getByRole('button', { name: 'Apply' })).toBeDisabled();

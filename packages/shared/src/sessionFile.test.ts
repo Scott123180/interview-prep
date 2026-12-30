@@ -123,6 +123,18 @@ describe('story sessions (019)', () => {
   });
 });
 
+describe('loop rounds (023)', () => {
+  it('keeps the loop link in the front matter', () => {
+    const loop = { id: '2026-12-30-em-loop', round: 2, of: 4 };
+    expect(SessionFrontMatterSchema.parse({ ...frontMatter, loop }).loop).toEqual(loop);
+    expect(SessionFrontMatterSchema.parse(frontMatter).loop).toBeUndefined();
+  });
+
+  it('names the field of a round past the count', () => {
+    expect(fieldOf({ ...frontMatter, loop: { id: 'x-loop', round: 3, of: 2 } })).toBe('loop.round');
+  });
+});
+
 describe('system design sessions (020)', () => {
   it('reads the design block with its timeline, diagram text and snapshots', () => {
     const design = { phase: 'estimates', timeline: [{ phase: 'requirements', at_ms: 0 }, { phase: 'estimates', at_ms: 300000 }], diagram: 'Components: Client', snapshots: [{ answer: 1, diagram: 'Components: Client' }] };

@@ -125,7 +125,8 @@ export function createPracticeService(options: PracticeServiceOptions) {
     });
   }
 
-  async function create(setup: PracticeSetup): Promise<SessionView> {
+  /** Everything a session needs before it exists (FR-002 to FR-008); refusals name the field. Shared by check and create (023 R4). */
+  async function prepare(setup: PracticeSetup) {
     const resolved = resolveSetup(content, setup);
     const role: RoleContext | undefined = setup.role ? await resolveRole(options.roles, setup.role) : undefined;
     const story = await resolveStory(setup.story);
@@ -136,6 +137,11 @@ export function createPracticeService(options: PracticeServiceOptions) {
     const planned: PracticeSetup = design || coding ? { ...setup, length: { kind: 'questions', count: 1 } } : setup;
     const questions = await planQuestions(planned, { content, smartFilter: options.smartFilter, practiced, random, themes: role?.themes ?? [] });
     const problem = coding ? await codingProblem(questions[0]!) : undefined;
+    return { resolved, role, story, design, questions, problem };
+  }
+
+  async function create(setup: PracticeSetup): Promise<SessionView> {
+    const { resolved, role, story, design, questions, problem } = await prepare(setup);
     const system = await systemPrompt(setup, resolved, questions.length, role, story);
     const aiUsed = await interviewer.setting();
     const startedAt = now();
@@ -231,6 +237,8 @@ export function createPracticeService(options: PracticeServiceOptions) {
 
   return {
     create,
+    /** Refuse a setup exactly as create would, without starting anything (023 R4). */
+    check: async (setup: PracticeSetup): Promise<void> => void (await prepare(setup)),
     get,
     isRunning,
     release,

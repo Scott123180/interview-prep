@@ -3,6 +3,12 @@ import {
   type CoachMode,
   type CoachSources,
   type ContextPart,
+  type DecidedView,
+  equityText,
+  formatAmount,
+  type OfferView,
+  PRIORITY_LABELS,
+  type Priority,
   type FeedbackReport,
   type InboxItem,
   type ItemView,
@@ -20,7 +26,8 @@ import {
  * Pure: the data comes from `sources.ts`.
  */
 
-export const BUDGETS = { subject: 9000, plan: 6000, roles: 4000, sessions: 3000, inbox: 2000, stories: 3000 } as const;
+export const BUDGETS = { subject: 9000, plan: 6000, roles: 4000, sessions: 3000, inbox: 2000, stories: 3000, offers: 4000 } as const;
+const OFFER_NOTES_CHARS = 300;
 const STORY_PART_CHARS = 160;
 const MAX_SESSIONS = 10;
 const MAX_INBOX = 5;
@@ -31,7 +38,8 @@ const INBOX_TEXT_CHARS = 200;
 export type SubjectData =
   | { kind: 'session'; id: string; label: string; session: SessionView; report: FeedbackReport | null }
   | { kind: 'question'; id: string; label: string; question: Question; attempts: Attempt[] }
-  | { kind: 'session' | 'question'; id: string; label: string; missing: true };
+  | { kind: 'offer'; id: string; label: string; offer: OfferView; role: RoleDetail | null }
+  | { kind: 'session' | 'question' | 'offer'; id: string; label: string; missing: true };
 
 export interface SessionLine {
   day: string;
@@ -65,6 +73,16 @@ export interface ContextInput {
   inbox: InboxItem[];
   /** The story bank (019), by title; empty when the source is off. */
   stories?: StoryLine[];
+  /** Offers and priorities (024); null or absent when the source is off. */
+  offers?: OffersData | null;
+}
+
+/** What the offers source sends (024, research R6). */
+export interface OffersData {
+  today: string;
+  open: OfferView[];
+  decided: DecidedView[];
+  priorities: Priority[];
 }
 
 interface Section {
@@ -134,8 +152,12 @@ function questionUnits(question: Question, attempts: readonly Attempt[]): string
 function subjectSection(subject: SubjectData): Section {
   const base = { id: 'subject' as const, on: true, available: true };
   if ('missing' in subject) {
-    const what = subject.kind === 'session' ? 'This session was deleted.' : 'This question was deleted.';
-    return { part: { ...base, label: subject.kind === 'session' ? 'This session' : 'This question', detail: what }, heading: '', units: [], budget: 0, leftText: () => '' };
+    const label = { session: 'This session', question: 'This question', offer: 'This offer' }[subject.kind];
+    return { part: { ...base, label, detail: `${label} was deleted.` }, heading: '', units: [], budget: 0, leftText: () => '' };
+  }
+  if (subject.kind === 'offer') {
+    const units = [offerUnit(subject.offer), ...(subject.role ? [roleUnit(subject.role)] : [])];
+    return { part: { ...base, label: 'This offer', detail: 'its terms and role' }, heading: 'The offer to focus on', units, budget: BUDGETS.subject, leftText: () => 'its role left out' };
   }
   if (subject.kind === 'session') {
     const detail = subject.report ? 'transcript and report' : 'transcript (not graded yet)';
@@ -246,6 +268,48 @@ function storiesSection(input: ContextInput): Section {
   };
 }
 
+// ── Offers (024) ──
+
+function yearOneText(v: OfferView): string {
+  const { cash, options, rsu } = v.yearOne;
+  if (cash === null) return 'unknown (no base)';
+  return `${formatAmount(cash)}${options ? ' + options (not valued)' : ''}${rsu === 'cliff' ? ' (no RSUs vest in year 1)' : ''}`;
+}
+
+function levelText(v: OfferView): string {
+  if (!v.levelName) return 'app level not set';
+  return `app level ${v.levelName}${v.askedFor ? `, below the role level ${v.askedFor}` : ''}`;
+}
+
+/** One offer in one line: terms, estimate, levels and the deadline (research R6). */
+export function offerUnit(v: OfferView): string {
+  const o = v.offer;
+  const amount = (n: number | null) => (n === null ? 'none' : formatAmount(n));
+  const equity = equityText(o.equity);
+  const team = o.teamMatch ? 'team match still to come' : o.team ? `team ${[o.team.name, o.team.size === null ? null : `${o.team.size} people`].filter(Boolean).join(', ')}` : 'team not given';
+  const deadline = o.decideBy === null ? 'no decide-by date' : `decide by ${o.decideBy} (${v.daysLeft! < 0 ? 'passed' : v.daysLeft === 0 ? 'today' : `${v.daysLeft} days left`})`;
+  const role = `role: ${v.role.title}${v.role.level ? `; their role level ${v.role.level.name}` : ''}`;
+  const parts = [levelText(v), o.currency, `base ${amount(o.base)}`, `bonus target ${o.bonusPercent === null ? 'none' : `${o.bonusPercent}%`}`, `equity ${o.equity ? `${equity.main} (${equity.terms})` : 'none'}`, `sign-on ${amount(o.signOn)}`, `year 1 estimate ${yearOneText(v)}`, team, ...(o.work ? [`work ${o.work}`] : []), deadline];
+  return `- ${v.head} (${role}): ${parts.join('; ')}${o.notes ? `. Notes: ${cut(o.notes.replace(/\s+/g, ' '), OFFER_NOTES_CHARS)}` : ''}`;
+}
+
+function offersUnits(data: OffersData): string[] {
+  const priorities = data.priorities.length === 0 ? 'No priorities given.' : `Priorities: ${data.priorities.map((p) => PRIORITY_LABELS[p]).join(', ')}.`;
+  const none = data.open.length > 0 ? [] : [data.decided.length > 0 ? 'There are no open offers.' : 'There are no offers.'];
+  const decided = data.decided.length === 0 ? [] : [`Decided: ${data.decided.map((d) => `${d.head} (${d.reason})`).join('; ')}.`];
+  return [priorities, ...none, ...data.open.map(offerUnit), ...decided];
+}
+
+function offersSection(input: ContextInput): Section {
+  const on = input.sources.offers === true;
+  const data = on ? input.offers : null;
+  const detail = data ? `${plural(data.open.length, 'open offer')}, ${data.priorities.length === 0 ? 'no priorities' : plural(data.priorities.length, 'priority', 'priorities')}` : '';
+  return {
+    part: { id: 'offers', label: 'Offers and priorities', on, available: true, detail }, heading: 'Offers and priorities', units: data ? offersUnits(data) : [],
+    budget: BUDGETS.offers, leftText: (n) => `${plural(n, 'offer')} left out`,
+  };
+}
+
 /** The summary sentence (FR-009): the parts that send text, or only the messages. */
 export function summaryLine(sent: readonly ContextPart[]): string {
   if (sent.length === 0) return 'Only your messages are sent.';
@@ -254,7 +318,7 @@ export function summaryLine(sent: readonly ContextPart[]): string {
 
 /** The sections, their summary parts and the exact text (empty when nothing is sent). */
 export function buildContext(input: ContextInput): BuiltContext {
-  const sections = [...(input.subject ? [subjectSection(input.subject)] : []), planSection(input), rolesSection(input), sessionsSection(input), inboxSection(input), storiesSection(input)];
+  const sections = [...(input.subject ? [subjectSection(input.subject)] : []), planSection(input), rolesSection(input), sessionsSection(input), inboxSection(input), storiesSection(input), offersSection(input)];
   const texts: string[] = [];
   const sent: ContextPart[] = [];
   const parts: ContextPart[] = sections.map((s) => {

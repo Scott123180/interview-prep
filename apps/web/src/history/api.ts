@@ -1,4 +1,4 @@
-import { AttemptListSchema, FeedbackViewSchema, HistoryListSchema, SessionDeletedSchema } from '@interview-prep/shared';
+import { AttemptListSchema, FeedbackViewSchema, HistoryListSchema, SessionDeletedSchema, TrendsViewSchema } from '@interview-prep/shared';
 import { request } from '../api/request.ts';
 
 /** Client for the history API (specs/008-history/contracts/api.md). */
@@ -14,3 +14,6 @@ export const getSession = (id: string) => request(FeedbackViewSchema, `${session
 export const deleteSession = (id: string) => request(SessionDeletedSchema, sessionUrl(id), { method: 'DELETE' });
 
 export const getAttempts = (questionId: string) => request(AttemptListSchema, `/api/questions/${encodeURIComponent(questionId)}/attempts`);
+
+/** History's Trends tab (specs/022-trends/contracts/api.md). */
+export const getTrends = () => request(TrendsViewSchema, '/api/trends');

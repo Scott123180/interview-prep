@@ -17,6 +17,7 @@ const entry = {
   match: { text: 'During a canary rollout', marks: [{ start: 9, end: 15 }] },
   role: { id: 'northwind', name: 'Northwind Robotics' },
   round: 'Onsite',
+  loop: { id: '2026-12-09-northwind-loop', round: 1, of: 3 },
 };
 
 describe('HistoryQuerySchema', () => {
@@ -51,7 +52,7 @@ describe('response schemas', () => {
   });
 
   it('accepts an entry without an end, a report or a match', () => {
-    const open = { ...entry, role: null, round: null, endedAt: null, status: 'interrupted', durationMs: null, report: { state: 'none', signal: null }, match: null };
+    const open = { ...entry, role: null, round: null, loop: null, endedAt: null, status: 'interrupted', durationMs: null, report: { state: 'none', signal: null }, match: null };
     expect(HistoryListSchema.parse({ sessions: [open], total: 1, options: { types: [], subcategories: [], personas: [], roles: [] }, issues: [], library: true }).sessions[0]).toEqual(open);
   });
 

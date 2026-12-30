@@ -33,6 +33,22 @@ describe('factsOf', () => {
     expect(plain!.dimensions).toEqual([]);
   });
 
+  it('carries the delivery metrics of voice answers, and none for typed sessions', async () => {
+    const [voice] = await facts({ [`${ID}/session.md`]: sessionMd({ id: ID, delivery: [{ answer: 1, audio: 'audio/answer-1.webm' }, { answer: 2 }] }) });
+    expect(voice!.delivery).toHaveLength(2);
+    expect(voice!.delivery[0]).toMatchObject({ seconds: 10, words: 20, wpm: 120, fillers: { total: 0 } });
+    const [typed] = await facts({ [`${ID}/session.md`]: sessionMd({ id: ID }) });
+    expect(typed!.delivery).toEqual([]);
+  });
+
+  it('carries the report’s signal and the loop link (023), null for an ungraded single session', async () => {
+    const loop = { id: '2026-12-09-em-loop', round: 2, of: 3 };
+    const [graded] = await facts({ [`${ID}/session.md`]: sessionMd({ id: ID, loop }), [`${ID}/feedback.md`]: feedbackMd(ID, 'hire') });
+    expect(graded).toMatchObject({ signal: 'hire', loop });
+    const [plain] = await facts({ [`${ID}/session.md`]: sessionMd({ id: ID }) });
+    expect(plain).toMatchObject({ signal: null, loop: null });
+  });
+
   it('marks a session without an answer and a stale active one as interrupted', async () => {
     const entries = [{ speaker: 'interviewer' as const, kind: 'question' as const, question: 1, text: 'Hello?' }];
     const [fact] = await facts({ [`${ID}/session.md`]: sessionMd({ id: ID, status: 'active', ended: null, entries }) });

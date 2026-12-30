@@ -1,4 +1,4 @@
-import { type InboxItem, type InboxRole, isRoleKind } from '@interview-prep/shared';
+import { type InboxItem, type InboxRole, needsItemRole } from '@interview-prep/shared';
 import { useId, useState } from 'react';
 import type { Act } from './actions.ts';
 import { extractItem, setItemDismissed, setItemRole } from './api.ts';
@@ -24,7 +24,7 @@ export function ItemCard({ item, roles, busy, act, primary }: Props) {
   const [failure, setFailure] = useState<string>();
   const pending = item.suggestions.some((s) => s.state === 'pending');
   // Extract is primary until the item is read; then its first appliable suggestion is.
-  const primarySuggestion = primary && item.extraction ? item.suggestions.find((s) => s.state === 'pending' && s.kind !== 'questions' && !(isRoleKind(s.kind) && item.role === null))?.id : undefined;
+  const primarySuggestion = primary && item.extraction ? item.suggestions.find((s) => s.state === 'pending' && s.kind !== 'questions' && !(needsItemRole(s.kind) && item.role === null))?.id : undefined;
   async function extract() {
     setConfirming(false);
     const error = await act(() => extractItem(item.id), `Read “${item.title}”.`);

@@ -32,6 +32,22 @@ describe('built-in seed content', () => {
     expect(seed.scale.tracks.ic.levels.map((l) => l.id)).toEqual(['senior', 'staff', 'senior_staff', 'principal']);
   });
 
+  it('has a standard loop per track whose rounds name seed categories, interviewer personas and questions at every level (023, D-378)', () => {
+    const interviewers = new Set(seed.personas.filter((p) => p.kind === 'interviewer').map((p) => p.id));
+    for (const track of ['em', 'ic'] as const) {
+      const { loop, levels } = seed.scale.tracks[track];
+      expect(loop?.length, track).toBeGreaterThanOrEqual(3);
+      for (const round of loop ?? []) {
+        expect(seed.taxonomy.categories.some((c) => c.id === round.type), `${track}: ${round.name}`).toBe(true);
+        expect(round.persona && interviewers.has(round.persona), `${track}: ${round.name}`).toBe(true);
+        for (const level of levels) {
+          const found = seed.questions.some((q) => q.category === round.type && (q.levels.length === 0 || q.levels.includes(level.id)) && (round.type !== 'coding' || q.coding !== undefined));
+          expect(found, `${track}: ${round.name} at ${level.id}`).toBe(true);
+        }
+      }
+    }
+  });
+
   it('has at least 40 questions, at least 4 per category and one per subcategory', () => {
     expect(seed.questions.length).toBeGreaterThanOrEqual(40);
     for (const category of seed.taxonomy.categories) {

@@ -122,6 +122,7 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
       ...(setup.answerBy ? { answer_by: setup.answerBy } : {}),
       ...(setup.interviewerVoice !== undefined ? { interviewer_voice: setup.interviewerVoice } : {}),
       ...(setup.story ? { story: setup.story.slug } : {}),
+      ...(setup.loop ? { loop: setup.loop } : {}),
       delivery: [...delivery],
       ...(round ? round.frontMatter() : {}),
     };

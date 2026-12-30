@@ -24,6 +24,6 @@ export function picksApp() {
     const app = createApp({ env: {}, homeDir: dir, content, ai, roles: { now: () => NOW } });
     const send = (method: string, path: string, body?: unknown) =>
       app.request(`http://localhost/api${path}`, body === undefined ? { method } : { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-    return { send };
+    return { send, libraryDir };
   };
 }

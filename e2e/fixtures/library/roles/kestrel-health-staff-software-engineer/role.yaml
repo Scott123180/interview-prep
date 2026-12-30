@@ -12,7 +12,7 @@ stage: screening
 applied: 2026-12-08
 rounds:
   - name: Recruiter screen
-    date: 2026-12-23
+    date: 2027-01-06
     done: false
 archived: false
 created: 2026-12-08T10:00:00.000Z

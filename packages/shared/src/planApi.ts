@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CHANGE_DIRECTIONS } from './change.ts';
 import { EntityIdSchema, LevelIdSchema, TrackSchema } from './content.ts';
 import {
   HorizonWeeksSchema,
@@ -151,6 +152,10 @@ export const ReadinessViewSchema = z.object({
   mean: z.number().nullable(),
   sessions: z.number().int().min(0),
   label: z.enum(READINESS_LABELS),
+  /** Mean of the up to three graded sessions before the latest three (022), null without any. */
+  previous: z.number().nullable().optional(),
+  /** From `previous` to `mean` (022, `changeOf` at 0.2). */
+  trend: z.enum(CHANGE_DIRECTIONS).nullable().optional(),
 });
 export type ReadinessView = z.infer<typeof ReadinessViewSchema>;
 

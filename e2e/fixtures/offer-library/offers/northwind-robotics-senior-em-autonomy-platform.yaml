@@ -1,0 +1,22 @@
+# An offer (024): the terms for one role. Edit by hand or on the Offers screen.
+role: northwind-robotics-senior-em-autonomy-platform
+level_name: Senior EM
+level: senior_em
+currency: USD
+base: 245000
+bonus_percent: 15
+equity:
+  kind: rsu
+  value: 600000
+  years: 4
+  cliff_months: 12
+sign_on: 40000
+team:
+  name: Autonomy platform
+  size: 14
+team_match: true
+decide_by: 2027-01-30
+status: open
+source: typed
+created: 2026-12-28T10:00:00.000Z
+updated: 2026-12-28T10:00:00.000Z

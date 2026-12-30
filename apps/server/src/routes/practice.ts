@@ -2,7 +2,7 @@ import { DesignSaveRequestSchema, MAX_DESIGN_BODY_BYTES, PhaseRequestSchema, Pra
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { apiError } from '../errors.ts';
-import type { PracticeService } from '../practice/index.ts';
+import { PracticeError, type PracticeService } from '../practice/index.ts';
 import { body, ndjson, respond } from './handlers.ts';
 import { audioBody, sttFailureResponse } from './stt.ts';
 
@@ -10,7 +10,14 @@ import { audioBody, sttFailureResponse } from './stt.ts';
 export function practiceRoutes(practice: PracticeService): Hono {
   const designLimit = bodyLimit({ maxSize: MAX_DESIGN_BODY_BYTES, onError: (c) => c.json(apiError('too_large', 'That diagram is too large to save (2 MB).'), 413) });
   return new Hono()
-    .post('/sessions', (c) => respond(c, async () => c.json(await practice.create(await body(c, PracticeSetupSchema)), 201)))
+    .post('/sessions', (c) =>
+      respond(c, async () => {
+        const setup = await body(c, PracticeSetupSchema);
+        // Only the loop service links a session to a loop (023, D-385).
+        if (setup.loop) throw new PracticeError('validation_failed', 'Loop rounds start from their loop.', 422, 'loop');
+        return c.json(await practice.create(setup), 201);
+      }),
+    )
     .get('/sessions/:id', (c) => respond(c, async () => c.json(await practice.get(c.req.param('id')))))
     .post('/sessions/:id/turns', (c) =>
       respond(c, async () => {
