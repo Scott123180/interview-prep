@@ -45,6 +45,13 @@ describe('History screen: the sessions list', () => {
     expect(await screen.findByRole('listitem')).toHaveTextContent('2 questions · Interrupted');
   });
 
+  it('links a loop round to its loop (023)', async () => {
+    api(historyList([entry({ id: 'a', loop: { id: 'x-loop', round: 2, of: 4 } })]));
+    open();
+    const row = await screen.findByRole('listitem');
+    expect(within(row).getByRole('link', { name: 'Loop round 2 of 4' })).toHaveAttribute('href', '/loops/x-loop');
+  });
+
   it('points to Practice when there are no sessions yet', async () => {
     api(historyList([]));
     open();

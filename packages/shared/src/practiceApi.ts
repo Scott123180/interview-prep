@@ -44,6 +44,13 @@ export const ANSWER_MODES = ['typing', 'push-to-talk', 'hands-free'] as const;
 export const AnswerBySchema = z.enum(ANSWER_MODES);
 export type AnswerBy = z.infer<typeof AnswerBySchema>;
 
+/** The loop a session is a round of (023): the loop file's id, this round's number and the round count. */
+export const LOOP_MAX_ROUNDS = 8;
+export const LoopLinkSchema = z
+  .object({ id: EntityIdSchema, round: z.number().int().min(1).max(LOOP_MAX_ROUNDS), of: z.number().int().min(1).max(LOOP_MAX_ROUNDS) })
+  .refine((l) => l.round <= l.of, { message: 'The round number must not be past the round count.', path: ['round'] });
+export type LoopLink = z.infer<typeof LoopLinkSchema>;
+
 export const PracticeSetupSchema = z.object({
   type: EntityIdSchema,
   level: LevelIdSchema,
@@ -59,6 +66,8 @@ export const PracticeSetupSchema = z.object({
   interviewerVoice: z.boolean().optional(),
   /** The story this session rehearses (019); absent for other sessions. */
   story: z.object({ slug: EntityIdSchema }).optional(),
+  /** The full loop this session is a round of (023); set only by the loop service. */
+  loop: LoopLinkSchema.optional(),
 });
 export type PracticeSetup = z.infer<typeof PracticeSetupSchema>;
 

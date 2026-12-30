@@ -28,6 +28,8 @@ export interface SessionSpec {
   entries?: TranscriptEntry[];
   role?: string;
   round?: string;
+  /** The loop link of a loop round (023). */
+  loop?: { id: string; round: number; of: number };
   /** Delivery entries (016) with kept audio files (017). */
   delivery?: Array<{ answer: number; audio?: string }>;
 }
@@ -52,6 +54,7 @@ export function sessionMd(spec: SessionSpec): string {
     questions: rest.questions ?? ['q-incident', 'q-unclear'],
     ...(rest.role ? { role: rest.role } : {}),
     ...(rest.round ? { round: rest.round } : {}),
+    ...(rest.loop ? { loop: rest.loop } : {}),
     ...(rest.delivery ? { delivery: rest.delivery.map((d) => ({ seconds: 10, words: 20, wpm: 120, fillers: { total: 0, counts: {} }, pauses: { count: 0, longest: 0 }, ...d })) } : {}),
   };
   return `---\n${stringify(front)}---\n${renderTranscript('Behavioral', entries, titles)}`;

@@ -5,16 +5,22 @@ import { defaultSetup, LENGTH_OPTIONS, lengthForType, lengthKey, typeOptions } f
 const options = { taxonomy, scale, personas, collections };
 
 describe('typeOptions', () => {
-  it('offers each taxonomy category, with the full loop in M8', () => {
+  it('offers each taxonomy category, then the full loop (023)', () => {
     expect(typeOptions(taxonomy).map((t) => [t.id, t.later ?? null])).toEqual([
       ['behavioral', null],
       ['people-management', null],
       ['system-design', null],
       ['coding', null],
       ['open-ended', null],
-      ['full-loop', 'M8'],
+      ['full-loop', null],
     ]);
     expect(typeOptions(taxonomy)[0]!.description).toBe('STAR stories, values, collaboration');
+  });
+});
+
+describe('defaultSetup for a full loop', () => {
+  it('opens on Full loop at 45 minutes per round from a type=full-loop address (D-381)', () => {
+    expect(defaultSetup(options, { type: 'full-loop' })).toMatchObject({ type: 'full-loop', length: { kind: 'minutes', minutes: 45 } });
   });
 });
 

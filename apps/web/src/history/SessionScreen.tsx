@@ -1,4 +1,4 @@
-import { type CodingView, type DesignView, HIRING_SIGNAL_LABELS, type FeedbackView } from '@interview-prep/shared';
+import { type CodingView, type DesignView, HIRING_SIGNAL_LABELS, type FeedbackView, type LoopLink } from '@interview-prep/shared';
 import { Link, useParams } from 'react-router';
 import { useApi } from '../api/useApi.ts';
 import { CodeView, TestResults } from '../coding/index.ts';
@@ -65,12 +65,18 @@ function Scratchpad({ text }: { text: string }) {
   );
 }
 
+/** A loop round names its loop (023, FR-020). */
+function LoopNote({ link }: { link: LoopLink }) {
+  return <p>Part of a full loop: <Link to={`/loops/${encodeURIComponent(link.id)}`}>{`round ${link.round} of ${link.of}`}</Link></p>;
+}
+
 function Loaded({ view }: { view: FeedbackView }) {
   const { session } = view;
   useDocumentTitle(screenTitle(session));
   return (
     <>
       <SessionFacts session={session} />
+      {session.setup.loop && <LoopNote link={session.setup.loop} />}
       <ReportCard view={view} />
       <SessionDelivery session={session} />
       {session.design && <DesignCards id={session.id} design={session.design} />}

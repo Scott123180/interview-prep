@@ -41,6 +41,14 @@ describe('factsOf', () => {
     expect(typed!.delivery).toEqual([]);
   });
 
+  it('carries the report’s signal and the loop link (023), null for an ungraded single session', async () => {
+    const loop = { id: '2026-12-09-em-loop', round: 2, of: 3 };
+    const [graded] = await facts({ [`${ID}/session.md`]: sessionMd({ id: ID, loop }), [`${ID}/feedback.md`]: feedbackMd(ID, 'hire') });
+    expect(graded).toMatchObject({ signal: 'hire', loop });
+    const [plain] = await facts({ [`${ID}/session.md`]: sessionMd({ id: ID }) });
+    expect(plain).toMatchObject({ signal: null, loop: null });
+  });
+
   it('marks a session without an answer and a stale active one as interrupted', async () => {
     const entries = [{ speaker: 'interviewer' as const, kind: 'question' as const, question: 1, text: 'Hello?' }];
     const [fact] = await facts({ [`${ID}/session.md`]: sessionMd({ id: ID, status: 'active', ended: null, entries }) });

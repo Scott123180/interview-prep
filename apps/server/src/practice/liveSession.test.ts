@@ -8,6 +8,7 @@ import { useTempDir } from '../test-helpers.ts';
 import { createInterviewerPrompts } from './interviewerPrompts.ts';
 import { createLiveSession, type PlannedQuestion } from './liveSession.ts';
 import { readSessionText } from './sessionFile.ts';
+import { fileView } from './sessionView.ts';
 import { createSessionStore } from './store.ts';
 
 const tempDir = useTempDir();
@@ -60,6 +61,8 @@ interface SessionOptions {
   closeFails?: boolean;
   /** The role the session is for (011). */
   role?: PracticeSetup['role'];
+  /** The loop the session is a round of (023). */
+  loop?: PracticeSetup['loop'];
   onEnded?: (view: SessionView) => Promise<void>;
 }
 
@@ -84,7 +87,7 @@ async function session(replies: Reply[], options: SessionOptions = {}) {
     {
       id,
       file,
-      setup: options.role ? { ...setup(options.length), role: options.role } : setup(options.length),
+      setup: { ...setup(options.length), ...(options.role ? { role: options.role } : {}), ...(options.loop ? { loop: options.loop } : {}) },
       labels: { type: 'Behavioral', level: 'Senior EM', persona: 'Bar raiser' },
       ai: { provider: 'fake', model: 'claude-opus-5-5', effort: 'low' },
       questions: Array.from({ length: options.count ?? 3 }, (_, i) => question(i + 1)),
@@ -276,6 +279,22 @@ describe('a live session: pause, end and scratchpad', () => {
     expect(live.view().scratchpad).toBe('SECRET NOTES');
     expect(await store.read(id)).toMatchObject({ ok: true, scratchpad: 'SECRET NOTES' });
     expect(interviewer.log.sent.some((m) => m.includes('SECRET'))).toBe(false);
+  });
+});
+
+describe('a loop round (023)', () => {
+  it('records the loop link in the front matter, and the file view reads it back as the setup', async () => {
+    const loop = { id: '2026-12-30-em-loop', round: 2, of: 3 };
+    const { file, fileRecord } = await session([], { loop });
+    const record = await fileRecord();
+    expect(record.frontMatter.loop).toEqual(loop);
+    const content = await createContentLibrary({ builtInDir: join(file, 'none'), libraryDir: undefined });
+    expect(fileView({ ok: true, file, record, scratchpad: '', notes: '', code: {} }, content).setup.loop).toEqual(loop);
+  });
+
+  it('writes no loop for a single session', async () => {
+    const { fileRecord } = await session([]);
+    expect((await fileRecord()).frontMatter.loop).toBeUndefined();
   });
 });
 

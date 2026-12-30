@@ -95,7 +95,14 @@ export type Taxonomy = z.infer<typeof TaxonomyFileSchema>;
 
 export const LevelSchema = z.object({ id: LevelIdSchema, name: Text, summary: Text });
 export type Level = z.infer<typeof LevelSchema>;
-export const TrackDefinitionSchema = z.object({ name: Text, levels: z.array(LevelSchema).min(1, 'List at least one level.') });
+/** One round of a track's standard full loop (023, D-378); unknown types and personas are handled where the loop is used. */
+export const StandardLoopRoundSchema = z.object({ name: Text.max(80, 'Use at most 80 characters.'), type: EntityIdSchema, persona: EntityIdSchema.optional() });
+export type StandardLoopRound = z.infer<typeof StandardLoopRoundSchema>;
+export const TrackDefinitionSchema = z.object({
+  name: Text,
+  levels: z.array(LevelSchema).min(1, 'List at least one level.'),
+  loop: z.array(StandardLoopRoundSchema).min(1, 'List at least one round.').max(8, 'List at most 8 rounds.').optional(),
+});
 
 export const ScaleFileSchema = z
   .object({ tracks: z.object({ em: TrackDefinitionSchema, ic: TrackDefinitionSchema }) })

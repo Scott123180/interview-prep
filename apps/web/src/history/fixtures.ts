@@ -19,6 +19,7 @@ export function entry(overrides: Partial<HistoryEntry> = {}): HistoryEntry {
     match: null,
     role: null,
     round: null,
+    loop: null,
     ...overrides,
   };
 }

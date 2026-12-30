@@ -3157,3 +3157,61 @@ details > summary {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Full loop (023): the rounds in Practice, the between-rounds panel and the loop page. */
+.loop-rounds {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.loop-round-list,
+.loop-rounds-report {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.loop-round {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  min-width: 0;
+}
+
+.loop-round legend {
+  padding: 0 var(--space-1);
+}
+
+.loop-round-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.loop-debrief p,
+.loop-round-row h3,
+.loop-round-row p {
+  margin: 0;
+}
+
+.history-loop {
+  align-self: flex-start;
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 479.98px) {
+  .loop-round {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

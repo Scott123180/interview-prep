@@ -38,6 +38,8 @@ import { createTodayService } from './today/index.ts';
 import { pickRoutes } from './routes/picks.ts';
 import { todayRoutes } from './routes/today.ts';
 import { createTrendsService } from './trends/index.ts';
+import { createLoopService } from './loops/index.ts';
+import { loopRoutes } from './routes/loops.ts';
 import { trendsRoutes } from './routes/trends.ts';
 import { createCoachService } from './coach/index.ts';
 import { coachRoutes } from './routes/coach.ts';
@@ -122,6 +124,7 @@ export function createApp(deps: AppDeps): Hono {
   late.history = history;
   app.route('/api', storyRoutes({ stories, content: deps.content, feedback, practice }));
   app.route('/api', historyRoutes(history));
+  app.route('/api', loopRoutes(createLoopService({ content: deps.content, practice, history, roles, now: deps.practice?.now })));
   app.route('/api', roleRoutes(roles));
   app.route('/api', researchRoutes(createResearchService({ content: deps.content, ai: deps.ai, roles, importer, writer, collections, now: deps.roles?.now })));
   const inbox = createInbox({ content: deps.content, ai: deps.ai, roles, importer, stories, now: deps.inbox?.now ?? deps.roles?.now, ...deps.inbox });

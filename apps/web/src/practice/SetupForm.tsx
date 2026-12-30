@@ -1,15 +1,16 @@
-import type { AnswerBy, PracticeSetup, PracticeSource, Pushback, Question, RoleSummary } from '@interview-prep/shared';
+import { type AnswerBy, FULL_LOOP, type PracticeSetup, type PracticeSource, type Pushback, type Question, type RoleSummary } from '@interview-prep/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import type { RequestError } from '../api/request.ts';
 import { dataOf, useApi } from '../api/useApi.ts';
 import { type TtsAvailability, useTtsAvailability } from '../speech/index.ts';
 import { ANSWER_CHOICES, effectiveMode, type SttAvailability, useSttAvailability } from '../voice/index.ts';
-import { createSession, getQuestionsOf, getRole } from './api.ts';
+import { createLoop, createSession, getQuestionsOf, getRole } from './api.ts';
 import { ChoiceGroup } from './ChoiceGroup.tsx';
 import { GENERAL, nextRound, PracticeFor } from './PracticeFor.tsx';
 import { applyRole, clearRole } from './rolePrefill.ts';
-import { type Chosen, defaultSetup, LENGTH_OPTIONS, lengthForType, lengthKey, personasFor, type Prefill, type SetupOptions, typeOptions } from './setupForm.ts';
+import { LoopRounds, loopRequest, useLoopPlan } from './LoopRounds.tsx';
+import { type Chosen, defaultMinutes, defaultSetup, LENGTH_OPTIONS, lengthForType, lengthKey, personasFor, type Prefill, type SetupOptions, typeOptions } from './setupForm.ts';
 
 type Change = (change: Partial<PracticeSetup>) => void;
 interface PartProps {
@@ -27,7 +28,8 @@ const PUSHBACK: { value: Pushback; label: string }[] = [
 function TypeChoice({ options, setup, change }: PartProps) {
   const choices = typeOptions(options.taxonomy).map((t) => ({ value: t.id, label: t.name, hint: t.description, unavailable: t.later && `Coming in ${t.later}` }));
   const source = setup.source.kind === 'collection' || setup.source.kind === 'random' ? setup.source : { kind: 'category' as const };
-  const onChange = (type: string) => change({ type, source, length: lengthForType(type, setup.length) });
+  // A full loop starts at 45 minutes per round (D-381); other types keep the length, timed rounds by phase.
+  const onChange = (type: string) => change({ type, source, length: type === FULL_LOOP ? { kind: 'minutes', minutes: defaultMinutes(type) } : lengthForType(type, setup.length) });
   return <ChoiceGroup legend="Interview type" name="type" value={setup.type} choices={choices} onChange={onChange} wide />;
 }
 
@@ -118,7 +120,7 @@ function Timing({ setup, change }: Omit<PartProps, 'options'>) {
   const onLength = (key: string) => change({ length: LENGTH_OPTIONS.find((o) => lengthKey(o.length) === key)!.length });
   return (
     <>
-      <ChoiceGroup legend="Length" name="length" value={lengthKey(setup.length)} choices={lengths} onChange={onLength} />
+      <ChoiceGroup legend={setup.type === FULL_LOOP ? 'Length per round' : 'Length'} name="length" value={lengthKey(setup.length)} choices={lengths} onChange={onLength} />
       <ChoiceGroup legend="Feedback" name="feedback" value={setup.feedback} onChange={() => undefined} choices={[
         { value: 'end', label: 'At the end' },
         { value: 'after-each', label: 'After each answer', unavailable: 'Coming in a later feature' },
@@ -218,9 +220,11 @@ export function SetupForm({ options, prefill, roles }: { options: SetupOptions; 
   // The answer mode is chosen fresh each time, not carried over from an earlier setup (D-243).
   // A story rehearsal (019) starts from the story bank only: this form has no story control, so a
   // hidden story would turn any session into a rehearsal, or fail once the story is deleted.
+  // A loop link (023) is set only by the loop service: POST /sessions refuses it, so "Practice
+  // again" or "Retry" from a loop round would fail if it were carried over.
   const [start0] = useState(() => {
     const first = initial(options, prefill);
-    const { answerBy: _earlier, story: _story, ...setup } = first.setup;
+    const { answerBy: _earlier, story: _story, loop: _loop, ...setup } = first.setup;
     return { ...first, setup };
   });
   const [setup, setSetup] = useState<PracticeSetup>(start0.setup);
@@ -231,28 +235,45 @@ export function SetupForm({ options, prefill, roles }: { options: SetupOptions; 
   const role = useRoleChoice(options, setup, setSetup, start0.chosen);
   const [state, setState] = useState<{ busy: boolean; error?: RequestError }>({ busy: false });
   const change: Change = useCallback((c) => setSetup((s) => ({ ...s, ...c })), []);
+  const isLoop = setup.type === FULL_LOOP;
+  const loop = useLoopPlan(options, setup.level, role.chosen);
+  const included = loop.plan.rounds.filter((r) => r.type !== null).length;
   async function start() {
     setState({ busy: true });
-    const result = await createSession({ ...setup, answerBy, interviewerVoice });
+    const chosen = { ...setup, answerBy, interviewerVoice };
+    if (isLoop) {
+      const result = await createLoop(loopRequest(chosen, loop.plan.rounds));
+      if (result.ok) return navigate(`/live/${encodeURIComponent(result.data.session.id)}`);
+      return setState({ busy: false, error: result.error });
+    }
+    const result = await createSession(chosen);
     if (result.ok) return navigate(`/live/${encodeURIComponent(result.data.id)}`);
     setState({ busy: false, error: result.error });
   }
   const parts = { options, setup, change };
+  const canStart = isLoop ? included > 0 : ready(setup);
   return (
     <form className="setup-form" onSubmit={(e) => { e.preventDefault(); void start(); }}>
       <TypeChoice {...parts} />
       <div className="setup-pair">
         <LevelChoice {...parts} />
-        <PracticeFor roles={roles} {...role} />
+        <PracticeFor roles={roles} {...role} hideRound={isLoop} />
       </div>
-      <InterviewerChoice {...parts} />
-      <SourceChoice {...parts} prefilled={prefill.question} />
+      {isLoop ? (
+        <LoopRounds options={options} setup={setup} chosen={role.chosen} plan={loop.plan} onChange={loop.change} />
+      ) : (
+        <>
+          <InterviewerChoice {...parts} />
+          <SourceChoice {...parts} prefilled={prefill.question} />
+        </>
+      )}
       <Timing setup={setup} change={change} />
       <AnswerByChoice value={answerBy} stt={stt} change={change} />
       <InterviewerVoiceChoice value={interviewerVoice} tts={tts} change={change} />
       <p className="hint">{role.chosen ? ROLE_PRIVACY : GENERAL_PRIVACY}{answerBy !== 'typing' && ` ${VOICE_PRIVACY}`}</p>
       <div className="actions">
-        <button type="submit" className="button-primary" disabled={state.busy || !ready(setup)}>Start interview</button>
+        <button type="submit" className="button-primary" disabled={state.busy || !canStart} aria-describedby={isLoop && included === 0 ? 'loop-empty-hint' : undefined}>{isLoop ? 'Start loop' : 'Start interview'}</button>
+        {isLoop && included === 0 && loop.plan.rounds.length > 0 && <p id="loop-empty-hint" className="hint">Pick a type for at least one round.</p>}
         {state.error && <Refusal error={state.error} />}
       </div>
     </form>

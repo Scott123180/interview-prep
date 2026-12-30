@@ -37,6 +37,7 @@ describe('toEntry', () => {
       match: null,
       role: null,
       round: null,
+      loop: null,
     });
   });
 

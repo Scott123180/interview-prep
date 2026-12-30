@@ -17,6 +17,8 @@ const NORTHWIND = 'northwind-robotics-senior-em-autonomy-platform';
 const DESIGN = '2026-12-15-system-design-staff-engineer';
 /** The graded fixture coding round (021). */
 const CODING = '2026-12-16-coding-staff-engineer';
+/** The fixture full loop over the three graded rounds above (023, e2e/fixtures/library/loops/). */
+const LOOP = '2026-12-16-northwind-robotics-senior-em-autonomy-platform-loop';
 const CODING_SOLUTION = 'def twoPayments(payments, refund):\n    seen = {}\n    for j, x in enumerate(payments):\n        if refund - x in seen:\n            return [seen[refund - x], j]\n        seen[x] = j\n    return []\n';
 
 async function compareTwoAttempts(page: Page) {
@@ -189,4 +191,7 @@ export const subScreens: SubScreen[] = [
     await page.getByRole('tab', { name: 'Trends' }).click();
     await expect(page.getByRole('region', { name: 'Weakest rubric items' })).toBeVisible();
   } },
+  // M8: a full loop planned from the role's upcoming rounds, and the fixture loop's report with its debrief (023).
+  { id: 'practice-full-loop', path: `/practice?role=${NORTHWIND}&type=full-loop`, heading: 'Practice', prepare: (page) => expect(page.getByRole('region', { name: 'Rounds' }).getByRole('combobox', { name: 'Type' }).first()).toBeVisible() },
+  { id: 'loop-report', path: `/loops/${LOOP}`, heading: 'Northwind Robotics · Senior EM loop', prepare: (page) => expect(page.getByText(/^Loop signal \(practice estimate\)/)).toBeVisible() },
 ];
