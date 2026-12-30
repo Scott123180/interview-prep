@@ -80,7 +80,7 @@ do today.
 | 018 | company-research | Research agents (CLI with WebSearch and WebFetch), cited and dated briefs per role, values added to grading, persona from research, reported questions collected into a role collection marked unverified | role (Research tab) | done (suite 29.8 s) |
 | 019 | story-bank | STAR stories as files, coverage matrix, story candidates from the inbox, rehearse a story | story-bank | done (suite 32.6 s) |
 
-## M7 — System design and coding rounds · status: awaiting-review
+## M7 — System design and coding rounds · status: approved
 
 | # | Feature | Scope | Screens | Status |
 |---|---------|-------|---------|--------|
