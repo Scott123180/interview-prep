@@ -43,6 +43,14 @@ Give only what the text actually says. Each suggestion has a `kind` and a `quote
   at most four: a short `title`, then `situation`, `task`, `action` and `result` in the
   candidate's own words from the text (null when the text does not support that part), and
   `competencies`: ids from the competency list only (at most three). Never invent numbers or facts.
+- `offer`: only when the item is an offer letter or an email stating offer terms for the role.
+  One suggestion with what the text states, null for anything it does not: `levelName` (their
+  level name), `currency` (three letters, like USD), `base` (yearly base salary as a plain whole
+  number, 230000 not "$230k"), `bonusPercent` (target bonus as a percent of base, 10 for 10%),
+  `equityKind` (`rsu` or `options`), `equityValue` (the RSU grant's total value), `equityShares`
+  or `equityPercent` (options), `strike` (the option strike price), `vestingYears`, `cliffMonths`,
+  `signOn` (sign-on bonus), `teamName`, `teamSize`, and `decideBy` (the date to answer by, as
+  YYYY-MM-DD). Never compute, convert or guess a number the text does not state.
 - `note`: one short fact worth keeping on the role's timeline that fits no other kind (a
   preference of the hiring manager, compensation range, team size). At most two notes.
 

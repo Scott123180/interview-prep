@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { camelKeys, ExtractionAnswerSchema, INBOX_LIMITS, ItemFileSchema, KIND_FIELDS, snakeKeys } from './inbox.ts';
+import { camelKeys, ExtractionAnswerSchema, INBOX_LIMITS, ItemFileSchema, KIND_FIELDS, needsItemRole, snakeKeys } from './inbox.ts';
 import { AddItemRequestSchema } from './inboxApi.ts';
 
 const AT = '2026-12-21T10:00:00.000Z';
@@ -38,7 +38,7 @@ describe('ItemFileSchema', () => {
     [{ ...fileExample, source: 'email' }, 'source'],
     [{ ...fileExample, status: 'done' }, 'status'],
     [{ ...fileExample, suggestions: [{ ...fileExample.suggestions[0], state: 'maybe' }] }, 'suggestions.0.state'],
-    [{ ...fileExample, suggestions: [{ ...fileExample.suggestions[0], kind: 'offer' }] }, 'suggestions.0.kind'],
+    [{ ...fileExample, suggestions: [{ ...fileExample.suggestions[0], kind: 'salary' }] }, 'suggestions.0.kind'],
     [{ ...fileExample, suggestions: [{ ...fileExample.suggestions[0], quote: '' }] }, 'suggestions.0.quote'],
   ])('names the bad field %#', (data, path) => {
     expect(issuePath(ItemFileSchema.safeParse(data))).toBe(path);
@@ -123,5 +123,31 @@ describe('story candidates (019)', () => {
     expect(ExtractionAnswerSchema.parse({ summary: 'Review.', role: null, suggestions: [story] }).suggestions[0]).toMatchObject({ kind: 'story-candidate', competencies: ['ownership'] });
     expect(KIND_FIELDS['story-candidate'].safeParse({ ...story, competencies: ['a', 'b', 'c', 'd', 'e', 'f', 'g'] }).success).toBe(false);
     expect(KIND_FIELDS['story-candidate'].parse({ ...story, competencies: undefined }).competencies).toEqual([]);
+  });
+});
+
+describe('offer terms (024)', () => {
+  const offer = { kind: 'offer', quote: 'base salary of $230,000', base: 230000, bonusPercent: 10, equityKind: 'options', equityPercent: 0.08, strike: 4.1, decideBy: '2027-01-24' };
+
+  it('reads offer terms from the AI with absent fields as null', () => {
+    const read = ExtractionAnswerSchema.parse({ summary: 'Offer letter.', role: null, suggestions: [offer] }).suggestions[0];
+    expect(read).toMatchObject({ kind: 'offer', base: 230000, equityKind: 'options', signOn: null, levelName: null });
+  });
+
+  it('checks edits from the form with the offer rules, numbers given as text', () => {
+    expect(KIND_FIELDS.offer.parse({ base: '240,000', bonusPercent: '', decideBy: null })).toMatchObject({ base: 240000, bonusPercent: null });
+    expect(issuePath(KIND_FIELDS.offer.safeParse({ base: '-3' }))).toBe('base');
+    expect(issuePath(KIND_FIELDS.offer.safeParse({ equityKind: 'stock' }))).toBe('equityKind');
+  });
+
+  it('needs the item role, like the role kinds', () => {
+    expect(['offer', 'stage', 'note'].every((k) => needsItemRole(k as never))).toBe(true);
+    expect(['new-role', 'questions', 'story-candidate'].some((k) => needsItemRole(k as never))).toBe(false);
+  });
+
+  it('stores an offer suggestion with snake_case keys and reads it back', () => {
+    const stored = { id: 's5', state: 'pending', change: null, collection: null, ...offer };
+    const file = ItemFileSchema.parse({ ...fileExample, suggestions: [snakeKeys(stored)] });
+    expect(file.suggestions[0]).toMatchObject({ kind: 'offer', bonusPercent: 10, equityPercent: 0.08, teamName: null });
   });
 });

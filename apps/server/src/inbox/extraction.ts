@@ -1,4 +1,4 @@
-import { type AiSuggestion, type ExtractionAnswer, ExtractionAnswerSchema, findQuote as findPassage, INBOX_LIMITS, type InboxItem, type Role, type Suggestion } from '@interview-prep/shared';
+import { type AiSuggestion, type ExtractionAnswer, ExtractionAnswerSchema, findQuote as findPassage, hasTerms, INBOX_LIMITS, type InboxItem, type Role, type Suggestion } from '@interview-prep/shared';
 import type { AiRuntime, PromptLoader } from '../ai/index.ts';
 
 export const INBOX_PROMPT_ID = 'extraction/inbox-system';
@@ -68,6 +68,8 @@ export function checkAnswer(answer: ExtractionAnswer, text: string, roleSlugs: R
   for (const s of answer.suggestions) {
     if (s === null) { dropped += 1; continue; }
     if (s.kind === 'new-role' && role) continue;
+    // Offer terms that state nothing could never be applied.
+    if (s.kind === 'offer' && !hasTerms(s)) { dropped += 1; continue; }
     const result = checked(withKnownCompetencies(s, competencyIds), text);
     dropped += result.dropped;
     if (result.suggestion) kept.push(result.suggestion);

@@ -58,6 +58,13 @@ describe('checkAnswer', () => {
     expect(checked.dropped).toBe(1);
   });
 
+  it('drops offer terms that state nothing and counts them (024)', () => {
+    const empty = { kind: 'offer', quote: 'screening stage', levelName: null, currency: null, base: null, bonusPercent: null, equityKind: null, equityValue: null, equityShares: null, equityPercent: null, strike: null, vestingYears: null, cliffMonths: null, signOn: null, teamName: null, teamSize: null, decideBy: null } as const;
+    const checked = checkAnswer(answer([empty, { ...empty, base: 230000 }]), TEXT, ROLES, 1);
+    expect(checked.suggestions.map((s) => s.kind)).toEqual(['offer']);
+    expect(checked.dropped).toBe(1);
+  });
+
   it('numbers ids after the ones the item already has', () => {
     const checked = checkAnswer(answer([{ kind: 'stage', quote: 'screening stage', stage: 'screening' }]), TEXT, ROLES, 4);
     expect(checked.suggestions[0]!.id).toBe('s4');

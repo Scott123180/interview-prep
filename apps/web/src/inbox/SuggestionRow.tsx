@@ -1,4 +1,4 @@
-import { isRoleKind, type InboxItem, type Suggestion } from '@interview-prep/shared';
+import { needsItemRole, type InboxItem, type Suggestion } from '@interview-prep/shared';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import type { Act } from './actions.ts';
@@ -22,7 +22,7 @@ export function SuggestionRow({ item, suggestion: s, busy, act, primary }: Props
   const [editing, setEditing] = useState(false);
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
   const sentence = suggestionSentence(s);
-  const needsRole = isRoleKind(s.kind) && item.role === null;
+  const needsRole = needsItemRole(s.kind) && item.role === null;
   async function apply(edit?: Record<string, unknown>) {
     const error = await act(() => applySuggestion(item.id, s.id, edit), s.kind === 'new-role' ? `Created role: ${sentence.replace(/^New role: /, '')}.` : `Applied: ${sentence}.`);
     setServerErrors(error?.code === 'validation_failed' ? fieldErrors(error.fields) : {});
@@ -51,6 +51,7 @@ export function SuggestionRow({ item, suggestion: s, busy, act, primary }: Props
         <div className="actions">
           <span className="suggestion-outcome">Applied</span>
           {s.kind === 'story-candidate' && <Link to="/story-bank">Open in Story bank</Link>}
+          {s.kind === 'offer' && <Link to="/offers">Open in Offers</Link>}
           {s.change && <button type="button" className="button-ghost" disabled={busy} aria-label={`Undo ${sentence}`} onClick={() => void act(() => undoChange(s.change!), `Undid: ${sentence}.`)}>Undo</button>}
         </div>
       )}

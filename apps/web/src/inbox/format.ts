@@ -1,4 +1,4 @@
-import { type AiUsedInfo, type InboxItem, PROVIDER_LABELS, STAGE_LABELS, type Suggestion } from '@interview-prep/shared';
+import { type AiUsedInfo, formatAmount, type InboxItem, PROVIDER_LABELS, STAGE_LABELS, type Suggestion } from '@interview-prep/shared';
 
 /** `2027-01-06` → "Jan 6" (", 2027" when not `currentYear`). */
 export function dayLabel(day: string, currentYear = new Date().getFullYear()): string {
@@ -27,7 +27,21 @@ export function suggestionSentence(s: Suggestion, currentYear?: number): string 
       return `Add note: ${s.text}`;
     case 'story-candidate':
       return `Story: ${s.title}${s.competencies.length > 0 ? ` (${s.competencies.join(', ')})` : ''}`;
+    case 'offer':
+      return offerSentence(s, currentYear);
   }
+}
+
+/** "Offer terms: base 230,000 · bonus 10% · 0.08% options · decide by Jan 24" (contracts/ui.md, 024). */
+function offerSentence(s: Extract<Suggestion, { kind: 'offer' }>, currentYear?: number): string {
+  const equity = s.equityKind === 'rsu' && s.equityValue !== null ? `${formatAmount(s.equityValue)} RSU`
+    : s.equityKind === 'options' && s.equityPercent !== null ? `${s.equityPercent}% options`
+      : s.equityKind === 'options' && s.equityShares !== null ? `${formatAmount(s.equityShares)} options` : null;
+  const parts = [
+    s.base !== null ? `base ${formatAmount(s.base)}` : null, s.bonusPercent !== null ? `bonus ${s.bonusPercent}%` : null, equity,
+    s.signOn !== null ? `sign-on ${formatAmount(s.signOn)}` : null, s.decideBy !== null ? `decide by ${dayLabel(s.decideBy, currentYear)}` : null,
+  ].filter((p) => p !== null);
+  return parts.length === 0 ? 'Offer terms' : `Offer terms: ${parts.join(' · ')}`;
 }
 
 const SOURCES: Record<InboxItem['source'], string> = { paste: 'Pasted', drop: 'Dropped file', watch: 'Watch folder' };

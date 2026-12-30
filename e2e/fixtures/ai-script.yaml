@@ -23,6 +23,11 @@ conversation:
     - cases:
         - when: ""
           reply: "Start from your own answer: what did the data show? Outline it in three points, then say it out loud."
+  # Offers and negotiation (024): the coach steps into the recruiter's role for the role-play.
+  coach/offers:
+    - cases:
+        - when: ""
+          reply: "(As the Ferrous Pay recruiter) Thanks for calling. We're excited to have you. What's on your mind about the offer?"
   interviewer/system:
     - "Hello, thanks for making the time. Tell me about a time you strongly disagreed with someone at work."
     - "[[FOLLOW_UP]] What would you do differently next time?"

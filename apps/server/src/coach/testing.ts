@@ -1,4 +1,4 @@
-import { ON_TRACK_SCHEDULE, type FeedbackReport, type InboxItem, type ItemView, type PlanBody, type RoleDetail, type SessionView } from '@interview-prep/shared';
+import { ON_TRACK_SCHEDULE, type FeedbackReport, type InboxItem, type ItemView, type OfferView, type PlanBody, type RoleDetail, type SessionView } from '@interview-prep/shared';
 import type { ContextInput } from './context.ts';
 
 /** Test-only builders for the coach's context data. */
@@ -74,4 +74,17 @@ export const ALL_OFF = { plan: false, roles: null, sessions: false, inbox: false
 
 export function contextInput(extra: Partial<ContextInput> = {}): ContextInput {
   return { mode: 'ask', sources: { plan: true, roles: ['northwind'], sessions: true, inbox: false, stories: false }, subject: null, plan: { body: PLAN_BODY, today: '2026-12-29', options: [] }, roles: [roleDetail('northwind', 'Northwind Robotics')], sessions: [], inbox: [], ...extra };
+}
+
+/** An open offer as the offers view gives it (024): Ferrous Pay at EM, below the role's Senior EM. */
+export function offerView(extra: Partial<OfferView['offer']> = {}, view: Partial<OfferView> = {}): OfferView {
+  return {
+    offer: {
+      slug: 'ferrous', file: '/lib/offers/ferrous.yaml', role: 'ferrous', levelName: 'EM II', level: 'em', currency: 'USD', base: 230000, bonusPercent: 10,
+      equity: { kind: 'options', shares: null, percent: 0.08, strike: 4.1, years: 4, cliffMonths: 12 }, signOn: null, team: { name: 'Payments core', size: 9 }, teamMatch: false,
+      work: 'hybrid', decideBy: '2027-01-24', status: 'open', notes: null, source: 'typed', sourceRef: null, created: null, updated: null, ...extra,
+    },
+    role: { slug: 'ferrous', company: 'Ferrous Pay', title: 'EM, Payments', track: 'em', levelName: 'EM II', level: { id: 'senior_em', name: 'Senior EM' }, archived: false },
+    head: 'Ferrous Pay · EM II', levelName: 'EM', askedFor: 'Senior EM', yearOne: { cash: 253000, options: true, rsu: 'none' }, daysLeft: 6, warnings: [], ...view,
+  };
 }

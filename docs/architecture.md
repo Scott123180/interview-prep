@@ -21,7 +21,7 @@ interview-prep/
 ```
 
 The user's own library defaults to `~/InterviewPrep` and has the same folder layout as
-`content/`, plus `roles/`, `inbox/`, `plans/`, `sessions/`, `stories/`, `collections/` and `loops/` (see the
+`content/`, plus `roles/`, `inbox/`, `plans/`, `sessions/`, `stories/`, `collections/`, `loops/` and `offers/` (see the
 wireframes README). The app merges built-in and user content. A user file whose id matches a
 built-in file overrides it.
 
@@ -550,6 +550,35 @@ with a timeout, a temporary directory and no network, decided in the M7 spec.
 - **Web.** `apps/web/src/practice/LoopRounds.tsx` (the Rounds section), `LoopEnding.tsx` (the
   between-rounds panel), `apps/web/src/loops/LoopScreen.tsx` (`/loops/:id`). Contracts:
   `specs/023-full-loop/contracts/`.
+
+## Offers (feature 024)
+
+- **Files.** One offer per role, `offers/<role-slug>.yaml` (`OfferFileSchema` in
+  `packages/shared/src/offers.ts`: level name, level on your scale, currency, base, bonus percent,
+  RSU or options equity with vesting, sign-on, team, team match, where you work, decide-by,
+  status, notes, source `typed` or `inbox`), and `offers/priorities.yaml` for "What matters to
+  you". Nothing else is stored: no market data and no currency conversion (D-006).
+- **Pure rules in shared.** `yearOne()` (base + target bonus + sign-on + the first year's RSU vest
+  when the cliff is at most 12 months; options are never valued), `equityText()`, `levelBelow()`
+  and `negotiationSteps()` (deadline-ordered steps: more time, counter on level or on the package,
+  team-match questions) are computed in code, never by the AI.
+- **Server.** `apps/server/src/offers/` (`file.ts` reads and writes atomically through one queue;
+  `service.ts` builds the view from the files and the roles, saves, deletes, sets the status,
+  applies inbox terms and restores them on Undo). Routes: `GET /api/offers`,
+  `GET|PUT|DELETE /api/offers/:role`, `PUT /api/offers/:role/status`, `PUT /api/priorities`.
+- **Inbox.** Extraction gains an `offer` suggestion kind (`OfferTermsSchema`); Apply writes the
+  item's role's offer (409 `no_role` without one) and logs the earlier file text, so Undo restores
+  it byte for byte while the offer is unchanged since (409 `changed_since` otherwise).
+- **Coach.** A new mode `offers` ("Offers and negotiation", prompt `prompts/coach/offers.md`, the
+  existing `coach` job) with an optional `{ kind: 'offer' }` subject and a new context source
+  "Offers and priorities" (on by default only in this mode, 4,000 characters). Role-play is an
+  ordinary coach conversation: the coach plays the recruiter until you say "feedback" (D-393).
+- **Privacy.** Offer terms stay in the library. They are sent only to the coach provider when the
+  offers source is on, and to the extraction provider when you press Extract on an offer letter;
+  never to research. The Offers screen, the offer form and the coach context panel say so.
+- **Web.** `apps/web/src/offers/` (`OffersScreen` at `/offers`, `OfferTable`, `PrioritiesCard`,
+  `NegotiationCard`, `OfferFormScreen` at `/offers/:role/edit`); the Roles board links to it with
+  "Compare offers". Contracts: `specs/024-offers/contracts/`.
 
 ## Testing setup (constitution II and III)
 

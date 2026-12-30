@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   COACH_LIMITS,
+  COACH_MODE_LABELS,
+  CoachHomeSchema,
+  CONTEXT_PARTS,
   CoachEventSchema,
   CoachFrontMatterSchema,
   CoachProposalBlockSchema,
@@ -79,7 +82,7 @@ describe('CoachFrontMatterSchema', () => {
   });
 
   it('names a bad mode or sources', () => {
-    expect(paths(CoachFrontMatterSchema, { ...front, mode: 'offers' })).toEqual(['mode']);
+    expect(paths(CoachFrontMatterSchema, { ...front, mode: 'negotiate' })).toEqual(['mode']);
     expect(paths(CoachFrontMatterSchema, { ...front, sources: { plan: 'yes', roles: null, sessions: true, inbox: false, stories: false } })).toEqual(['sources.plan']);
   });
 });
@@ -101,5 +104,28 @@ describe('requests', () => {
 describe('CoachEventSchema', () => {
   it('reads a text event', () => {
     expect(CoachEventSchema.parse({ type: 'text', text: 'Hi' })).toEqual({ type: 'text', text: 'Hi' });
+  });
+});
+
+describe('the Offers and negotiation mode (024)', () => {
+  it('is a mode with its label, and turns on only the offers source by default', () => {
+    expect(COACH_MODE_LABELS.offers).toBe('Offers and negotiation');
+    expect(defaultSources('offers', { activeRoles: ['a'] })).toEqual({ plan: false, roles: null, sessions: false, inbox: false, stories: false, offers: true });
+  });
+
+  it('leaves the offers source off in every other mode and in older files', () => {
+    for (const mode of ['ask', 'check-in', 'debrief', 'prep'] as const) expect(defaultSources(mode, { activeRoles: [] }).offers ?? false).toBe(false);
+    expect(CoachFrontMatterSchema.parse(front).sources.offers ?? false).toBe(false);
+    expect(sourcesOn({ plan: false, roles: null, sessions: false, inbox: false, stories: false, offers: true })).toBe(true);
+  });
+
+  it('reads an offer subject and the offer in the front matter', () => {
+    expect(CoachStartSchema.parse({ mode: 'offers', subject: { kind: 'offer', id: 'ferrous' }, sources: defaultSources('offers', { activeRoles: [] }), message: 'Hi' }).subject).toEqual({ kind: 'offer', id: 'ferrous' });
+    expect(CoachFrontMatterSchema.parse({ ...front, mode: 'offers', session: undefined, offer: 'ferrous' }).offer).toBe('ferrous');
+  });
+
+  it('lists the offers part of the context and open offers on the coach home', () => {
+    expect(CONTEXT_PARTS).toContain('offers');
+    expect(CoachHomeSchema.parse({ library: true, coach: front.ai, hasPlan: false, conversations: [], roles: [], sessions: [] }).offers).toEqual([]);
   });
 });

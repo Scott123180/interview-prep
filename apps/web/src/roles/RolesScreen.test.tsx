@@ -45,6 +45,7 @@ describe('Roles screen: the board', () => {
     expect(lane('Closed')).toHaveTextContent('Lesson: Practice design deep dives.');
     expect(within(lane('Offer')).getByText('None yet')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Add role' })).toHaveAttribute('href', '/roles/new');
+    expect(screen.getByRole('link', { name: 'Compare offers' })).toHaveAttribute('href', '/offers');
   });
 
   it('invites the first role, names unreadable files and shows a status passed in', async () => {

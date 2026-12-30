@@ -7,7 +7,7 @@ export const AI = { provider: 'fake' as const, model: 'fake-model', effort: 'med
 
 export function coachHome(extra: Partial<CoachHome> = {}): CoachHome {
   return {
-    library: true, coach: AI, hasPlan: true, conversations: [], roles: [{ slug: 'northwind', name: 'Northwind Robotics · Senior EM' }],
+    library: true, coach: AI, hasPlan: true, conversations: [], offers: [], roles: [{ slug: 'northwind', name: 'Northwind Robotics · Senior EM' }],
     sessions: [{ id: '2026-12-09-behavioral-hiring-manager', label: 'Behavioral mock — Dec 9, 2026', role: 'northwind' }], ...extra,
   };
 }

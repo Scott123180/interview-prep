@@ -22,12 +22,13 @@ describe('Coach', () => {
     const { user } = open();
     const modes = await screen.findByRole('radiogroup', { name: 'Mode' });
     expect(screen.getByRole('heading', { level: 1, name: 'Coach' })).toBeInTheDocument();
-    expect(within(modes).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Ask anything', 'Weekly check-in', 'Debrief a session', 'Prep a question']);
+    expect(within(modes).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Ask anything', 'Weekly check-in', 'Debrief a session', 'Prep a question', 'Offers and negotiation']);
     expect(within(modes).getByRole('radio', { name: 'Ask anything' })).toHaveAttribute('aria-checked', 'true');
     const panel = screen.getByRole('complementary', { name: 'The coach can see' });
     expect(within(panel).getByRole('checkbox', { name: 'Prep plan' })).toBeChecked();
     expect(within(panel).getByRole('checkbox', { name: 'Inbox items' })).not.toBeChecked();
     expect(within(panel).getByRole('checkbox', { name: 'Story bank' })).toBeChecked();
+    expect(within(panel).getByRole('checkbox', { name: 'Offers and priorities' })).not.toBeChecked();
     expect(within(within(panel).getByRole('group', { name: 'Which roles' })).getByRole('checkbox', { name: 'Northwind Robotics · Senior EM' })).toBeChecked();
     expect(await within(panel).findByText('Sent with your next message: prep plan (week 1 of 2).')).toBeInTheDocument();
     expect(within(panel).getByText('See exactly what is sent')).toBeInTheDocument();
@@ -161,6 +162,28 @@ describe('Coach', () => {
     api(undefined, coachHome({ library: false }));
     open();
     expect(await screen.findByText(/Choose a library folder in Settings first/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Message the coach')).toBeDisabled();
+  });
+
+  it('opens the Offers and negotiation mode about an offer with the role-play starter and the offers source on (024)', async () => {
+    const calls = api((call) => (call.url === '/api/coach/conversations' ? { lines: [{ type: 'done', conversation: conversation({ mode: 'offers' }) }] } : undefined), coachHome({ offers: [{ slug: 'ferrous', label: 'Ferrous Pay · EM II' }] }));
+    const { user } = open('/coach?mode=offers&offer=ferrous&from=roleplay');
+    expect(await screen.findByText('Offer: Ferrous Pay · EM II')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Offers and negotiation' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByLabelText('Message the coach')).toHaveValue("Let's role-play my call with the Ferrous Pay recruiter. You play the recruiter; I'll open with my counter. Stay in character until I say \"feedback\".");
+    const panel = screen.getByRole('complementary', { name: 'The coach can see' });
+    expect(within(panel).getByRole('checkbox', { name: 'Offers and priorities' })).toBeChecked();
+    expect(within(panel).getByRole('checkbox', { name: 'Prep plan' })).not.toBeChecked();
+    expect(within(panel).getByText('Offer terms go to the fake provider with your next message.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    expect(calls.find((c) => c.url === '/api/coach/conversations')!.body).toMatchObject({ mode: 'offers', subject: { kind: 'offer', id: 'ferrous' }, sources: { offers: true } });
+  });
+
+  it('says when the offer a conversation is about was deleted, and disables sending (024)', async () => {
+    const view = conversation({ mode: 'offers', subject: { kind: 'offer', id: 'ferrous', label: 'ferrous', missing: true } });
+    api((call) => (call.method === 'GET' && call.url === `/api/coach/conversations/${view.id}` ? { body: view } : undefined));
+    open(`/coach/${view.id}`);
+    expect(await screen.findByText('This offer was deleted.')).toBeInTheDocument();
     expect(screen.getByLabelText('Message the coach')).toBeDisabled();
   });
 });
