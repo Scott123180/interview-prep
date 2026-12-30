@@ -27,7 +27,7 @@ layers:
     summary: Pitch and "why Kestrel" for the recruiter screen.
     rounds:
       - name: Recruiter screen
-        date: 2026-12-23
+        date: 2027-01-06
 weeks:
   - theme: Pitch and core stories
     items:
@@ -49,7 +49,7 @@ weeks:
         day: wed
         category: behavioral
         round: Recruiter screen
-        reason: The screen is in two days.
+        reason: The screen is the first round on your calendar; start the pitch early.
       - id: i3
         title: "Design mock: fleet telemetry pipeline"
         layer: northwind-robotics-senior-em-autonomy-platform
