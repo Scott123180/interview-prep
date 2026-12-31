@@ -20,6 +20,7 @@ function view(extra: Partial<TrendsView> = {}): TrendsView {
     ],
     delivery: { answers: 6, averageSeconds: 220, fillersPerMinute: 4.1, previousFillersPerMinute: 6.8, fillersChange: 'down', wpm: 152, previousWpm: 150, paceChange: 'steady' },
     start: null,
+    solo: null,
     ...extra,
   };
 }
@@ -122,5 +123,13 @@ describe('TrendsPanel: states', () => {
     open({ status: 500, body: { error: { code: 'internal_error', message: 'Something went wrong.' } } });
     expect(screen.getByText('Loading your trends…')).toBeInTheDocument();
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong.');
+  });
+  it('shows the solo coding card once there are solo attempts (036)', async () => {
+    open({ body: view({ solo: { attempts: 3, solved: 2, byPattern: [{ id: 'graphs', name: 'Graphs', solved: 2 }], firstSubmitRate: 0.5, medianSolveMs: 845_000, hintsPerSolve: 1 } }) });
+    const card = await screen.findByRole('region', { name: 'Solo coding' });
+    expect(card).toHaveTextContent('2 of 3 attempts solved');
+    expect(card).toHaveTextContent('50%');
+    expect(card).toHaveTextContent('14:05');
+    expect(within(card).getByRole('list', { name: 'Solved by pattern' })).toHaveTextContent('Graphs: 2 solved');
   });
 });

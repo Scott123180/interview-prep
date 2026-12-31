@@ -1,4 +1,4 @@
-import { COACH_CHATS_TYPE, type HistoryEntry, type HistoryOptions, type Named, type ReportSummary, type SessionStatus } from '@interview-prep/shared';
+import { COACH_CHATS_TYPE, type HistoryEntry, type HistoryOptions, type Named, type ReportSummary, type SessionStatus, SOLO_CODING_TYPE, SOLO_TYPE_NAME, type SoloSummary, soloResult } from '@interview-prep/shared';
 import type { ContentSnapshot } from '../content/index.ts';
 import type { FeedbackRead } from '../feedback/index.ts';
 import { localDay } from './filter.ts';
@@ -19,14 +19,27 @@ type FrontMatter = ValidSession['read']['record']['frontMatter'];
 
 const named = (id: string, name: string | undefined): Named => ({ id, name: name ?? id });
 
+/** A solo attempt has no interviewer (036). */
+const NO_PERSONA: Named = { id: '', name: 'No interviewer' };
+const typeName = (id: string, snapshot: ContentSnapshot) => (id === SOLO_CODING_TYPE ? SOLO_TYPE_NAME : snapshot.taxonomy.categories.find((c) => c.id === id)?.name);
+
 /** Display names from the current content; the id when one is gone (FR-005). */
 export function labelsOf(fm: FrontMatter, snapshot: ContentSnapshot): Pick<HistoryEntry, 'type' | 'level' | 'persona'> {
   const levels = [...snapshot.scale.tracks.em.levels, ...snapshot.scale.tracks.ic.levels];
   return {
-    type: named(fm.type, snapshot.taxonomy.categories.find((c) => c.id === fm.type)?.name),
+    type: named(fm.type, typeName(fm.type, snapshot)),
     level: named(fm.level, levels.find((l) => l.id === fm.level)?.name),
-    persona: named(fm.persona, snapshot.personas.find((p) => p.id === fm.persona)?.name),
+    persona: fm.persona === undefined ? NO_PERSONA : named(fm.persona, snapshot.personas.find((p) => p.id === fm.persona)?.name),
   };
+}
+
+/** A solo attempt's problem title and result (036, FR-046); null for interviews. */
+export function soloSummaryOf(session: ValidSession, snapshot: ContentSnapshot): SoloSummary | null {
+  const fm = session.read.record.frontMatter;
+  if (!fm.solo) return null;
+  const solo = fm.solo;
+  const question = fm.questions[0] ?? '';
+  return { problem: snapshot.questionsById.get(question)?.title ?? question, result: soloResult(solo), language: solo.solved?.language ?? solo.language, timeMs: solo.solved?.at_ms ?? solo.time_ms, hints: solo.hints.length };
 }
 
 export function reportSummary(report: FeedbackRead | undefined): ReportSummary {
@@ -34,8 +47,9 @@ export function reportSummary(report: FeedbackRead | undefined): ReportSummary {
   return report.ok ? { state: 'ready', signal: report.report.signal } : { state: 'invalid', signal: null };
 }
 
-/** A file still marked active is running only if the practice service holds it (else interrupted). */
+/** A file still marked active is running only if the practice service holds it (else interrupted). A solo attempt is never running: solved or not (D-559). */
 export function statusOf(fm: FrontMatter, running: (id: string) => boolean): SessionStatus {
+  if (fm.solo) return fm.solo.solved ? 'completed' : 'ended-early';
   if (fm.status !== 'active') return fm.status;
   return running(fm.id) ? 'active' : 'interrupted';
 }
@@ -60,6 +74,7 @@ export function toEntry(session: ValidSession, ctx: RecordContext): HistoryEntry
     loop: fm.loop ?? null,
     planWeek: (ctx.plan ?? NO_PLAN).weekOf(localDay(fm.started)),
     planItems: (ctx.plan ?? NO_PLAN).itemsOf(session.id),
+    solo: soloSummaryOf(session, ctx.snapshot),
   };
 }
 
@@ -84,11 +99,12 @@ export function listOptions(sessions: readonly ValidSession[], snapshot: Content
   const subcategories = new Set(sessions.flatMap((s) => [...subcategoriesOf(s, snapshot)]));
   const categories = snapshot.taxonomy.categories;
   const known = categories.filter((c) => types.has(c.id)).map((c) => ({ id: c.id, name: c.name }));
-  const unknown = [...types].filter((id) => !categories.some((c) => c.id === id)).sort().map((id) => named(id, undefined));
-  const personaIds = [...new Set(fms.map((fm) => fm.persona))];
+  const solo = types.has(SOLO_CODING_TYPE) ? [{ id: SOLO_CODING_TYPE, name: SOLO_TYPE_NAME }] : [];
+  const unknown = [...types].filter((id) => id !== SOLO_CODING_TYPE && !categories.some((c) => c.id === id)).sort().map((id) => named(id, undefined));
+  const personaIds = [...new Set(fms.flatMap((fm) => (fm.persona === undefined ? [] : [fm.persona])))];
   const roleIds = [...new Set(fms.flatMap((fm) => (fm.role === undefined ? [] : [fm.role])))];
   return {
-    types: [...known, ...unknown, ...(hasChats ? [COACH_CHATS_OPTION] : [])],
+    types: [...known, ...solo, ...unknown, ...(hasChats ? [COACH_CHATS_OPTION] : [])],
     subcategories: categories.flatMap((c) => c.subcategories.filter((s) => subcategories.has(s.id)).map((s) => ({ id: s.id, name: s.name, type: c.id }))),
     personas: personaIds.map((id) => named(id, snapshot.personas.find((p) => p.id === id)?.name)).sort((a, b) => a.name.localeCompare(b.name)),
     roles: roleIds.map((id) => named(id, roleNames.get(id))).sort((a, b) => a.name.localeCompare(b.name)),

@@ -43,6 +43,8 @@ import { createTrendsService } from './trends/index.ts';
 import { createLoopService } from './loops/index.ts';
 import { loopRoutes } from './routes/loops.ts';
 import { trendsRoutes } from './routes/trends.ts';
+import { createSoloService } from './solo/index.ts';
+import { soloRoutes } from './routes/solo.ts';
 import { createCoachService } from './coach/index.ts';
 import { coachRoutes } from './routes/coach.ts';
 import type { SttRuntime } from './stt/index.ts';
@@ -147,6 +149,12 @@ export function createApp(deps: AppDeps): Hono {
   const picks = createPickService({ content: deps.content, ai: deps.ai, plans, roles, history, stories, now: planNow });
   app.route('/api', pickRoutes(picks));
   app.route('/api', trendsRoutes(createTrendsService({ content: deps.content, history, plans })));
+  // Solo coding (036): attempts are session files; the plan's target level drives "Only my level".
+  const targetLevel = async () => {
+    const intake = (await plans.intake()).intake;
+    return intake?.targetLevels.ic ?? intake?.targetLevels.em;
+  };
+  app.route('/api', soloRoutes(createSoloService({ content: deps.content, history, targetLevel, runner: () => runner, ai: deps.ai, now: deps.practice?.now })));
   const coach = createCoachService({ content: deps.content, ai: deps.ai, plans, roles, history, feedback, inbox, stories, offers, now: deps.coach?.now ?? planNow });
   app.route('/api', coachRoutes(coach));
   app.route('/api', todayRoutes(createTodayService({ plans, roles, history, inbox, coach })));

@@ -43,16 +43,18 @@ describe('Live coding round (021)', () => {
   it('shows the problem, examples, constraints, hints, phases, the editor with the starter code and the interviewer', async () => {
     api();
     open();
-    expect(await screen.findByText('Phase: Clarify')).toBeInTheDocument();
-    const problem = screen.getByRole('region', { name: /Find two payments/ });
+    const phases = await screen.findByRole('group', { name: 'Phases' });
+    expect(within(phases).getAllByRole('button').map((b) => b.textContent)).toEqual(['Clarify 1:00 / 5:00', 'Approach 5m', 'Code 20m']);
+    const problem = screen.getByRole('region', { name: 'Problem' });
     expect(within(problem).getByText('easy')).toBeInTheDocument();
     expect(within(problem).getByText('twoPayments([1250, 399, 5000, 850, 2100], 2100) → [0, 3]')).toBeInTheDocument();
     expect(within(problem).getByText('0 ≤ n ≤ 10⁵')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Reveal hint 1 of 3' })).toBeEnabled();
+    expect(screen.getByRole('tab', { name: 'Hints 0 of 3' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Clarify, current, 1:00 of 5:00' })).toHaveAttribute('aria-current', 'step');
+    expect(screen.getByRole('combobox', { name: 'Phase' })).toHaveValue('clarify');
     expect(screen.getByRole('textbox', { name: 'Code editor, Python' })).toHaveValue('def twoPayments(payments, refund):\n    return []\n');
-    expect(screen.getByText('Tab indents. Press Escape, then Tab, to leave the editor.')).toBeInTheDocument();
-    expect(within(screen.getByRole('region', { name: 'Tests' })).getByText('Not run yet')).toBeInTheDocument();
+    expect(screen.getByText(/Tab indents. Press Escape, then Tab, to leave the editor./)).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Test results' })).getByText('Not run yet')).toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: 'Interviewer' })).getByText(q1.text)).toBeInTheDocument();
   });
 
@@ -72,7 +74,7 @@ describe('Live coding round (021)', () => {
     expect(calls.find((c) => c.url.endsWith('/code'))?.body).toEqual({ language: 'python', code: 'def twoPayments(p, r):\n    return [0, 3]\n' });
     await user.click(screen.getByRole('button', { name: 'Run tests' }));
     expect(ran[0]?.body).toEqual({ mode: 'run', language: 'python', code: 'def twoPayments(p, r):\n    return [0, 3]\n' });
-    const tests = screen.getByRole('region', { name: 'Tests' });
+    const tests = screen.getByRole('region', { name: 'Test results' });
     expect(await within(tests).findByText('Run: 1 of 1 examples passed')).toBeInTheDocument();
     expect(within(tests).getByText('Pass')).toBeInTheDocument();
     await user.selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'typescript');
@@ -84,7 +86,7 @@ describe('Live coding round (021)', () => {
     const failing = { ...passingRun, mode: 'submit' as const, status: 'timeout' as const, message: 'Stopped after 5 s: your code took too long.', passed: 0, hidden: { passed: 0, total: 4 }, tests: [{ ...passingRun.tests[0]!, passed: false, actual: null, error: null }] };
     api({ get: { ...asking, coding: { ...codingView, lastRun: failing } } });
     open();
-    const tests = await screen.findByRole('region', { name: 'Tests' });
+    const tests = await screen.findByRole('region', { name: 'Test results' });
     expect(within(tests).getByText('Submit: Stopped after 5 s: your code took too long. · 0 of 1 visible tests passed · hidden tests: 0 of 4 passed')).toBeInTheDocument();
     expect(within(tests).getByText('Fail')).toBeInTheDocument();
     expect(within(tests).getByText('nothing')).toBeInTheDocument();
@@ -146,7 +148,8 @@ describe('Live coding round (021)', () => {
     const shown = { rung: 1, atMs: 90_000, text: 'For each payment, which other amount completes the refund?', source: 'prepared' as const };
     api({ other: (call) => (call.url.endsWith('/hints') ? { body: { hint: shown, note: null, session: { ...asking, coding: { ...codingView, hints: [shown] } } } } : undefined) });
     const { user } = open();
-    await user.click(await screen.findByRole('button', { name: 'Reveal hint 1 of 3' }));
+    await user.click(await screen.findByRole('tab', { name: /^Hints/ }));
+    await user.click(screen.getByRole('button', { name: 'Reveal hint 1 of 3' }));
     expect(await screen.findByText(shown.text)).toBeInTheDocument();
     expect(screen.getByText('Hint 1 · 1:30')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reveal hint 2 of 3' })).toBeInTheDocument();
@@ -157,10 +160,11 @@ describe('Live coding round (021)', () => {
     const shown = { rung: 1, atMs: 12_000, text: 'Think about a map.', source: 'prepared' as const };
     api({ other: (call) => (call.url.endsWith('/hints') ? { body: { hint: shown, note: null, session: { ...asking, coding: { ...codingView, hints: [shown] } } } } : undefined) });
     const { user } = open(userEvent.setup({ advanceTimers: vi.advanceTimersByTime }));
-    await screen.findByText('Phase: Clarify');
+    await screen.findByRole('group', { name: 'Phases' });
     await screen.findByRole('textbox', { name: 'Code editor, Python' }); // the editor chunk loads first
     await act(async () => void vi.advanceTimersByTime(12_000));
     expect(screen.getByText(/^Silent 0:1\d$/)).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: /^Hints/ }));
     await user.click(screen.getByRole('button', { name: 'Reveal hint 1 of 3' }));
     await screen.findByText('Think about a map.');
     expect(screen.queryByText(/^Silent/)).toBeNull();
@@ -171,7 +175,7 @@ describe('Live coding round (021)', () => {
     const nudged = { ...asking, transcript: [q1, { speaker: 'interviewer', kind: 'follow-up', question: 1, text: 'What are you thinking right now?' } as const] };
     const { calls } = api({ other: (call) => (call.url.endsWith('/nudge') ? { body: nudged } : undefined) });
     open(userEvent.setup({ advanceTimers: vi.advanceTimersByTime }));
-    await screen.findByText('Phase: Clarify');
+    await screen.findByRole('group', { name: 'Phases' });
     await screen.findByRole('textbox', { name: 'Code editor, Python' }); // the editor chunk loads first
     await act(async () => void vi.advanceTimersByTime(12_000));
     expect(screen.getByText(/^Silent 0:1\d$/)).toBeInTheDocument();
@@ -186,9 +190,106 @@ describe('the problem statement (021)', () => {
   it('shows fenced code in the statement as a code block, not as backticks', async () => {
     api({ get: { ...asking, coding: { ...codingView, problem: { ...codingView.problem!, statement: 'Find them.\n\n```\nf([1, 2]) -> 3\n```\n\nThen make it fast.' } } } });
     open();
-    const problem = await screen.findByRole('region', { name: /Find two payments/ });
+    const problem = await screen.findByRole('region', { name: 'Problem' });
     expect(within(problem).getByText('f([1, 2]) -> 3').tagName).toBe('PRE');
     expect(within(problem).getByText('Then make it fast.')).toBeInTheDocument();
     expect(problem).not.toHaveTextContent('```');
+  });
+});
+
+describe('the one-window workspace (036)', () => {
+  it('docks the interviewer under the problem with one answer input, and opens the transcript tab', async () => {
+    api();
+    const { user } = open();
+    const dock = await screen.findByRole('region', { name: 'Interviewer' });
+    expect(within(dock).getByText(q1.text)).toBeInTheDocument();
+    expect(within(dock).getByRole('group', { name: 'Answer by' })).toBeInTheDocument();
+    expect(within(dock).getAllByRole('textbox')).toHaveLength(1);
+    await user.click(within(dock).getByRole('button', { name: 'Transcript' }));
+    expect(screen.getByRole('tab', { name: 'Transcript' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('resizes the panes with the keyboard and resets on double-click, keeping the sizes', async () => {
+    localStorage.clear();
+    api();
+    const { user } = open();
+    const bar = await screen.findByRole('separator', { name: 'Resize problem and code' });
+    expect(bar).toHaveAttribute('aria-valuenow', '38');
+    bar.focus();
+    await user.keyboard('{ArrowRight}');
+    expect(bar).toHaveAttribute('aria-valuenow', '43');
+    await user.keyboard('{End}');
+    expect(bar).toHaveAttribute('aria-valuenow', '60');
+    expect(JSON.parse(localStorage.getItem('interview-prep.workspace.round')!)).toMatchObject({ problem: 60 });
+    await user.dblClick(bar);
+    expect(bar).toHaveAttribute('aria-valuenow', '38');
+    const consoleBar = screen.getByRole('separator', { name: 'Resize code and test results' });
+    consoleBar.focus();
+    await user.keyboard('{Home}');
+    expect(consoleBar).toHaveAttribute('aria-valuenow', '15');
+  });
+
+  it('folds the console to its summary line with Hide', async () => {
+    api();
+    const { user } = open();
+    const results = await screen.findByRole('region', { name: 'Test results' });
+    await user.click(within(results).getByRole('button', { name: 'Hide' }));
+    expect(within(results).getByRole('status')).toHaveTextContent('Not run yet');
+    expect(within(results).getByRole('button', { name: 'Show' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('separator', { name: 'Resize code and test results' })).toBeNull();
+  });
+
+  it('runs with Ctrl+Enter and submits with Ctrl+Shift+Enter from the editor, and ? lists the shortcuts', async () => {
+    const ran: Call[] = [];
+    api({ other: (call) => (call.url.endsWith('/run') ? (ran.push(call), { body: { result: passingRun, session: { ...asking, coding: { ...codingView, lastRun: passingRun } } } }) : undefined) });
+    const { user } = open();
+    const editor = await screen.findByRole('textbox', { name: 'Code editor, Python' });
+    editor.focus();
+    await user.keyboard('{Control>}{Enter}{/Control}');
+    await waitFor(() => expect(ran).toHaveLength(1));
+    expect(ran[0]?.body).toMatchObject({ mode: 'run' });
+    await screen.findByText('Run: 1 of 1 examples passed');
+    await user.keyboard('{Control>}{Shift>}{Enter}{/Shift}{/Control}');
+    await waitFor(() => expect(ran).toHaveLength(2));
+    expect(ran[1]?.body).toMatchObject({ mode: 'submit' });
+    screen.getByRole('button', { name: 'Keyboard shortcuts' }).focus();
+    await user.keyboard('?');
+    const dialog = screen.getByRole('dialog', { name: 'Keyboard shortcuts' });
+    expect(within(dialog).getByText('Ctrl+Shift+M')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('leaves Ctrl+Enter in the typed answer to the answer box, without running the tests', async () => {
+    const ran: Call[] = [];
+    api({ other: (call) => (call.url.endsWith('/run') ? (ran.push(call), { body: { result: passingRun, session: asking } }) : undefined) });
+    const { user } = open();
+    await screen.findByRole('textbox', { name: 'Code editor, Python' });
+    const answer = within(await screen.findByRole('region', { name: 'Interviewer' })).getByRole('textbox');
+    await user.click(answer);
+    await user.keyboard('{Control>}{Enter}{/Control}');
+    expect(ran).toHaveLength(0);
+  });
+
+  it('moves between the panes with F6 and Shift+F6', async () => {
+    api();
+    const { user } = open();
+    await screen.findByRole('textbox', { name: 'Code editor, Python' });
+    screen.getByRole('button', { name: 'Keyboard shortcuts' }).focus();
+    await user.keyboard('{F6}');
+    expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Problem' }));
+    await user.keyboard('{F6}');
+    expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Interviewer' }));
+    await user.keyboard('{F6}');
+    expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Code' }));
+    await user.keyboard('{Shift>}{F6}{/Shift}');
+    expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Interviewer' }));
+  });
+
+  it('changes the phase from the phase menu', async () => {
+    const { calls } = api({ other: (call) => (call.url.endsWith('/phase') ? { body: asking } : undefined) });
+    const { user } = open();
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Phase' }), 'approach');
+    await waitFor(() => expect(calls.find((c) => c.url.endsWith('/phase'))?.body).toEqual({ phase: 'approach' }));
   });
 });

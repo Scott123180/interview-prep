@@ -123,10 +123,10 @@ your review.
 | 034 | coding-problem-expansion | A much bigger set of coding problems with tests, starters for every language, hints and complexity, sourced and written in our own words | question-bank, question | done (suite 60.8 s) |
 | 035 | coding-screen-wireframe | Design only: a wireframe update for a less vertical coding screen and a solo problem-solving mode (no interviewer, like LeetCode) next to the interview round, in `docs/wireframes/index.html` with notes. Nothing is built from it until you approve it at the gate | live-coding, setup | done (design only; suite 61.6 s) |
 
-## M11 — Coding practice mode · status: todo
+## M11 — Coding practice mode · status: approved
 
 **Outcome:** the coding screen and solo practice mode from the wireframe approved at the M10 gate.
 
 | # | Feature | Scope | Screens | Status |
 |---|---------|-------|---------|--------|
-| 036 | coding-practice-mode | Build the approved wireframe: the reworked coding screen and the solo problem-solving mode next to the interview round | live-coding, setup, question | todo |
+| 036 | coding-practice-mode | Build the approved wireframe: the reworked coding screen and the solo problem-solving mode next to the interview round | live-coding, setup, question | done (suite 64.1 s) |

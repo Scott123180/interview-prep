@@ -48,12 +48,12 @@ describe('HistoryQuerySchema', () => {
 describe('response schemas', () => {
   it('accepts a history list', () => {
     const list = { sessions: [entry], total: 4, options: { types: [named('behavioral')], subcategories: [{ ...named('ownership'), type: 'behavioral' }], personas: [named('bar-raiser')], roles: [named('northwind')] }, issues: [{ file: '/x/session.md', field: 'level', message: 'bad' }], library: true };
-    expect(HistoryListSchema.parse(list)).toEqual({ ...list, sessions: [{ ...entry, planWeek: null, planItems: [] }], chats: [], chatTotal: 0, plan: null });
+    expect(HistoryListSchema.parse(list)).toEqual({ ...list, sessions: [{ ...entry, planWeek: null, planItems: [], solo: null }], chats: [], chatTotal: 0, plan: null });
   });
 
   it('accepts an entry without an end, a report or a match', () => {
     const open = { ...entry, role: null, round: null, loop: null, endedAt: null, status: 'interrupted', durationMs: null, report: { state: 'none', signal: null }, match: null };
-    expect(HistoryListSchema.parse({ sessions: [open], total: 1, options: { types: [], subcategories: [], personas: [], roles: [] }, issues: [], library: true }).sessions[0]).toEqual({ ...open, planWeek: null, planItems: [] });
+    expect(HistoryListSchema.parse({ sessions: [open], total: 1, options: { types: [], subcategories: [], personas: [], roles: [] }, issues: [], library: true }).sessions[0]).toEqual({ ...open, planWeek: null, planItems: [], solo: null });
   });
 
   it('rejects an unknown report state', () => {
@@ -74,6 +74,7 @@ describe('response schemas', () => {
       entries: [{ speaker: 'you', kind: 'answer', question: 1, text: 'We rolled back.' }],
       review: { score: 4, comment: 'Good.', strengths: ['Roles'], gaps: [], highlights: [{ quote: 'We rolled back.', kind: 'strong', note: '' }] },
       recordings: [{ entry: 0, file: 'answer-1.webm' }],
+      solo: null,
     };
     const list = { attempts: [attempt, { ...attempt, number: 2, review: null }] };
     expect(AttemptListSchema.parse(list)).toEqual(list);

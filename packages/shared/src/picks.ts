@@ -53,6 +53,8 @@ export const PickViewSchema = z.object({
   practice: z.record(z.string(), z.string()),
   /** Where Start goes when it is not Practice (019, D-311): a story, or a new story for a competency. */
   start: z.string().optional(),
+  /** A coding drill's "Solve on your own" (036, FR-045). */
+  solo: z.string().optional(),
   score: z.number(),
 });
 export type PickView = z.infer<typeof PickViewSchema>;

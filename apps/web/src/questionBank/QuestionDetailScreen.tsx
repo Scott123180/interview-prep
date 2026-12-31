@@ -84,9 +84,20 @@ function practiceBlock(q: Question): string | null {
   return null;
 }
 
-/** Practice this question: Practice prefilled with it (D-076); a coding problem needs its tests (021). */
+/**
+ * Practice this question: Practice prefilled with it (D-076); a coding problem needs its tests (021).
+ * A runnable coding problem also offers Solve on your own (036, FR-041).
+ */
 function PracticeAction({ q }: { q: Question }) {
   const blocked = practiceBlock(q);
+  if (!blocked && isCodingType(q.category)) {
+    return (
+      <>
+        <Link className="button" to={practiceLink(q.id)}>Practice in a mock interview</Link>
+        <Link className="button" to={`/solo/${encodeURIComponent(q.id)}`}>Solve on your own</Link>
+      </>
+    );
+  }
   if (!blocked) return <Link className="button" to={practiceLink(q.id)}>Practice this question</Link>;
   return (
     <>

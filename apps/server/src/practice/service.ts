@@ -1,4 +1,4 @@
-import { allowsLiveFeedback, allowsSmallTalk, LIVE_FEEDBACK_REFUSED, isInterviewAnswer, SMALL_TALK_UNAVAILABLE, type CodeSaveRequest, type CodingConfig, DEFAULT_CODING_CONFIG, type CodingProblem, type DesignSaveRequest, isCodingType, isDesignType, type RunRequest, LATER_TYPES, type Level, localDay, type RecordingView, type Persona, type PracticeSetup, type Question, type SessionView, type TurnEvent, type AnswerNote, type CoachHint, type CoachHintRequest, type Story } from '@interview-prep/shared';
+import { allowsLiveFeedback, allowsSmallTalk, LIVE_FEEDBACK_REFUSED, isInterviewAnswer, SMALL_TALK_UNAVAILABLE, type CodeSaveRequest, type CodingConfig, DEFAULT_CODING_CONFIG, type CodingProblem, type DesignSaveRequest, isCodingType, isDesignType, type RunRequest, LATER_TYPES, type Level, localDay, type RecordingView, type Persona, type PracticeSetup, type Question, type SessionView, type TurnEvent, type AnswerNote, type CoachHint, type CoachHintRequest, type Story, isInterviewFrontMatter } from '@interview-prep/shared';
 import type { RoleService } from '../roles/index.ts';
 import type { StoryService } from '../stories/index.ts';
 import { type AiRuntime, isAiFailure } from '../ai/index.ts';
@@ -187,6 +187,8 @@ export function createPracticeService(options: PracticeServiceOptions) {
 
   async function stored(id: string): Promise<StoredSession & { ok: true }> {
     const read = await store.read(id);
+    // A solo coding attempt (036) is a session file but not an interview: it opens on its own screen.
+    if (read.ok && !isInterviewFrontMatter(read.record.frontMatter)) throw new PracticeError('not_interview', 'This is a solo coding attempt, not an interview. Open it from History.', 409);
     if (read.ok) return read;
     if ('missing' in read) throw sessionNotFound(id);
     throw new PracticeError('validation_failed', `${read.issue.file}: ${read.issue.field}: ${read.issue.message}`, 422, read.issue.field);

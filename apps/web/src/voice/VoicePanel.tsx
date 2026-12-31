@@ -58,6 +58,9 @@ export interface VoiceReview {
 const IGNORE_SPACE = 'input, textarea, select, button, a, [contenteditable="true"], [role="radio"], [role="button"]';
 
 /** Space held anywhere but a text field or control is push-to-talk (D-254). */
+/** Ctrl+Shift+M (Cmd+Shift+M) starts and stops push to talk, also from inside the code editor (036, wireframe note 8). */
+const isToggle = (event: globalThis.KeyboardEvent) => (event.ctrlKey || event.metaKey) && event.shiftKey && event.code === 'KeyM';
+
 function useSpaceToTalk(voice: Voice, enabled: boolean) {
   const latest = useRef(voice);
   useLayoutEffect(() => {
@@ -67,16 +70,20 @@ function useSpaceToTalk(voice: Voice, enabled: boolean) {
     if (!enabled) return;
     const target = (event: globalThis.KeyboardEvent) => event.key === ' ' && !(event.target instanceof Element && event.target.closest(IGNORE_SPACE));
     const down = (event: globalThis.KeyboardEvent) => {
-      if (!target(event)) return;
+      const toggle = isToggle(event);
+      if (!toggle && !target(event)) return;
       event.preventDefault();
-      if (!event.repeat) latest.current.press();
+      if (event.repeat) return;
+      latest.current.press();
+      // The shortcut is always a tap, however long the keys are held: it latches a start and does nothing after a stop.
+      if (toggle) latest.current.release();
     };
     const up = (event: globalThis.KeyboardEvent) => target(event) && latest.current.release();
-    window.addEventListener('keydown', down);
-    window.addEventListener('keyup', up);
+    window.addEventListener('keydown', down, true);
+    window.addEventListener('keyup', up, true);
     return () => {
-      window.removeEventListener('keydown', down);
-      window.removeEventListener('keyup', up);
+      window.removeEventListener('keydown', down, true);
+      window.removeEventListener('keyup', up, true);
     };
   }, [enabled]);
 }

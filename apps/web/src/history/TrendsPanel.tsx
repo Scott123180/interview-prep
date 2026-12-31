@@ -1,4 +1,4 @@
-import { ANSWER_TARGET_TEXT, type DeliveryTrend, type ItemTrend, type StartTrend, type TrendsView, type TypeTrend } from '@interview-prep/shared';
+import { ANSWER_TARGET_TEXT, type DeliveryTrend, formatClock, type ItemTrend, type SoloTrend, type StartTrend, type TrendsView, type TypeTrend } from '@interview-prep/shared';
 import { type ReactNode, useId } from 'react';
 import { Link } from 'react-router';
 import { useApi } from '../api/useApi.ts';
@@ -104,6 +104,26 @@ function DeliveryTiles({ delivery, start }: { delivery: DeliveryTrend | null; st
   );
 }
 
+const percent = (rate: number | null) => (rate === null ? '—' : `${Math.round(rate * 100)}%`);
+
+/** Solo coding (036, FR-043): solved by pattern, first-Submit pass rate, median time, hints per solve; no readiness. */
+function SoloCard({ solo }: { solo: SoloTrend }) {
+  return (
+    <Card title="Solo coding">
+      <p className="hint">{solo.solved} of {solo.attempts} attempts solved in the last 30 days · practice only, not mock readiness.</p>
+      <dl className="trend-facts">
+        <div><dt>First-Submit pass rate</dt><dd>{percent(solo.firstSubmitRate)}</dd></div>
+        <div><dt>Median time to solve</dt><dd>{solo.medianSolveMs === null ? '—' : formatClock(solo.medianSolveMs)}</dd></div>
+        <div><dt>Hints per solve</dt><dd>{solo.hintsPerSolve === null ? '—' : solo.hintsPerSolve.toFixed(1)}</dd></div>
+      </dl>
+      {solo.byPattern.length > 0 && (
+        <ul className="plain-list" aria-label="Solved by pattern">{solo.byPattern.map((p) => <li key={p.id}>{p.name}: {p.solved} solved</li>)}</ul>
+      )}
+      <p><Link to="/practice?tab=solve">Solve problems</Link></p>
+    </Card>
+  );
+}
+
 function Trends({ view }: { view: TrendsView }) {
   if (!view.library) return <p className="hint">Choose a library folder in Settings to keep your sessions. <Link to="/settings">Open Settings</Link></p>;
   return (
@@ -111,6 +131,7 @@ function Trends({ view }: { view: TrendsView }) {
       <div className="trend-cards">
         <TypeCard types={view.types} />
         <WeakestCard items={view.weakest} />
+        {view.solo && view.solo.attempts > 0 && <SoloCard solo={view.solo} />}
       </div>
       <DeliveryTiles delivery={view.delivery} start={view.start} />
     </div>

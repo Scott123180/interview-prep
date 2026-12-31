@@ -85,6 +85,10 @@ export const ApiErrorCodes = [
   'loop_finished',
   'hint_refused',
   'note_refused',
+  'not_interview',
+  'not_runnable',
+  'submit_first',
+  'no_reference',
 ] as const;
 export type ApiErrorCode = (typeof ApiErrorCodes)[number];
 

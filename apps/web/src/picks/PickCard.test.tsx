@@ -30,6 +30,13 @@ describe('PickCard with usePicks', () => {
     expect(card()).toHaveTextContent('Reasons by the coach (Claude · claude-opus-5-5 · medium) from these facts only.');
   });
 
+  it('offers Solve on your own for a coding drill (036)', async () => {
+    stubFetch(() => ({ body: picksView({ pick: { ...picksView().pick!, title: 'Graphs drill', solo: '/practice?tab=solve' } }) }));
+    open();
+    expect(await screen.findByRole('link', { name: 'Solve on your own: Graphs drill' })).toHaveAttribute('href', '/practice?tab=solve');
+    expect(screen.getByRole('link', { name: 'Start: Graphs drill' })).toBeInTheDocument();
+  });
+
   it('asks for the wording when the picks are pending, showing the writing status meanwhile', async () => {
     let release: () => void = () => undefined;
     const gate = new Promise<void>((resolve) => { release = resolve; });

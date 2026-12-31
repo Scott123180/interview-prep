@@ -22,6 +22,7 @@ export function entry(overrides: Partial<HistoryEntry> = {}): HistoryEntry {
     loop: null,
     planWeek: null,
     planItems: [],
+    solo: null,
     ...overrides,
   };
 }
@@ -155,6 +156,7 @@ export function attempt(overrides: Partial<Attempt> = {}): Attempt {
     ],
     review: { score: 4, comment: 'Roles and numbers.', strengths: ['Named an incident lead'], gaps: ['Little on the team'], highlights: [{ quote: 'We rolled back in 22 minutes.', kind: 'strong', note: '' }] },
     recordings: [],
+    solo: null,
     ...overrides,
   };
 }

@@ -65,6 +65,28 @@ describe('push to talk', () => {
     outside.remove();
   });
 
+  it('starts and stops with Ctrl+Shift+M, also from inside a text field such as the editor (036)', async () => {
+    const { mic: fake, user } = setup();
+    const editor = document.createElement('textarea');
+    document.body.append(editor);
+    await user.click(editor);
+    await user.keyboard('{Control>}{Shift>}M{/Shift}{/Control}');
+    expect(fake.log.starts).toBe(1);
+    expect(status()).toBe('Recording — press again to stop');
+    await user.keyboard('{Control>}{Shift>}M{/Shift}{/Control}');
+    expect(await screen.findByRole('textbox', { name: 'Transcript' })).toBeInTheDocument();
+    editor.remove();
+  });
+
+  it('keeps recording when Ctrl+Shift+M is held a while before release (a tap, not a hold)', async () => {
+    const { mic: fake, user } = setup();
+    await user.keyboard('{Control>}{Shift>}[KeyM>]');
+    await act(async () => void (await new Promise((r) => setTimeout(r, 450))));
+    await user.keyboard('[/KeyM]{/Shift}{/Control}');
+    expect(fake.log.starts).toBe(1);
+    expect(status()).toBe('Recording — press again to stop');
+  });
+
   it('records while the mic is held and stops on release', async () => {
     const { user } = setup();
     await user.pointer({ keys: '[MouseLeft>]', target: mic() });

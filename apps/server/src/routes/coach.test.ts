@@ -7,6 +7,7 @@ import { createAiRuntime, type FakeScript } from '../ai/index.ts';
 import { createApp } from '../app.ts';
 import { BUILT_IN_CONTENT_DIR, createContentLibrary } from '../content/index.ts';
 import { useTempDir } from '../test-helpers.ts';
+import { SOLVED, soloMd, writeSessions } from '../history/testing.ts';
 
 const tempDir = useTempDir();
 const NOW = Date.parse('2026-12-22T10:00:00.000Z');
@@ -48,6 +49,13 @@ const errorOf = async (response: Response) => ApiErrorSchema.parse(await respons
 const ask = (message: string, sources: unknown = OFF) => ({ mode: 'ask', subject: null, sources, message });
 
 describe('coach routes', () => {
+  it('leaves solo coding attempts out of the sessions to debrief (036)', async () => {
+    const { send, libraryDir } = await setup();
+    await writeSessions(libraryDir, { 'solo-1/session.md': soloMd({ id: 'solo-1', solo: { solved: SOLVED } }) });
+    const home = CoachHomeSchema.parse(await (await send('GET', '/coach')).json());
+    expect(home.sessions.map((s) => s.id)).toEqual([SESSION]);
+  });
+
   it('starts an ask conversation, streams the reply and saves it as a file', async () => {
     const { send, events, sent, libraryDir } = await setup();
     const list = await events(await send('POST', '/coach/conversations', ask('How should I spend this week?')));

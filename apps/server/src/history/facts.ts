@@ -1,5 +1,5 @@
-import type { DeliveryMetrics, HiringSignal, LoopLink, SessionStatus } from '@interview-prep/shared';
-import { isInterviewAnswer } from '@interview-prep/shared';
+import type { DeliveryMetrics, HiringSignal, Language, LoopLink, SessionStatus, SoloFrontMatter } from '@interview-prep/shared';
+import { isInterviewAnswer, soloResult } from '@interview-prep/shared';
 import { statusOf } from './entries.ts';
 import { localDay } from './filter.ts';
 import type { ValidSession } from './sessionIndex.ts';
@@ -31,6 +31,42 @@ export interface SessionFact {
   signal: HiringSignal | null;
   /** The loop this session is a round of (023), or null. */
   loop: LoopLink | null;
+  /** A solo coding attempt (036), or null for interviews. */
+  solo: SoloFact | null;
+}
+
+/** What the plan, Trends and the problem list need to know about one solo attempt (036). */
+export interface SoloFact {
+  question: string;
+  language: Language;
+  solved: boolean;
+  /** Solved after seeing the reference solution. */
+  withHelp: boolean;
+  /** Time on the attempt at the first passing Submit. */
+  solveMs: number | null;
+  timeMs: number;
+  hints: number;
+  /** Solved by the attempt's first Submit. */
+  firstSubmit: boolean;
+  /** At least one Submit. */
+  submitted: boolean;
+  /** Hidden tests passed by the latest Submit, null without one. */
+  hidden: { passed: number; total: number } | null;
+}
+
+function soloFactOf(question: string, solo: SoloFrontMatter): SoloFact {
+  return {
+    question,
+    language: solo.solved?.language ?? solo.language,
+    solved: solo.solved !== undefined,
+    withHelp: soloResult(solo) === 'solved-with-help',
+    solveMs: solo.solved?.at_ms ?? null,
+    timeMs: solo.time_ms,
+    hints: solo.hints.length,
+    firstSubmit: solo.solved?.first_submit === true,
+    submitted: solo.submits > 0,
+    hidden: solo.last_submit?.hidden_total === undefined ? null : { passed: solo.last_submit.hidden_passed ?? 0, total: solo.last_submit.hidden_total },
+  };
 }
 
 function scoreOf(session: ValidSession): number | null {
@@ -59,13 +95,15 @@ export function factsOf(sessions: readonly ValidSession[], running: (id: string)
       role: fm.role ?? null,
       round: fm.round ?? null,
       story: fm.story ?? null,
-      answered: entries.some(isInterviewAnswer),
+      // A solo attempt counts as answered once solved (036): plan items count solved problems.
+      answered: fm.solo ? fm.solo.solved !== undefined : entries.some(isInterviewAnswer),
       score: scoreOf(session),
       dimensions: dimensionsOf(session),
       delivery: fm.delivery.map(({ seconds, words, wpm, fillers, pauses }) => ({ seconds, words, wpm, fillers, pauses })),
       starts: fm.time_to_start.map((s) => s.seconds),
       signal: session.report?.ok ? session.report.report.signal : null,
       loop: fm.loop ?? null,
+      solo: fm.solo ? soloFactOf(fm.questions[0] ?? '', fm.solo) : null,
     };
   });
 }

@@ -54,4 +54,10 @@ describe('readinessOf', () => {
     ];
     expect(readinessOf(target, facts)).toMatchObject({ mean: 3, previous: 2, trend: 'up' });
   });
+
+  it('is never moved by a solo coding attempt, which has no score (036)', () => {
+    const codingTarget = { layer: 'foundation', category: 'coding', target: 3.5 };
+    const solo = fact('s', { type: 'solo-coding', solo: { question: 'q', language: 'python', solved: true, withHelp: false, solveMs: 1, timeMs: 1, hints: 0, firstSubmit: true, submitted: true, hidden: null } });
+    expect(readinessOf(codingTarget, [solo])).toMatchObject({ mean: null, sessions: 0, label: 'not-measured' });
+  });
 });

@@ -21,6 +21,7 @@ function row(overrides: Partial<HistoryEntry> = {}, extra: Partial<Row> = {}): R
     loop: null,
     planWeek: null,
     planItems: [],
+    solo: null,
     ...overrides,
   };
   const text = 'During a canary rollout the error rate jumped.';

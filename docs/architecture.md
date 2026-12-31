@@ -619,6 +619,30 @@ describe the round; the runner paragraph there is replaced by "Feature 033 as bu
   a snapshot rebuild over the larger bank takes about 120 ms; test inputs are kept to a few hundred
   values so the coding folder stays under 1 MB.
 
+### Feature 036 as built
+
+- **One workspace** (`apps/web/src/coding/workspace/`): header, two panes, a draggable and
+  keyboard separator for each split (problem 25-60 %, start 38 %; console 15-70 %, start 30 %;
+  5 % arrow steps, Home and End, double-click resets; sizes per round and solo in local storage,
+  D-564), a console with Tests, Output (and Result in solo) and a summary line that Hide folds to,
+  and shortcuts (Ctrl+Enter run, Ctrl+Shift+Enter submit, F6 between panes, ? for the list,
+  Ctrl+Shift+M push to talk from `VoicePanel`). The page never scrolls (`height: 100dvh`); each
+  pane scrolls. Width steps are CSS container queries on the workspace and the one-column phone
+  layout a media query (D-565). The editor fills its pane (`LazyEditor fill`).
+- **The round** (`practice/CodingLayout.tsx`, `RoundHeader.tsx`, `InterviewerDock.tsx`): the
+  phase stepper of pills that never shrink (a phase menu under 1080 px), Problem / Hints /
+  Transcript tabs, the interviewer docked under the problem with one answer input. The server
+  side of the round is unchanged.
+- **Solo practice** (`apps/server/src/solo/`, `routes/solo.ts`, `apps/web/src/solo/`). An attempt
+  is a session folder with `type: solo-coding` and a `solo:` block in `session.md` (D-560); the
+  interview fields are optional when `solo:` is present, and the practice routes refuse such a
+  file (409 `not_interview`). Every request reads the file, changes it and writes it in one queue;
+  code runs only through 033's container runner. Review my solution is one `grader` job call with
+  `prompts/grader/solo-review.md`; the reference is read from `coding/reference/<id>.py` after a
+  Submit (D-558 answer 3). History lists attempts as "Solo coding" (read-only at
+  `/history/solo/:id`); facts carry `solo`, which plan progress counts for coding drills and Trends
+  shows as its own card; readiness ignores them (no score).
+
 ## Trends and the readiness trend (feature 022)
 
 - **Server.** `apps/server/src/trends/` owns no file. `GET /api/trends` reads `history.facts()`

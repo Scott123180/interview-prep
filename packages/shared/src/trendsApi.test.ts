@@ -12,6 +12,7 @@ describe('TrendsViewSchema', () => {
       weakest: [{ id: 'specifics', name: 'Specifics and metrics', mean: 2.4, previous: null, change: null }],
       delivery: { answers: 2, averageSeconds: 220, fillersPerMinute: 4.1, previousFillersPerMinute: null, fillersChange: null, wpm: 152, previousWpm: 150, paceChange: 'steady' },
       start: { answers: 3, averageSeconds: 4.2, previousAverageSeconds: null, change: null },
+      solo: { attempts: 2, solved: 1, byPattern: [{ id: 'graphs', name: 'Graphs', solved: 1 }], firstSubmitRate: 1, medianSolveMs: 60000, hintsPerSolve: 0 },
     };
     expect(TrendsViewSchema.parse(view)).toEqual(view);
   });
