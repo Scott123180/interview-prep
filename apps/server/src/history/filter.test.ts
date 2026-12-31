@@ -1,7 +1,7 @@
 import type { HistoryEntry, HistoryQuery } from '@interview-prep/shared';
 import { describe, expect, it } from 'vitest';
 import { foldText } from './fold.ts';
-import { localDay, matchesQuery, type Row } from './filter.ts';
+import { type ChatRow, chatsExcluded, localDay, matchesChat, matchesQuery, type Row, sessionsExcluded } from './filter.ts';
 
 function row(overrides: Partial<HistoryEntry> = {}, extra: Partial<Row> = {}): Row {
   const entry: HistoryEntry = {
@@ -19,6 +19,8 @@ function row(overrides: Partial<HistoryEntry> = {}, extra: Partial<Row> = {}): R
     role: null,
     round: null,
     loop: null,
+    planWeek: null,
+    planItems: [],
     ...overrides,
   };
   const text = 'During a canary rollout the error rate jumped.';
@@ -81,5 +83,51 @@ describe('role filter (011)', () => {
     expect(matches({ role: 'northwind' }, forRole)).toBe(true);
     expect(matches({ role: 'kestrel' }, forRole)).toBe(false);
     expect(matches({ role: 'northwind' })).toBe(false);
+  });
+});
+
+describe('the plan filter on sessions (030)', () => {
+  it('keeps sessions that counted for the plan, or of one plan week', () => {
+    const counted = row({ planWeek: 2, planItems: [{ id: 'i4', title: 'Drill' }] });
+    expect(matches({ plan: 'counted' }, counted)).toBe(true);
+    expect(matches({ plan: 'counted' }, row({ planWeek: 2 }))).toBe(false);
+    expect(matches({ plan: '2' }, counted)).toBe(true);
+    expect(matches({ plan: '1' }, counted)).toBe(false);
+    expect(matches({ plan: '1' }, row())).toBe(false);
+  });
+});
+
+describe('coach chats (030)', () => {
+  const chat = (extra: Partial<ChatRow> = {}): ChatRow => ({ day: localDay('2026-12-22T12:00:00.000Z'), planWeek: 1, folded: foldText('Next week is Christmas. Keep the canary drill.'), ...extra });
+
+  it('are excluded by any session-only filter and by counted-for-the-plan', () => {
+    for (const query of [{ type: 'behavioral' }, { subcategory: 'ownership' }, { persona: 'bar-raiser' }, { role: 'northwind' }, { grading: 'graded' as const }, { plan: 'counted' }]) {
+      expect(chatsExcluded(query)).toBe(true);
+    }
+    expect(chatsExcluded({})).toBe(false);
+    expect(chatsExcluded({ type: 'coach-chats', persona: 'bar-raiser' })).toBe(false);
+    expect(chatsExcluded({ type: 'coach-chats', plan: 'counted' })).toBe(true);
+    expect(chatsExcluded({ from: '2026-12-01', q: 'x', plan: '2' })).toBe(false);
+  });
+
+  it('leave sessions out only for Type Coach chats', () => {
+    expect(sessionsExcluded({ type: 'coach-chats' })).toBe(true);
+    expect(sessionsExcluded({ type: 'behavioral' })).toBe(false);
+    expect(sessionsExcluded({})).toBe(false);
+  });
+
+  it('match the dates by local start day, the plan week and every search term', () => {
+    const day = localDay('2026-12-22T12:00:00.000Z');
+    expect(matchesChat(chat(), { from: day, to: day }, [])).toBe(true);
+    expect(matchesChat(chat(), { from: '2026-12-23' }, [])).toBe(false);
+    expect(matchesChat(chat(), { to: '2026-12-21' }, [])).toBe(false);
+    expect(matchesChat(chat(), { plan: '1' }, [])).toBe(true);
+    expect(matchesChat(chat(), { plan: '2' }, [])).toBe(false);
+    expect(matchesChat(chat(), {}, ['canary', 'christmas'])).toBe(true);
+    expect(matchesChat(chat(), {}, ['canary', 'rollout'])).toBe(false);
+  });
+
+  it('ignore the session-only filters under Type Coach chats', () => {
+    expect(matchesChat(chat(), { type: 'coach-chats', persona: 'bar-raiser', grading: 'graded' }, [])).toBe(true);
   });
 });

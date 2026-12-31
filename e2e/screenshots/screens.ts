@@ -187,6 +187,14 @@ async function liveCoachHint(page: Page) {
   await coach.scrollIntoViewIfNeeded();
 }
 
+/** History's first plan week (030): the fixture check-in conversation and the session that counted for the plan. */
+async function historyPlanWeek(page: Page) {
+  const week = page.getByRole('region', { name: / · plan week 1$/ });
+  await expect(week.getByText(/^Plan ✓/)).toBeVisible();
+  await expect(week.getByText(/^Coach · Weekly check-in · /)).toBeVisible();
+  await week.scrollIntoViewIfNeeded();
+}
+
 /** Sub-screens of built screens: question bank (003), session page, feedback and attempts (007, 008). */
 export const subScreens: SubScreen[] = [
   { id: 'question-bank-collections', path: '/question-bank?tab=collections', heading: 'Question bank' },
@@ -294,4 +302,7 @@ export const subScreens: SubScreen[] = [
   // M9: a note after each answer, and a live coach hint in the Coach panel (029).
   { id: 'live-answer-note', path: '/practice?tab=all', heading: 'Practice', prepare: liveAnswerNote },
   { id: 'live-coach-hint', path: '/practice?tab=all', heading: 'Practice', prepare: liveCoachHint },
+  // M9: History grouped by plan week with a plan tag and a coach conversation, and the Coach chats filter (030).
+  { id: 'history-plan-weeks', path: '/history', heading: 'History', prepare: historyPlanWeek },
+  { id: 'history-coach-chats', path: '/history?type=coach-chats', heading: 'History', prepare: (page) => expect(page.getByText(/^Coach · Weekly check-in · /).first()).toBeVisible() },
 ];

@@ -16,15 +16,16 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`${colorScheme} theme`, () => {
     test.use({ colorScheme });
 
-    test('every screen has no serious or critical accessibility violations', async ({ page }) => {
-      for (const { path, heading } of pages) {
+    // One test per screen, so the checks run in parallel and none shares a 30 s budget with 16 others under load (030).
+    for (const { path, heading } of pages) {
+      test(`${path} has no serious or critical accessibility violations`, async ({ page }) => {
         await page.goto(path);
         await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
         const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
         const serious = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
         expect(serious.map((v) => `${path}: ${v.id} ${v.help}`)).toEqual([]);
-      }
-    });
+      });
+    }
 
     test('the focused nav link shows a visible focus ring', async ({ page }) => {
       await page.goto('/today');

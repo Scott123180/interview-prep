@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CoachModeSchema } from './coach.ts';
 import { HIRING_SIGNALS, HighlightSchema, HiringSignalSchema } from './feedback.ts';
 import { LoopLinkSchema, SessionStatusSchema, TranscriptEntrySchema } from './practiceApi.ts';
 
@@ -7,6 +8,10 @@ import { LoopLinkSchema, SessionStatusSchema, TranscriptEntrySchema } from './pr
 export const GRADING_FILTERS = ['graded', 'not-graded', ...HIRING_SIGNALS] as const;
 export type GradingFilter = (typeof GRADING_FILTERS)[number];
 export const MAX_SEARCH_LENGTH = 200;
+/** The Type filter's value for coach conversations (030, D-486); never a taxonomy category. */
+export const COACH_CHATS_TYPE = 'coach-chats';
+/** The Plan filter (030, D-488): sessions that counted for the plan, or one plan week. */
+export const PLAN_FILTER = /^(counted|[1-9]|1[0-2])$/;
 
 const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
@@ -24,9 +29,24 @@ export const HistoryQuerySchema = z.object({
   from: lenient(z.string().regex(DAY)),
   to: lenient(z.string().regex(DAY)),
   q: optional(z.string().transform((s) => s.trim().slice(0, MAX_SEARCH_LENGTH))),
+  plan: lenient(z.string().regex(PLAN_FILTER)),
 });
 export type HistoryQuery = z.infer<typeof HistoryQuerySchema>;
-export const HISTORY_QUERY_KEYS = ['type', 'subcategory', 'persona', 'role', 'grading', 'from', 'to', 'q'] as const satisfies readonly (keyof HistoryQuery)[];
+/** The filters as strings, the way the server parses them or the address holds them. */
+type QueryValues = Partial<Record<keyof HistoryQuery, string | undefined>>;
+
+/** Sessions are left out entirely for Type "Coach chats" (030, D-486). */
+export const sessionsExcluded = (query: QueryValues) => query.type === COACH_CHATS_TYPE;
+
+/** Coach chats are left out entirely by any session-only filter, and by "Counted for the plan" (030, D-486, D-488). */
+export function chatsExcluded(query: QueryValues): boolean {
+  // A chat never counts for the plan, even under Type "Coach chats" (data-model.md Filter rules).
+  if (query.plan === 'counted') return true;
+  if (query.type === COACH_CHATS_TYPE) return false;
+  return [query.type, query.subcategory, query.persona, query.role, query.grading].some((v) => Boolean(v));
+}
+
+export const HISTORY_QUERY_KEYS = ['type', 'subcategory', 'persona', 'role', 'grading', 'from', 'to', 'q', 'plan'] as const satisfies readonly (keyof HistoryQuery)[];
 
 const NamedSchema = z.object({ id: z.string(), name: z.string() });
 export type Named = z.infer<typeof NamedSchema>;
@@ -58,6 +78,10 @@ export const HistoryEntrySchema = z.object({
   round: z.string().nullable(),
   /** The full loop the session is a round of (023). */
   loop: LoopLinkSchema.nullable(),
+  /** The plan week holding the session's local start day (030); null without a plan or outside it. */
+  planWeek: z.number().int().min(1).nullable().default(null),
+  /** Plan items the plan marks done by this session (030). */
+  planItems: z.array(z.object({ id: z.string(), title: z.string() })).default([]),
 });
 export type HistoryEntry = z.infer<typeof HistoryEntrySchema>;
 
@@ -69,9 +93,33 @@ export const HistoryOptionsSchema = z.object({
 });
 export type HistoryOptions = z.infer<typeof HistoryOptionsSchema>;
 
+/** One coach conversation as History lists it (030, data-model.md CoachChatEntry). */
+export const CoachChatEntrySchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  mode: CoachModeSchema,
+  modeName: z.string(),
+  startedAt: z.string(),
+  messageCount: z.number().int().min(0),
+  /** Summaries of the conversation's applied plan proposals, in file order. */
+  planChanges: z.array(z.string()),
+  planWeek: z.number().int().min(1).nullable(),
+  match: SearchMatchSchema.nullable(),
+});
+export type CoachChatEntry = z.infer<typeof CoachChatEntrySchema>;
+
+export const PlanSpanSchema = z.object({ start: z.string(), weeks: z.number().int().min(1) });
+export type PlanSpan = z.infer<typeof PlanSpanSchema>;
+
 export const HistoryListSchema = z.object({
   sessions: z.array(HistoryEntrySchema),
   total: z.number().int().min(0),
+  /** Coach conversations (030), filtered like the sessions. */
+  chats: z.array(CoachChatEntrySchema).default([]),
+  /** Readable coach conversations in the library. */
+  chatTotal: z.number().int().min(0).default(0),
+  /** The current plan's span, for plan-week headings and the Plan filter. */
+  plan: PlanSpanSchema.nullable().default(null),
   options: HistoryOptionsSchema,
   issues: z.array(z.object({ file: z.string(), field: z.string(), message: z.string() })),
   library: z.boolean(),

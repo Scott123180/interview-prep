@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
@@ -90,4 +90,71 @@ test('compare two attempts at a question side by side', async ({ page }) => {
   await expect(columns.last()).toContainText('4/5');
   await expect(columns.last()).toContainText('You: During a canary rollout');
   await expectNoSeriousA11yIssues(page);
+});
+
+// A coach conversation written into the run's library (030): a unique word keeps it apart from the
+// conversations the coach journeys add in parallel.
+const CHAT = '2026-12-10-check-in-history-journey';
+const chatFile = `---
+mode: check-in
+title: Holiday week with marmalade
+created: 2026-12-10T12:00:00.000Z
+updated: 2026-12-10T12:05:00.000Z
+sources:
+  plan: true
+  roles: null
+  sessions: true
+  inbox: false
+ai:
+  provider: fake
+  model: claude-opus-5-5
+  effort: medium
+proposals:
+  - id: c1
+    message: 1
+    summary: A lighter holiday week
+    state: applied
+    changes: []
+---
+# Holiday week with marmalade
+
+## You · 2026-12-10T12:00:00.000Z
+
+I only have three hours next week; my marmalade stall needs me.
+
+## Coach · 2026-12-10T12:01:00.000Z
+
+Then keep the incident drill and move the design mock.
+`;
+
+test('find a coach conversation in History by search and the Coach chats filter, and open it', async ({ page }) => {
+  mkdirSync(join(libraryDir, 'coach'), { recursive: true });
+  writeFileSync(join(libraryDir, 'coach', `${CHAT}.md`), chatFile);
+
+  await page.goto('/history');
+  await page.getByRole('searchbox', { name: 'Search transcripts' }).fill('Marmalade');
+  await page.getByRole('button', { name: 'Search' }).click();
+  await expect(page).toHaveURL(/q=Marmalade/);
+  const row = page.getByRole('main').getByRole('listitem');
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText('Coach · Weekly check-in · Holiday week with marmalade · 2 messages');
+  await expect(row.locator('mark', { hasText: 'marmalade' }).first()).toBeVisible();
+  await expect(row.getByText('Plan changed')).toBeVisible();
+  await expect(row).toContainText('A lighter holiday week');
+
+  await page.getByRole('combobox', { name: 'Type' }).selectOption({ label: 'Coach chats' });
+  await expect(page).toHaveURL(/type=coach-chats/);
+  await expect(page.getByRole('combobox', { name: 'Persona' })).toHaveCount(0);
+  await expect(row).toHaveCount(1);
+  await expectNoSeriousA11yIssues(page);
+
+  await page.getByRole('combobox', { name: 'Type' }).selectOption({ label: 'Behavioral' });
+  await expect(page).toHaveURL(/type=behavioral/);
+  await expect(page.getByText('No session matches these filters.')).toBeVisible();
+  await page.getByRole('combobox', { name: 'Type' }).selectOption({ label: 'Coach chats' });
+  await expect(row).toHaveCount(1);
+
+  await row.getByRole('link', { name: day('2026-12-10T12:00:00.000Z') }).click();
+  await expect(page).toHaveURL(new RegExp(`/coach/${CHAT}$`));
+  await expect(page.getByText('Then keep the incident drill and move the design mock.')).toBeVisible();
 });

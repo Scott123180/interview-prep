@@ -6,7 +6,7 @@ import { type AiRuntime, createAiRuntime } from '../ai/index.ts';
 import { createApp } from '../app.ts';
 import { createContentLibrary } from '../content/index.ts';
 import { stringify } from 'yaml';
-import { feedbackMd, sessionMd, writeHistoryContent, writeSessions } from '../history/testing.ts';
+import { chatMd, feedbackMd, sessionMd, writeChats, writeHistoryContent, writeSessions } from '../history/testing.ts';
 import { useTempDir } from '../test-helpers.ts';
 
 const tempDir = useTempDir();
@@ -36,7 +36,7 @@ const FILES = {
 
 const RUBRIC = stringify({ name: 'Behavioral', categories: ['behavioral'], dimensions: [{ id: 'structure', name: 'Structure', description: 'STAR.' }] });
 
-async function setupApp(options: { library?: boolean; files?: Record<string, string>; gateGrades?: Promise<void> } = {}) {
+async function setupApp(options: { library?: boolean; files?: Record<string, string>; chats?: Record<string, string>; plan?: string; gateGrades?: Promise<void> } = {}) {
   const dir = await tempDir();
   const builtInDir = join(dir, 'content');
   await writeHistoryContent(builtInDir);
@@ -45,6 +45,11 @@ async function setupApp(options: { library?: boolean; files?: Record<string, str
   const libraryDir = options.library === false ? undefined : join(dir, 'library');
   if (libraryDir) await mkdir(libraryDir, { recursive: true });
   if (libraryDir) await writeSessions(libraryDir, options.files ?? FILES);
+  if (libraryDir && options.chats) await writeChats(libraryDir, options.chats);
+  if (libraryDir && options.plan) {
+    await mkdir(join(libraryDir, 'plans', 'main'), { recursive: true });
+    await writeFile(join(libraryDir, 'plans', 'main', 'plan.yaml'), options.plan);
+  }
   const content = await createContentLibrary({ builtInDir, libraryDir });
   const fake = await createAiRuntime({
     env: { AI_PROVIDER: 'fake' },
@@ -79,7 +84,7 @@ describe('GET /api/history', () => {
 
   it('is empty and says so without a library folder', async () => {
     const { app } = await setupApp({ library: false });
-    expect(await history(app)).toEqual({ sessions: [], total: 0, options: { types: [], subcategories: [], personas: [], roles: [] }, issues: [], library: false });
+    expect(await history(app)).toEqual({ sessions: [], total: 0, chats: [], chatTotal: 0, plan: null, options: { types: [], subcategories: [], personas: [], roles: [] }, issues: [], library: false });
   });
 
   it('applies the filters from the query string and keeps the options and total of the whole record', async () => {
@@ -111,6 +116,105 @@ describe('GET /api/history', () => {
     const list = await history(app);
     expect(list.sessions).toEqual([]);
     expect(list.issues).toEqual([{ file: join(libraryDir, 'sessions', NEW, 'session.md'), field: 'status', message: expect.any(String) }]);
+  });
+});
+
+const CHAT_A = '2026-12-05-check-in-next-week';
+const CHAT_B = '2026-12-10-ask-pitch';
+const CHATS = {
+  [`${CHAT_A}.md`]: chatMd({ created: '2026-12-05T12:00:00.000Z', proposals: [{ summary: 'A lighter week', state: 'applied' }] }),
+  [`${CHAT_B}.md`]: chatMd({ mode: 'ask', title: 'Pitch help', created: '2026-12-10T12:00:00.000Z', messages: [{ who: 'You', text: 'How do I open my pitch?' }, { who: 'Coach', text: 'Lead with the Résumé highlight.' }] }),
+  'broken.md': '---\nmode: gossip\n---\n',
+};
+const chatIds = (list: { chats: { id: string }[] }) => list.chats.map((c) => c.id);
+
+describe('coach chats in History (030)', () => {
+  it('lists readable conversations newest first with their total, and leaves a broken file out', async () => {
+    const { app } = await setupApp({ chats: CHATS });
+    const list = await history(app);
+    expect(chatIds(list)).toEqual([CHAT_B, CHAT_A]);
+    expect(list.chatTotal).toBe(2);
+    expect(list.chats[1]).toMatchObject({ mode: 'check-in', modeName: 'Weekly check-in', messageCount: 2, planChanges: ['A lighter week'], match: null });
+    expect(list.issues).toEqual([]);
+    expect(list.options.types.map((t) => t.id)).toEqual(['behavioral', 'coding', 'coach-chats']);
+  });
+
+  it('offers no Coach chats type without conversations', async () => {
+    const { app } = await setupApp();
+    expect((await history(app)).options.types.map((t) => t.id)).not.toContain('coach-chats');
+  });
+
+  it('finds a conversation by a message word, ignoring case and accents, with the words marked', async () => {
+    const { app } = await setupApp({ chats: CHATS });
+    const list = await history(app, '?q=RESUME%20highlight');
+    expect(ids(list)).toEqual([]);
+    expect(chatIds(list)).toEqual([CHAT_B]);
+    const match = list.chats[0]!.match!;
+    expect(match.marks.map((m) => match.text.slice(m.start, m.end))).toEqual(['Résumé', 'highlight']);
+    expect(chatIds(await history(app, '?q=pitch%20dijkstra'))).toEqual([]);
+  });
+
+  it('lists only chats for Type Coach chats, and only sessions for session filters', async () => {
+    const { app } = await setupApp({ chats: CHATS });
+    const chatsOnly = await history(app, '?type=coach-chats&persona=bar-raiser');
+    expect(ids(chatsOnly)).toEqual([]);
+    expect(chatIds(chatsOnly)).toEqual([CHAT_B, CHAT_A]);
+    for (const query of ['?type=behavioral', '?role=northwind', '?grading=graded', '?persona=bar-raiser']) expect(chatIds(await history(app, query))).toEqual([]);
+    expect(chatIds(await history(app, '?from=2026-12-08'))).toEqual([CHAT_B]);
+  });
+
+  it('shows a conversation added since the last request', async () => {
+    const { app, libraryDir } = await setupApp();
+    expect((await history(app)).chatTotal).toBe(0);
+    await writeChats(libraryDir, { [`${CHAT_A}.md`]: chatMd() });
+    expect(chatIds(await history(app))).toEqual([CHAT_A]);
+  });
+});
+
+const PLAN = stringify({
+  start: '2026-11-30',
+  weekly_minutes: 240,
+  rules: { practice_days: ['mon', 'wed', 'sat'], max_mocks_per_week: 3, foundation_floor: 25 },
+  generated: '2026-11-30T09:00:00.000Z',
+  generated_with: { provider: 'fake', model: 'claude-opus-5-5', effort: 'high' },
+  layers: [{ id: 'foundation', summary: 'Core stories.', rounds: [] }],
+  weeks: [
+    { theme: 'Stories', items: [{ id: 'i1', title: 'Write stories', layer: 'foundation', kind: 'story', minutes: 60, day: 'mon', reason: 'Stories first.' }] },
+    { theme: 'Incidents', items: [{ id: 'i2', title: 'Incident drill', layer: 'foundation', kind: 'drill', minutes: 30, day: 'wed', category: 'behavioral', question: 'q-incident', reason: 'Ownership.' }] },
+  ],
+});
+
+describe('plan weeks in History (030)', () => {
+  it('answers the plan span, each record\'s plan week and the items a session counted for', async () => {
+    const { app } = await setupApp({ plan: PLAN, chats: CHATS });
+    const list = await history(app);
+    expect(list.plan).toEqual({ start: '2026-11-30', weeks: 2 });
+    expect(list.sessions.map((s) => [s.id, s.planWeek])).toEqual([[NEW, 2], [CODING, 1], [OLD, 1]]);
+    expect(list.sessions[0]!.planItems).toEqual([{ id: 'i2', title: 'Incident drill' }]);
+    expect(list.chats.map((c) => [c.id, c.planWeek])).toEqual([[CHAT_B, 2], [CHAT_A, 1]]);
+  });
+
+  it('filters to sessions that counted for the plan, or to one plan week', async () => {
+    const { app } = await setupApp({ plan: PLAN, chats: CHATS });
+    const counted = await history(app, '?plan=counted');
+    expect(ids(counted)).toEqual([NEW]);
+    expect(chatIds(counted)).toEqual([]);
+    const week1 = await history(app, '?plan=1');
+    expect(ids(week1)).toEqual([CODING, OLD]);
+    expect(chatIds(week1)).toEqual([CHAT_A]);
+  });
+
+  it('has no plan weeks and ignores the plan filter without a plan', async () => {
+    const { app } = await setupApp({ chats: CHATS });
+    const list = await history(app, '?plan=1');
+    expect(list.plan).toBeNull();
+    expect(ids(list)).toEqual([NEW, CODING, OLD]);
+    expect(list.sessions.every((s) => s.planWeek === null && s.planItems.length === 0)).toBe(true);
+  });
+
+  it('has no plan when the plan file cannot be read', async () => {
+    const { app } = await setupApp({ plan: 'start: monday\n' });
+    expect((await history(app)).plan).toBeNull();
   });
 });
 
