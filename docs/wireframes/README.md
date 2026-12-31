@@ -1,10 +1,12 @@
-# Interview Prep — Wireframes (v0.3, 2026-12-19)
+# Interview Prep — Wireframes (v0.4, 2026-12-31)
 
 These wireframes are the first spec input for this project. Open `index.html` in a browser.
 The left list shows every screen. The blue numbered markers on each screen match the
 **spec notes** panel on the right, and you can hide the notes with the checkbox. Some parts
 respond to clicks: the mic on *Live: behavioral*, the phases, the hints and *Run tests* on
-the live screens, the bank filters, the import steps and *Listen to feedback*.
+the live screens, the bank filters, the import steps and *Listen to feedback*. **Full window**
+(top bar; Esc leaves it) shows the app frame alone at the browser's size, which is how the
+one-window coding screens are meant to be judged.
 
 The notes in `index.html` are the detailed requirements. This file covers the product summary,
 the decisions that apply across screens, the data layout, the open questions and a suggested
@@ -22,6 +24,27 @@ text: behavioral, people management, system design, coding, open-ended or a full
 is graded against a rubric, read back to you aloud, kept in your **history**, and fed back into
 the plan. Questions are plain local files organized by **category and subcategory**, with
 collections on top.
+
+## What changed in v0.4 (2026-12-31, feature 035: coding screens)
+
+Design only, for review at the M10 gate; feature 036 builds what is approved. Design note with
+measurements and options: `specs/035-coding-screen-wireframe/design.md`.
+
+- **Live: coding fits one window** (D-426). The built round is a 2222 px page (2.8 screens at
+  1280 × 800) with the mic 1300 px below the editor. v0.4 has a one-row header with the phase
+  stepper, a left pane with Problem / Hints / Transcript tabs above a docked interviewer strip
+  (latest turn, voice, silence tag, the one answer input), and a right pane with the editor above
+  a resizable test console. Panes resize by mouse or keyboard and scroll inside; below 1024 px
+  the panes become tabs with the answer input pinned at the bottom.
+- **Solo coding** (D-427): a third Practice tab, *Solve problems* (pattern, difficulty, status and
+  level filters, status per problem, progress by pattern, Start next problem), and a solving
+  screen with the same layout minus the interviewer, phases, voice and grade: hints on request,
+  Show approach, an optional timer, Run tests, Submit, then a result with the reference
+  complexity, an on-request review and Next problem. Attempts are sessions in the library,
+  listed in History as *Solo coding*, with their own Trends card, and they count toward plan
+  items that ask for coding problems.
+- **Gate questions** are listed under *Open questions for the gate* in the notes of *Practice*,
+  *Live: coding* and *Solo coding: solve* (six in all, each with a recommendation).
 
 ## What changed in v0.3 (multiple roles, levels, context)
 
@@ -78,10 +101,11 @@ collections on top.
 | Roles | Role detail | `#role` | Level calibration, process, job description, research agents, role prep, timeline |
 | Roles | Context inbox | `#context-inbox` | Drop or paste anything; apply or dismiss the extracted suggestions |
 | Roles | Offers | `#offers` | Later: compare offers, priorities, negotiation coach |
-| Practice | Practice | `#setup` | The Coach's pick tab and the All options tab (practice for a role or at a generic level) |
+| Practice | Practice | `#setup` | The Coach's pick, All options (practice for a role or at a generic level; Coding offers Mock interview or Solo practice) and Solve problems (solo coding list) tabs |
 | Practice | Live: behavioral | `#live-behavioral` | Voice Q&A with push-to-talk, review before sending, STAR tracker, coach hints, scratchpad |
 | Practice | Live: system design | `#live-system-design` | Phase tracker, diagram, notes, compact voice bar |
-| Practice | Live: coding | `#live-coding` | Problem, editor, local tests, hint ladder, silence nudge |
+| Practice | Live: coding | `#live-coding` | One window: header with phases, problem tabs and the docked interviewer, editor, test console, hint ladder, silence nudge (v0.4) |
+| Practice | Solo coding: solve | `#coding-practice` | Solo mode: problem tabs, editor, console, hints on request, timer, Submit, result and review (v0.4) |
 | Practice | Feedback report | `#feedback` | Hiring signal, rubric, spoken summary, transcript review, stronger outline, next steps added to the plan |
 | Content | Question bank | `#question-bank` | Categories and subcategories, collections, search, a list with a breadcrumb |
 | Content | Question detail | `#question` | Signals, follow-ups, matching stories, attempts |
