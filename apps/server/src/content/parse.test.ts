@@ -79,6 +79,31 @@ describe('parseQuestion', () => {
     expect(issues.map((i) => i.field)).toContain('coding.languages');
   });
 
+  it('reads why_asked as whyAsked with pitfalls and references (032)', () => {
+    const references = [{ title: 'Radical Candor', author: 'Kim Scott', year: 2017 }];
+    const text = questionMd({ id: 'q-w', why_asked: 'To see how you handle feedback.', pitfalls: ['Blames the giver'], references });
+
+    const { value, issues } = parseQuestion(src('questions/behavioral/conflict/q-w.md', text));
+
+    expect(issues).toEqual([]);
+    expect(value).toMatchObject({ whyAsked: 'To see how you handle feedback.', pitfalls: ['Blames the giver'], references });
+    expect(value).not.toHaveProperty('why_asked');
+  });
+
+  it('gives a question without research fields empty pitfalls and references and no whyAsked (032)', () => {
+    const { value } = parseQuestion(src('questions/behavioral/conflict/q.md', questionMd({ id: 'q-plain' })));
+
+    expect(value).toMatchObject({ pitfalls: [], references: [] });
+    expect(value).not.toHaveProperty('whyAsked');
+  });
+
+  it('names the file and field of a bad reference address (032)', () => {
+    const { value, issues } = parseQuestion(src('questions/behavioral/conflict/q.md', questionMd({ id: 'q-bad', references: [{ title: 'T', url: 'not a url' }] })));
+
+    expect(value).toBeUndefined();
+    expect(issues).toEqual([expect.objectContaining({ file: '/root/questions/behavioral/conflict/q.md', field: 'references.0.url' })]);
+  });
+
   it('reads an unverified research question with its source address as sourceUrl', () => {
     const text = questionMd({ id: 'q-r', source: 'research', verified: false, source_url: 'https://x.example/q' });
 

@@ -21,6 +21,8 @@ categories:
       - { id: ownership, name: Ownership, keywords: [own, inherit, took charge, accountab, initiative, incident] }
       - { id: ambiguity, name: Ambiguity, keywords: [ambigu, unclear, uncertain, vague, unknown] }
       - { id: collaboration, name: Collaboration, keywords: [collaborat, cross functional, partner, teamwork, work with] }
+      - { id: growth-feedback, name: Growth & feedback, keywords: [feedback you received, criticism, learn a new, self aware, blind spot, improve yourself] }
+      - { id: delivery-pressure, name: Delivery & pressure, keywords: [deadline, under pressure, competing priorities, shipped, persever, setback] }
 
   - id: people-management
     name: People management
@@ -34,6 +36,8 @@ categories:
       - { id: org-design, name: Org design, keywords: [reorg, org structure, team structure, span of control, split the team, headcount] }
       - { id: strategy, name: Strategy, keywords: [strategy, roadmap, planning, prioriti, tech debt, technical debt] }
       - { id: stakeholders, name: Stakeholders, keywords: [stakeholder, executive, exec, product manager, expectation, saying no] }
+      - { id: team-health, name: Team health, keywords: [morale, burnout, psychological safety, team culture, inclusion, remote team, trust on the team, attrition] }
+      - { id: execution-planning, name: Execution & planning, keywords: [estimat, delivery process, missed commitment, velocity, on call, incident review, engineering metrics, predictab] }
 
   - id: system-design
     name: System design
@@ -47,6 +51,10 @@ categories:
       - { id: search, name: Search, keywords: [search, typeahead, autocomplete, index, ranking] }
       - { id: apis-rate-limits, name: APIs & rate limits, keywords: [api, rate limit, throttl, quota, gateway, feature flag] }
       - { id: data-pipelines, name: Data pipelines, keywords: [pipeline, etl, batch, analytics, warehouse, aggregat, metric] }
+      - { id: feeds-social, name: Feeds & social, keywords: [news feed, timeline, follower, social network, top k, trending] }
+      - { id: transactions, name: Payments & transactions, keywords: [payment, ledger, wallet, booking, reservation, ticketing, inventory, checkout, idempoten] }
+      - { id: media-files, name: Media & files, keywords: [video, streaming, upload, file sync, transcod, thumbnail] }
+      - { id: reliability-ops, name: Reliability & operations, keywords: [monitoring, observability, alerting, failover, multi region, disaster recovery, deploy, outage] }
       - { id: deep-dive, name: Technical deep dive, keywords: [deep dive, hardest technical, system you built, system you designed] }
 
   - id: coding
@@ -70,4 +78,7 @@ categories:
       - { id: intro-pitch, name: Intro & pitch, keywords: [tell me about yourself, introduce yourself, walk me through your background, elevator pitch] }
       - { id: why-us, name: Why us, keywords: [why do you want, why this, why our, why here, why join] }
       - { id: career-story, name: Career story, keywords: [leaving, career, next role, job change, why management] }
+      - { id: strengths, name: Strengths & growth areas, keywords: [strength, weakness, greatest, improve on, describe you, superpower] }
+      - { id: working-style, name: Working style, keywords: [management style, working style, work best, ideal manager, ideal team, motivates you, philosophy] }
+      - { id: offer-logistics, name: Offer & logistics, keywords: [salary, salary expectation, compensation, notice period, start date, other offers, relocat, visa] }
       - { id: questions-for-them, name: Questions for them, keywords: [questions for me, questions do you have, ask us, ask me] }

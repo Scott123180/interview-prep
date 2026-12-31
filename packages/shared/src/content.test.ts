@@ -89,6 +89,43 @@ describe('QuestionFrontMatterSchema', () => {
   });
 });
 
+describe('QuestionFrontMatterSchema research fields (032)', () => {
+  const base = { category: 'behavioral', subcategory: 'growth' };
+
+  it('defaults pitfalls and references to empty lists and leaves why_asked out', () => {
+    const parsed = QuestionFrontMatterSchema.parse(base);
+
+    expect(parsed.pitfalls).toEqual([]);
+    expect(parsed.references).toEqual([]);
+    expect(parsed.why_asked).toBeUndefined();
+  });
+
+  it('accepts why_asked, pitfalls and a book and a web reference', () => {
+    const references = [
+      { title: 'The Manager’s Path', author: 'Camille Fournier', publisher: 'O’Reilly Media', year: 2017 },
+      { title: 'Interviewing at senior levels', author: 'Lara Hogan', url: 'https://larahogan.me/blog/interviewing-at-senior-levels/', accessed: '2026-12-31' },
+    ];
+
+    const parsed = QuestionFrontMatterSchema.parse({ ...base, why_asked: 'To see self-awareness.', pitfalls: ['Picks a fake weakness'], references });
+
+    expect(parsed).toMatchObject({ why_asked: 'To see self-awareness.', pitfalls: ['Picks a fake weakness'], references });
+  });
+
+  it('rejects an empty why_asked and blank pitfalls', () => {
+    expect(paths(QuestionFrontMatterSchema.safeParse({ ...base, why_asked: ' ', pitfalls: [''] }))).toEqual(['why_asked', 'pitfalls.0']);
+  });
+
+  it('names the field of each bad reference value', () => {
+    const references = [{ author: 'No title' }, { title: 'T', url: 'ftp://x.example/a' }, { title: 'T', accessed: 'Dec 31 2026' }, { title: 'T', year: 1500 }, { title: 'T', publisher: '' }];
+
+    expect(paths(QuestionFrontMatterSchema.safeParse({ ...base, references }))).toEqual(['references.0.title', 'references.1.url', 'references.2.accessed', 'references.3.year', 'references.4.publisher']);
+  });
+
+  it('rejects an accessed date that is not a calendar day', () => {
+    expect(paths(QuestionFrontMatterSchema.safeParse({ ...base, references: [{ title: 'T', accessed: '2026-13-45' }] }))).toEqual(['references.0.accessed']);
+  });
+});
+
 describe('TaxonomyFileSchema', () => {
   it('parses categories with ordered subcategories', () => {
     const parsed = TaxonomyFileSchema.parse({

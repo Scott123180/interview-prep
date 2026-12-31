@@ -1,4 +1,4 @@
-import { isCodingType, LATER_TYPES, type Question, type Scale, type TaxonomyWithCounts } from '@interview-prep/shared';
+import { isCodingType, LATER_TYPES, type Question, type Reference, type Scale, type TaxonomyWithCounts } from '@interview-prep/shared';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { AttemptsCard } from '../history/index.ts';
@@ -6,7 +6,7 @@ import { StoriesThatFit } from '../stories/index.ts';
 import { useDocumentTitle } from '../shell/index.ts';
 import { deleteQuestion, getQuestion, getScale, getTaxonomy } from './api.ts';
 import { categoryLabel } from './bankView.ts';
-import { sourceLabel } from './format.ts';
+import { referenceByline, sourceLabel } from './format.ts';
 import { dataOf, useApi } from '../api/useApi.ts';
 
 const BANK = '/question-bank';
@@ -38,6 +38,38 @@ function ListCard({ id, title, items, empty }: { id: string; title: string; item
     <section className="card" aria-labelledby={id}>
       <h2 id={id}>{title}</h2>
       {items.length > 0 ? <ul className="plain-list">{items.map((item) => <li key={item}>{item}</li>)}</ul> : <p className="hint">{empty}</p>}
+    </section>
+  );
+}
+
+/** Why interviewers ask the question (032); nothing when the file has no why_asked. */
+function WhyCard({ whyAsked }: { whyAsked: string | undefined }) {
+  if (!whyAsked) return null;
+  return (
+    <section className="card" aria-labelledby="why-title">
+      <h2 id="why-title">Why interviewers ask this</h2>
+      <p>{whyAsked}</p>
+    </section>
+  );
+}
+
+function ReferenceItem({ reference }: { reference: Reference }) {
+  const byline = referenceByline(reference);
+  return (
+    <li>
+      {reference.url ? <a href={reference.url} target="_blank" rel="noreferrer">{reference.title}</a> : <cite>{reference.title}</cite>}
+      {byline && <span className="hint"> — {byline}</span>}
+    </li>
+  );
+}
+
+/** Where the question and its guidance come from (032); nothing when there are no references. */
+function ReferencesCard({ references }: { references: readonly Reference[] }) {
+  if (references.length === 0) return null;
+  return (
+    <section className="card" aria-labelledby="references-title">
+      <h2 id="references-title">References</h2>
+      <ul className="plain-list">{references.map((r) => <ReferenceItem key={`${r.title}-${r.url ?? ''}`} reference={r} />)}</ul>
     </section>
   );
 }
@@ -96,11 +128,14 @@ function Detail({ q, taxonomy, scale }: { q: Question; taxonomy: TaxonomyWithCou
         </p>
       )}
       <section className="card" aria-label="Question text"><p className="question-text">{q.text}</p></section>
+      <WhyCard whyAsked={q.whyAsked} />
       <div className="card-grid">
         <ListCard id="signals-title" title="What interviewers look for" items={q.signals} empty="None yet. Add the signals a strong answer shows with Edit." />
+        {q.pitfalls.length > 0 && <ListCard id="pitfalls-title" title="Common pitfalls" items={q.pitfalls} empty="" />}
         <ListCard id="follow-ups-title" title="Likely follow-ups" items={q.followUps} empty="None yet. Add follow-ups the interviewer may ask with Edit." />
         <StoriesThatFit questionId={q.id} />
       </div>
+      <ReferencesCard references={q.references} />
       <AttemptsCard questionId={q.id} practiceLink={practiceBlock(q) ? null : practiceLink(q.id)} />
       <div className="actions">
         <Link className="button-primary" to={`${BANK}/questions/${encodeURIComponent(q.id)}/edit`}>Edit</Link>

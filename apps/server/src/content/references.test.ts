@@ -21,6 +21,8 @@ function question(fields: Partial<Question> = {}): Question {
     tags: [],
     followUps: [],
     signals: [],
+    pitfalls: [],
+    references: [],
     source: 'mine',
     ...where,
     ...fields,

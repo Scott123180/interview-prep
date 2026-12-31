@@ -133,7 +133,7 @@ function titleFrom(text: string): string {
 }
 
 function toQuestion(src: SourceFile, id: string, fm: QuestionFrontMatter, text: string): Question {
-  const { follow_ups, starter_code, title, source_url, coding, ...rest } = fm;
+  const { follow_ups, starter_code, title, source_url, coding, why_asked, ...rest } = fm;
   const question: Question = {
     ...rest,
     id,
@@ -143,6 +143,7 @@ function toQuestion(src: SourceFile, id: string, fm: QuestionFrontMatter, text: 
     source: fm.source ?? (src.origin === 'built-in' ? 'built-in' : 'mine'),
     ...located(src),
   };
+  if (why_asked !== undefined) question.whyAsked = why_asked;
   if (starter_code !== undefined) question.starterCode = starter_code;
   if (source_url !== undefined) question.sourceUrl = source_url;
   // Hidden tests and hints stay in the file; the session reads them when it starts (021).

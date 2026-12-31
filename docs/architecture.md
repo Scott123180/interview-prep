@@ -52,6 +52,11 @@ built-in file overrides it.
   rendered text with the same parser and reference checks used at load, writes it atomically
   (temporary file, then rename) into the library folder, and reloads the index before answering.
   Editing a built-in question or collection writes a library copy with the same id.
+- Since feature 032 a question may also carry `why_asked`, `pitfalls` and `references` (title,
+  author or publisher, year, url, accessed date). The detail page shows them when present, the
+  coach's question context includes the why and pitfalls, the writer keeps them on a library copy,
+  and summaries leave them out. The built-in bank holds about 290 researched non-coding questions;
+  the plan catalog fills its 150-question cap round-robin by category (D-506 to D-510).
 - Imports (feature 004) go through the server's `apps/server/src/questionImport/` module. The
   browser reads the chosen files as text and posts them; the server parses them as plain data
   (YAML-only front matter, `yaml`, `JSON.parse`, `csv-parse`), with limits of 1 MB per file,

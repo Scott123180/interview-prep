@@ -115,4 +115,14 @@ describe('toSummary', () => {
     expect(summary).not.toHaveProperty('text');
     expect(summary).toMatchObject({ id: 'peer', title: 'Peer conflict', path: 'questions/peer.md' });
   });
+
+  it('drops why, pitfalls and references (032)', () => {
+    const question = { ...snapshot.questionsById.get('peer')!, whyAsked: 'Why.', pitfalls: ['P'], references: [{ title: 'T' }] };
+
+    const summary = toSummary(question);
+
+    expect(summary).not.toHaveProperty('whyAsked');
+    expect(summary).not.toHaveProperty('pitfalls');
+    expect(summary).not.toHaveProperty('references');
+  });
 });
