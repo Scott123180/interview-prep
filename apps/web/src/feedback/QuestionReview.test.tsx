@@ -67,3 +67,26 @@ describe('QuestionReview', () => {
     expect(screen.getByRole('link', { name: 'Retry this question' })).toHaveClass('button');
   });
 });
+
+describe('notes and coach hints in the review (029)', () => {
+  it('lists the notes given during the interview and the coach hints used for the question', () => {
+    const withHelp = session({
+      answerNotes: [{ answer: 1, question: 1, score: 2, text: 'Add the result.' }, { answer: 3, question: 2, score: 4, text: 'Other question.' }],
+      coachHints: [{ question: 1, atMs: 75_000, text: 'Use your on-call story.', story: { slug: 'on-call', title: 'On-call turnaround' }, auto: true }],
+    });
+    show({ session: withHelp });
+
+    const notes = screen.getByRole('list', { name: 'Notes during the interview' });
+    expect(notes).toHaveTextContent('2/5 · Add the result.');
+    expect(notes).not.toHaveTextContent('Other question.');
+    const hints = screen.getByRole('list', { name: 'Coach hints used' });
+    expect(hints).toHaveTextContent('1:15 · Suggested story: On-call turnaround');
+    expect(hints).toHaveTextContent('Use your on-call story.');
+  });
+
+  it('shows neither list without notes or hints', () => {
+    show();
+    expect(screen.queryByRole('list', { name: 'Notes during the interview' })).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Coach hints used' })).toBeNull();
+  });
+});

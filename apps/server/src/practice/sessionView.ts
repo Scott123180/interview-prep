@@ -1,4 +1,4 @@
-import { DEFAULT_CODING_CONFIG, designPhases, type PracticeSetup, problemView, type SessionView } from '@interview-prep/shared';
+import { coachHintFromFile, DEFAULT_CODING_CONFIG, designPhases, type PracticeSetup, problemView, type SessionView } from '@interview-prep/shared';
 import type { ContentLibrary } from '../content/index.ts';
 import { codingFromFile } from './codingRound.ts';
 import type { StoredSession } from './store.ts';
@@ -76,6 +76,8 @@ export function fileView(stored: StoredSession & { ok: true }, content: ContentL
     scratchpad: stored.scratchpad,
     delivery: fm.delivery,
     timeToStart: fm.time_to_start,
+    answerNotes: fm.answer_notes,
+    coachHints: fm.coach_hints.map(coachHintFromFile),
     ...(design ? { design } : {}),
     ...(coding ? { coding } : {}),
   };

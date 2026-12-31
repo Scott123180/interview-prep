@@ -71,6 +71,15 @@ complete:
   # A tailored hint for rung 3 and later of a coding round (021).
   coach/coding-hint:
     hint: "Look at your loop: store each amount's index in a map, and check the map for the refund minus the amount first."
+  # A coach hint during a live interview (029). The story is in the screenshot story library
+  # (e2e/fixtures/story-library); the E2E library has no stories, so there it is dropped.
+  coach/live-hint:
+    hint: "Pick a story where you changed someone's mind with data, and end with what shipped and when."
+    story: launch-date-disagreement
+  # A note after each answer (029): a grader request per interview answer.
+  grader/answer-note:
+    score: 3
+    note: "A clear situation and your decision; close with the result and a number."
   # The small-talk rating (028): its own request beside the main grade; dimensions match
   # content/rubrics/small-talk.yaml.
   grader/small-talk:

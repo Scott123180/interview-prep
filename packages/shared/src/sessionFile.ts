@@ -3,6 +3,7 @@ import { EntityIdSchema, LevelIdSchema } from './content.ts';
 import { DeliveryEntrySchema, TimeToStartEntrySchema } from './delivery.ts';
 import { CodingFrontMatterSchema } from './coding.ts';
 import { DesignFrontMatterSchema } from './design.ts';
+import { AnswerNoteFileSchema, CoachHintFileSchema } from './liveFeedback.ts';
 import {
   AiUsedSchema,
   AnswerBySchema,
@@ -62,6 +63,9 @@ export const SessionFrontMatterSchema = z.object({
   loop: LoopLinkSchema.optional(),
   /** The session opened with small talk (028). */
   small_talk: z.boolean().optional(),
+  /** Notes after each answer and coach hints (029); written only when non-empty. */
+  answer_notes: z.array(AnswerNoteFileSchema).default([]),
+  coach_hints: z.array(CoachHintFileSchema).default([]),
 });
 export type SessionFrontMatter = z.infer<typeof SessionFrontMatterSchema>;
 

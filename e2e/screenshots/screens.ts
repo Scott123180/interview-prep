@@ -164,6 +164,29 @@ async function smallTalkReport(page: Page) {
   await section.scrollIntoViewIfNeeded();
 }
 
+/** A mock with notes after each answer: the note on answer 1 in Answer notes (029). */
+async function liveAnswerNote(page: Page) {
+  await page.getByRole('radio', { name: '1 question' }).check();
+  await page.getByRole('radio', { name: 'After each answer' }).check();
+  await page.getByRole('button', { name: 'Start interview' }).click();
+  await answerByTyping(page);
+  await page.getByRole('textbox', { name: 'Your answer' }).fill('The situation was a disagreement about a launch date. I decided to bring data.');
+  await page.getByRole('button', { name: 'Send answer' }).click();
+  const notes = page.getByRole('region', { name: 'Answer notes' });
+  await expect(notes).toContainText('Question 1 · 3/5');
+  await notes.scrollIntoViewIfNeeded();
+}
+
+/** A mock with live coach hints: the hint the coach offered by itself for question 1 (029). */
+async function liveCoachHint(page: Page) {
+  await page.getByRole('radio', { name: '1 question' }).check();
+  await page.getByRole('radio', { name: 'Live coach hints' }).check();
+  await page.getByRole('button', { name: 'Start interview' }).click();
+  const coach = page.getByRole('region', { name: 'Coach' });
+  await expect(coach).toContainText('Offered automatically');
+  await coach.scrollIntoViewIfNeeded();
+}
+
 /** Sub-screens of built screens: question bank (003), session page, feedback and attempts (007, 008). */
 export const subScreens: SubScreen[] = [
   { id: 'question-bank-collections', path: '/question-bank?tab=collections', heading: 'Question bank' },
@@ -268,4 +291,7 @@ export const subScreens: SubScreen[] = [
   // M9: a mock that opens with small talk, and the small talk rated in its report (028).
   { id: 'live-small-talk', path: '/practice?tab=all', heading: 'Practice', prepare: liveSmallTalk },
   { id: 'small-talk-report', path: '/practice?tab=all', heading: 'Practice', prepare: smallTalkReport },
+  // M9: a note after each answer, and a live coach hint in the Coach panel (029).
+  { id: 'live-answer-note', path: '/practice?tab=all', heading: 'Practice', prepare: liveAnswerNote },
+  { id: 'live-coach-hint', path: '/practice?tab=all', heading: 'Practice', prepare: liveCoachHint },
 ];

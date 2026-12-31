@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  allowsLiveFeedback,
   allowsSmallTalk,
+  liveFeedbackUnavailable,
   isInterviewAnswer,
   MAX_ANSWER_LENGTH,
   PracticeSetupSchema,
@@ -171,5 +173,19 @@ describe('small talk (028)', () => {
     expect(['behavioral', 'people-management', 'open-ended'].every(allowsSmallTalk)).toBe(true);
     expect(allowsSmallTalk('system-design')).toBe(false);
     expect(allowsSmallTalk('coding')).toBe(false);
+  });
+});
+
+describe('live feedback timings (029)', () => {
+  it('accepts the hints timing in a setup', () => {
+    expect(PracticeSetupSchema.parse({ ...setup, feedback: 'hints' }).feedback).toBe('hints');
+  });
+
+  it('offers notes and hints for conversation interviews only, with a reason otherwise', () => {
+    expect(['behavioral', 'people-management', 'open-ended'].every(allowsLiveFeedback)).toBe(true);
+    expect(liveFeedbackUnavailable('behavioral', false)).toBeUndefined();
+    expect(liveFeedbackUnavailable('coding', false)).toMatch(/hint ladder/);
+    expect(liveFeedbackUnavailable('system-design', false)).toMatch(/graded at the end/);
+    expect(liveFeedbackUnavailable('behavioral', true)).toMatch(/full loop/);
   });
 });

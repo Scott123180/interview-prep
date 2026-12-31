@@ -1,5 +1,7 @@
 import {
   allowsSmallTalk,
+  type FeedbackTiming,
+  liveFeedbackUnavailable,
   FULL_LOOP,
   LOOP_DEFAULT_MINUTES,
   type CollectionSummary,
@@ -108,6 +110,11 @@ export function defaultSetup(options: SetupOptions, prefill: Prefill = {}): Prac
     length: { kind: 'minutes', minutes: defaultMinutes(type) },
     feedback: 'end',
   };
+}
+
+/** The feedback timing a type keeps: notes and hints only for conversation interviews (029, D-475). */
+export function feedbackFor(type: string, feedback: FeedbackTiming): FeedbackTiming {
+  return liveFeedbackUnavailable(type, type === FULL_LOOP) ? 'end' : feedback;
 }
 
 /** Small talk (028): offered before conversation interviews, and for a loop when its first round is one (D-463, D-466). */

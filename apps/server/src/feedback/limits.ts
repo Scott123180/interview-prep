@@ -1,16 +1,8 @@
-import { GRADE_LIMITS, type Grade } from '@interview-prep/shared';
+import { cutText, GRADE_LIMITS, type Grade } from '@interview-prep/shared';
+
+export { cutText };
 
 /** The report's limits applied to a grade (026, D-442): first items kept, the summary cut. */
-
-const ELLIPSIS = '…';
-
-/** At most `max` characters, cut at the last space before the limit and ended with an ellipsis. */
-export function cutText(text: string, max: number): string {
-  if (text.length <= max) return text;
-  const room = text.slice(0, max - ELLIPSIS.length);
-  const space = room.lastIndexOf(' ');
-  return `${(space > 0 ? room.slice(0, space) : room).trimEnd()}${ELLIPSIS}`;
-}
 
 type GradeQuestion = Grade['questions'][number];
 

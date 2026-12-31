@@ -15,6 +15,7 @@ import { capIndependence, checkCoding } from './codingReview.ts';
 import { checkDesign } from './designReview.ts';
 import { checkStoryPoints, type GradingStory } from './storyPoints.ts';
 import { rateSmallTalk, smallTalkContext } from './smallTalk.ts';
+import { createAnswerNotes } from './answerNotes.ts';
 
 /** One grader call may take minutes at high effort (D-094). */
 export const GRADING_TIMEOUT_MS = 300_000;
@@ -23,7 +24,7 @@ export interface FeedbackServiceOptions {
   content: ContentLibrary;
   ai: AiRuntime;
   /** Reads sessions (live or from `session.md`) as 006 views. */
-  practice: Pick<PracticeService, 'get'>;
+  practice: Pick<PracticeService, 'get' | 'saveAnswerNote'>;
   /** A role's accepted company values (018, D-296); undefined when the role or its values are gone. */
   roleValues?: (slug: string) => Promise<RoleValues | undefined>;
   /** A rehearsed story's key points (019); undefined when the story is gone. */
@@ -75,6 +76,7 @@ export function createFeedbackService(options: FeedbackServiceOptions) {
   const failures = new Map<string, TurnFailure>();
   /** Grades between their request and their start (reading the session); a delete must wait for these too. */
   const starting = new Map<string, number>();
+  const answerNotes = createAnswerNotes({ content: () => content.snapshot(), grader, prompts: ai.prompts, practice });
 
   async function viewOf(session: SessionView): Promise<FeedbackView> {
     const snapshot = content.snapshot();
@@ -220,6 +222,8 @@ export function createFeedbackService(options: FeedbackServiceOptions) {
   return {
     view: async (id: string) => viewOf(await practice.get(id)),
     grade,
+    /** A note on one answer of a running session with notes after each answer (029). */
+    note: answerNotes.note,
     release,
     /** Resolves when no grade of this session is running (tests, shutdown). */
     idle: async (id: string) => runs.get(id)?.done,
