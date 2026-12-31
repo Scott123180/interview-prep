@@ -184,6 +184,8 @@ describe('Live system design round (020)', () => {
     api();
     open();
     await screen.findByRole('button', { name: /^Requirements, current, 2:00/ });
+    // The tick starts in an effect, which React may run after the button is found: wait for it (031, failed once under load).
+    await vi.waitFor(() => expect(vi.getTimerCount()).toBeGreaterThan(0));
     await act(async () => void vi.advanceTimersByTime(5000));
     expect(screen.getByRole('button', { name: 'Requirements, current, 2:05 of 5:00' })).toBeInTheDocument();
   });
