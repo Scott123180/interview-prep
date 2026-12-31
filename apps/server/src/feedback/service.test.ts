@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import type { DesignView, GradeEvent } from '@interview-prep/shared';
 import { stringify } from 'yaml';
 import { describe, expect, it, vi } from 'vitest';
-import { type AiRuntime, createAiRuntime, type FakeScript } from '../ai/index.ts';
+import { AiFailure, type AiRuntime, createAiRuntime, type FakeScript } from '../ai/index.ts';
 import { createContentLibrary } from '../content/index.ts';
 import { questionMd, writeBuiltIn } from '../content/testing.ts';
 import { createPracticeService } from '../practice/index.ts';
@@ -39,9 +39,28 @@ function gated(ai: AiRuntime) {
   return { runtime, release };
 }
 
+/** The first `failures` grader calls fail with the given kind; later calls answer as scripted. */
+function failingFirst(ai: AiRuntime, kinds: AiFailure['kind'][]) {
+  let calls = 0;
+  return {
+    ...ai,
+    forJob(job) {
+      const inner = ai.forJob(job);
+      return {
+        ...inner,
+        complete: async (request) => {
+          const kind = kinds[calls++];
+          if (kind) throw new AiFailure(kind, 'fake', `No structured output; the model wrote: "attempt ${calls}"`);
+          return inner.complete(request);
+        },
+      };
+    },
+  } satisfies AiRuntime;
+}
+
 const NORTHWIND = { company: 'Northwind Robotics', values: [{ name: 'Safety first', description: 'Stop the line.', sources: ['https://x.example/v'] }] };
 
-async function setup(options: { script?: FakeScript; live?: boolean; gate?: boolean; now?: () => number; forRole?: boolean; design?: DesignView } = {}) {
+async function setup(options: { script?: FakeScript; live?: boolean; gate?: boolean; now?: () => number; forRole?: boolean; design?: DesignView; failFirst?: AiFailure['kind'][] } = {}) {
   const dir = await tempDir();
   const builtInDir = join(dir, 'content');
   await writeBuiltIn(builtInDir, { 'questions/people-underperformer.md': questionMd({ id: 'people-underperformer', title: 'Managing an underperformer' }), 'rubrics/behavioral-em.yaml': RUBRIC });
@@ -53,7 +72,7 @@ async function setup(options: { script?: FakeScript; live?: boolean; gate?: bool
   const content = await createContentLibrary({ builtInDir, libraryDir });
   const fake = await createAiRuntime({ env: { AI_PROVIDER: 'fake' }, personalFile: join(dir, 'ai.yaml'), fakeScript: options.script ?? { complete: { 'grader/system': grade() } } });
   const gate = gated(fake);
-  const ai = options.gate ? gate.runtime : fake;
+  const ai = options.gate ? gate.runtime : options.failFirst ? failingFirst(fake, options.failFirst) : fake;
   const sessions = createPracticeService({ content, ai, smartFilter: async () => undefined });
   // A live (still running) session is the only kind with status `active` (006).
   const live = options.live ? { get: async (id: string) => ({ ...(await sessions.get(id)), status: 'active' as const }) } : sessions;
@@ -189,6 +208,48 @@ describe('grading failures and grading again', () => {
 
     expect(last?.type === 'failure' ? last.failure.kind : undefined).toBe('invalid_output');
     expect(await fileExists(file)).toBe(false);
+  });
+
+  it('asks once more after an unusable answer and saves the second grade (026, D-442)', async () => {
+    const { service, file } = await setup({ failFirst: ['invalid_output'] });
+
+    const events = await collect(await service.grade(ID, false));
+
+    expect(events.filter((e) => e.type === 'step').map((e) => (e.type === 'step' ? e.step : ''))).toContain('retrying');
+    expect(events.at(-1)?.type).toBe('done');
+    expect(await fileExists(file)).toBe(true);
+  });
+
+  it('fails with the technical detail when the second answer is unusable too', async () => {
+    const { service, file } = await setup({ failFirst: ['invalid_output', 'invalid_output'] });
+
+    const last = (await collect(await service.grade(ID, false))).at(-1);
+
+    expect(last?.type === 'failure' ? last.failure : undefined).toMatchObject({ kind: 'invalid_output', detail: 'No structured output; the model wrote: "attempt 2"' });
+    expect((await service.view(ID)).failure?.detail).toBe('No structured output; the model wrote: "attempt 2"');
+    expect(await fileExists(file)).toBe(false);
+  });
+
+  it('does not retry other failures such as a timeout', async () => {
+    const { service, fake } = await setup({ failFirst: ['timeout'] });
+
+    const last = (await collect(await service.grade(ID, false))).at(-1);
+
+    expect(last?.type === 'failure' ? last.failure.kind : undefined).toBe('timeout');
+    expect(graderCalls(fake)).toHaveLength(0);
+  });
+
+  it('keeps the first items up to the report limits of a grade with too many', async () => {
+    const many = grade();
+    many.questions[0]!.gaps = ['g1', 'g2', 'g3', 'g4', 'g5', 'g6'];
+    many.nextSteps = ['n1', 'n2', 'n3', 'n4', 'n5'];
+    const { service } = await setup({ script: { complete: { 'grader/system': many } } });
+
+    const last = (await collect(await service.grade(ID, false))).at(-1);
+
+    const report = last?.type === 'done' ? last.feedback.report : null;
+    expect(report?.questions[0]?.gaps).toEqual(['g1', 'g2', 'g3', 'g4']);
+    expect(report?.nextSteps).toEqual(['n1', 'n2', 'n3', 'n4']);
   });
 
   it('refuses to replace a report unless asked, then overwrites it', async () => {

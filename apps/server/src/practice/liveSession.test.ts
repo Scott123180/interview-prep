@@ -226,6 +226,65 @@ describe('a live session: turns', () => {
   });
 });
 
+describe('a live session: time to start (026, D-448)', () => {
+  it('saves the time to start of an answer in seconds with one decimal, in the view and the file', async () => {
+    const { live, clock, fileRecord } = await session(['Q1?', '[[FOLLOW_UP]] Why?']);
+    await turn(live);
+    clock.now += 10_000;
+
+    await drain(await live.startTurn('My answer.', undefined, 4_237));
+
+    expect(live.view().timeToStart).toEqual([{ answer: 1, seconds: 4.2 }]);
+    expect((await fileRecord()).frontMatter.time_to_start).toEqual([{ answer: 1, seconds: 4.2 }]);
+  });
+
+  it('caps the time at the session time since the interviewer finished, leaving out a pause', async () => {
+    const { live, clock } = await session(['Q1?', '[[FOLLOW_UP]] Why?']);
+    await turn(live);
+    clock.now += 3_000;
+    await live.pause();
+    clock.now += 60_000;
+    await live.resume();
+    clock.now += 2_000;
+
+    await drain(await live.startTurn('My answer.', undefined, 50_000));
+
+    expect(live.view().timeToStart).toEqual([{ answer: 1, seconds: 5 }]);
+  });
+
+  it('records nothing for an answer without a time, and writes no empty list to the file', async () => {
+    const { live, file } = await session(['Q1?', '[[FOLLOW_UP]] Why?']);
+    await turn(live);
+
+    await drain(await live.startTurn('My answer.'));
+
+    expect(live.view().timeToStart).toEqual([]);
+    expect(await readFile(file, 'utf8')).not.toContain('time_to_start');
+  });
+
+  it('numbers the entry by the answer, after earlier answers without a time', async () => {
+    const { live, clock } = await session(['Q1?', '[[FOLLOW_UP]] Why?', '[[NEXT]] Q2?']);
+    await turn(live);
+    await turn(live, 'First.');
+    clock.now += 2_000;
+
+    await drain(await live.startTurn('Second.', undefined, 1_500));
+
+    expect(live.view().timeToStart).toEqual([{ answer: 2, seconds: 1.5 }]);
+  });
+
+  it('reads the entries back from the file in the file view', async () => {
+    const { live, clock, file, fileRecord } = await session(['Q1?', '[[FOLLOW_UP]] Why?']);
+    await turn(live);
+    clock.now += 5_000;
+    await drain(await live.startTurn('My answer.', undefined, 3_000));
+
+    const content = await createContentLibrary({ builtInDir: join(file, 'none'), libraryDir: undefined });
+    const view = fileView({ ok: true, file, record: await fileRecord(), scratchpad: '', notes: '', code: {} }, content);
+    expect(view.timeToStart).toEqual([{ answer: 1, seconds: 3 }]);
+  });
+});
+
 describe('a live session: pause, end and scratchpad', () => {
   it('stops the clock while paused and refuses turns until resumed', async () => {
     const { live, clock, fileRecord } = await session(['Q1?', 'R'], { length: { kind: 'minutes', minutes: 15 } });

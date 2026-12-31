@@ -50,7 +50,7 @@ function Body({ state, grade }: { state: FeedbackState & { view: FeedbackView };
   return (
     <>
       {error && <p role="alert" className="status status-error">{error}</p>}
-      {view.failure && <FailurePanel message={view.failure.message} onRetry={() => grade(view.state !== 'none')} />}
+      {view.failure && <FailurePanel message={view.failure.message} detail={view.failure.detail} onRetry={() => grade(view.state !== 'none')} />}
       {view.state === 'none' && !view.failure && <GradePrompt view={view} onGrade={() => grade(false)} />}
       {view.state === 'invalid' && view.issue && (
         <div className="actions">

@@ -81,7 +81,7 @@ describe('History screen: the sessions list', () => {
   it('opens the Trends tab with one press', async () => {
     stubFetch((call) => {
       if (call.url.startsWith('/api/history')) return { body: historyList() };
-      if (call.url === '/api/trends') return { body: { library: true, today: '2026-12-30', from: '2026-11-30', types: [], weakest: [], delivery: null } };
+      if (call.url === '/api/trends') return { body: { library: true, today: '2026-12-30', from: '2026-11-30', types: [], weakest: [], delivery: null, start: null } };
       return undefined;
     });
     const { user } = open();

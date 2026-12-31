@@ -116,6 +116,21 @@ describe('voice answers in the front matter (016)', () => {
   });
 });
 
+describe('time to start in the front matter (026)', () => {
+  it('reads time_to_start entries', () => {
+    const parsed = SessionFrontMatterSchema.parse({ ...frontMatter, time_to_start: [{ answer: 1, seconds: 4.2 }] });
+    expect(parsed.time_to_start).toEqual([{ answer: 1, seconds: 4.2 }]);
+  });
+
+  it('reads a file written before time to start with an empty list', () => {
+    expect(SessionFrontMatterSchema.parse(frontMatter).time_to_start).toEqual([]);
+  });
+
+  it('names the field of a bad entry', () => {
+    expect(fieldOf({ ...frontMatter, time_to_start: [{ answer: 1, seconds: -2 }] })).toBe('time_to_start.0.seconds');
+  });
+});
+
 describe('story sessions (019)', () => {
   it('keeps the rehearsed story in the front matter', () => {
     expect(SessionFrontMatterSchema.parse({ ...frontMatter, story: 'on-call-turnaround' }).story).toBe('on-call-turnaround');

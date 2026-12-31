@@ -24,6 +24,13 @@ delivery:
     fillers: { total: 0, counts: {} }
     pauses: { count: 0, longest: 0 }
     audio: audio/answer-1.wav
+time_to_start:
+  - answer: 1
+    seconds: 2.4
+  - answer: 2
+    seconds: 6.1
+  - answer: 3
+    seconds: 1.8
 ---
 # Behavioral mock interview
 

@@ -30,6 +30,8 @@ export interface SessionSpec {
   round?: string;
   /** The loop link of a loop round (023). */
   loop?: { id: string; round: number; of: number };
+  /** Time to start per answer (026). */
+  time_to_start?: { answer: number; seconds: number }[];
   /** Delivery entries (016) with kept audio files (017). */
   delivery?: Array<{ answer: number; audio?: string }>;
 }
@@ -55,6 +57,7 @@ export function sessionMd(spec: SessionSpec): string {
     ...(rest.role ? { role: rest.role } : {}),
     ...(rest.round ? { round: rest.round } : {}),
     ...(rest.loop ? { loop: rest.loop } : {}),
+    ...(rest.time_to_start ? { time_to_start: rest.time_to_start } : {}),
     ...(rest.delivery ? { delivery: rest.delivery.map((d) => ({ seconds: 10, words: 20, wpm: 120, fillers: { total: 0, counts: {} }, pauses: { count: 0, longest: 0 }, ...d })) } : {}),
   };
   return `---\n${stringify(front)}---\n${renderTranscript('Behavioral', entries, titles)}`;

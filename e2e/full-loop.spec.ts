@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
+import { answerByTyping } from './support/live.ts';
 
 // One journey (023): a General EM full loop cut to two behavioral rounds, run back to back, then
 // graded from the loop page. The interviewer and the grader are the fake provider's scripted
@@ -10,6 +11,7 @@ async function answerTheRound(page: Page) {
   const log = page.getByRole('log', { name: 'Conversation' });
   const answer = page.getByRole('textbox', { name: 'Your answer' });
   await expect(log).toContainText('Tell me about a time');
+  await answerByTyping(page);
   await answer.fill('The situation was a disagreement about a launch date. I decided to bring data.');
   await page.getByRole('button', { name: 'Send answer' }).click();
   await expect(log).toContainText('What would you do differently next time?');

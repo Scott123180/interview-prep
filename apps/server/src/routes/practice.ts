@@ -21,9 +21,9 @@ export function practiceRoutes(practice: PracticeService): Hono {
     .get('/sessions/:id', (c) => respond(c, async () => c.json(await practice.get(c.req.param('id')))))
     .post('/sessions/:id/turns', (c) =>
       respond(c, async () => {
-        const { answer, recording } = await body(c, TurnRequestSchema);
+        const { answer, recording, startMs } = await body(c, TurnRequestSchema);
         // The turn runs to its end on the server whatever happens to this response (research R2).
-        return ndjson(c, await practice.turn(c.req.param('id'), answer, recording));
+        return ndjson(c, await practice.turn(c.req.param('id'), answer, recording, startMs));
       }),
     )
     .post('/sessions/:id/recordings', (c) =>

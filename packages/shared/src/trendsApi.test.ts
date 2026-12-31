@@ -11,12 +11,13 @@ describe('TrendsViewSchema', () => {
       types: [{ type: 'behavioral', name: 'Behavioral', mean: 3.4, sessions: 3, readiness: { ...row, previous: 2.9, trend: 'up' } }],
       weakest: [{ id: 'specifics', name: 'Specifics and metrics', mean: 2.4, previous: null, change: null }],
       delivery: { answers: 2, averageSeconds: 220, fillersPerMinute: 4.1, previousFillersPerMinute: null, fillersChange: null, wpm: 152, previousWpm: 150, paceChange: 'steady' },
+      start: { answers: 3, averageSeconds: 4.2, previousAverageSeconds: null, change: null },
     };
     expect(TrendsViewSchema.parse(view)).toEqual(view);
   });
 
   it('refuses a type row without sessions', () => {
-    const view = { library: true, today: '2026-12-30', from: '2026-11-30', types: [{ type: 'x', name: 'X', mean: 3, sessions: 0, readiness: null }], weakest: [], delivery: null };
+    const view = { library: true, today: '2026-12-30', from: '2026-11-30', types: [{ type: 'x', name: 'X', mean: 3, sessions: 0, readiness: null }], weakest: [], delivery: null, start: null };
     expect(TrendsViewSchema.safeParse(view).success).toBe(false);
   });
 });

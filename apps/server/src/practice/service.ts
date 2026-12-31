@@ -244,7 +244,7 @@ export function createPracticeService(options: PracticeServiceOptions) {
     release,
     saveScratchpad,
     recordAnswer,
-    turn: async (id: string, answer?: string, recording?: string): Promise<AsyncIterable<TurnEvent>> => (await live(id)).startTurn(answer, recording),
+    turn: async (id: string, answer?: string, recording?: string, startMs?: number): Promise<AsyncIterable<TurnEvent>> => (await live(id)).startTurn(answer, recording, startMs),
     pause: async (id: string) => (await live(id)).pause(),
     /** Save a design round's scene and/or notes (020); only while it runs. */
     saveDesign: async (id: string, request: DesignSaveRequest) => {

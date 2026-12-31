@@ -59,13 +59,24 @@ describe('GradeSchema', () => {
     expect(GradeSchema.safeParse(grade).success).toBe(true);
   });
 
-  it('rejects scores outside 1-5, an unknown signal, too few or too many next steps and a one-point outline', () => {
+  it('accepts more items than the report keeps and a long summary, which grading trims (026, D-442)', () => {
+    const many = (n: number) => Array.from({ length: n }, (_, i) => `Point ${i + 1}`);
+    const long = {
+      ...grade,
+      summary: 'word '.repeat(140).trim(),
+      dimensions: [{ ...grade.dimensions[0]!, evidence: many(6) }],
+      questions: [{ ...grade.questions[0]!, gaps: many(6), strengths: many(5), outline: many(7).map((text) => ({ label: 'S', text })), highlights: many(9).map((quote) => ({ quote, kind: 'vague', note: '' })) }],
+      nextSteps: many(5),
+    };
+    expect(GradeSchema.safeParse(long).success).toBe(true);
+  });
+
+  it('rejects scores outside 1-5, an unknown signal, too few next steps and a one-point outline', () => {
     const bad = [
       { ...grade, dimensions: [{ ...grade.dimensions[0], score: 0 }] },
       { ...grade, questions: [{ ...grade.questions[0], score: 6 }] },
       { ...grade, signal: 'maybe' },
       { ...grade, nextSteps: ['One'] },
-      { ...grade, nextSteps: ['1', '2', '3', '4', '5'] },
       { ...grade, questions: [{ ...grade.questions[0], outline: [{ label: 'S', text: 'x' }] }] },
     ];
     for (const value of bad) expect(GradeSchema.safeParse(value).success, JSON.stringify(value)).toBe(false);

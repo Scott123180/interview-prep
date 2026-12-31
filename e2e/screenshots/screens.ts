@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { answerByTyping } from '../support/live.ts';
 
 /** Sub-screens captured after the nav screens (capture.screenshot.ts); the behind project numbers its shots after them. */
 
@@ -63,6 +64,14 @@ async function voiceAnswerInReview(page: Page) {
   await expect(page.getByRole('region', { name: 'Review before sending' })).toBeVisible();
 }
 
+/** A voice answer sent (026): only the microphone shows, and the answer shape names the last answer and its time to start. */
+async function voiceAnswerSent(page: Page) {
+  await voiceAnswerInReview(page);
+  await page.getByRole('region', { name: 'Review before sending' }).getByRole('button', { name: 'Send answer' }).click();
+  await expect(page.getByRole('heading', { name: 'Last voice answer · Question 1' })).toBeVisible();
+  await expect(page.getByText(/^Time to start, last answer:/)).toBeVisible();
+}
+
 /** A live interview with the interviewer voice on and its first turn spoken (017). */
 async function interviewerSpeaking(page: Page) {
   await page.getByRole('radio', { name: '1 question' }).check();
@@ -95,6 +104,7 @@ async function liveDesignRound(page: Page) {
   await page.waitForFunction(() => (window as { __designCanvas?: unknown }).__designCanvas !== undefined);
   await page.evaluate((skeletons) => (window as unknown as { __designCanvas: { draw: (s: unknown[]) => void } }).__designCanvas.draw(skeletons), DESIGN_DIAGRAM);
   await page.getByRole('textbox', { name: 'Notes' }).fill('## Requirements\n- Families share albums\n- 10M users, 2 uploads/day, 3 MB each\n\n## Estimates\n- ≈ 230 uploads/s, peak 700/s');
+  await answerByTyping(page);
   await page.getByRole('textbox', { name: 'Your answer' }).fill('Photos go from the app to an upload API, bytes to object storage and metadata to a database.');
   await page.getByRole('button', { name: 'Send answer' }).click();
   await expect(page.getByRole('region', { name: 'Interviewer', exact: true })).toContainText('I see these components');
@@ -140,6 +150,8 @@ export const subScreens: SubScreen[] = [
   { id: 'coach-conversation', path: '/coach/2026-12-22-check-in-next-week-is-christmas-i-can', heading: 'Coach', prepare: (page) => expect(page.getByRole('region', { name: 'Proposed plan change' }).getByRole('button', { name: 'Apply' })).toBeVisible() },
   // Voice answers (016): a transcript in review with its delivery, and Settings › Speech to text.
   { id: 'live-voice-review', path: '/practice?tab=all', heading: 'Practice', prepare: voiceAnswerInReview },
+  // Live answer polish (026): one input per mode, the last voice answer and its time to start.
+  { id: 'live-voice-sent', path: '/practice?tab=all', heading: 'Practice', prepare: voiceAnswerSent },
   { id: 'settings-speech', path: '/settings#speech-title', heading: 'Settings', prepare: async (page) => {
     const section = page.getByRole('region', { name: 'Speech to text' });
     await expect(section).toContainText('Ready (test mode)');

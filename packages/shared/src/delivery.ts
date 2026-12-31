@@ -43,6 +43,27 @@ export function answerRecordings(entries: readonly { speaker: string }[], delive
   return found;
 }
 
+/** Time to start answering (026): seconds from the delivered question to the start of answer `answer`. */
+export const TimeToStartEntrySchema = z.object({ answer: z.number().int().min(1), seconds: z.number().min(0) });
+export type TimeToStartEntry = z.infer<typeof TimeToStartEntrySchema>;
+/** The longest time to start a browser may report (one hour). */
+export const MAX_START_MS = 3_600_000;
+
+export interface StartSummary {
+  answers: number;
+  /** Seconds, one decimal. */
+  average: number;
+  longest: TimeToStartEntry;
+}
+
+/** The average and the longest time to start (the first of equal longest), or null without any. */
+export function summarizeStarts(entries: readonly TimeToStartEntry[]): StartSummary | null {
+  if (entries.length === 0) return null;
+  const longest = entries.reduce((max, e) => (e.seconds > max.seconds ? e : max));
+  const average = round1(entries.reduce((n, e) => n + e.seconds, 0) / entries.length);
+  return { answers: entries.length, average, longest: { answer: longest.answer, seconds: longest.seconds } };
+}
+
 export interface TimedWord {
   start: number;
   end: number;

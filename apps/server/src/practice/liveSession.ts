@@ -2,6 +2,7 @@ import {
   type AiUsedInfo,
   computeDelivery,
   type DeliveryEntry,
+  type TimeToStartEntry,
   type RecordingView,
   type Transcript,
   MAX_FOLLOW_UPS,
@@ -94,6 +95,9 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
   let scratchpad = '';
   let recording: PendingRecording | undefined;
   const delivery: DeliveryEntry[] = [];
+  const starts: TimeToStartEntry[] = [];
+  /** Session time when the interviewer's last turn was applied: the earliest an answer can start (026). */
+  let readyAt: number | undefined;
 
   const elapsed = () => {
     const end = endedAt ?? deps.now();
@@ -124,6 +128,7 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
       ...(setup.story ? { story: setup.story.slug } : {}),
       ...(setup.loop ? { loop: setup.loop } : {}),
       delivery: [...delivery],
+      time_to_start: [...starts],
       ...(round ? round.frontMatter() : {}),
     };
   }
@@ -153,6 +158,7 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
       scratchpad,
       failure,
       delivery: [...delivery],
+      timeToStart: [...starts],
       ...(round ? round.view(elapsed()) : {}),
     };
   }
@@ -205,6 +211,7 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
     entries.push({ speaker: 'interviewer', kind, question: kind === 'closing' ? null : asked, text });
     pending = undefined;
     phase = kind === 'closing' ? 'done' : 'answer';
+    readyAt = elapsed();
     if (kind === 'closing') {
       status = 'completed';
       endedAt = deps.now();
@@ -285,8 +292,15 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
   const clock = () => ({ elapsedMs: elapsed(), timeLeftMs: limit === null ? null : Math.max(0, limit - elapsed()), timeUp: timeUp() });
   const openMessage = () => (round ? round.open(questions[0]!) : deps.prompts.open(questions[0]!));
 
+  /** The browser's time to start, capped at the session time since the interviewer finished (026, D-448). */
+  function recordStart(answerNumber: number, startMs: number | undefined): void {
+    if (startMs === undefined || readyAt === undefined) return;
+    const capped = Math.max(0, Math.min(startMs, elapsed() - readyAt));
+    starts.push({ answer: answerNumber, seconds: Math.round(capped / 100) / 10 });
+  }
+
   /** Record the answer and decide the message for the interviewer's next turn. */
-  async function prepare(answer: string | undefined, recordingId?: string): Promise<{ step: AnyStep; message: string }> {
+  async function prepare(answer: string | undefined, recordingId?: string, startMs?: number): Promise<{ step: AnyStep; message: string }> {
     const held = heldRecording(recordingId);
     if (answer === undefined) return pending ?? { step: 'open', message: await openMessage() };
     // Render first: a prompt error must not leave the answer recorded while the client offers it again.
@@ -297,6 +311,7 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
     // Any answer ends the turn's recording: a typed answer must not leave one for the next question.
     recording = undefined;
     if (held) delivery.push(await deliveryEntry(answer, held, answerNumber));
+    recordStart(answerNumber, startMs);
     next.commit?.(answerNumber);
     phase = 'interviewer';
     pending = { step: next.step, message: next.message };
@@ -305,11 +320,11 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
   }
 
   /** Start the interviewer's next turn; its events stream from the returned channel (FR-014, FR-022, FR-023). */
-  async function startTurn(answer?: string, recordingId?: string): Promise<AsyncIterable<TurnEvent>> {
+  async function startTurn(answer?: string, recordingId?: string, startMs?: number): Promise<AsyncIterable<TurnEvent>> {
     checkCanTurn(answer);
     busy = true;
     try {
-      pending = await prepare(answer, recordingId);
+      pending = await prepare(answer, recordingId, startMs);
     } catch (error) {
       busy = false;
       throw error;

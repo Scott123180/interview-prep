@@ -3212,6 +3212,12 @@ details > summary {
   gap: var(--space-4);
 }
 
+.trend-delivery {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
 .trend-cards,
 .trend-tiles {
   display: grid;
@@ -3220,7 +3226,8 @@ details > summary {
 }
 
 .trend-tiles {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* Three delivery tiles and Time to start (026): as many columns as fit, never one lone wide tile row. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
 }
 
 .trend-list {

@@ -69,8 +69,46 @@ describe('Live session screen', () => {
 
     expect(await screen.findByText('Interviewer (follow-up)')).toBeInTheDocument();
     expect(screen.getByText('Question 1 of 3')).toBeInTheDocument();
-    expect(calls.find((c) => c.url.endsWith('/turns'))?.body).toEqual({ answer: 'I listened.' });
+    expect(calls.find((c) => c.url.endsWith('/turns'))?.body).toEqual({ answer: 'I listened.', startMs: expect.any(Number) });
     expect(screen.getByRole('textbox', { name: 'Your answer' })).toHaveValue('');
+  });
+
+  it('sends the time to start: from the delivered question to the first typed character (026, D-444)', async () => {
+    let now = 1_000;
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const { calls } = api({ get: asking, turn: () => turnReply('Next?', asking) });
+    const { user } = open();
+    const box = await screen.findByRole('textbox', { name: 'Your answer' });
+    now = 5_200;
+    await user.type(box, 'I');
+    now = 9_000;
+    await user.type(box, ' listened.');
+    await user.click(screen.getByRole('button', { name: 'Send answer' }));
+
+    await waitFor(() => expect(calls.find((c) => c.url.endsWith('/turns'))?.body).toEqual({ answer: 'I listened.', startMs: 4_200 }));
+  });
+
+  it('does not count paused time', async () => {
+    let now = 1_000;
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const { calls } = api({ get: asking, turn: () => turnReply('Next?', asking), other: (call) => {
+      if (call.url.endsWith('/pause')) return { body: { ...asking, paused: true } };
+      if (call.url.endsWith('/resume')) return { body: asking };
+      return undefined;
+    } });
+    const { user } = open();
+    await screen.findByRole('textbox', { name: 'Your answer' });
+    now = 3_000;
+    await user.click(screen.getByRole('button', { name: 'Pause' }));
+    await screen.findByRole('button', { name: 'Resume' });
+    now = 60_000;
+    await user.click(screen.getByRole('button', { name: 'Resume' }));
+    await screen.findByRole('button', { name: 'Pause' });
+    now = 61_000;
+    await user.type(screen.getByRole('textbox', { name: 'Your answer' }), 'Go.');
+    await user.click(screen.getByRole('button', { name: 'Send answer' }));
+
+    await waitFor(() => expect(calls.find((c) => c.url.endsWith('/turns'))?.body).toEqual({ answer: 'Go.', startMs: 3_000 }));
   });
 
   it('sends with Ctrl+Enter', async () => {
@@ -78,7 +116,7 @@ describe('Live session screen', () => {
     const { user } = open();
 
     await user.type(await screen.findByRole('textbox', { name: 'Your answer' }), 'Typed{Control>}{Enter}{/Control}');
-    await waitFor(() => expect(calls.find((c) => c.url.endsWith('/turns'))?.body).toEqual({ answer: 'Typed' }));
+    await waitFor(() => expect(calls.find((c) => c.url.endsWith('/turns'))?.body).toEqual({ answer: 'Typed', startMs: expect.any(Number) }));
   });
 
   it('shows Interview complete and the session link after the closing', async () => {
@@ -147,14 +185,14 @@ describe('Live session screen', () => {
     expect(within(star).getByLabelText('Result: not yet')).toBeInTheDocument();
     await user.type(screen.getByRole('textbox', { name: 'Your answer' }), 'As a result we shipped');
     expect(within(star).getByLabelText('Result: found')).toBeInTheDocument();
-    expect(screen.getByText('Words in this answer: 5')).toBeInTheDocument();
+    expect(screen.getByText('Words for this question: 9')).toBeInTheDocument();
   });
 
   it('shows only the word count for open-ended sessions', async () => {
     api({ get: sessionView({ ...asking, setup: { ...asking.setup, type: 'open-ended' } }) });
     open();
 
-    expect(await screen.findByText('Words in this answer: 0')).toBeInTheDocument();
+    expect(await screen.findByText('No answer yet for this question')).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'STAR' })).toBeNull();
   });
 
@@ -192,7 +230,7 @@ describe('Live session screen', () => {
 
     expect(await screen.findByText('Why?')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).toBeNull();
-    expect(calls.filter((c) => c.url.endsWith('/turns')).map((c) => c.body)).toEqual([{ answer: 'Mine.' }, {}]);
+    expect(calls.filter((c) => c.url.endsWith('/turns')).map((c) => c.body)).toEqual([{ answer: 'Mine.', startMs: expect.any(Number) }, {}]);
   });
 
   it('re-reads the session when a turn stream closes without a final event', async () => {
@@ -224,7 +262,7 @@ describe('Live session screen', () => {
     await user.click(screen.getByRole('button', { name: 'Try again' }));
 
     expect(await screen.findByText('Why?')).toBeInTheDocument();
-    expect(calls.filter((c) => c.url.endsWith('/turns')).map((c) => c.body)).toEqual([{ answer: 'Mine.' }, {}]);
+    expect(calls.filter((c) => c.url.endsWith('/turns')).map((c) => c.body)).toEqual([{ answer: 'Mine.', startMs: expect.any(Number) }, {}]);
   });
 
   it('keeps re-reading a running reply after one failed read', async () => {
@@ -301,12 +339,23 @@ describe('Live session screen — voice answers (016)', () => {
     return { user, mic };
   };
 
-  it('starts in the mode chosen at setup, with the typed box still there', async () => {
+  it('starts in the mode chosen at setup and shows only the voice panel, no typed box (026, D-420)', async () => {
     voiceApi(ready);
     renderWithMic();
     expect(await screen.findByRole('region', { name: 'Voice answer' })).toBeInTheDocument();
     expect(within(screen.getByRole('group', { name: 'Answer by' })).getByRole('radio', { name: 'Push to talk' })).toBeChecked();
-    expect(screen.getByRole('textbox', { name: 'Your answer' })).toBeEnabled();
+    expect(screen.queryByRole('textbox', { name: 'Your answer' })).toBeNull();
+  });
+
+  it('keeps a typed draft while a voice mode is chosen and shows it again for Typing', async () => {
+    voiceApi(ready);
+    const { user } = renderWithMic();
+    await user.click(await screen.findByRole('radio', { name: 'Typing' }));
+    await user.type(screen.getByRole('textbox', { name: 'Your answer' }), 'A draft');
+    await user.click(screen.getByRole('radio', { name: 'Push to talk' }));
+    expect(screen.queryByRole('textbox', { name: 'Your answer' })).toBeNull();
+    await user.click(screen.getByRole('radio', { name: 'Typing' }));
+    expect(screen.getByRole('textbox', { name: 'Your answer' })).toHaveValue('A draft');
   });
 
   it('records, reviews, edits and sends the transcript with its recording; delivery shows in the answer shape', async () => {
@@ -319,14 +368,42 @@ describe('Live session screen — voice answers (016)', () => {
     await user.clear(box);
     await user.type(box, 'The launch slipped.');
     await user.click(within(screen.getByRole('region', { name: 'Review before sending' })).getByRole('button', { name: 'Send answer' }));
-    await waitFor(() => expect(calls.find((c) => c.url.endsWith('/turns'))?.body).toEqual({ answer: 'The launch slipped.', recording: 'rec-1' }));
+    await waitFor(() => expect(calls.find((c) => c.url.endsWith('/turns'))?.body).toEqual({ answer: 'The launch slipped.', recording: 'rec-1', startMs: expect.any(Number) }));
   });
 
-  it('switches to typing, which hides the voice panel', async () => {
+  it('sends the time to start up to the mic press (026, D-444)', async () => {
+    let now = 1_000;
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const { calls } = voiceApi(ready);
+    const { user } = renderWithMic();
+    const press = await screen.findByRole('button', { name: 'Start answering' });
+    now = 7_500;
+    await user.click(press);
+    now = 20_000;
+    await user.click(await screen.findByRole('button', { name: 'Stop recording' }));
+    await user.click(within(await screen.findByRole('region', { name: 'Review before sending' })).getByRole('button', { name: 'Send answer' }));
+
+    await waitFor(() => expect(calls.find((c) => c.url.endsWith('/turns'))?.body).toEqual({ answer: 'Um, the launch slipped, you know.', recording: 'rec-1', startMs: 6_500 }));
+  });
+
+  it('keeps the typed box and its draft when typing started before speech to text reported ready', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    api({ get: voiceSession, other: (call) => (call.url === '/api/settings/stt' ? { body: ready, gate } : undefined) });
+    const { user } = renderWithMic();
+    await user.type(await screen.findByRole('textbox', { name: 'Your answer' }), 'Early words');
+    release();
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Push to talk' })).toBeEnabled());
+    expect(screen.getByRole('textbox', { name: 'Your answer' })).toHaveValue('Early words');
+    expect(screen.getByRole('radio', { name: 'Typing' })).toBeChecked();
+  });
+
+  it('switches to typing, which hides the voice panel and shows the typed box', async () => {
     voiceApi(ready);
     const { user } = renderWithMic();
     await user.click(await screen.findByRole('radio', { name: 'Typing' }));
     expect(screen.queryByRole('region', { name: 'Voice answer' })).toBeNull();
+    expect(screen.getByRole('textbox', { name: 'Your answer' })).toBeEnabled();
   });
 
   it('falls back to typing and says why when speech to text is unavailable', async () => {
@@ -341,10 +418,14 @@ describe('Live session screen — voice answers (016)', () => {
 
   it('shows the session delivery summary from saved voice answers', async () => {
     const delivery = [{ answer: 1, seconds: 60, words: 140, wpm: 140, fillers: { total: 2, counts: { um: 2 } }, pauses: { count: 0, longest: 0 } }];
-    voiceApi(ready, { ...voiceSession, delivery });
+    const transcript = [q1, { speaker: 'you', kind: 'answer', question: 1, text: 'I listened.' } as const, { speaker: 'interviewer', kind: 'follow-up', question: 1, text: 'Why?' } as const];
+    voiceApi(ready, { ...voiceSession, transcript, delivery, timeToStart: [{ answer: 1, seconds: 3.5 }] });
     renderWithMic();
     expect(await screen.findByText('This session: 1 voice answer · 140 words/min · 2 fillers/min')).toBeInTheDocument();
     expect(screen.getByText('Pace 140 words/min')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Last voice answer · Question 1' })).toBeInTheDocument();
+    expect(screen.getByText('Time to start, last answer: 3.5 s')).toBeInTheDocument();
+    expect(screen.getByText('Words for this question: 2')).toBeInTheDocument();
   });
 });
 
@@ -444,6 +525,26 @@ describe('Live session screen — interviewer voice (017)', () => {
     await waitFor(() => expect(mic.log.starts).toBe(1));
     expect(output.playing()).toBe(false);
     expect(within(region()).getByRole('button', { name: 'Replay' })).toBeDisabled();
+  });
+
+  it('does not count the time the interviewer voice is speaking (026, D-444)', async () => {
+    let now = 1_000;
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const { calls } = voiceApi();
+    const { user, output } = render();
+    const replay = await screen.findByRole('button', { name: 'Replay' });
+    await waitFor(() => expect(replay).toBeEnabled());
+    now = 2_000;
+    await user.click(replay);
+    await waitFor(() => expect(output.playing()).toBe(true));
+    now = 6_000;
+    await user.click(within(region()).getByRole('button', { name: 'Stop speaking' }));
+    await waitFor(() => expect(output.playing()).toBe(false));
+    now = 7_000;
+    await user.type(screen.getByRole('textbox', { name: 'Your answer' }), 'Hi.');
+    await user.click(screen.getByRole('button', { name: 'Send answer' }));
+
+    await waitFor(() => expect(calls.find((c) => c.url.endsWith('/turns'))?.body).toEqual({ answer: 'Hi.', startMs: 2_000 }));
   });
 
   it('stops playback on Pause', async () => {
