@@ -89,7 +89,8 @@ Nothing blocked. M11 waits for your answers to the six wireframe questions.
 ## Numbers
 
 - **Features done:** 4 of 4 (032 to 035).
-- **Tests:** 3,560 Vitest (about 190 of them start real containers), 83 Playwright and the
+- **Tests:** 3,560 Vitest (the runner, reference-solution and node-type tests start real
+  containers), 83 Playwright and the
   sidecar pytest suites, none skipped.
 - **Full `test:all`:** 61–62 s against the 300 s budget, green 5 times in a row.
 - **Screenshots:** all 61 captures green twice in a row.
