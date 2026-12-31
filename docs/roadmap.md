@@ -129,4 +129,4 @@ your review.
 
 | # | Feature | Scope | Screens | Status |
 |---|---------|-------|---------|--------|
-| 036 | coding-practice-mode | Build the approved wireframe: the reworked coding screen and the solo problem-solving mode next to the interview round | live-coding, setup, question | building |
+| 036 | coding-practice-mode | Build the approved wireframe: the reworked coding screen and the solo problem-solving mode next to the interview round | live-coding, setup, question | done (suite 64.1 s) |
