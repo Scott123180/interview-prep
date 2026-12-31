@@ -12,12 +12,14 @@ import {
   displayValue,
   type Language,
   languageSignature,
+  nodeResult,
   resultMatches,
   RUN_OUTPUT_MAX,
   type RunResult,
   type RunStatus,
   type RunTestResult,
   type Signature,
+  typeText,
 } from '@interview-prep/shared';
 import { collect, type Collected, type HarnessLine } from './collect.ts';
 import { killArgs, runArgs } from './command.ts';
@@ -70,11 +72,23 @@ const KILLED = 137;
 const MEMORY = /heap out of memory|MemoryError|OutOfMemoryError|std::bad_alloc|runtime: out of memory|NoMemoryError|Allocation failed/i;
 const COMPILE_MESSAGE_MAX = 3000;
 
-function testResult(test: CodingTest, index: number, line: HarnessLine | undefined, missing: string, compare: RunInput['compare']): RunTestResult {
+/** What the harness reads on stdin: the tests' arguments and, for a neutral signature, the parameter and return types so dynamic languages can build and check nodes (034). */
+export function harnessConfig(input: Pick<RunInput, 'fn' | 'signature' | 'examples' | 'hidden'>, memoryMb: number) {
+  const tests = [...input.examples, ...input.hidden].map((t) => t.args);
+  const types = input.signature?.params.map((p) => typeText(p.type));
+  const returns = input.signature ? typeText(input.signature.returns) : undefined;
+  return { fn: input.fn, tests, memory_bytes: memoryMb * 2 * 1024 * 1024, ...(types ? { types, returns } : {}) };
+}
+
+/** A harness's value as the server compares it: no node reads as `[]` where the signature returns a node (D-536). */
+export const harnessValue = (value: unknown, signature: Signature | null) => nodeResult(value, signature?.returns);
+
+function testResult(test: CodingTest, index: number, line: HarnessLine | undefined, missing: string, input: RunInput): RunTestResult {
   const base = { name: test.name ?? `Example ${index + 1}`, input: displayArgs(test.args), expected: displayValue(test.expected) };
   if (!line) return { ...base, actual: null, passed: false, stdout: '', error: missing, ms: 0 };
   const has = 'value' in line && !line.error;
-  return { ...base, actual: has ? displayValue(line.value) : null, passed: has && resultMatches(line.value, test.expected, compare), stdout: line.stdout ?? '', error: line.error ?? null, ms: line.ms ?? 0 };
+  const value = has ? harnessValue(line.value, input.signature) : null;
+  return { ...base, actual: has ? displayValue(value) : null, passed: has && resultMatches(value, test.expected, input.compare), stdout: line.stdout ?? '', error: line.error ?? null, ms: line.ms ?? 0 };
 }
 
 interface Reading {
@@ -135,7 +149,7 @@ function outcome(input: RunInput, c: Collected, run: LanguageRun, limits: RunLim
   const firstMissing = all.findIndex((_, i) => !byIndex.has(i));
   const notRun = status === 'load_error' ? 'Not run: the code did not load.' : 'Not run.';
   const missing = (i: number) => (status === 'timeout' && i === firstMissing && reading.started ? 'Stopped at the time limit.' : notRun);
-  const results = all.map((t, i) => testResult(t, i, byIndex.get(i), missing(i), input.compare));
+  const results = all.map((t, i) => testResult(t, i, byIndex.get(i), missing(i), input));
   const visible = results.slice(0, input.examples.length);
   const hidden = results.slice(input.examples.length);
   const stderr = status === 'load_error' || status === 'runtime_missing' ? '' : c.stderr;
@@ -186,7 +200,7 @@ async function runInContainer(options: RunnerOptions, prepared: Prepared & { ok:
     const child = spawn(prepared.runtime.bin, runArgs(spec), { stdio: ['pipe', 'pipe', 'pipe'] });
     const stop = () => void exec(prepared.runtime.bin, killArgs(prepared.runtime.tool, name), { timeoutMs: 15_000 }).then(() => child.kill('SIGKILL'));
     const collected = collect(child, nonce, limits, stop);
-    const config = { fn: input.fn, tests: [...input.examples, ...input.hidden].map((t) => t.args), memory_bytes: limits.memoryMb * 2 * 1024 * 1024 };
+    const config = harnessConfig(input, limits.memoryMb);
     child.stdin!.on('error', () => undefined);
     child.stdin!.end(JSON.stringify(config));
     const result = outcome(input, await collected, run, limits);

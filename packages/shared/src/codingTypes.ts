@@ -2,13 +2,16 @@ import type { Language } from './codingLanguages.ts';
 
 /**
  * The language-neutral signature of a coding problem (033, research R4, D-524):
- * `name(p: T, …) -> R` with `int`, `long`, `double`, `bool`, `string`, `T[]` and `map<string, T>`.
- * Every language's signature and starter code, and the typed languages' call glue, come from it.
+ * `name(p: T, …) -> R` with `int`, `long`, `double`, `bool`, `string`, `T[]` and `map<string, T>`,
+ * plus the node types `ListNode` and `TreeNode` alone or in a list (034, D-532). Every language's
+ * signature and starter code, and the typed languages' call glue, come from it.
  */
 
 export const SCALAR_TYPES = ['int', 'long', 'double', 'bool', 'string'] as const;
 export type ScalarKind = (typeof SCALAR_TYPES)[number];
-export type TypeRef = { kind: ScalarKind } | { kind: 'list'; of: TypeRef } | { kind: 'map'; of: TypeRef };
+export const NODE_TYPES = ['ListNode', 'TreeNode'] as const;
+export type NodeKind = (typeof NODE_TYPES)[number];
+export type TypeRef = { kind: ScalarKind } | { kind: 'node'; node: NodeKind } | { kind: 'list'; of: TypeRef } | { kind: 'map'; of: TypeRef };
 export interface Param {
   name: string;
   type: TypeRef;
@@ -19,7 +22,8 @@ export interface Signature {
   returns: TypeRef;
 }
 
-const ALLOWED = 'Use int, long, double, bool, string, T[] or map<string, T>.';
+const ALLOWED = 'Use int, long, double, bool, string, T[] or map<string, T>, or ListNode and TreeNode.';
+const NODE_PLACES = 'ListNode and TreeNode may be used alone or in a list (ListNode[], TreeNode[]).';
 const SHAPE = 'Write the signature as name(p: T, …) -> R, for example minRooms(meetings: int[][]) -> int.';
 const INT_MAX = 2 ** 31 - 1;
 
@@ -43,27 +47,37 @@ const RESERVED = new Set(
   ].join(' ').split(' '),
 );
 
-/** Reads `int[][]`, `map<string, string[]>`…; returns the type, or a message naming the allowed types. */
+const isNode = (t: TypeRef) => t.kind === 'node';
+const hasNode = (t: TypeRef): boolean => t.kind === 'node' || ((t.kind === 'list' || t.kind === 'map') && hasNode(t.of));
+
+/** Reads `int[][]`, `map<string, string[]>`, `ListNode[]`…; returns the type, or a message naming the allowed types. */
 export function parseType(text: string): TypeRef | string {
+  const type = parseAnyType(text);
+  if (typeof type === 'string' || !hasNode(type)) return type;
+  return isNode(type) || (type.kind === 'list' && isNode(type.of)) ? type : `"${text.trim()}": ${NODE_PLACES}`;
+}
+
+function parseAnyType(text: string): TypeRef | string {
   const t = text.trim();
   if (t.endsWith('[]')) {
-    const of = parseType(t.slice(0, -2));
+    const of = parseAnyType(t.slice(0, -2));
     return typeof of === 'string' ? of : { kind: 'list', of };
   }
   const map = /^map\s*<(.*)>$/.exec(t);
   if (map) {
     const comma = map[1]!.indexOf(',');
     if (comma < 0 || map[1]!.slice(0, comma).trim() !== 'string') return `"${t}": map keys are strings: map<string, T>.`;
-    const of = parseType(map[1]!.slice(comma + 1));
+    const of = parseAnyType(map[1]!.slice(comma + 1));
     return typeof of === 'string' ? of : { kind: 'map', of };
   }
+  if ((NODE_TYPES as readonly string[]).includes(t)) return { kind: 'node', node: t as NodeKind };
   return (SCALAR_TYPES as readonly string[]).includes(t) ? { kind: t as ScalarKind } : `Unknown type "${t}". ${ALLOWED}`;
 }
 
 export function typeText(t: TypeRef): string {
   if (t.kind === 'list') return `${typeText(t.of)}[]`;
   if (t.kind === 'map') return `map<string, ${typeText(t.of)}>`;
-  return t.kind;
+  return t.kind === 'node' ? t.node : t.kind;
 }
 
 export function signatureText(s: Signature): string {
@@ -135,9 +149,32 @@ function checkScalar(value: unknown, kind: ScalarKind): string | null {
   return Number.isSafeInteger(value) ? null : `${shown(value)} is too large to be exact; keep long values within ±2^53.`;
 }
 
+/** A list as its int values; a tree as its level order with null for a missing child under a root (D-532). */
+function checkNode(value: unknown, node: NodeKind, at: string): string | null {
+  const fail = (message: string) => (at ? `${at}: ${message}` : message);
+  if (!Array.isArray(value)) return fail(`expected ${node} (an array), got ${shown(value)}`);
+  if (node === 'TreeNode' && value.length > 0 && value[0] === null) return fail("a tree's first value is its root and cannot be null");
+  for (const [i, item] of value.entries()) {
+    if (node === 'TreeNode' && item === null) continue;
+    const problem = checkScalar(item, 'int');
+    if (problem) return `${at}[${i}]: ${node === 'TreeNode' ? `expected int or null, got ${shown(item)}` : problem}`;
+  }
+  if (node === 'TreeNode') {
+    // The harnesses write a tree back in this exact form, so anything else could never compare equal.
+    if (value.length > 0 && value.at(-1) === null) return fail("a tree's level order ends with its last node, not null");
+    let nodes = 0;
+    for (const [i, item] of value.entries()) {
+      if (i > 0 && Math.floor((i - 1) / 2) >= nodes) return `${at}[${i}]: this value has no parent node (a null earlier in the level order has no children)`;
+      if (item !== null) nodes += 1;
+    }
+  }
+  return null;
+}
+
 /** Null when the value fits the type, else where and why it does not (`[0][1]: expected int, got 2.5`). */
 export function checkValue(value: unknown, type: TypeRef, at = ''): string | null {
   const fail = (message: string) => (at ? `${at}: ${message}` : message);
+  if (type.kind === 'node') return checkNode(value, type.node, at);
   if (type.kind === 'list') {
     if (!Array.isArray(value)) return fail(`expected ${typeText(type)}, got ${shown(value)}`);
     for (const [i, item] of value.entries()) {
@@ -174,12 +211,24 @@ const NAMES: Record<Language, Names> = {
   ruby: { int: 'Integer', long: 'Integer', double: 'Float', bool: 'Boolean', string: 'String', list: (of) => `Array<${of}>`, map: (of) => `Hash<String, ${of}>` },
 };
 
+const NODE_NAME: Record<Language, (node: NodeKind) => string> = {
+  python: (n) => `${n} | None`,
+  typescript: (n) => `${n} | null`,
+  javascript: (n) => `${n} | null`,
+  java: (n) => n,
+  cpp: (n) => `${n}*`,
+  go: (n) => `*${n}`,
+  ruby: (n) => n,
+};
+
 /** The type as the language writes it: `int[][]` is `vector<vector<int>>` in C++, `[][]int` in Go. */
 export function typeName(language: Language, t: TypeRef): string {
   const names = NAMES[language];
+  if (t.kind === 'node') return NODE_NAME[language](t.node);
+  if (t.kind === 'list' && t.of.kind === 'node' && (language === 'typescript' || language === 'javascript')) return `(${typeName(language, t.of)})[]`;
   if (t.kind === 'list') return names.list(typeName(language, t.of));
   if (t.kind === 'map') {
-    if (language === 'java') return `Map<String, ${t.of.kind === 'list' || t.of.kind === 'map' ? typeName('java', t.of) : JAVA_BOXED[t.of.kind]}>`;
+    if (language === 'java') return `Map<String, ${t.of.kind === 'list' || t.of.kind === 'map' || t.of.kind === 'node' ? typeName('java', t.of) : JAVA_BOXED[t.of.kind]}>`;
     return names.map(typeName(language, t.of));
   }
   return names[t.kind];
@@ -195,12 +244,15 @@ function javaEmptyArray(t: TypeRef & { kind: 'list' }): string {
     depth += 1;
     inner = inner.of;
   }
-  const base = inner.kind === 'map' ? 'HashMap' : typeName('java', inner);
+  const base = inner.kind === 'map' ? 'HashMap' : inner.kind === 'node' ? inner.node : typeName('java', inner);
   return `new ${base}[0]${'[]'.repeat(depth - 1)}`;
 }
 
+const NO_NODE: Record<Language, string> = { python: 'None', typescript: 'null', javascript: 'null', java: 'null', cpp: 'nullptr', go: 'nil', ruby: 'nil' };
+
 /** The value a starter returns, so it compiles and runs before any code is written. */
 export function defaultValue(language: Language, t: TypeRef): string {
+  if (t.kind === 'node') return NO_NODE[language];
   if (t.kind === 'list' || t.kind === 'map') {
     if (language === 'java') return t.kind === 'list' ? javaEmptyArray(t) : 'new HashMap<>()';
     if (language === 'go') return `${typeName('go', t)}{}`;
@@ -240,9 +292,60 @@ export function languageSignature(language: Language, s: Signature): string {
 const jsDoc = (s: Signature) => ['/**', ...s.params.map((p) => ` * @param {${typeName('javascript', p.type)}} ${p.name}`), ` * @returns {${typeName('javascript', s.returns)}}`, ' */'];
 const rubyDoc = (s: Signature) => [...s.params.map((p) => `# @param {${typeName('ruby', p.type)}} ${p.name}`), `# @return {${typeName('ruby', s.returns)}}`];
 
+// The node classes the harnesses provide (D-536), shown as a comment above a starter that uses them.
+const NODE_FIELDS: Record<NodeKind, string[]> = { ListNode: ['next'], TreeNode: ['left', 'right'] };
+const cap = (w: string) => w[0]!.toUpperCase() + w.slice(1);
+
+function nodeDefinition(language: Language, node: NodeKind): string[] {
+  const fields = NODE_FIELDS[node];
+  switch (language) {
+    case 'python':
+      return [`class ${node}:`, `    def __init__(self, val=0, ${fields.map((f) => `${f}=None`).join(', ')}):`, '        self.val = val', ...fields.map((f) => `        self.${f} = ${f}`)];
+    case 'typescript':
+      return [`class ${node} {`, '  val: number;', ...fields.map((f) => `  ${f}: ${node} | null;`), `  constructor(val = 0, ${fields.map((f) => `${f}: ${node} | null = null`).join(', ')})`, '}'];
+    case 'javascript':
+      return [`class ${node} {`, `  constructor(val = 0, ${fields.map((f) => `${f} = null`).join(', ')})`, `  // fields: val, ${fields.join(', ')}`, '}'];
+    case 'java':
+      return [`class ${node} {`, '    int val;', `    ${node} ${fields.join(', ')};`, `    ${node}() {}`, `    ${node}(int val) { this.val = val; }`, `    ${node}(int val, ${fields.map((f) => `${node} ${f}`).join(', ')}) { … }`, '}'];
+    case 'cpp':
+      return [`struct ${node} {`, '    int val;', `    ${node} ${fields.map((f) => `*${f}`).join(', ')};`, `    ${node}(int x = 0, ${fields.map((f) => `${node}* ${f} = nullptr`).join(', ')});`, '};'];
+    case 'go':
+      return [`type ${node} struct {`, '\tVal  int', ...fields.map((f) => `\t${cap(f).padEnd(4)} *${node}`), '}'];
+    case 'ruby':
+      return [`class ${node}`, `  attr_accessor :val, ${fields.map((f) => `:${f}`).join(', ')}`, `  def initialize(val = 0, ${fields.map((f) => `${f}_node = nil`).join(', ')})`, 'end'];
+  }
+}
+
+const nodesOf = (s: Signature): NodeKind[] => {
+  const found = new Set<NodeKind>();
+  const visit = (t: TypeRef): void => {
+    if (t.kind === 'node') found.add(t.node);
+    else if (t.kind === 'list' || t.kind === 'map') visit(t.of);
+  };
+  [...s.params.map((p) => p.type), s.returns].forEach(visit);
+  return NODE_TYPES.filter((n) => found.has(n));
+};
+
+/** The commented node definitions for a signature that uses node types; none otherwise. */
+function nodeComment(language: Language, s: Signature): string[] {
+  const nodes = nodesOf(s);
+  if (nodes.length === 0) return [];
+  const mark = language === 'python' || language === 'ruby' ? '#' : '//';
+  const lines = ['Provided by the runner (do not define it again):', ...nodes.flatMap((n) => nodeDefinition(language, n))];
+  return [...lines.map((l) => `${mark} ${l}`), ''];
+}
+
+/** A harness result where the signature says node: `null` (no node) reads as `[]` in every language (D-536). */
+export function nodeResult(value: unknown, type: TypeRef | undefined): unknown {
+  if (type?.kind === 'node') return value === null ? [] : value;
+  if (type?.kind === 'list' && type.of.kind === 'node' && Array.isArray(value)) return value.map((v) => nodeResult(v, type.of));
+  return value;
+}
+
 /** Starter code for one language: the function (or Solution method), the comment and a default return. */
 export function starterCode(language: Language, s: Signature, todo: string): string {
   const value = defaultValue(language, s.returns);
+  const nodes = nodeComment(language, s);
   const lines = ((): string[] => {
     switch (language) {
       case 'python':
@@ -254,12 +357,12 @@ export function starterCode(language: Language, s: Signature, todo: string): str
       case 'ruby':
         return [...rubyDoc(s), `def ${s.name}(${names(s)})`, `  # ${todo}`, `  ${value}`, 'end'];
       case 'java':
-        return ['import java.util.*;', '', 'class Solution {', `    ${languageSignature('java', s)} {`, `        // ${todo}`, `        return ${value};`, '    }', '}'];
+        return ['import java.util.*;', '', ...nodes, 'class Solution {', `    ${languageSignature('java', s)} {`, `        // ${todo}`, `        return ${value};`, '    }', '}'];
       case 'cpp':
         return ['class Solution {', 'public:', `    ${languageSignature('cpp', s)} {`, `        // ${todo}`, `        return ${value};`, '    }', '};'];
       case 'go':
         return [`${languageSignature('go', s)} {`, `\t// ${todo}`, `\treturn ${value}`, '}'];
     }
   })();
-  return `${lines.join('\n')}\n`;
+  return `${(language === 'java' ? lines : [...nodes, ...lines]).join('\n')}\n`;
 }

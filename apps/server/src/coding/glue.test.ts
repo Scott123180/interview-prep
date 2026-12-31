@@ -52,3 +52,26 @@ describe('Go', () => {
     expect(goSource('// notes\npackage main\n\nfunc f() {}\n')).toBe('// notes\npackage main\n\nfunc f() {}\n');
   });
 });
+
+describe('node types (034, D-532)', () => {
+  const MERGE = sig('mergeAll(lists: ListNode[], root: TreeNode) -> ListNode');
+
+  it('reads Java node arguments through Json.as with their class', () => {
+    const call = javaCall(MERGE);
+    expect(call).toContain('        ListNode[] a0 = (ListNode[]) Json.as(args.get(0), "ListNode[]");');
+    expect(call).toContain('        TreeNode a1 = (TreeNode) Json.as(args.get(1), "TreeNode");');
+  });
+
+  it('reads C++ node arguments as pointers', () => {
+    const main = cppMain(MERGE);
+    expect(main).toContain('  auto a0 = ipharness::from_json<vector<ListNode*>>(args.at(0));');
+    expect(main).toContain('  auto a1 = ipharness::from_json<TreeNode*>(args.at(1));');
+  });
+
+  it('reads Go node arguments as plain arrays and builds the nodes', () => {
+    const call = goCall(MERGE);
+    expect(call).toContain('\tvar r0 [][]int\n\tif err := json.Unmarshal(args[0], &r0); err != nil {\n\t\treturn nil, err\n\t}\n\ta0 := ipharness_lists(r0)');
+    expect(call).toContain('\tvar r1 []*int\n\tif err := json.Unmarshal(args[1], &r1); err != nil {\n\t\treturn nil, err\n\t}\n\ta1 := ipharness_tree(r1)');
+    expect(call).toContain('\treturn mergeAll(a0, a1), nil');
+  });
+});
