@@ -18,6 +18,7 @@ const taxonomy: Taxonomy = {
       name: 'People management',
       subcategories: [
         { id: 'hiring', name: 'Hiring', keywords: ['hire', 'recruit'] },
+        { id: 'stakeholders', name: 'Stakeholders', keywords: ['exec', 'big o'] },
         { id: 'strategy', name: 'Strategy', keywords: ['planning'] },
       ],
     },
@@ -79,5 +80,25 @@ describe('keyword guess', () => {
 
   it('returns no guess when nothing matches', () => {
     expect(guess({ text: 'What would your first ninety days look like?' })).toEqual({ guess: 'none' });
+  });
+
+  it('lets a keyword whose last word is five letters or more run on', () => {
+    expect(guess({ text: 'How do you recruit?' })).toMatchObject({ subcategory: 'hiring' });
+    expect(guess({ text: 'Recruiting in a hot market.' })).toMatchObject({ subcategory: 'hiring' });
+    expect(guess({ text: 'Design a rate limiter.' })).toMatchObject({ subcategory: 'apis-rate-limits' });
+  });
+
+  it('matches a keyword whose last word is four letters or fewer as a whole word, or with an ending such as s, ed, er or ing (038)', () => {
+    for (const text of ['Tell me about an exec.', 'Two execs disagreed.', 'You failed.', 'You failing.', 'A hired engineer.', 'Hires, quickly.'])
+      expect(guess({ text })?.guess, text).toBe('keywords');
+    expect(guess({ text: 'Two execs' })).toMatchObject({ subcategory: 'stakeholders' });
+    expect(guess({ text: 'Hired' })).toMatchObject({ subcategory: 'hiring' });
+  });
+
+  it('does not match a short keyword inside a longer word (038)', () => {
+    expect(guess({ text: 'Build a task execution engine.' })).toEqual({ guess: 'none' });
+    expect(guess({ text: 'How do you execute a migration?' })).toEqual({ guess: 'none' });
+    expect(guess({ text: 'A big organization.' })).toEqual({ guess: 'none' });
+    expect(guess({ text: 'A failover drill.' })).toEqual({ guess: 'none' });
   });
 });

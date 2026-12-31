@@ -41,7 +41,7 @@ const GO_NODE_READS: Record<string, { raw: string; build: string }> = {
   'TreeNode[]': { raw: '[][]*int', build: 'ipharness_trees' },
 };
 
-const unmarshal = (name: string, i: number) => [`\tif err := json.Unmarshal(args[${i}], &${name}); err != nil {`, '\t\treturn nil, err', '\t}'];
+const unmarshal = (name: string, i: number) => [`\tif err := ipharness_json.Unmarshal(args[${i}], &${name}); err != nil {`, '\t\treturn nil, err', '\t}'];
 
 function goRead(type: TypeRef, i: number): string[] {
   const node = GO_NODE_READS[typeText(type)];
@@ -52,10 +52,36 @@ function goRead(type: TypeRef, i: number): string[] {
 export function goCall(s: Signature): string {
   const reads = s.params.flatMap((p, i) => goRead(p.type, i));
   const args = s.params.map((_, i) => `a${i}`).join(', ');
-  return ['package main', '', 'import "encoding/json"', '', 'func call(args []json.RawMessage) (any, error) {', ...reads, `\treturn ${s.name}(${args}), nil`, '}', ''].join('\n');
+  // The import and the function carry the harness's prefix, so the solution may use any other name (038).
+  return ['package main', '', 'import ipharness_json "encoding/json"', '', 'func ipharness_call(args []ipharness_json.RawMessage) (any, error) {', ...reads, `\treturn ${s.name}(${args}), nil`, '}', ''].join('\n');
 }
 
-/** The person writes only functions (and imports); the package clause is added with a line directive so line numbers match. */
+/** A top-level `func main(` of the solution; the harness has the program's main. */
+const GO_MAIN = /^func(\s+)main(\s*\()/gm;
+
+/**
+ * The person writes only functions (and imports); the package clause is added with a line
+ * directive so line numbers match. A main of their own (for trying the code locally) is renamed
+ * in place so it does not clash with the harness's (038).
+ */
 export function goSource(code: string): string {
-  return /^(\s*\/\/[^\n]*\n)*\s*package\s/.test(code) ? code : `package main\n//line solution.go:1\n${code}`;
+  const renamed = code.replace(GO_MAIN, 'func$1ipharness_main$2');
+  return /^(\s*\/\/[^\n]*\n)*\s*package\s/.test(code) ? renamed : `package main\n//line solution.go:1\n${renamed}`;
+}
+
+const GO_NODE_TYPES = {
+  ListNode: 'type ListNode struct {\n\tVal  int\n\tNext *ListNode\n}\n',
+  TreeNode: 'type TreeNode struct {\n\tVal   int\n\tLeft  *TreeNode\n\tRight *TreeNode\n}\n',
+};
+
+/** Whether the solution declares the type at the top level, alone (`type X struct`) or in a group (`type (\n\tX struct`). */
+function declaresType(code: string, name: string): boolean {
+  if (new RegExp(`^type\\s+${name}\\b`, 'm').test(code)) return true;
+  return [...code.matchAll(/^type\s*\(([\s\S]*?)^\)/gm)].some((group) => new RegExp(`^\\s*${name}\\b`, 'm').test(group[1] ?? ''));
+}
+
+/** nodes.go: the ListNode and TreeNode types (034, D-532) the solution does not declare itself (038). */
+export function goNodes(code: string): string {
+  const missing = Object.entries(GO_NODE_TYPES).filter(([name]) => !declaresType(code, name));
+  return ['package main', '', ...missing.map(([, decl]) => decl)].join('\n');
 }

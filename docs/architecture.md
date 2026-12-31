@@ -61,7 +61,9 @@ built-in file overrides it.
   browser reads the chosen files as text and posts them; the server parses them as plain data
   (YAML-only front matter, `yaml`, `JSON.parse`, `csv-parse`), with limits of 1 MB per file,
   5 MB and 200 files per batch, 1,000 questions and 6 MB request bodies. It guesses categories
-  from the taxonomy's names and `keywords`, flags normalized-text duplicates, and checks each
+  from the taxonomy's names and `keywords` (a keyword matches the start of a word, but one whose
+  last word has four letters or fewer only as that word plus a plain ending; 038, D-589), flags
+  normalized-text duplicates, and checks each
   question with the `questionBank/` writer's load-time rules. On confirm the writer writes the
   whole batch (all or nothing, one reload) and a hand-made collection is created for it.
 - There is no database in v1. A few hundred to a few thousand small files load in well under a
@@ -607,6 +609,10 @@ describe the round; the runner paragraph there is replaced by "Feature 033 as bu
   level order with `null` for a missing child (trailing nulls trimmed), and `[]` is no node. Each
   harness defines the classes, builds them from the arguments and serializes returned nodes, with
   a 100,000-node cap that reports a cycle. Starters show the class definition as a comment.
+  In Go the solution shares `package main` with the harness, so the harness and the generated
+  `call.go` import every package under an `ipharness_` alias and name everything `ipharness_…`;
+  the generated `nodes.go` declares only the node types the solution does not declare, and a
+  solution's own `func main` is renamed in place (038, D-588).
 - **Design problems** (D-537) are functions over operation lists (`runLru(capacity, ops, args)`),
   so they use the same harness and tests.
 - **Correctness** (D-533, D-534). Every problem has a Python reference solution in

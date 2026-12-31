@@ -142,6 +142,32 @@ describe.concurrent('container runner: Java, C++, Go and Ruby', SLOW, () => {
     expect(broken.message).toMatch(/solution\.go:3(:\d+)?: syntax error/);
   });
 
+  it('compiles Go whose top-level names match the harness\'s imports and helpers (038)', async () => {
+    const code = [
+      'import "strings"',
+      '',
+      'var json, io, regexp, debug, time = 1, 2, 3, 4, 5',
+      'var fmt = " f "',
+      'type os struct{}',
+      'type reflect int',
+      '',
+      'type ListNode struct {',
+      '\tVal  int',
+      '\tNext *ListNode',
+      '}',
+      '',
+      'func call(x int) int { return x }',
+      '',
+      'func main() {}',
+      '',
+      'func add(a int, b int) int {',
+      '\treturn call(a) + b + json - 1 + len(strings.TrimSpace(fmt)) - 1',
+      '}',
+      '',
+    ].join('\n');
+    expect(await run('go', code)).toMatchObject({ status: 'completed', passed: 2 });
+  });
+
   it('reads a Go nil slice as an empty list', async () => {
     const signature = (parseSignature('add(a: int, b: int) -> int[]') as { ok: true; signature: Signature }).signature;
     const result = await run('go', 'func add(a int, b int) []int {\n\treturn nil\n}\n', { signature, examples: tests([[[1, 2], []]]) });
