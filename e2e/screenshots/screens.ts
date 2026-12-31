@@ -139,6 +139,19 @@ async function liveCodingRound(page: Page) {
   await expect(page.getByRole('region', { name: 'Hints' })).toContainText('Hint 1');
 }
 
+/** A live coding round in Go (033): the language list, the Go signature and a passing run in its container. */
+async function liveCodingGo(page: Page) {
+  await page.getByRole('link', { name: 'Practice this question' }).click();
+  await page.getByRole('button', { name: 'Start interview' }).click();
+  await expect(page.getByRole('region', { name: 'Interviewer', exact: true })).toContainText('find two payments');
+  await page.getByRole('combobox', { name: 'Language' }).selectOption('go');
+  await page.getByRole('textbox', { name: 'Code editor, Go' }).click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.insertText('func twoPayments(payments []int, refund int) []int {\n\tseen := map[int]int{}\n\tfor j, x := range payments {\n\t\tif i, ok := seen[refund-x]; ok {\n\t\t\treturn []int{i, j}\n\t\t}\n\t\tseen[x] = j\n\t}\n\treturn []int{}\n}\n');
+  await page.getByRole('button', { name: 'Run tests' }).click();
+  await expect(page.getByText('Run: 2 of 2 examples passed')).toBeVisible({ timeout: 15_000 });
+}
+
 /** A behavioral mock opened with small talk (028): the interviewer's warm-up and the Small talk card. */
 async function liveSmallTalk(page: Page) {
   await page.getByRole('radio', { name: '1 question' }).check();
@@ -243,6 +256,13 @@ export const subScreens: SubScreen[] = [
     await expect(section).toContainText('Ready (test mode)');
     await section.scrollIntoViewIfNeeded();
   } },
+  // Container runner (033): Settings › Code runner with the container tool and every image, and a live round in Go.
+  { id: 'settings-code-runner', path: '/settings#code-runner-title', heading: 'Settings', prepare: async (page) => {
+    const section = page.getByRole('region', { name: 'Code runner' });
+    await expect(section).toContainText(/(Podman|Docker) [\d.]+.*ready\./, { timeout: 15_000 });
+    await section.scrollIntoViewIfNeeded();
+  } },
+  { id: 'live-coding-go', path: '/question-bank/questions/coding-two-payments', heading: 'Find two payments that add up to a refund', prepare: liveCodingGo },
   { id: 'settings-privacy', path: '/settings#privacy-title', heading: 'Settings', prepare: async (page) => {
     const section = page.getByRole('region', { name: 'Privacy' });
     await expect(section).toContainText(/Saved audio: \d+ recording/);

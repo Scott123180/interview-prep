@@ -6,7 +6,7 @@ import { capIndependence, checkCoding, codingRequest, independenceCap } from './
 const MIN = 60_000;
 const run = { mode: 'submit' as const, language: 'python' as const, status: 'completed' as const, message: null, passed: 1, total: 2, hidden: { passed: 3, total: 4 }, output: '', durationMs: 30, atMs: 30 * MIN, auto: true, tests: [{ name: 'Example 2', input: '[], 5', expected: '[]', actual: 'None', passed: false, stdout: '', error: null, ms: 1 }] };
 const coding: CodingView = {
-  problem: { id: 'p', title: 'Two payments', statement: 'Find them.', function: 'f', languages: { python: { signature: 's', starter: 'def f():\n    pass\n' }, typescript: { signature: 's', starter: 'x' } }, examples: [], constraints: [], hintCount: 3 },
+  problem: { id: 'p', title: 'Two payments', statement: 'Find them.', function: 'f', signature: null, languages: { python: { signature: 's', starter: 'def f():\n    pass\n' }, typescript: { signature: 's', starter: 'x' } }, examples: [], constraints: [], hintCount: 3 },
   language: 'python', code: { python: 'def f(p, r):\n    seen = {}\n    return []\n' }, phase: 'test',
   phases: [{ id: 'clarify', name: 'Clarify', budgetMs: 5 * MIN, usedMs: 4 * MIN, state: 'done' }, { id: 'wrap-up', name: 'Wrap-up', budgetMs: 5 * MIN, usedMs: 0, state: 'upcoming' }],
   suggested: null, hints: [{ rung: 1, atMs: 90_000, text: 'Use a map.', source: 'prepared' }, { rung: 2, atMs: 120_000, text: 'Store indices.', source: 'prepared' }],

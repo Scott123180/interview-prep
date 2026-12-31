@@ -134,7 +134,7 @@ describe('QuestionDetailScreen (US1)', () => {
   });
 
   it('offers Practice this question for a coding problem with tests (021)', async () => {
-    const coding = { function: 'f', languages: { python: { signature: 'def f()', starter: 'def f():\n    pass\n' }, typescript: { signature: 'function f()', starter: 'export function f() {}\n' } }, examples: [], constraints: [], hintCount: 3, hiddenCount: 2 };
+    const coding = { function: 'f', signature: null, languages: { python: { signature: 'def f()', starter: 'def f():\n    pass\n' }, typescript: { signature: 'function f()', starter: 'export function f() {}\n' } }, examples: [], constraints: [], hintCount: 3, hiddenCount: 2 };
     stubApi(undefined, { questions: [question({ id: 'graph', category: 'coding', subcategory: 'graphs', coding })] });
     open('graph');
 

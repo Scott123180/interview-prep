@@ -19,21 +19,8 @@ follow_ups:
   - How does it change if bookings arrive one at a time?
   - Can you beat O(n log n) if times are small integers?
 coding:
-  function: minRooms
-  languages:
-    python:
-      signature: "def minRooms(meetings: list[list[int]]) -> int"
-      starter: |
-        def minRooms(meetings):
-            # Return the fewest rooms so no overlapping meetings share one.
-            return 0
-    typescript:
-      signature: "function minRooms(meetings: number[][]): number"
-      starter: |
-        export function minRooms(meetings: number[][]): number {
-          // Return the fewest rooms so no overlapping meetings share one.
-          return 0;
-        }
+  signature: "minRooms(meetings: int[][]) -> int"
+  todo: "Return the fewest rooms so no overlapping meetings share one."
   examples:
     - { args: [[[0, 30], [5, 10], [15, 20]]], expected: 2 }
     - { args: [[[7, 10], [2, 4]]], expected: 1 }

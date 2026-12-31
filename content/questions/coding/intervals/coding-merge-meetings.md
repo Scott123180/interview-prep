@@ -19,21 +19,8 @@ follow_ups:
   - How would you handle time zones?
   - What is the cost if the input is already sorted?
 coding:
-  function: mergeMeetings
-  languages:
-    python:
-      signature: "def mergeMeetings(meetings: list[list[int]]) -> list[list[int]]"
-      starter: |
-        def mergeMeetings(meetings):
-            # Return the busy blocks, sorted by start.
-            return []
-    typescript:
-      signature: "function mergeMeetings(meetings: number[][]): number[][]"
-      starter: |
-        export function mergeMeetings(meetings: number[][]): number[][] {
-          // Return the busy blocks, sorted by start.
-          return [];
-        }
+  signature: "mergeMeetings(meetings: int[][]) -> int[][]"
+  todo: "Return the busy blocks, sorted by start."
   examples:
     - { args: [[[540, 600], [570, 630], [700, 720], [720, 750]]], expected: [[540, 630], [700, 750]] }
     - { args: [[[60, 120]]], expected: [[60, 120]] }

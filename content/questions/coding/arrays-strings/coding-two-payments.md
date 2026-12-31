@@ -19,21 +19,8 @@ follow_ups:
   - What if the refund is made of three payments?
   - What if the list doesn't fit in memory?
 coding:
-  function: twoPayments
-  languages:
-    python:
-      signature: "def twoPayments(payments: list[int], refund: int) -> list[int]"
-      starter: |
-        def twoPayments(payments, refund):
-            # Return [i, j] for two payments adding up to refund, or [].
-            return []
-    typescript:
-      signature: "function twoPayments(payments: number[], refund: number): number[]"
-      starter: |
-        export function twoPayments(payments: number[], refund: number): number[] {
-          // Return [i, j] for two payments adding up to refund, or [].
-          return [];
-        }
+  signature: "twoPayments(payments: int[], refund: int) -> int[]"
+  todo: "Return [i, j] for two payments adding up to refund, or []."
   examples:
     - { args: [[1250, 399, 5000, 850, 2100], 2100], expected: [0, 3] }
     - { args: [[100, 200], 50], expected: [] }

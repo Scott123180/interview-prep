@@ -1,13 +1,15 @@
-import type { CodingView, Language } from '@interview-prep/shared';
+import { type CodingView, type Language, LANGUAGES } from '@interview-prep/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { saveCode } from './api.ts';
 
 export const CODE_SAVE_DELAY_MS = 800;
 
-type Code = Record<Language, string>;
+type Code = Partial<Record<Language, string>>;
 
 export interface CodeDraft {
   language: Language;
+  /** The languages the problem offers, in the app's order (033). */
+  languages: Language[];
   /** The code of the current language. */
   code: string;
   /** "", "Saving…", "Saved", or the error message of the last save. */
@@ -22,16 +24,15 @@ export interface CodeDraft {
   flush: () => Promise<void>;
 }
 
-/** Each language starts from the saved code, else the starter code. */
-const startingCode = (coding: CodingView): Code => ({
-  python: coding.code.python ?? coding.problem?.languages.python.starter ?? '',
-  typescript: coding.code.typescript ?? coding.problem?.languages.typescript.starter ?? '',
-});
+/** Each language the problem offers starts from the saved code, else the starter code (033: up to seven). */
+const startingCode = (coding: CodingView): Code =>
+  Object.fromEntries(LANGUAGES.filter((l) => coding.code[l] !== undefined || coding.problem?.languages[l]).map((l) => [l, coding.code[l] ?? coding.problem?.languages[l]?.starter ?? '']));
 
 /** The code of a coding round, saved about a second after the last edit (FR-006); one save at a time, in order. */
 export function useCodeDraft(id: string, coding: CodingView, onEdit?: () => void): CodeDraft {
   const [language, setLanguage] = useState<Language>(coding.language);
   const [code, setCode] = useState<Code>(() => startingCode(coding));
+  const [languages] = useState(() => LANGUAGES.filter((l) => l in startingCode(coding)));
   const [status, setStatus] = useState({ text: '', failed: false });
   const pending = useRef<{ language: Language; code: string } | undefined>(undefined);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -75,7 +76,8 @@ export function useCodeDraft(id: string, coding: CodingView, onEdit?: () => void
 
   return {
     language,
-    code: code[language],
+    languages,
+    code: code[language] ?? '',
     status: status.text,
     failed: status.failed,
     change,
@@ -84,18 +86,18 @@ export function useCodeDraft(id: string, coding: CodingView, onEdit?: () => void
       if (next === language) return;
       void flush().then(() => {
         // An edit in the new language made meanwhile is newer: its own save makes the language current.
-        pending.current ??= { language: next, code: code[next] };
+        pending.current ??= { language: next, code: code[next] ?? '' };
         return flush();
       });
       setLanguage(next);
       edited.current?.();
     },
-    reset: () => change(coding.problem?.languages[language].starter ?? ''),
+    reset: () => change(coding.problem?.languages[language]?.starter ?? ''),
     take: () => {
       clearTimeout(timer.current);
       pending.current = undefined;
       takes.current += 1;
-      return { language, code: code[language] };
+      return { language, code: code[language] ?? '' };
     },
     flush,
   };

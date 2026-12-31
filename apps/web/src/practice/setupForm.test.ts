@@ -48,7 +48,7 @@ describe('defaultSetup', () => {
 
   it('ignores a coding question without tests, and takes one with tests for a 45-minute round (021)', () => {
     expect(defaultSetup(options, { question: question({ id: 'g', category: 'coding' }) })).toMatchObject({ type: 'behavioral', source: { kind: 'category' } });
-    const coding = { function: 'f', languages: { python: { signature: 's', starter: 'p' }, typescript: { signature: 's', starter: 't' } }, examples: [], constraints: [], hintCount: 3, hiddenCount: 2 };
+    const coding = { function: 'f', signature: null, languages: { python: { signature: 's', starter: 'p' }, typescript: { signature: 's', starter: 't' } }, examples: [], constraints: [], hintCount: 3, hiddenCount: 2 };
     expect(defaultSetup(options, { question: question({ id: 'g', category: 'coding', coding }) })).toMatchObject({ type: 'coding', source: { kind: 'question', question: 'g' }, length: { kind: 'minutes', minutes: 45 } });
   });
 

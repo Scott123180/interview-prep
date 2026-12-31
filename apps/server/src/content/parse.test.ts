@@ -68,15 +68,30 @@ describe('parseQuestion', () => {
     const { value, issues } = parseQuestion(src('questions/coding/x/q.md', questionMd({ id: 'q-c', coding })));
 
     expect(issues).toEqual([]);
-    expect(value?.coding).toEqual({ function: 'f', languages: coding.languages, examples: coding.examples, constraints: [], hintCount: 3, hiddenCount: 1 });
+    expect(value?.coding).toEqual({ function: 'f', signature: null, languages: coding.languages, examples: coding.examples, constraints: [], hintCount: 3, hiddenCount: 1 });
     expect(JSON.stringify(value)).not.toContain('secret-case');
   });
 
   it('names the file and field of an invalid coding problem', () => {
-    const { value, issues } = parseQuestion(src('questions/coding/x/q.md', questionMd({ id: 'q-c', coding: { function: 'f' } })));
+    const tests = { examples: [{ args: [1], expected: 2 }], hidden: [{ args: [5], expected: 6 }], hints: ['first', 'second', 'third'] };
+    const { value, issues } = parseQuestion(src('questions/coding/x/q.md', questionMd({ id: 'q-c', coding: { function: 'f', ...tests } })));
 
     expect(value).toBeUndefined();
     expect(issues.map((i) => i.field)).toContain('coding.languages');
+  });
+
+  it('derives every language from a neutral signature and names a bad type (033)', () => {
+    const tests = { examples: [{ args: [1], expected: 2 }], hidden: [{ args: [5], expected: 6 }], hints: ['first', 'second', 'third'] };
+    const good = parseQuestion(src('questions/coding/x/q.md', questionMd({ id: 'q-c', coding: { signature: 'f(x: int) -> int', ...tests } })));
+    expect(Object.keys(good.value!.coding!.languages)).toHaveLength(7);
+    expect(good.value!.coding!.signature).toBe('f(x: int) -> int');
+
+    const bad = parseQuestion(src('questions/coding/x/q.md', questionMd({ id: 'q-c', coding: { signature: 'f(x: integer) -> int', ...tests } })));
+    expect(bad.value).toBeUndefined();
+    expect(bad.issues).toEqual([expect.objectContaining({ field: 'coding.signature', message: expect.stringMatching(/Unknown type "integer"/) })]);
+
+    const wrongArg = parseQuestion(src('questions/coding/x/q.md', questionMd({ id: 'q-c', coding: { signature: 'f(x: int) -> int', ...tests, examples: [{ args: ['one'], expected: 2 }] } })));
+    expect(wrongArg.issues.map((i) => i.field)).toContain('coding.examples.0.args.0');
   });
 
   it('reads why_asked as whyAsked with pitfalls and references (032)', () => {

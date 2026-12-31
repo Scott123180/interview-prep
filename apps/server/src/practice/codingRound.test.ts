@@ -1,7 +1,7 @@
 import { type CodingProblem, CodingProblemSchema } from '@interview-prep/shared';
 import { describe, expect, it } from 'vitest';
 import { AiFailure, createPromptLoader } from '../ai/index.ts';
-import type { CodeRunner, RunOutcome } from '../coding/index.ts';
+import type { CodeRunner, RunInput, RunOutcome } from '../coding/index.ts';
 import { createCodingPrompts } from './codingPrompts.ts';
 import { createCodingRound, HINT_FALLBACK_NOTE } from './codingRound.ts';
 import { createInterviewerPrompts } from './interviewerPrompts.ts';
@@ -21,20 +21,43 @@ function outcome(passed: number): RunOutcome {
   return { language: 'python', status: 'completed', message: null, tests: [{ name: 'Example 1', input: '1, 2', expected: '3', actual: passed ? '3' : '0', passed: passed === 1, stdout: '', error: null, ms: 1 }], passed, total: 1, hidden: null, output: '', durationMs: 5 };
 }
 
-function round(options: { coach?: () => Promise<unknown>; run?: () => Promise<RunOutcome> } = {}) {
+function round(options: { coach?: () => Promise<unknown>; run?: () => Promise<RunOutcome>; problem?: CodingProblem; inputs?: RunInput[] } = {}) {
   const saved: string[] = [];
   const runs: string[] = [];
   const runner: CodeRunner = {
     run: async (input) => {
+      options.inputs?.push(input);
       runs.push(`${input.language}:${input.hidden.length}`);
       return options.run ? options.run() : outcome(1);
     },
-    runtimes: async () => ({ python: { available: true, version: '3', message: null }, typescript: { available: true, version: '25', message: null } }),
   };
   const coach = { complete: (async () => (options.coach ? options.coach() : { hint: 'Tailored.' })) as never };
-  const r = createCodingRound({ id: 's', length: { kind: 'minutes', minutes: 45 }, question: { id: 'q', title: 'Add', text: 'Add them.', followUps: [] }, problem, prompts, store: { writeSolution: async (_id, lang, code) => void saved.push(`${lang}:${code}`) }, runner, coach, silenceMs: 60_000, now: () => 0 });
+  const r = createCodingRound({ id: 's', length: { kind: 'minutes', minutes: 45 }, question: { id: 'q', title: 'Add', text: 'Add them.', followUps: [] }, problem: options.problem ?? problem, prompts, store: { writeSolution: async (_id, lang, code) => void saved.push(`${lang}:${code}`) }, runner, coach, silenceMs: 60_000, now: () => 0 });
   return { r, saved, runs };
 }
+
+const neutral = CodingProblemSchema.parse({ signature: 'add(a: int, b: int) -> int', examples: [{ args: [1, 2], expected: 3 }], hidden: [{ args: [0, 0], expected: 0 }], hints: ['One.', 'Two.', 'Three.'] });
+
+describe('a coding round in every language (033)', () => {
+  it('runs a typed language with the neutral signature', async () => {
+    const inputs: RunInput[] = [];
+    const { r, saved } = round({ problem: neutral, inputs });
+    await r.run({ mode: 'run', language: 'go', code: 'func add(a int, b int) int { return a + b }' }, 0);
+    expect(saved).toEqual(['go:func add(a int, b int) int { return a + b }']);
+    expect(inputs[0]).toMatchObject({ language: 'go', fn: 'add', signature: { name: 'add', params: [{ name: 'a' }, { name: 'b' }] } });
+  });
+
+  it('refuses a language the problem does not offer (021 form: Python and TypeScript only)', async () => {
+    const { r, saved } = round();
+    await expect(r.run({ mode: 'run', language: 'java', code: 'class Solution {}' }, 0)).rejects.toMatchObject({ code: 'language_unavailable', status: 400 });
+    expect(saved).toEqual([]);
+  });
+
+  it('starts in the first language the problem offers', () => {
+    const tsOnly = CodingProblemSchema.parse({ function: 'add', languages: { typescript: { signature: 'function add()', starter: 'export function add() {}\n' } }, examples: [{ args: [], expected: 0 }], hidden: [{ args: [], expected: 0 }], hints: ['a', 'b', 'c'] });
+    expect(round({ problem: tsOnly }).r.round.view!(0).coding?.language).toBe('typescript');
+  });
+});
 
 describe('a coding round', () => {
   it('sends the code with an answer only when it changed, and the results only when new (D-343)', async () => {
