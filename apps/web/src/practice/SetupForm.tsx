@@ -4,9 +4,9 @@ import { Link, useNavigate } from 'react-router';
 import type { RequestError } from '../api/request.ts';
 import { dataOf, useApi } from '../api/useApi.ts';
 import { type TtsAvailability, useTtsAvailability } from '../speech/index.ts';
-import { ANSWER_CHOICES, effectiveMode, type SttAvailability, useSttAvailability } from '../voice/index.ts';
+import { effectiveMode, type SttAvailability, useSttAvailability, voiceChoices } from '../voice/index.ts';
 import { createLoop, createSession, getQuestionsOf, getRole } from './api.ts';
-import { ChoiceGroup } from './ChoiceGroup.tsx';
+import { ChoiceGroup } from '../ui/ChoiceGroup.tsx';
 import { GENERAL, nextRound, PracticeFor } from './PracticeFor.tsx';
 import { applyRole, clearRole } from './rolePrefill.ts';
 import { LoopRounds, loopRequest, useLoopPlan } from './LoopRounds.tsx';
@@ -132,7 +132,7 @@ function Timing({ setup, change }: Omit<PartProps, 'options'>) {
 
 /** Answer by: voice when speech to text is available, push to talk by default (016, D-243). */
 function AnswerByChoice({ value, stt, change }: { value: AnswerBy; stt: SttAvailability; change: Change }) {
-  const choices = ANSWER_CHOICES.map((c) => (c.value === 'typing' || stt.available ? c : { ...c, unavailable: stt.available === undefined ? 'Checking…' : 'Unavailable' }));
+  const choices = voiceChoices(stt.available);
   const hint = stt.available === false ? <>Voice answers need speech to text. {stt.reason} Set it up in <Link to="/settings#speech-title">Settings</Link>.</> : undefined;
   return <ChoiceGroup legend="Answer by" name="answer-by" value={value} choices={choices} onChange={(v) => change({ answerBy: v as AnswerBy })} hint={hint} />;
 }

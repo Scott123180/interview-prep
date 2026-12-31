@@ -1,6 +1,12 @@
-import type { RecordingView } from '@interview-prep/shared';
+import type { Transcript } from '@interview-prep/shared';
 
 /** The voice turn as a pure state machine (wireframe live-behavioral note 3, spec FR-009 to FR-015). */
+
+/** What a transcriber returns: the transcript, and the saved recording's id when the audio was kept (a live session's `RecordingView`). */
+export interface VoiceTake {
+  id?: string;
+  transcript: Transcript;
+}
 
 /** A press shorter than this latches recording until the next press (D-254). */
 export const HOLD_MS = 400;
@@ -12,14 +18,14 @@ export type VoiceState =
   | { kind: 'idle'; notice?: string }
   | { kind: 'recording'; pressedAt: number; latched: boolean; handsFree: boolean }
   | { kind: 'transcribing' }
-  | { kind: 'review'; recording: RecordingView; text: string; countdown: number | null }
+  | { kind: 'review'; recording: VoiceTake; text: string; countdown: number | null }
   | { kind: 'failed'; message: string; canRetry: boolean };
 
 export type VoiceEvent =
   | { type: 'record'; at: number; handsFree?: boolean }
   | { type: 'latch' }
   | { type: 'transcribing' }
-  | { type: 'transcribed'; recording: RecordingView; handsFree: boolean }
+  | { type: 'transcribed'; recording: VoiceTake; handsFree: boolean }
   | { type: 'edit'; text: string }
   | { type: 'tick' }
   | { type: 'cancelCountdown' }
