@@ -75,6 +75,10 @@ went over its 10 s limit, and the failed check was kept. Timeouts are now report
 the checks get 30 s and are retried, and a failed check isn't kept. After that, 5 runs in a row
 were green.
 
+Review fix (D-557): the live-coding header's phase pills no longer shrink until their text spills
+out. Narrower frames drop upcoming phases' times, then switch to the phase menu. The solo coding
+header got the same fix.
+
 Known gaps:
 
 - **Go:** a top-level name that matches one of the harness's imports fails to compile.
