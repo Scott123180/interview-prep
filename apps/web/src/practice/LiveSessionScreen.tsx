@@ -14,6 +14,7 @@ import { DesignLayout } from './DesignLayout.tsx';
 import { LoopEnding } from './LoopEnding.tsx';
 import { ScratchpadPanel } from './ScratchpadPanel.tsx';
 import { SessionHeader } from './SessionHeader.tsx';
+import { inSmallTalk, SmallTalkCard } from './SmallTalkCard.tsx';
 import { canStart, useLiveSession } from './useLiveSession.ts';
 import { useStartClock } from './useStartClock.ts';
 
@@ -195,7 +196,7 @@ function Live({ id }: { id: string }) {
           {view.status === 'active' ? answerArea(live.send, true) : <Ending view={view} />}
         </div>
         <aside className="live-side" aria-label="Your notes">
-          <AnswerShapePanel answered={answeredSoFar(view)} draft={review?.text ?? draft} star={STAR_TYPES.has(view.setup.type)} delivery={deliveryOf(view, review)} lastStart={lastStart(view)} />
+          {inSmallTalk(view) ? <SmallTalkCard /> : <AnswerShapePanel answered={answeredSoFar(view)} draft={review?.text ?? draft} star={STAR_TYPES.has(view.setup.type)} delivery={deliveryOf(view, review)} lastStart={lastStart(view)} />}
           <ScratchpadPanel id={view.id} initial={view.scratchpad} />
         </aside>
       </div>

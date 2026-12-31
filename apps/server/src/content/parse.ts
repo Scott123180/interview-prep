@@ -164,7 +164,8 @@ export function parsePersona(src: SourceFile): Parsed<Persona> {
   if (!doc.value) return failed(doc.issues);
   const result = validateWithId(PersonaFrontMatterSchema, doc.value.data, src);
   if (!result.value) return failed(result.issues);
-  return { value: { ...result.value.fields, id: result.value.id, description: doc.value.body, ...located(src) }, issues: [] };
+  const { small_talk: smallTalk, ...fields } = result.value.fields;
+  return { value: { ...fields, ...(smallTalk ? { smallTalk } : {}), id: result.value.id, description: doc.value.body, ...located(src) }, issues: [] };
 }
 
 export function parseRubric(src: SourceFile): Parsed<Rubric> {

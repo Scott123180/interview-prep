@@ -1,4 +1,5 @@
 import {
+  allowsSmallTalk,
   FULL_LOOP,
   LOOP_DEFAULT_MINUTES,
   type CollectionSummary,
@@ -107,4 +108,9 @@ export function defaultSetup(options: SetupOptions, prefill: Prefill = {}): Prac
     length: { kind: 'minutes', minutes: defaultMinutes(type) },
     feedback: 'end',
   };
+}
+
+/** Small talk (028): offered before conversation interviews, and for a loop when its first round is one (D-463, D-466). */
+export function smallTalkOffered(type: string, firstRoundType: string | null | undefined): boolean {
+  return type === FULL_LOOP ? firstRoundType != null && allowsSmallTalk(firstRoundType) : allowsSmallTalk(type);
 }

@@ -1,4 +1,5 @@
 import type { DeliveryMetrics, HiringSignal, LoopLink, SessionStatus } from '@interview-prep/shared';
+import { isInterviewAnswer } from '@interview-prep/shared';
 import { statusOf } from './entries.ts';
 import { localDay } from './filter.ts';
 import type { ValidSession } from './sessionIndex.ts';
@@ -58,7 +59,7 @@ export function factsOf(sessions: readonly ValidSession[], running: (id: string)
       role: fm.role ?? null,
       round: fm.round ?? null,
       story: fm.story ?? null,
-      answered: entries.some((e) => e.speaker === 'you'),
+      answered: entries.some(isInterviewAnswer),
       score: scoreOf(session),
       dimensions: dimensionsOf(session),
       delivery: fm.delivery.map(({ seconds, words, wpm, fillers, pauses }) => ({ seconds, words, wpm, fillers, pauses })),

@@ -28,9 +28,19 @@ conversation:
     - cases:
         - when: ""
           reply: "(As the Ferrous Pay recruiter) Thanks for calling. We're excited to have you. What's on your mind about the offer?"
+  # With small talk (028) the opening is a warm-up and the first reply moves on to question 1, so
+  # the closing still comes third.
   interviewer/system:
-    - "Hello, thanks for making the time. Tell me about a time you strongly disagreed with someone at work."
-    - "[[FOLLOW_UP]] What would you do differently next time?"
+    - cases:
+        - when: "with small talk"
+          reply: "Hi, good to meet you! How has your week been so far?"
+        - when: ""
+          reply: "Hello, thanks for making the time. Tell me about a time you strongly disagreed with someone at work."
+    - cases:
+        - when: "keep the small talk going"
+          reply: "[[NEXT]] Glad to hear it. Shall we get started? Tell me about a time you strongly disagreed with someone at work."
+        - when: ""
+          reply: "[[FOLLOW_UP]] What would you do differently next time?"
     - "[[END]] Thank you, that is all the time we have today."
   # The system design interviewer (020) echoes the components it reads in the diagram text, so the
   # journey proves the drawing reached it; an answer without a changed diagram gets a phase suggestion.
@@ -61,6 +71,16 @@ complete:
   # A tailored hint for rung 3 and later of a coding round (021).
   coach/coding-hint:
     hint: "Look at your loop: store each amount's index in a map, and check the map for the refund minus the amount first."
+  # The small-talk rating (028): its own request beside the main grade; dimensions match
+  # content/rubrics/small-talk.yaml.
+  grader/small-talk:
+    dimensions:
+      - { id: warmth, score: 4, comment: Friendly and natural. }
+      - { id: engagement, score: 4, comment: You asked about their week too. }
+      - { id: brevity, score: 3, comment: One sentence fewer would do. }
+      - { id: composure, score: 4, comment: Calm and positive. }
+    summary: An easy, friendly start; you returned the question.
+    tip: Keep it to one or two sentences, then follow the interviewer's lead.
   grader/system:
     cases:
       # A coding round (021): the coding rubric's dimensions, comments by line, the complexity verdict.

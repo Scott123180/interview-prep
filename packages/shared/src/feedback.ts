@@ -131,6 +131,31 @@ export const ReportStorySchema = z.object({
   points: z.array(z.object({ label: z.enum(REHEARSAL_LABELS), text: z.string(), landed: z.boolean().nullable(), note: z.string().default('') })).default([]),
 });
 export type ReportStory = z.infer<typeof ReportStorySchema>;
+
+/** The small-talk rubric's id (028): never a session's main rubric. */
+export const SMALL_TALK_RUBRIC = 'small-talk';
+export const SMALL_TALK_LIMITS = { summary: 600, tip: 300, comment: 300 } as const;
+
+/** The grader's answer for the small talk (028, AI output): minimums only, like GradeSchema (D-442). */
+export const SmallTalkGradeSchema = z.object({
+  dimensions: z.array(z.object({ id: z.string(), score: Score, comment: z.string() })).min(1),
+  summary: Text,
+  tip: Text,
+});
+export type SmallTalkGrade = z.infer<typeof SmallTalkGradeSchema>;
+
+/** The report's small-talk section (028): a rating, or why it could not be rated. */
+export const ReportSmallTalkSchema = z.union([
+  z.object({
+    rubric: z.object({ id: z.string().min(1), name: Text }),
+    rating: z.number().min(1).max(5),
+    dimensions: z.array(z.object({ id: z.string().min(1), name: Text, score: Score, comment: z.string().max(SMALL_TALK_LIMITS.comment) })).min(1),
+    summary: Text.max(SMALL_TALK_LIMITS.summary),
+    tip: Text.max(SMALL_TALK_LIMITS.tip),
+  }),
+  z.object({ failure: Text }),
+]);
+export type ReportSmallTalk = z.infer<typeof ReportSmallTalkSchema>;
 export type Grade = z.infer<typeof GradeSchema>;
 
 const Named = z.object({ id: z.string().min(1), name: Text });
@@ -165,23 +190,24 @@ const reportFields = {
   quotes: z.object({ repaired: z.number().int().min(0), dropped: z.number().int().min(0) }).default({ repaired: 0, dropped: 0 }),
 };
 
-export const FeedbackReportSchema = z.object({ ...reportFields, nextSteps: NextSteps });
+/** `smallTalk` (API) / `small_talk` (file): the small-talk rating (028); absent without small talk. */
+export const FeedbackReportSchema = z.object({ ...reportFields, nextSteps: NextSteps, smallTalk: ReportSmallTalkSchema.optional() });
 export type FeedbackReport = z.infer<typeof FeedbackReportSchema>;
 export type ReportQuestion = FeedbackReport['questions'][number];
 export type ReportDimension = FeedbackReport['dimensions'][number];
 
 /** `sessions/<id>/feedback.md` front matter (contracts/files.md). Unknown keys are ignored. */
-export const FeedbackFrontMatterSchema = z.object({ ...reportFields, next_steps: NextSteps });
+export const FeedbackFrontMatterSchema = z.object({ ...reportFields, next_steps: NextSteps, small_talk: ReportSmallTalkSchema.optional() });
 export type FeedbackFrontMatter = z.infer<typeof FeedbackFrontMatterSchema>;
 
 export function toFrontMatter(report: FeedbackReport): FeedbackFrontMatter {
-  const { nextSteps, ...rest } = report;
-  return { ...rest, next_steps: nextSteps };
+  const { nextSteps, smallTalk, ...rest } = report;
+  return { ...rest, next_steps: nextSteps, ...(smallTalk ? { small_talk: smallTalk } : {}) };
 }
 
 export function fromFrontMatter(front: FeedbackFrontMatter): FeedbackReport {
-  const { next_steps: nextSteps, ...rest } = front;
-  return { ...rest, nextSteps };
+  const { next_steps: nextSteps, small_talk: smallTalk, ...rest } = front;
+  return { ...rest, nextSteps, ...(smallTalk ? { smallTalk } : {}) };
 }
 
 export const FEEDBACK_STATES = ['none', 'grading', 'ready', 'invalid'] as const;

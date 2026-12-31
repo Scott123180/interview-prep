@@ -148,6 +148,34 @@ describe('Practice screen', () => {
     expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ interviewerVoice: false });
   });
 
+  it('offers small talk unticked with a hint, and sends it when ticked (028)', async () => {
+    const { calls } = stubApi((call) => (call.method === 'POST' ? { status: 201, body: sessionView({ id: 's-9' }) } : undefined));
+    const { user } = open();
+
+    const smallTalk = await screen.findByRole('checkbox', { name: 'Start with small talk' });
+    expect(smallTalk).not.toBeChecked();
+    expect(screen.getByText(/warm-up chat before the first question, rated separately/)).toBeInTheDocument();
+    await user.click(smallTalk);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Subcategory' }), 'conflict');
+    await user.click(screen.getByRole('button', { name: 'Start interview' }));
+    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ smallTalk: true });
+  });
+
+  it('disables small talk with the reason for system design and coding, and does not send it (028)', async () => {
+    const { calls } = stubApi((call) => (call.method === 'POST' ? { status: 201, body: sessionView({ id: 's-9' }) } : undefined));
+    const { user } = open();
+    await user.click(await screen.findByRole('checkbox', { name: 'Start with small talk' }));
+
+    await user.click(radio(/^System design/));
+
+    const smallTalk = screen.getByRole('checkbox', { name: 'Start with small talk' });
+    expect(smallTalk).toBeDisabled();
+    expect(smallTalk).not.toBeChecked();
+    expect(screen.getByText('Small talk is offered before behavioral, people management and open-ended interviews.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Start interview' }));
+    expect(calls.find((c) => c.method === 'POST')?.body).not.toHaveProperty('smallTalk');
+  });
+
   it("sets the pushback to the persona's own when the persona changes", async () => {
     stubApi();
     const { user } = open();

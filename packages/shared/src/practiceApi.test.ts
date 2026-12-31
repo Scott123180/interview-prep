@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  allowsSmallTalk,
+  isInterviewAnswer,
   MAX_ANSWER_LENGTH,
   PracticeSetupSchema,
   plannedQuestionCount,
@@ -7,6 +9,7 @@ import {
   SessionViewSchema,
   timeLimitMs,
   TurnEventSchema,
+  TranscriptEntrySchema,
   TurnRequestSchema,
 } from './practiceApi.ts';
 
@@ -139,5 +142,34 @@ describe('voice answers (016)', () => {
   it('accepts a recording id only together with an answer', () => {
     expect(TurnRequestSchema.parse({ answer: 'Hi', recording: 'r1' })).toEqual({ answer: 'Hi', recording: 'r1' });
     expect(TurnRequestSchema.safeParse({ recording: 'r1' }).success).toBe(false);
+  });
+});
+
+describe('small talk (028)', () => {
+  const entry = (e: object) => TranscriptEntrySchema.safeParse(e).success;
+
+  it('accepts a small talk switch, absent by default', () => {
+    expect(PracticeSetupSchema.parse({ ...setup, smallTalk: true }).smallTalk).toBe(true);
+    expect(PracticeSetupSchema.parse(setup).smallTalk).toBeUndefined();
+  });
+
+  it('allows small-talk lines only from the interviewer at question 0, and only small talk and answers at question 0', () => {
+    expect(entry({ speaker: 'interviewer', kind: 'small-talk', question: 0, text: 'How is your week?' })).toBe(true);
+    expect(entry({ speaker: 'you', kind: 'answer', question: 0, text: 'Good, thanks.' })).toBe(true);
+    expect(entry({ speaker: 'you', kind: 'small-talk', question: 0, text: 'Hi' })).toBe(false);
+    expect(entry({ speaker: 'interviewer', kind: 'small-talk', question: 1, text: 'Hi' })).toBe(false);
+    expect(entry({ speaker: 'interviewer', kind: 'question', question: 0, text: 'Tell me…' })).toBe(false);
+  });
+
+  it('counts only answers to interview questions as interview answers', () => {
+    expect(isInterviewAnswer({ kind: 'answer', question: 1 })).toBe(true);
+    expect(isInterviewAnswer({ kind: 'answer', question: 0 })).toBe(false);
+    expect(isInterviewAnswer({ kind: 'small-talk', question: 0 })).toBe(false);
+  });
+
+  it('offers small talk before conversation interviews only', () => {
+    expect(['behavioral', 'people-management', 'open-ended'].every(allowsSmallTalk)).toBe(true);
+    expect(allowsSmallTalk('system-design')).toBe(false);
+    expect(allowsSmallTalk('coding')).toBe(false);
   });
 });

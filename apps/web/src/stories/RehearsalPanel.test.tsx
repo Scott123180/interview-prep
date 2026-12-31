@@ -37,6 +37,10 @@ describe('RehearsalPanel', () => {
     expect(screen.queryByRole('button', { name: /Set strength/ })).toBeNull();
   });
 
+  it('leaves small-talk replies out of a typed rehearsal\'s length (028)', () => {
+    expect(lengthText({ transcript: [{ ...answer('fine thanks how are you'), question: 0 }, answer('one two three')], delivery: [] })).toBe('Length: 3 words (aim for about 300)');
+  });
+
   it('measures a voice rehearsal by spoken time, and rounds the strength into 1 to 5', () => {
     const delivery = [{ answer: 1, seconds: 95, words: 200, wpm: 126, fillers: { total: 0, counts: {} }, pauses: { count: 0, longest: 0 } }];
     expect(lengthText({ transcript: [answer('x')], delivery })).toBe('Length: 1:35 spoken (aim for under 2:00)');

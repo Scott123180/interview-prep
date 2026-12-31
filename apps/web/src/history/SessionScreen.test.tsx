@@ -49,6 +49,20 @@ describe('Session page: transcript and notes', () => {
     expect(screen.queryByRole('heading', { name: 'Delivery' })).toBeNull();
   });
 
+  it('shows the small talk as its own section before Q1 (028)', async () => {
+    const base = feedbackView();
+    const smallTalk = [
+      { speaker: 'interviewer', kind: 'small-talk', question: 0, text: 'Hi! Busy week?' },
+      { speaker: 'you', kind: 'answer', question: 0, text: 'Very, but good.' },
+    ] as const;
+    api(feedbackView({ session: { ...base.session, transcript: [...smallTalk, ...base.session.transcript] } }));
+    open();
+
+    const section = await screen.findByRole('region', { name: 'Small talk' });
+    expect(within(section).getAllByRole('paragraph').map((p) => p.textContent)).toEqual(['Interviewer: Hi! Busy week?', 'You: Very, but good.']);
+    expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-labelledby')).filter((id) => id?.startsWith('transcript-')).slice(0, 2)).toEqual(['transcript-small-talk', 'transcript-q-1']);
+  });
+
   it('says which loop a loop round belongs to (023)', async () => {
     const view = feedbackView();
     api({ ...view, session: { ...view.session, setup: { ...view.session.setup, loop: { id: 'x-loop', round: 1, of: 3 } } } });

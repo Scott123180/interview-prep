@@ -139,6 +139,31 @@ async function liveCodingRound(page: Page) {
   await expect(page.getByRole('region', { name: 'Hints' })).toContainText('Hint 1');
 }
 
+/** A behavioral mock opened with small talk (028): the interviewer's warm-up and the Small talk card. */
+async function liveSmallTalk(page: Page) {
+  await page.getByRole('radio', { name: '1 question' }).check();
+  await page.getByRole('checkbox', { name: 'Start with small talk' }).check();
+  await page.getByRole('button', { name: 'Start interview' }).click();
+  await expect(page.getByRole('log', { name: 'Conversation' })).toContainText('How has your week been so far?');
+  await expect(page.getByRole('region', { name: 'Small talk' })).toBeVisible();
+}
+
+/** The same mock answered and graded: the report's Small talk section with its rating (028). */
+async function smallTalkReport(page: Page) {
+  await liveSmallTalk(page);
+  await answerByTyping(page);
+  const answer = page.getByRole('textbox', { name: 'Your answer' });
+  await answer.fill('Pretty good, thanks. Busy but fun. How about yours?');
+  await page.getByRole('button', { name: 'Send answer' }).click();
+  await expect(page.getByText('Question 1 of 1')).toBeVisible();
+  await answer.fill('The situation was a disagreement about a launch date. I decided to bring data. I would involve the team earlier. As a result we would ship sooner.');
+  await page.getByRole('button', { name: 'Send answer' }).click();
+  await page.getByRole('link', { name: 'See your feedback' }).click();
+  const section = page.getByRole('region', { name: 'Small talk' });
+  await expect(section).toContainText('Rating 3.8/5', { timeout: 15_000 });
+  await section.scrollIntoViewIfNeeded();
+}
+
 /** Sub-screens of built screens: question bank (003), session page, feedback and attempts (007, 008). */
 export const subScreens: SubScreen[] = [
   { id: 'question-bank-collections', path: '/question-bank?tab=collections', heading: 'Question bank' },
@@ -240,4 +265,7 @@ export const subScreens: SubScreen[] = [
   } },
   // M9: dictating to the coach, a transcript in review before sending (027).
   { id: 'coach-voice', path: '/coach', heading: 'Coach', prepare: coachVoiceInReview },
+  // M9: a mock that opens with small talk, and the small talk rated in its report (028).
+  { id: 'live-small-talk', path: '/practice?tab=all', heading: 'Practice', prepare: liveSmallTalk },
+  { id: 'small-talk-report', path: '/practice?tab=all', heading: 'Practice', prepare: smallTalkReport },
 ];

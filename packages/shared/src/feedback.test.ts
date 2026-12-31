@@ -10,6 +10,8 @@ import {
   HIRING_SIGNAL_LABELS,
   HIRING_SIGNALS,
   ReportDesignSchema,
+  ReportSmallTalkSchema,
+  SmallTalkGradeSchema,
   toFrontMatter,
 } from './feedback.ts';
 
@@ -143,5 +145,39 @@ describe('system design grades (020)', () => {
     const withDesign = { ...(JSON.parse(JSON.stringify(report)) as typeof report), questions: [{ ...report.questions[0]!, score: 2 }], design };
     expect(fromFrontMatter(FeedbackFrontMatterSchema.parse(toFrontMatter(withDesign)))).toEqual(withDesign);
     expect(FeedbackFrontMatterSchema.safeParse({ ...toFrontMatter(report), design: { ...design, comments: ['x'.repeat(301)] } }).success).toBe(false);
+  });
+});
+
+describe('small-talk rating (028)', () => {
+  const rated = {
+    rubric: { id: 'small-talk', name: 'Small talk' },
+    rating: 3.5,
+    dimensions: [{ id: 'warmth', name: 'Warmth and rapport', score: 4, comment: 'Friendly.' }, { id: 'brevity', name: 'Brevity', score: 3, comment: 'A bit long.' }],
+    summary: 'Easy and friendly.',
+    tip: 'Ask something back.',
+  };
+
+  it('accepts the grader answer with any number of dimensions and long text (grading trims)', () => {
+    const answer = { dimensions: [{ id: 'warmth', score: 4, comment: 'Friendly.' }], summary: 'x'.repeat(900), tip: 'y'.repeat(500) };
+
+    expect(SmallTalkGradeSchema.safeParse(answer).success).toBe(true);
+    expect(SmallTalkGradeSchema.safeParse({ ...answer, dimensions: [] }).success).toBe(false);
+    expect(SmallTalkGradeSchema.safeParse({ ...answer, dimensions: [{ id: 'warmth', score: 6, comment: 'x' }] }).success).toBe(false);
+  });
+
+  it('keeps a rating or a failure through the snake_case front matter', () => {
+    // A fresh question: an earlier test changes the shared report's score in place.
+    const base = { ...report, questions: [{ ...report.questions[0]!, score: 2 }] };
+    for (const smallTalk of [rated, { failure: 'The grader did not answer in time.' }]) {
+      const front = toFrontMatter({ ...base, smallTalk });
+
+      expect(front).toHaveProperty('small_talk', smallTalk);
+      expect(fromFrontMatter(FeedbackFrontMatterSchema.parse(front))).toEqual({ ...base, smallTalk });
+    }
+  });
+
+  it('refuses a rating outside 1-5 and an over-long tip', () => {
+    expect(ReportSmallTalkSchema.safeParse({ ...rated, rating: 5.5 }).success).toBe(false);
+    expect(ReportSmallTalkSchema.safeParse({ ...rated, tip: 'y'.repeat(301) }).success).toBe(false);
   });
 });

@@ -108,6 +108,8 @@ export const PersonaSchema = z.object({
   source: z.enum(['research']).optional(),
   role: z.string().optional(),
   sources: z.array(z.string()).optional(),
+  /** How this interviewer makes small talk (028). */
+  smallTalk: z.string().optional(),
   description: z.string(),
   ...Located,
 });

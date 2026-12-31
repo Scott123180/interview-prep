@@ -1,4 +1,4 @@
-import type { Rubric, Track } from '@interview-prep/shared';
+import { type Rubric, SMALL_TALK_RUBRIC, type Track } from '@interview-prep/shared';
 
 export const GENERAL_RUBRIC = 'general';
 
@@ -21,7 +21,9 @@ function namedByQuestions(byId: ReadonlyMap<string, Rubric>, refs: RubricQuery['
 }
 
 /** A session's rubric (research R2, D-095): question references, then the type and track, then `general`. */
-export function chooseRubric(rubrics: readonly Rubric[], query: RubricQuery): Rubric | undefined {
+export function chooseRubric(all: readonly Rubric[], query: RubricQuery): Rubric | undefined {
+  // The small-talk rubric rates only the warm-up, never the interview (028).
+  const rubrics = all.filter((r) => r.id !== SMALL_TALK_RUBRIC);
   const byId = new Map(rubrics.map((r) => [r.id, r]));
   const named = namedByQuestions(byId, query.questionRubrics);
   if (named) return named;

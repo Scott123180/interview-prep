@@ -606,6 +606,29 @@ with a timeout, a temporary directory and no network, decided in the M7 spec.
   `NegotiationCard`, `OfferFormScreen` at `/offers/:role/edit`); the Roles board links to it with
   "Compare offers". Contracts: `specs/024-offers/contracts/`.
 
+## Small talk (feature 028)
+
+An optional warm-up before question 1 of a behavioral, people management or open-ended mock
+("Start with small talk", off by default; refused for system design and coding with field
+`smallTalk`). In a full loop it opens round 1 only, when round 1 is a conversation round (D-466).
+
+- **Live session.** The app drives it like the rest of the interview (D-075, D-468): the system
+  prompt gets a small-talk block shaped by the persona's `small_talk:` line, the opening step asks
+  for a greeting and one light remark, and the interviewer moves on to question 1 with `[[NEXT]]`
+  after at most two candidate replies (the second step forces it). The clock runs. Small-talk lines
+  are stored as question 0: interviewer entries of kind `small-talk`, candidate entries of kind
+  `answer`, under a `## Small talk` section that may only come first in `session.md`
+  (`small_talk: true` in the front matter). They get no delivery, time to start or kept audio, and
+  `isInterviewAnswer` keeps them out of role timelines, plan progress and history facts (D-465).
+- **Rating.** `apps/server/src/feedback/smallTalk.ts` sends one `grader/small-talk` request with
+  the `grader` job, beside the main grade (`Promise.all`), against `content/rubrics/small-talk.yaml`
+  (never picked by `chooseRubric`). The rating is the mean of the dimension scores to one decimal.
+  It is saved as `small_talk:` in `feedback.md`, with `{ failure }` instead when it fails, so the
+  main report is always kept (D-467). The main grader never sees the small talk.
+- **Web.** The setup's `SmallTalkChoice`, the live screen's "Small talk" tag and `SmallTalkCard`
+  (in place of Answer shape), the report's `SmallTalkPanel` and the session page's "Small talk"
+  transcript section. Contracts: `specs/028-small-talk/contracts/`.
+
 ## Testing setup (constitution II and III)
 
 | Command | What it runs | When |

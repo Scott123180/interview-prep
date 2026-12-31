@@ -183,6 +183,11 @@ describe('RubricFileSchema', () => {
 });
 
 describe('PersonaFrontMatterSchema', () => {
+  it('reads an optional small-talk style (028)', () => {
+    expect(PersonaFrontMatterSchema.parse({ name: 'Recruiter', kind: 'interviewer', small_talk: 'Chatty and warm.' }).small_talk).toBe('Chatty and warm.');
+    expect(PersonaFrontMatterSchema.parse({ name: 'Recruiter', kind: 'interviewer' }).small_talk).toBeUndefined();
+  });
+
   it('defaults pushback to medium and requires a known kind', () => {
     expect(PersonaFrontMatterSchema.parse({ name: 'Bar raiser', kind: 'interviewer' }).pushback).toBe('medium');
     expect(paths(PersonaFrontMatterSchema.safeParse({ name: 'X', kind: 'judge' }))).toEqual(['kind']);

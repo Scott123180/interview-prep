@@ -1,4 +1,4 @@
-import { type CodeSaveRequest, type CodingConfig, DEFAULT_CODING_CONFIG, type CodingProblem, type DesignSaveRequest, isCodingType, isDesignType, type RunRequest, LATER_TYPES, type Level, localDay, type RecordingView, type Persona, type PracticeSetup, type Question, type SessionView, type TurnEvent } from '@interview-prep/shared';
+import { allowsSmallTalk, isInterviewAnswer, SMALL_TALK_UNAVAILABLE, type CodeSaveRequest, type CodingConfig, DEFAULT_CODING_CONFIG, type CodingProblem, type DesignSaveRequest, isCodingType, isDesignType, type RunRequest, LATER_TYPES, type Level, localDay, type RecordingView, type Persona, type PracticeSetup, type Question, type SessionView, type TurnEvent } from '@interview-prep/shared';
 import type { RoleService } from '../roles/index.ts';
 import type { StoryService } from '../stories/index.ts';
 import type { AiRuntime } from '../ai/index.ts';
@@ -57,6 +57,7 @@ function resolveSetup(content: ContentLibrary, setup: PracticeSetup): Resolved {
   // A persona built from research belongs to one role (018, D-291).
   if (persona.role !== undefined && persona.role !== setup.role?.slug) throw invalidSetup('persona', `${persona.name} is from research and only for practice for its role.`);
   if (setup.feedback === 'after-each') throw invalidSetup('feedback', 'Feedback after each answer arrives in a later feature.');
+  if (setup.smallTalk && !allowsSmallTalk(setup.type)) throw invalidSetup('smallTalk', SMALL_TALK_UNAVAILABLE);
   return { typeName: category.name, level, persona };
 }
 
@@ -79,14 +80,14 @@ export function createPracticeService(options: PracticeServiceOptions) {
   /** After a role session ends with an answer, its role's timeline says so (FR-021, D-155); never fails the session. */
   async function recordPractice(view: SessionView): Promise<void> {
     const role = view.setup.role;
-    if (!role || !options.roles || !view.transcript.some((e) => e.kind === 'answer')) return;
+    if (!role || !options.roles || !view.transcript.some(isInterviewAnswer)) return;
     await options.roles.recordPractice(role.slug, { session: view.id, mock: view.labels.type, round: role.round }).catch((error: unknown) => console.error('Recording the practice on the role timeline failed', error));
   }
 
   /** After a rehearsal ends with an answer, the story's last rehearsed day is that day (FR-022); never fails the session. */
   async function recordRehearsal(view: SessionView): Promise<void> {
     const story = view.setup.story;
-    if (!story || !options.stories || !view.transcript.some((e) => e.kind === 'answer')) return;
+    if (!story || !options.stories || !view.transcript.some(isInterviewAnswer)) return;
     const day = localDay(new Date(view.endedAt ? Date.parse(view.endedAt) : now()));
     await options.stories.markRehearsed(story.slug, day).catch((error: unknown) => console.error('Recording the rehearsal on the story failed', error));
   }
@@ -122,6 +123,7 @@ export function createPracticeService(options: PracticeServiceOptions) {
       questionCount,
       role,
       story,
+      ...(setup.smallTalk ? { smallTalk: { style: resolved.persona.smallTalk } } : {}),
     });
   }
 

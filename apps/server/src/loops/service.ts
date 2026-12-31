@@ -41,7 +41,7 @@ export function createLoopService(options: LoopServiceOptions) {
   }
 
   /** The practice setup of one round (research R5). */
-  function setupFor(loop: Omit<LoopFile, 'id'>, round: Round, own: ReadonlySet<string>): PracticeSetup {
+  function setupFor(loop: Omit<LoopFile, 'id'>, round: Round, own: ReadonlySet<string>, number: number): PracticeSetup {
     const pushback = content.snapshot().personas.find((p) => p.id === round.persona)?.pushback ?? 'medium';
     const roleRound = round.role_round ?? round.name;
     const role = loop.role ? { role: own.has(roleRound) ? { slug: loop.role, round: roleRound } : { slug: loop.role } } : {};
@@ -56,6 +56,8 @@ export function createLoopService(options: LoopServiceOptions) {
       ...role,
       ...(loop.answer_by ? { answerBy: loop.answer_by } : {}),
       ...(loop.interviewer_voice !== undefined ? { interviewerVoice: loop.interviewer_voice } : {}),
+      // Small talk opens round 1 only (028, D-466).
+      ...(loop.small_talk && number === 1 ? { smallTalk: true } : {}),
     };
   }
 
@@ -86,7 +88,7 @@ export function createLoopService(options: LoopServiceOptions) {
   /** Start round `number` (1-based) and record its session in the file. */
   async function start(loop: LoopFile, number: number): Promise<SessionView> {
     const round = loop.rounds[number - 1]!;
-    const setup = { ...setupFor(loop, round, await roleRounds(loop.role)), loop: { id: loop.id, round: number, of: loop.rounds.length } };
+    const setup = { ...setupFor(loop, round, await roleRounds(loop.role), number), loop: { id: loop.id, round: number, of: loop.rounds.length } };
     const session = await practice.create(setup).catch((error: unknown) => Promise.reject(roundRefusal(error, number, round)));
     const rounds = loop.rounds.map((r, i) => (i === number - 1 ? { ...r, session: session.id } : r));
     // A round the file cannot record must not run unseen: end it (nothing is answered yet) and refuse.
@@ -100,7 +102,7 @@ export function createLoopService(options: LoopServiceOptions) {
   async function checkAll(body: Omit<LoopFile, 'id'>): Promise<void> {
     const own = await roleRounds(body.role);
     for (const [i, round] of body.rounds.entries()) {
-      await practice.check(setupFor(body, round, own)).catch((error: unknown) => Promise.reject(roundRefusal(error, i + 1, round)));
+      await practice.check(setupFor(body, round, own, i + 1)).catch((error: unknown) => Promise.reject(roundRefusal(error, i + 1, round)));
     }
   }
 
@@ -116,6 +118,7 @@ export function createLoopService(options: LoopServiceOptions) {
       length: fileLength(request.length),
       ...(request.answerBy ? { answer_by: request.answerBy } : {}),
       ...(request.interviewerVoice !== undefined ? { interviewer_voice: request.interviewerVoice } : {}),
+      ...(request.smallTalk ? { small_talk: true } : {}),
       rounds: request.rounds.map(({ name, type, persona, roleRound }) => ({ name, type, persona, ...(roleRound ? { role_round: roleRound } : {}) })),
     };
     await checkAll(body);

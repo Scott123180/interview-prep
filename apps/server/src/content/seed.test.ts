@@ -83,7 +83,7 @@ describe('built-in seed content', () => {
     for (const p of seed.personas) expect(p.description.length, p.id).toBeGreaterThan(80);
   });
 
-  it('has the seven rubrics (007 FR-001, 020 system design, 021 coding) with descriptions, an expectation for every level of their tracks and observable signals', () => {
+  it('has the eight rubrics (007 FR-001, 020 system design, 021 coding, 028 small talk) with descriptions, an expectation for every level of their tracks and observable signals', () => {
     const rubrics = Object.fromEntries(seed.rubrics.map((r) => [r.id, [r.categories, r.tracks ?? ['em', 'ic']]]));
 
     expect(rubrics).toEqual({
@@ -94,10 +94,12 @@ describe('built-in seed content', () => {
       general: [['open-ended', 'system-design', 'coding'], ['em', 'ic']],
       'system-design': [['system-design'], ['em', 'ic']],
       coding: [['coding'], ['em', 'ic']],
+      'small-talk': [['behavioral', 'people-management', 'open-ended'], ['em', 'ic']],
     });
     expect(seed.rubrics.find((r) => r.id === 'system-design')!.dimensions.map((d) => d.id)).toEqual(['requirements', 'estimation', 'api-data-model', 'architecture', 'deep-dive', 'scalability', 'communication']);
     expect(seed.rubrics.find((r) => r.id === 'coding')!.dimensions.map((d) => d.id)).toEqual(['understanding', 'approach', 'code-quality', 'correctness', 'communication', 'independence']);
-    for (const rubric of seed.rubrics) {
+    // Small talk is judged the same at every level (028): no level expectations.
+    for (const rubric of seed.rubrics.filter((r) => r.id !== 'small-talk')) {
       const levels = (rubric.tracks ?? ['em', 'ic']).flatMap((t) => seed.scale.tracks[t].levels.map((l) => l.id));
       expect(rubric.dimensions.length, rubric.id).toBeGreaterThanOrEqual(4);
       for (const d of rubric.dimensions) {
@@ -105,6 +107,14 @@ describe('built-in seed content', () => {
         expect(d.signals.length, `${rubric.id}.${d.id}`).toBeGreaterThanOrEqual(2);
       }
     }
+  });
+
+  it('has a small-talk rubric with signals and a small-talk style on every built-in persona (028)', () => {
+    const smallTalk = seed.rubrics.find((r) => r.id === 'small-talk')!;
+
+    expect(smallTalk.dimensions.map((d) => d.id)).toEqual(['warmth', 'engagement', 'brevity', 'composure']);
+    for (const d of smallTalk.dimensions) expect(d.signals.length, d.id).toBeGreaterThanOrEqual(2);
+    for (const p of seed.personas) expect(p.smallTalk, p.id).toBeTruthy();
   });
 
   it('points the strategy and org design questions at the leadership and strategy rubric', () => {

@@ -89,6 +89,25 @@ describe('loops.create', () => {
     expect(await readdir(libraryDir)).toEqual([]);
   });
 
+  it('opens round 1 with small talk and saves the choice, but not round 2 (028)', async () => {
+    const { loops, practice, libraryDir } = await setup();
+    const { loop, session } = await loops.create(request([RECRUITER, VALUES], { smallTalk: true }));
+
+    expect(session.setup.smallTalk).toBe(true);
+    expect(await readFile(join(libraryDir, 'loops', `${loop.id}.yaml`), 'utf8')).toContain('small_talk: true');
+    await practice.end(session.id);
+    const second = await loops.next(loop.id);
+    expect(second.session.setup.smallTalk).toBeUndefined();
+  });
+
+  it('refuses small talk when round 1 is a coding round, naming round 1 (028)', async () => {
+    const { loops } = await setup();
+
+    const error = await refusal(loops.create(request([{ name: 'Coding', type: 'coding', persona: 'bar-raiser' }, VALUES], { smallTalk: true })));
+
+    expect(error.message).toMatch(/^Round 1 \(Coding\): Small talk is offered/);
+  });
+
   it('keeps a question count for rounds not timed by phase', async () => {
     const { loops } = await setup();
     const { session } = await loops.create(request([VALUES], { length: { kind: 'questions', count: 3 } }));

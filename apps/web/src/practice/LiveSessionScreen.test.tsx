@@ -33,6 +33,35 @@ function api(routes: { get?: SessionView | (() => SessionView); turn?: (call: Ca
 
 const open = (user = userEvent.setup()) => renderAt('/live/s-1', '/live/:id', <LiveSessionScreen />, user);
 
+describe('small talk on the live screen (028)', () => {
+  const chat = { speaker: 'interviewer', kind: 'small-talk', question: 0, text: 'Hi! How has your week been?' } as const;
+  const warming = sessionView({ phase: 'answer', questionNumber: 0, setup: { ...sessionView().setup, smallTalk: true }, transcript: [chat] });
+
+  it('shows Small talk in the header and a Small talk card instead of the answer shape', async () => {
+    api({ get: warming });
+    open();
+
+    expect(await screen.findByText('Small talk', { selector: '.tag' })).toBeInTheDocument();
+    expect(screen.queryByText(/Question 0/)).toBeNull();
+    expect(screen.getByRole('region', { name: 'Small talk' })).toHaveTextContent('Warm-up chat before the first question');
+    expect(screen.queryByRole('region', { name: 'Answer shape' })).toBeNull();
+    expect(screen.getByText('Hi! How has your week been?')).toBeInTheDocument();
+  });
+
+  it('brings back the answer shape and the question count with question 1', async () => {
+    const asked = { ...warming, questionNumber: 1, transcript: [chat, { speaker: 'you', kind: 'answer', question: 0, text: 'Good, thanks.' } as const, q1] };
+    api({ get: warming, turn: () => turnReply('Hello. Tell me about a conflict.', asked) });
+    const { user } = open();
+
+    await user.type(await screen.findByRole('textbox', { name: 'Your answer' }), 'Good, thanks.');
+    await user.click(screen.getByRole('button', { name: 'Send answer' }));
+
+    expect(await screen.findByText('Question 1 of 3')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Answer shape' })).toHaveTextContent('No answer yet for this question');
+    expect(screen.queryByRole('region', { name: 'Small talk' })).toBeNull();
+  });
+});
+
 describe('Live session screen', () => {
   it('names the role a role session is for (011)', async () => {
     const labels = { type: 'Behavioral', level: 'Senior EM', persona: 'Hiring manager', role: 'Northwind Robotics' };

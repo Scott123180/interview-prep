@@ -76,7 +76,8 @@ describe('Coach', () => {
     const card = await screen.findByRole('region', { name: 'Proposed plan change' });
     expect(within(card).getByRole('region', { name: 'What “Lighter week 2” changes' })).toBeInTheDocument();
     await user.click(within(card).getByRole('button', { name: 'Apply' }));
-    expect(calls.at(-1)).toEqual({ method: 'POST', url: `/api/coach/conversations/${pending.id}/proposals/c1/apply`, body: { basis: '0123456789abcdef' } });
+    // The last POST: a late conversation-list refresh (GET /api/coach) may land after the click.
+    expect(calls.filter((c) => c.method === 'POST').at(-1)).toEqual({ method: 'POST', url: `/api/coach/conversations/${pending.id}/proposals/c1/apply`, body: { basis: '0123456789abcdef' } });
     expect(await screen.findByText('Applied. Undo any time from What changed.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Undo' }));
     expect(await screen.findByText('Applied, then undone.')).toBeInTheDocument();
