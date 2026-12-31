@@ -1,7 +1,7 @@
 import type { PracticeSetup, Question } from '@interview-prep/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { stringify } from 'yaml';
-import { type ContentLibrary, createContentLibrary } from '../content/index.ts';
+import { BUILT_IN_CONTENT_DIR, type ContentLibrary, createContentLibrary } from '../content/index.ts';
 import { questionMd, writeBuiltIn } from '../content/testing.ts';
 import { useTempDir } from '../test-helpers.ts';
 import { planQuestions, type SelectionDeps } from './selection.ts';
@@ -94,5 +94,29 @@ describe('planQuestions', () => {
     for (const source of cases) {
       await expect(planQuestions({ ...base, source }, deps()), JSON.stringify(source)).rejects.toMatchObject({ status: 422, fields: [{ field: 'source' }] });
     }
+  });
+});
+
+describe('planQuestions over the built-in coding bank (034 US4, D-535)', () => {
+  let bank: ContentLibrary;
+  beforeAll(async () => {
+    bank = await createContentLibrary({ builtInDir: BUILT_IN_CONTENT_DIR });
+  });
+
+  it.each(['em', 'senior_em', 'senior', 'principal'])('plans problems with tests for a coding round at level %s', async (level) => {
+    const setup: PracticeSetup = { ...base, type: 'coding', level, feedback: 'hints', length: { kind: 'questions', count: 3 } };
+    const plan = await planQuestions(setup, deps({ content: bank }));
+    expect(plan).toHaveLength(3);
+    for (const q of plan) {
+      expect(q.coding, q.id).toBeDefined();
+      expect(q.levels, q.id).toContain(level);
+    }
+  });
+
+  it('plans a problem from a new subcategory (034 FR-002)', async () => {
+    const setup: PracticeSetup = { ...base, type: 'coding', level: 'staff', source: { kind: 'category', subcategory: 'heaps' } };
+    const plan = await planQuestions(setup, deps({ content: bank }));
+    expect(plan.length).toBeGreaterThan(0);
+    expect(plan.every((q) => q.subcategory === 'heaps' && q.coding !== undefined)).toBe(true);
   });
 });

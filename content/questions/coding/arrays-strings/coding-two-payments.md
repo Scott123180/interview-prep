@@ -4,9 +4,10 @@ title: Find two payments that add up to a refund
 category: coding
 subcategory: arrays-strings
 tracks: [ic, em]
-levels: [senior, em]
+levels: [senior, staff, em, senior_em]
 difficulty: easy
 tags: [arrays, hash-map]
+why_asked: "The classic first coding question: interviewers watch you move from the O(n²) pair check to a hash map, and test the edges."
 signals:
   - "Starts with a brute-force O(n^2) solution and states its cost"
   - Improves to O(n) with a hash map of amounts already seen
@@ -18,6 +19,19 @@ follow_ups:
   - What if the list is already sorted?
   - What if the refund is made of three payments?
   - What if the list doesn't fit in memory?
+pitfalls:
+  - "Uses the same payment twice"
+  - "Sorts and loses the original indices"
+  - "Stops at the brute force without stating its cost"
+references:
+  - title: "Data Structures and Algorithms Introduction"
+    publisher: "Hello Interview"
+    url: https://www.hellointerview.com/learn/code
+    accessed: 2026-12-31
+  - title: "Hash table"
+    publisher: "Wikipedia"
+    url: https://en.wikipedia.org/wiki/Hash_table
+    accessed: 2026-12-31
 coding:
   signature: "twoPayments(payments: int[], refund: int) -> int[]"
   todo: "Return [i, j] for two payments adding up to refund, or []."

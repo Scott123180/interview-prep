@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { stringify } from 'yaml';
-import { idFromFileName, parseCollection, parsePersona, parseQuestion, parseRubric, parseScale, parseTaxonomy, type SourceFile } from './parse.ts';
+import { idFromFileName, parseCollection, parseFrontMatter, parsePersona, parseQuestion, parseRubric, parseScale, parseTaxonomy, type SourceFile } from './parse.ts';
 import { markdown, questionMd, SCALE_YAML, TAXONOMY_YAML } from './testing.ts';
 
 function src(path: string, text: string, origin: SourceFile['origin'] = 'library'): SourceFile {
@@ -222,5 +222,23 @@ describe('parsePersona', () => {
     const text = markdown({ name: 'Bar raiser', kind: 'interviewer', pushback: 'high' }, 'Probes every claim.');
 
     expect(parsePersona(src('personas/bar-raiser.md', text)).value).toMatchObject({ id: 'bar-raiser', pushback: 'high', description: 'Probes every claim.' });
+  });
+});
+
+describe('parseFrontMatter memo (034: the larger coding bank loads in every snapshot)', () => {
+  it('gives the same values for the same text, never the same objects, so a caller cannot change a later result', () => {
+    const text = '---\nid: q\ntags: [a, b]\ncoding:\n  hidden: [{ args: [[1, 2]], expected: 3 }]\n---\nBody';
+    const first = parseFrontMatter(text);
+    const second = parseFrontMatter(text);
+    expect(second).toEqual(first);
+    if (!first.ok || !second.ok) throw new Error('expected front matter');
+    expect(second.data).not.toBe(first.data);
+    (first.data.tags as string[]).push('changed');
+    expect(parseFrontMatter(text)).toEqual({ ok: true, data: { id: 'q', tags: ['a', 'b'], coding: { hidden: [{ args: [[1, 2]], expected: 3 }] } }, body: 'Body' });
+  });
+
+  it('still reports bad YAML each time', () => {
+    expect(parseFrontMatter('---\nid: [\n---\nx')).toMatchObject({ ok: false });
+    expect(parseFrontMatter('---\nid: [\n---\nx')).toMatchObject({ ok: false });
   });
 });

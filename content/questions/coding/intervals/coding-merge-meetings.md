@@ -3,10 +3,11 @@ id: coding-merge-meetings
 title: Merge overlapping meetings
 category: coding
 subcategory: intervals
-tracks: [ic]
-levels: [senior]
+tracks: [ic, em]
+levels: [senior, staff, senior_staff, principal, em, senior_em]
 difficulty: medium
 tags: [intervals, sorting]
+why_asked: "The standard interval question: sort, then merge in one pass. It checks touching ends and nested meetings."
 signals:
   - Asks about touching meetings, unsorted input and empty input
   - Sorts by start time and merges in one pass, O(n log n)
@@ -18,6 +19,18 @@ follow_ups:
   - What if meetings arrive one at a time?
   - How would you handle time zones?
   - What is the cost if the input is already sorted?
+pitfalls:
+  - "Compares only neighbors before sorting"
+  - "Takes the later meeting’s end instead of the maximum end, breaking nested meetings"
+  - "Leaves out the last merged meeting"
+references:
+  - title: "Interval scheduling"
+    publisher: "Wikipedia"
+    url: https://en.wikipedia.org/wiki/Interval_scheduling
+    accessed: 2026-12-31
+  - title: "Elements of Programming Interviews in Python"
+    author: "Adnan Aziz, Tsung-Hsien Lee and Amit Prakash"
+    year: 2018
 coding:
   signature: "mergeMeetings(meetings: int[][]) -> int[][]"
   todo: "Return the busy blocks, sorted by start."

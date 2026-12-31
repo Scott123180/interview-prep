@@ -68,6 +68,15 @@ categories:
       - { id: trees, name: Trees, keywords: [tree, binary, bst, ancestor, hierarch] }
       - { id: graphs, name: Graphs, keywords: [graph, shortest path, dependenc, topolog, island, bfs, dfs] }
       - { id: dp, name: DP, keywords: [dynamic programming, fewest, minimum number of, number of ways, knapsack, coin] }
+      - { id: two-pointers, name: Two pointers & sliding window, keywords: [two pointer, sliding window, longest substring, subarray] }
+      - { id: stacks-queues, name: Stacks & queues, keywords: [stack, parenthes, bracket, monotonic, next greater] }
+      - { id: binary-search, name: Binary search, keywords: [binary search, rotated, search space] }
+      - { id: heaps, name: Heaps & top-k, keywords: [heap, priority queue, top k, kth largest, k closest] }
+      - { id: linked-lists, name: Linked lists, keywords: [linked list, list node, reverse a list] }
+      - { id: backtracking, name: Backtracking, keywords: [backtrack, permutation, combination, subsets, n queens, sudoku] }
+      - { id: greedy, name: Greedy, keywords: [greedy, gas station] }
+      - { id: bit-math, name: Bits & math, keywords: [bitwise, xor, bit manipulation, prime, gcd] }
+      - { id: data-structure-design, name: Data structure design, keywords: [lru, design a data structure, iterator, min stack] }
       - { id: concurrency, name: Concurrency, keywords: [concurren, thread, parallel, lock, race condition, mutex, semaphore, async] }
 
   - id: open-ended

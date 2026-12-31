@@ -6,16 +6,18 @@ import { readCodingProblem } from './problems.ts';
 import { SEED_SOLUTIONS } from './seedSolutions.fixtures.ts';
 
 // Real containers (033): every seed problem's reference solution passes in every language. Fails
-// with the setup command when Podman/Docker or an image is missing (containerTesting.ts).
+// with the setup command when Podman/Docker or an image is missing (containerTesting.ts). The
+// seven 033 problems keep the full matrix; 034's bank runs Python references in
+// referenceSolutions.test.ts and every language in `npm run coding:verify` (D-534).
 
 const content = await createContentLibrary({ builtInDir: BUILT_IN_CONTENT_DIR });
-const coding = content.snapshot().questions.filter((q) => q.coding !== undefined);
+const coding = content.snapshot().questions.filter((q) => q.coding !== undefined && SEED_SOLUTIONS[q.id] !== undefined);
 const service = await containerService({ timeout_seconds: 10, memory_mb: 128, output_kb: 16 });
 
 describe('seed coding problems', () => {
-  it('has 6-8 problems with tests across easy, medium and hard, each in all seven languages (FR-005, FR-004)', () => {
-    expect(coding.length).toBeGreaterThanOrEqual(6);
-    expect(coding.length).toBeLessThanOrEqual(8);
+  it('has the seven 033 problems with tests across easy, medium and hard, each in all seven languages (FR-005, FR-004)', () => {
+    expect(coding.map((q) => q.id).sort()).toEqual(Object.keys(SEED_SOLUTIONS).sort());
+    expect(coding).toHaveLength(7);
     expect(new Set(coding.map((q) => q.difficulty))).toEqual(new Set(['easy', 'medium', 'hard']));
     for (const q of coding) expect(Object.keys(q.coding!.languages)).toEqual([...LANGUAGES]);
   });
