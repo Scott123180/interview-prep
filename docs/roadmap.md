@@ -106,14 +106,27 @@ do today.
 | 026 | live-answer-polish | Live behavioral screen: show only the input for the chosen answer mode (push to talk, hands free or typing), not a voice panel plus a typed box; fix "Words in this answer: 0"; make clear whether the delivery card is the current or the last answer; time to start answering (from the question to pressing record or typing) as a delivery metric in timed sessions, in the report and Trends; investigate and fix the intermittent "The Claude Code CLI sent an answer the app couldn't use" on a behavioral grade (seen on Dec 30, the retry graded fine) | live-behavioral, feedback, history (Trends tab) | todo |
 | 027 | coach-dictation | Dictate to the coach with push to talk or hands free (reusing 016's speech to text), typing still available | coach | todo |
 | 028 | small-talk | Optional small-talk warm-up at the start of a mock interview, as in real interviews, with its own rating in the report | setup, live-behavioral, feedback | todo |
+| 029 | live-feedback-and-hints | The two feedback timings shown as unavailable today: "After each answer" (a short graded note after each answer) and "Live coach hints" (the wireframe's coach panel during an answer, suggesting a story from the story bank and nudging; "Ask the coach for a hint" on request; hints used are noted in the report) | setup, live-behavioral, feedback | todo |
+| 030 | history-polish | Coach conversations in History: listed, searchable, with a "Coach chats" filter; sessions grouped by plan week with plan tags (wireframe history notes; left out in D-104) | history | todo |
+| 031 | test-reliability | A fixed clock for the screenshot run, so fixture dates stop going stale (D-407); find and fix the one-off Vitest failure of D-376 | — | todo |
 
 ## M10 — Content and coding · status: todo
 
-**Outcome:** a much bigger, sourced question bank and coding problem set, more languages, and a
-solo coding practice mode with a rethought coding screen.
+**Outcome:** a much bigger, sourced question bank and coding problem set, and code that runs in
+containers in many languages. The milestone ends with a wireframe for the new coding screen for
+your review.
 
 | # | Feature | Scope | Screens | Status |
 |---|---------|-------|---------|--------|
-| 029 | question-bank-expansion | Research-backed growth of the built-in bank: questions interviewers like to ask, from engineering and hiring blogs and hiring and management books, each with why it is asked and what a strong answer shows, cited, written in our own words (no copied text), across every category and level, deduplicated against the bank | question-bank, question | todo |
-| 030 | coding-languages-and-problems | More coding languages: Java, JavaScript (as its own language, not run as TypeScript), C++, Go and a few other common ones, in the editor and the local runner with the same limits; a much bigger set of coding problems with tests, starters for every language, hints and complexity | live-coding, question | todo |
-| 031 | coding-practice-mode | A solo problem-solving mode (no interviewer, like LeetCode) next to the interview round, and a rethought coding screen that is less vertical. The layout is designed first as a wireframe update for your review before it is built | live-coding, setup, question | todo |
+| 032 | question-bank-expansion | Research-backed growth of the built-in bank: questions interviewers like to ask, from engineering and hiring blogs and hiring and management books, each with why it is asked and what a strong answer shows, cited, written in our own words (no copied text), across every category and level, deduplicated against the bank | question-bank, question | todo |
+| 033 | container-runner-and-languages | Coding runs in a container (Docker or Podman) instead of on the host: one pinned image per language, no network, CPU, memory, time and output limits, read-only root, a throwaway work folder; Settings shows the container runtime's status like the AI providers. Languages: Python, TypeScript, JavaScript (as its own language), Java, C++, Go and a few other common ones, in the editor and the runner | live-coding, app-settings | todo |
+| 034 | coding-problem-expansion | A much bigger set of coding problems with tests, starters for every language, hints and complexity, sourced and written in our own words | question-bank, question | todo |
+| 035 | coding-screen-wireframe | Design only: a wireframe update for a less vertical coding screen and a solo problem-solving mode (no interviewer, like LeetCode) next to the interview round, in `docs/wireframes/index.html` with notes. Nothing is built from it until you approve it at the gate | live-coding, setup | todo |
+
+## M11 — Coding practice mode · status: todo
+
+**Outcome:** the coding screen and solo practice mode from the wireframe approved at the M10 gate.
+
+| # | Feature | Scope | Screens | Status |
+|---|---------|-------|---------|--------|
+| 036 | coding-practice-mode | Build the approved wireframe: the reworked coding screen and the solo problem-solving mode next to the interview round | live-coding, setup, question | todo |
