@@ -474,7 +474,7 @@ step if the text form misses something.
   the phase timeline, the final diagram text and the notes. The report gets a `design:` block: a
   per-phase review and up to six diagram comments. The rubric is
   `content/rubrics/system-design.yaml`.
-- **Web.** `apps/web/src/design/` holds the phase tracker, notes, diagram panel and History view.
+- **Web.** `apps/web/src/design/` holds the notes, diagram panel and History view (the phase tracker gave way to the round header in 037).
   Excalidraw is loaded only through `React.lazy` (`LazyCanvas.tsx`), so it is a separate chunk
   (about 1.08 MB, 343 kB gzip, plus its CSS). The main bundle grew by 14 kB (4.4 kB gzip).
   Component tests replace `LazyCanvas` with a stand-in, so Excalidraw never loads in jsdom.
@@ -642,6 +642,20 @@ describe the round; the runner paragraph there is replaced by "Feature 033 as bu
   Submit (D-558 answer 3). History lists attempts as "Solo coding" (read-only at
   `/history/solo/:id`); facts carry `solo`, which plan progress counts for coding drills and Trends
   shows as its own card; readiness ignores them (no score).
+
+### Feature 037 as built
+
+- **The system design round uses the same workspace** (`practice/DesignLayout.tsx`). The
+  workspace's right side is two named areas (`main`, `lower`): code and test results for coding,
+  the canvas ("Diagram") and the notes ("Notes") for design; regions and separators are named from
+  them. The notes pane is the workspace `Console` with Notes and "What the interviewer sees" tabs
+  and the board's save state as its summary line; the notes text lives in the layout, so tab
+  switches keep it. Design split sizes are kept apart (`interview-prep.workspace.design`).
+- **Header and dock** are the coding round's `RoundHeader` (measured by `useHeaderFit`, which gained
+  a `short` layout: the persona leaves the visible title, the pills tighten; D-583) and
+  `InterviewerDock` with the compact voice row. Excalidraw follows its container's size, so the
+  splitter and the narrow tabs need no extra code. Space on the canvas is the canvas's (D-582).
+  `PhaseTracker` and `InterviewerPane` are gone; the server side of the round is unchanged.
 
 ## Trends and the readiness trend (feature 022)
 

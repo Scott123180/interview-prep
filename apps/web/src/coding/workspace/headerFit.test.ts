@@ -27,6 +27,12 @@ describe('fitHeader', () => {
     expect(fitHeader(header(1000, { full: 1400, mid: 1200, menu: 900, tight: 800 }), round)).toBe('menu');
   });
 
+  it('tries the short title before giving up the pills for the phase menu (037: seven design phases at 1280 px)', () => {
+    const rounds = ['full', 'mid', 'short', 'menu', 'tight'] as const;
+    expect(fitHeader(header(1280, { full: 2000, mid: 1420, short: 1240, menu: 900, tight: 800 }), rounds)).toBe('short');
+    expect(fitHeader(header(1200, { full: 2000, mid: 1420, short: 1240, menu: 900, tight: 800 }), rounds)).toBe('menu');
+  });
+
   it('ends at the last layout when even that is wider (it wraps)', () => {
     const el = header(300, { full: 1400, mid: 1200, menu: 900, tight: 400 });
     expect(fitHeader(el, round)).toBe('tight');

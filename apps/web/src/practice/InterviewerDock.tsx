@@ -32,12 +32,11 @@ export function InterviewerDock({ view, live, voice, hideText, silence, suggeste
       </div>
       <p className="msg-text ws-said" aria-busy={streaming !== null}>{hideText ? <span className="hint">Text hidden</span> : last || '…'}</p>
       <p role="status" className="visually-hidden">{streaming === null && last && !hideText ? `Interviewer: ${last}` : ''}</p>
-      {suggested && (
-        <div className="ws-dock-row">
-          <p role="status" className="hint">The interviewer suggests moving to {suggested.name}.</p>
-          <button type="button" className="button ws-compact" disabled={!active} onClick={() => onPhase(suggested.id)}>Move on</button>
-        </div>
-      )}
+      {/* The live region is always there, so a suggestion that arrives later is announced (D-324). */}
+      <div className={suggested ? 'ws-dock-row' : 'visually-hidden'}>
+        <p role="status" className="hint">{suggested ? `The interviewer suggests moving to ${suggested.name}.` : ''}</p>
+        {suggested && <button type="button" className="button ws-compact" disabled={!active} onClick={() => onPhase(suggested.id)}>Move on</button>}
+      </div>
       {voice}
     </>
   );

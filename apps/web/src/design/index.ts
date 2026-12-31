@@ -2,5 +2,4 @@
 export { DiagramPanel } from './DiagramPanel.tsx';
 export { DiagramView } from './DiagramView.tsx';
 export { NotesPanel } from './NotesPanel.tsx';
-export { PhaseTracker } from './PhaseTracker.tsx';
 export { type DesignBoard, useDesignBoard } from './useDesignBoard.ts';

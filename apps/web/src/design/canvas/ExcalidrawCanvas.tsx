@@ -24,7 +24,11 @@ function useTestHook(api: ExcalidrawImperativeAPI | null, enabled: boolean) {
   useEffect(() => {
     if (!api || !enabled || !import.meta.env.DEV) return;
     window.__designCanvas = {
-      draw: (skeletons) => api.updateScene({ elements: [...api.getSceneElements(), ...convertToExcalidrawElements(skeletons as ExcalidrawElementSkeleton[])] }),
+      draw: (skeletons) => {
+        api.updateScene({ elements: [...api.getSceneElements(), ...convertToExcalidrawElements(skeletons as ExcalidrawElementSkeleton[])] });
+        // Bring the drawing into view, as a person drawing it would see it (screenshots, 037).
+        api.scrollToContent(api.getSceneElements(), { fitToContent: true, animate: false });
+      },
       elements: () => api.getSceneElements(),
     };
     return () => void delete window.__designCanvas;

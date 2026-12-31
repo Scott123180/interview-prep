@@ -229,7 +229,7 @@ details.hist summary{cursor:pointer;list-style:none;padding:10px 4px}details.his
   .pphase{display:inline-block}
   .ihead{flex-wrap:wrap;min-height:0}
   .ide [data-nt]{display:none!important}
-  .ide[data-ncur=problem] [data-nt=problem],.ide[data-ncur=code] [data-nt=code],.ide[data-ncur=tests] [data-nt=tests],.ide[data-ncur=talk] [data-nt=talk]{display:flex!important;flex:1;min-height:0}
+  .ide[data-ncur=problem] [data-nt=problem],.ide[data-ncur=code] [data-nt=code],.ide[data-ncur=tests] [data-nt=tests],.ide[data-ncur=diagram] [data-nt=diagram],.ide[data-ncur=notes] [data-nt=notes],.ide[data-ncur=talk] [data-nt=talk]{display:flex!important;flex:1;min-height:0}
   .ide[data-ncur=talk] .dock [data-nt=talk]{flex:none}
   .console{height:auto}.console.min .cbody{display:block}
   .dock{order:9}
@@ -256,7 +256,7 @@ body.full .fullhint{display:block}body.full.touched .fullhint{display:none}
 <body>
 <header class="top">
   <h1>Interview prep — wireframes</h1>
-  <span class="meta">v0.4 · 2026-12-31 · input for /speckit-specify</span>
+  <span class="meta">v0.5 · 2026-12-31 · input for /speckit-specify</span>
   <span class="sp"></span>
   <label class="tog"><input type="checkbox" id="fullwin"> Full window (Esc to leave)</label>
   <label class="tog"><input type="checkbox" id="shownotes" checked> Spec notes</label>
@@ -696,41 +696,72 @@ body.full .fullhint{display:block}body.full.touched .fullhint{display:none}
 </section>
 
 <section class="scr" id="live-system-design" data-title="Live: system design" data-group="Practice" data-focus>
-  <div class="row">
-    <b>System design · Staff engineer</b><span class="sm">31:05 left</span><span class="sp"></span><a class="btn" href="#feedback">End interview</a>
-  </div>
-  <div class="box" style="background:var(--fill)"><b>Design a URL shortener</b> that handles 100M redirects a day, with custom aliases and click analytics.</div>
-  <div class="split3">
-    <div class="col"><div class="lbl">Phases <span class="n">1</span></div>
-      <div class="phase" id="phases">
-        <button class="done">Requirements <span>5m</span></button>
-        <button class="cur">Estimates <span>5m</span></button>
-        <button>API <span>5m</span></button>
-        <button>Data model <span>5m</span></button>
-        <button>High-level design <span>10m</span></button>
-        <button>Deep dive <span>10m</span></button>
-        <button>Wrap-up <span>5m</span></button>
+  <div class="idewrap"><div class="ide" data-ide data-ncur="diagram" aria-label="System design round">
+    <div class="ihead">
+      <span class="n">1</span><b class="nw" title="Claude · effort high">System design · Staff engineer</b><span class="sm nw hide-n hide-m">Claude · effort high</span>
+      <div class="pstep" id="dphases" role="group" aria-label="Phases">
+        <button class="done">Requirements</button><button class="cur" aria-current="step">Estimates 2:10 / 5:00</button><button>API <span class="pt">5m</span></button><button>Data model <span class="pt">5m</span></button><button>High-level design <span class="pt">10m</span></button><button>Deep dive <span class="pt">10m</span></button><button>Wrap-up <span class="pt">5m</span></button>
       </div>
-      <div class="sm">Click a phase to mark it done.</div>
+      <select class="inp pphase" aria-label="Phase"><option>Requirements ✓</option><option selected>Estimates 2:10 / 5:00</option><option>API</option><option>Data model</option><option>High-level design</option><option>Deep dive</option><option>Wrap-up</option></select>
+      <span class="sp"></span>
+      <span class="nw"><b>31:05</b> <span class="sm">left</span></span>
+      <button class="btn ghost" aria-label="Keyboard shortcuts">?</button>
+      <button class="btn">Pause</button><a class="btn" href="#feedback">End interview</a>
     </div>
-    <div class="col"><div class="row"><span class="lbl" style="margin:0">Diagram <span class="n">2</span></span><span class="sp"></span><button class="btn">Box</button><button class="btn">Arrow</button><button class="btn">Text</button></div>
-      <div class="canvas" aria-label="Diagram canvas (wireframe)">
-        <span class="node" style="left:4%;top:42%">Client</span>
-        <span class="node" style="left:24%;top:42%">Load balancer</span>
-        <span class="node" style="left:45%;top:20%">Redirect svc</span>
-        <span class="node" style="left:47%;top:64%">Write API</span>
-        <span class="node" style="left:78%;top:20%">Cache</span>
-        <span class="node" style="left:78%;top:64%">KV store</span>
-        <svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" aria-hidden="true"><g stroke="currentColor" stroke-width="1.5" opacity=".55"><line x1="15%" y1="48%" x2="24%" y2="48%"/><line x1="42%" y1="46%" x2="50%" y2="26%"/><line x1="42%" y1="50%" x2="50%" y2="70%"/><line x1="68%" y1="26%" x2="78%" y2="26%"/><line x1="66%" y1="70%" x2="78%" y2="70%"/><line x1="83%" y1="32%" x2="83%" y2="64%"/></g></svg>
+    <div class="ntabs" role="tablist" aria-label="Round areas">
+      <button role="tab" data-nt-go="problem" aria-selected="false">Problem</button><button role="tab" data-nt-go="diagram" aria-selected="true">Diagram</button><button role="tab" data-nt-go="notes" aria-selected="false">Notes</button><button role="tab" data-nt-go="talk" aria-selected="false">Interviewer</button><span class="n">9</span>
+    </div>
+    <div class="ibody">
+      <div class="ipane">
+        <div class="ptop" data-nt="problem" data-pgroup role="region" aria-label="Problem">
+          <div class="ptabs" role="tablist" aria-label="Problem pane"><button role="tab" data-ptab="prob" aria-selected="true">Problem</button><button role="tab" data-ptab="tx" aria-selected="false">Transcript</button><span class="n">2</span></div>
+          <div class="pscroll" data-ppane="prob">
+            <p><b>Design a URL shortener</b></p>
+            <p>"Design a URL shortener that handles 100M redirects a day, with custom aliases and click analytics. Start with the requirements."</p>
+            <p class="sm"><b>Suggested times</b> · Requirements 5m · Estimates 5m · API 5m · Data model 5m · High-level design 10m · Deep dive 10m · Wrap-up 5m</p>
+          </div>
+          <div class="pscroll" data-ppane="tx" hidden>
+            <div class="list sm"><div><b>Interviewer</b> Design a URL shortener that handles 100M redirects a day. Start with the requirements.</div><div><b>You</b> Shorten, redirect, custom aliases, click counts per day. Redirects under 50 ms.</div><div><b>Interviewer</b> Good. How many bytes per URL, and how much storage over five years?</div></div>
+          </div>
+        </div>
+        <div class="dock" role="region" aria-label="Interviewer">
+          <div class="row" data-nt="talk" style="gap:6px"><b>Interviewer</b><span class="n">5</span><span class="sp"></span><button class="btn" aria-pressed="true">Voice on</button><button class="btn ghost">Hide text</button><button class="btn ghost" data-open-tx>Transcript</button></div>
+          <div class="said" data-nt="talk">"Good. How many bytes per URL, and how much storage over five years?"</div>
+          <div class="row" style="gap:6px"><span class="sm">Answer by</span><div class="seg" data-single data-answer><button class="chip on" data-mode="ptt">Push to talk</button><button class="chip" data-mode="hf">Hands-free</button><button class="chip" data-mode="type">Typing</button></div><span class="n">6</span></div>
+          <div class="row" data-input="ptt" style="gap:8px;flex-wrap:nowrap"><button class="mic sm2" aria-label="Hold to answer"><span></span></button><span class="sm">Hold the mic or <span class="kbd">Space</span> · on the canvas <span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">M</span></span></div>
+          <div class="row" data-input="hf" hidden style="gap:8px"><div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="sm">Listening. Pause to send.</span></div>
+          <div class="row" data-input="type" hidden style="gap:8px;flex-wrap:nowrap"><textarea class="inp" style="min-height:44px" aria-label="Your answer" placeholder="Type your answer"></textarea><button class="btn p">Send</button></div>
+        </div>
+      </div>
+      <div class="vsplit" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize problem and diagram" aria-valuemin="25" aria-valuemax="60" aria-valuenow="38"><span class="n">7</span></div>
+      <div class="ipane" data-right>
+        <div class="ecode" data-nt="diagram" role="region" aria-label="Diagram">
+          <div class="canvas" style="flex:1;min-height:0;border-radius:0;border-width:0" aria-label="Diagram canvas (wireframe)"><span class="n" style="position:absolute;right:10px;top:10px">3</span>
+            <span class="row" style="position:absolute;left:8px;top:8px;gap:4px"><button class="btn">Box</button><button class="btn">Arrow</button><button class="btn">Text</button></span>
+            <span class="node" style="left:4%;top:42%">Client</span>
+            <span class="node" style="left:24%;top:42%">Load balancer</span>
+            <span class="node" style="left:45%;top:20%">Redirect svc</span>
+            <span class="node" style="left:47%;top:64%">Write API</span>
+            <span class="node" style="left:78%;top:20%">Cache</span>
+            <span class="node" style="left:78%;top:64%">KV store</span>
+            <svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" aria-hidden="true"><g stroke="currentColor" stroke-width="1.5" opacity=".55"><line x1="15%" y1="48%" x2="24%" y2="48%"/><line x1="42%" y1="46%" x2="50%" y2="26%"/><line x1="42%" y1="50%" x2="50%" y2="70%"/><line x1="68%" y1="26%" x2="78%" y2="26%"/><line x1="66%" y1="70%" x2="78%" y2="70%"/><line x1="83%" y1="32%" x2="83%" y2="64%"/></g></svg>
+          </div>
+        </div>
+        <div class="hsplit" role="separator" tabindex="0" aria-orientation="horizontal" aria-label="Resize diagram and notes" aria-valuemin="15" aria-valuemax="70" aria-valuenow="30"></div>
+        <div class="console" data-nt="notes" data-pgroup role="region" aria-label="Notes">
+          <div class="chead"><div class="ptabs" role="tablist" aria-label="Notes pane"><button role="tab" data-ptab="notes" aria-selected="true">Notes</button><button role="tab" data-ptab="sees" aria-selected="false">What the interviewer sees</button></div><span class="sm" role="status">Saved</span><span class="n">4</span><span class="sp"></span><button class="btn ghost" data-contog aria-expanded="true">Hide</button></div>
+          <div class="cbody" data-ppane="notes"><textarea class="inp" style="height:100%;min-height:60px;font-size:13px" aria-label="Notes">## Requirements
+- shorten, redirect, custom alias
+- p99 redirect &lt; 50 ms, 99.95% available
+## Estimates
+- 1.2k redirects/s avg, ~6k peak; 10:1 read/write</textarea></div>
+          <div class="cbody" data-ppane="sees" hidden><pre style="margin:0">Components: Client; Load balancer; Redirect svc; Write API; Cache; KV store
+Connections: Client → Load balancer; Load balancer → Redirect svc; …</pre></div>
+        </div>
       </div>
     </div>
-    <div class="col"><div class="lbl">Notes <span class="n">3</span></div>
-      <div class="box" style="font-size:13px"><b>Functional</b><br>• shorten, redirect, custom alias<br>• click counts per day<br><b>Non-functional</b><br>• p99 redirect &lt; 50 ms<br>• 99.95% available<br><b>Estimates</b><br>• 1.2k redirects/s avg, ~6k peak<br>• 10:1 read/write</div>
-    </div>
-  </div>
-  <div class="box row"><span class="n">4</span><button class="mic" style="width:56px;height:56px" aria-label="Talk to interviewer"><span></span></button>
-    <div class="col" style="gap:2px;flex:1"><span class="sm">Interviewer said</span><span>"Good. How many bytes per URL, and how much storage over five years?"</span></div>
-    <button class="btn ghost">Transcript</button></div>
+  </div></div>
+  <div class="wfonly">Wireframe: click the phases, the tabs and <b>Answer by</b>. Drag the dotted bars or focus them and use the arrow keys. Tick <b>Full window</b> to see the screen at your browser's size; narrow the window to see the phone layout <span class="n">9</span></div>
 </section>
 
 <section class="scr" id="live-coding" data-title="Live: coding" data-group="Practice" data-focus>
@@ -1121,6 +1152,10 @@ engineer who was underperforming.</pre></div>
     <div><div class="lbl">Self-directed</div><div class="lane"><a class="fb" href="#setup">Practice: all options</a><span class="ar">→</span><span class="fb" style="border-style:dashed">live session</span><span class="ar">→</span><a class="fb" href="#history">History</a></div></div>
     <div><div class="lbl">Endgame (later)</div><div class="lane"><a class="fb" href="#roles">Role reaches Offer</a><span class="ar">→</span><a class="fb" href="#offers">Compare offers</a><span class="ar">→</span><a class="fb" href="#coach">Negotiation coach</a></div></div>
   </div>
+  <div class="box col"><h3>What changed in v0.5 (2026-12-31)</h3>
+    <div class="list sm">
+      <div><b>Live: system design</b> uses the coding round's one window: the same header with the phases, the problem and the interviewer docked on the left, the diagram above resizable notes on the right; panes resize and scroll inside.</div>
+    </div></div>
   <div class="box col"><h3>What changed in v0.4 (2026-12-31)</h3>
     <div class="list sm">
       <div><b>Live: coding</b> fits one window: a one-row header with phases, problem tabs and the interviewer docked on the left, the editor and a test console on the right; panes resize and scroll inside.</div>
@@ -1202,12 +1237,17 @@ q:["<b>Where should the solo mode live?</b> (a) a third Practice tab, Solve prob
 "<b>Coach panel</b> (only if feedback timing = live hints, or on request): suggests a story from the story bank and nudges during the answer. Hints used are noted in the report.",
 "<b>Scratchpad:</b> private notes, saved with the session, never sent to the interviewer."],
 q:"Does the interviewer interrupt long answers (realistic) or always wait? Proposed: persona setting."},
-"live-system-design":{why:"System design round: talk through a design while drawing and taking notes.",n:[
-"<b>Phase tracker</b> with suggested time per phase. The interviewer follows the phases and steers back if the user skips one.",
-"<b>Diagram:</b> boxes, arrows, labels. The model reads the diagram (as structured data) when asking questions and grading.",
-"<b>Notes:</b> requirements, estimates and decisions, typed by the user. Also given to the grader.",
-"<b>Voice bar:</b> same push-to-talk as behavioral, compact. Full transcript on demand."],
-q:"v1 diagram: a real canvas, or a text diagram (e.g. Mermaid) the user types? A text diagram is much cheaper and easy for the model to read."},
+"live-system-design":{why:"System design round: talk through a design while drawing and taking notes. v0.5 puts it on the coding round's one-window workspace (D-558 answer 6): nothing on the page scrolls, each pane scrolls inside. Tick Full window to see it at your browser's size.",n:[
+"<b>One-row header</b>, as in Live: coding: type, persona and AI (provider and effort), the phase stepper with the suggested time per phase (done phases ticked, the current one with its time; click a phase to make it current), time left, keyboard help, Pause and End interview. The interviewer follows the phases and steers back if you skip one. The header measures itself and takes the first layout that fits, whatever the role name or AI line: all pills with times; then upcoming times, the AI line and tags go (the AI line moves to the round name's tooltip); then the persona leaves the visible title (kept in the tooltip and for screen readers) and the pills tighten, so all seven pills fit at 1280 px; then a phase menu; then two rows. Text never leaves its pill and nothing runs past the header's edge.",
+"<b>Problem pane tabs:</b> Problem (the question, the interviewer's opening brief, and the suggested times of every phase) and Transcript (the whole conversation). Each tab scrolls inside the pane.",
+"<b>Diagram</b> fills the right side: boxes, arrows, labels, saved as you draw. The model reads the diagram (as structured data) when asking questions and grading. After the round it is read-only.",
+"<b>Notes</b> under the diagram: requirements, estimates and decisions, typed by you, also given to the grader. A second tab, <b>What the interviewer sees</b>, shows the diagram as the model reads it. The head line always shows the save state (Saving…, Saved, or what failed); Hide folds the pane to that line.",
+"<b>Interviewer dock</b> under the problem, as in Live: coding: the latest turn (or the one streaming), the compact voice row (Voice, Replay or Stop, Hide text), Transcript, and the interviewer's \"move on\" suggestion with Move on. You never scroll to talk.",
+"<b>Answer by</b> push to talk, hands-free or typing, one input for the chosen mode, on one row with its label. Push to talk: the mic, <span class=\"kbd\">Space</span> when focus is outside a text field and the canvas (Space pans the canvas), and <span class=\"kbd\">Ctrl</span>+<span class=\"kbd\">Shift</span>+<span class=\"kbd\">M</span> from anywhere. The whole answer box is in view at 1280 × 800.",
+"<b>Resizable split:</b> drag the dotted bars, or focus one and use the arrow keys (5% steps; Home and End for the limits; double-click resets). Problem 25-60% of the width (38% to start); notes 15-70% of the right side (30%). Sizes are kept for the next design round, apart from the coding round's.",
+"<b>Keyboard and screen reader:</b> each pane is a labelled region; <span class=\"kbd\">F6</span> and <span class=\"kbd\">Shift</span>+<span class=\"kbd\">F6</span> move between problem, interviewer, diagram and notes; tabs follow the tab pattern; interviewer turns and save failures are announced; ? lists the shortcuts.",
+"<b>Narrow windows</b> (below 1024 px wide or 640 px tall) and 360 px phones: one column with a tab bar (Problem, Diagram, Notes, Interviewer); the phases become a menu; the answer input stays pinned at the bottom on every tab. In this wireframe it shows when the frame is under 600 px."],
+q:"Settled: v1 draws on a real canvas (020, D-329), and the round uses the coding round's one-window layout (D-558 answer 6, built in 037)."},
 "live-coding":{why:"Coding round: solve a problem while explaining out loud. v0.4 fits the whole round in one window: nothing on the page scrolls, each pane scrolls inside (D-426). Tick Full window to see it at your browser's size.",n:[
 "<b>One-row header:</b> type, persona and AI (provider and effort), the phase stepper (done phases ticked, the current one with its time, click a phase to make it current, as built), time left, keyboard help, Pause and End interview. Focus mode: no app navigation, and the screen uses the whole window width (today's page stops at 1104 px). Phase pills never shrink, so their text always stays inside them. When the screen is a little narrow (in this wireframe: a frame under 1280 px), upcoming phases drop their times and the provider and effort move to the round name's tooltip. When it is narrower still (a frame under 1080 px, as with notes shown), the stepper becomes a phase menu, and under 900 px the header may take two rows (D-557).",
 "<b>Problem pane tabs:</b> Problem (statement, the signature in the chosen language, examples, constraints), Hints (its badge counts hints used), Transcript (the whole conversation). Each tab scrolls inside the pane.",
@@ -1365,7 +1405,7 @@ addEventListener('keydown',e=>{if(e.code==='Space'&&location.hash==='#live-behav
 addEventListener('keyup',e=>{if(e.code==='Space'&&phase==='rec'&&location.hash==='#live-behavioral'&&!/INPUT|TEXTAREA|BUTTON|SELECT/.test(document.activeElement.tagName))stopRec()});
 
 /* system design phases */
-$('#phases').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const all=[...$('#phases').children];const i=all.indexOf(b);all.forEach((x,j)=>{x.classList.toggle('done',j<=i);x.classList.toggle('cur',j===i+1)})});
+$('#dphases').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const all=[...$('#dphases').children],i=all.indexOf(b);const base=['Requirements','Estimates','API','Data model','High-level design','Deep dive','Wrap-up'],mins=[5,5,5,5,10,10,5];all.forEach((x,j)=>{x.classList.toggle('done',j<i);x.classList.toggle('cur',j===i);x.toggleAttribute('aria-current',j===i);x.innerHTML=j===i?`${base[j]} 0:00 / ${mins[j]}:00`:j<i?base[j]:`${base[j]} <span class="pt">${mins[j]}m</span>`})});
 
 /* coding (v0.4): pane tabs, splitters, console, answer mode, narrow tabs, phases, hints, runs */
 const ptab=(g,k)=>{g.querySelectorAll(':scope [data-ptab]').forEach(b=>{if(b.closest('[data-pgroup]')===g)b.setAttribute('aria-selected',String(b.dataset.ptab===k))});g.querySelectorAll('[data-ppane]').forEach(p=>{if(p.closest('[data-pgroup]')===g)p.hidden=p.dataset.ppane!==k})};
@@ -1384,7 +1424,7 @@ $$('[data-ide]').forEach(ide=>{
   keys(vs,0,setV,'ArrowLeft','ArrowRight',25,60,38);keys(hs,0,setH,'ArrowDown','ArrowUp',15,70,30);
   con.querySelector('[data-contog]').addEventListener('click',e=>{const m=con.classList.toggle('min');e.target.textContent=m?'Show':'Hide';e.target.setAttribute('aria-expanded',String(!m))});
   ide.querySelectorAll('[data-nt-go]').forEach(b=>b.addEventListener('click',()=>{ide.dataset.ncur=b.dataset.ntGo;ide.querySelectorAll('[data-nt-go]').forEach(x=>x.setAttribute('aria-selected',String(x===b)))}));
-  const lang=ide.querySelector('[data-lang]');lang.addEventListener('change',()=>{ide.querySelector('[data-notsetup]').hidden=!/not set up/.test(lang.selectedOptions[0].text)});
+  const lang=ide.querySelector('[data-lang]');if(lang)lang.addEventListener('change',()=>{ide.querySelector('[data-notsetup]').hidden=!/not set up/.test(lang.selectedOptions[0].text)});
   const tx=ide.querySelector('[data-open-tx]');if(tx)tx.addEventListener('click',()=>{ptab(ide.querySelector('.ptop'),'tx');ide.dataset.ncur='problem'});
   const ans=ide.querySelector('[data-answer]');if(ans)ans.addEventListener('click',e=>{const c=e.target.closest('[data-mode]');if(!c)return;ide.querySelectorAll('[data-input]').forEach(i=>i.hidden=i.dataset.input!==c.dataset.mode)});
 });

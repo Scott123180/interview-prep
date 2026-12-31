@@ -32,6 +32,11 @@ describe('splitter rules', () => {
     writeSizes(storage, 'round', { problem: 50, console: 45 });
     expect(readSizes(storage, 'round')).toEqual({ problem: 50, console: 45 });
     expect(readSizes(storage, 'solo')).toEqual({ problem: 38, console: 30 });
+    // The system design round (037) keeps its own sizes: its notes pane is not the console.
+    expect(readSizes(storage, 'design')).toEqual({ problem: 38, console: 30 });
+    writeSizes(storage, 'design', { problem: 30, console: 50 });
+    expect(readSizes(storage, 'design')).toEqual({ problem: 30, console: 50 });
+    expect(readSizes(storage, 'round')).toEqual({ problem: 50, console: 45 });
     storage.setItem('interview-prep.workspace.solo', '{"problem": 99, "console": "x"}');
     expect(readSizes(storage, 'solo')).toEqual({ problem: 60, console: 30 });
     storage.setItem('interview-prep.workspace.solo', 'not json');

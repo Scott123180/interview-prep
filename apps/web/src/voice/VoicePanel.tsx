@@ -55,9 +55,10 @@ export interface VoiceReview {
   delivery: DeliveryMetrics;
 }
 
-const IGNORE_SPACE = 'input, textarea, select, button, a, [contenteditable="true"], [role="radio"], [role="button"]';
+// The drawing canvas pans with Space (037, D-582).
+const IGNORE_SPACE = 'input, textarea, select, button, a, [contenteditable="true"], [role="radio"], [role="button"], .excalidraw';
 
-/** Space held anywhere but a text field or control is push-to-talk (D-254). */
+/** Space held anywhere but a text field, a control or the drawing canvas is push-to-talk (D-254). */
 /** Ctrl+Shift+M (Cmd+Shift+M) starts and stops push to talk, also from inside the code editor (036, wireframe note 8). */
 const isToggle = (event: globalThis.KeyboardEvent) => (event.ctrlKey || event.metaKey) && event.shiftKey && event.code === 'KeyM';
 

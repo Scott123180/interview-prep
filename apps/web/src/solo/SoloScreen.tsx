@@ -130,12 +130,13 @@ function SoloWorkspace({ view, language, fresh }: { view: SoloProblemView; langu
           <div className="ws-scroll" role="tabpanel" tabIndex={0} id={`solo-pane-panel-${panes.pane}`} aria-labelledby={`solo-pane-tab-${panes.pane}`}>{panes.content}</div>
         </>
       }
-      code={<CodePanel draft={draft} running={actions.running} disabled={false} onRun={(mode) => void run(mode)} primary="submit" />}
-      consoleOpen={consoleState.open}
-      console={
-        <Console idPrefix="solo-console" tabs={consoleTabs} selected={consoleState.tab} onSelect={consoleState.setTab} open={consoleState.open} onToggle={consoleState.toggle}
-          summary={runLine(last, actions.running)} failed={last !== null && last.status !== 'completed'} />
-      }
+      main={{ area: 'code', label: 'Code', node: <CodePanel draft={draft} running={actions.running} disabled={false} onRun={(mode) => void run(mode)} primary="submit" /> }}
+      lower={{
+        area: 'tests', label: 'Test results', open: consoleState.open, node: (
+          <Console idPrefix="solo-console" tabs={consoleTabs} selected={consoleState.tab} onSelect={consoleState.setTab} open={consoleState.open} onToggle={consoleState.toggle}
+            summary={runLine(last, actions.running)} failed={last !== null && last.status !== 'completed'} />
+        ),
+      }}
     />
   );
 }
