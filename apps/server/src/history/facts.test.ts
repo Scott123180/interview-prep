@@ -41,6 +41,13 @@ describe('factsOf', () => {
     expect(typed!.delivery).toEqual([]);
   });
 
+  it('carries the time to start of each timed answer (026), and none without', async () => {
+    const [timed] = await facts({ [`${ID}/session.md`]: sessionMd({ id: ID, time_to_start: [{ answer: 1, seconds: 4.2 }, { answer: 2, seconds: 1 }] }) });
+    expect(timed!.starts).toEqual([4.2, 1]);
+    const [plain] = await facts({ [`${ID}/session.md`]: sessionMd({ id: ID }) });
+    expect(plain!.starts).toEqual([]);
+  });
+
   it('carries the report’s signal and the loop link (023), null for an ungraded single session', async () => {
     const loop = { id: '2026-12-09-em-loop', round: 2, of: 3 };
     const [graded] = await facts({ [`${ID}/session.md`]: sessionMd({ id: ID, loop }), [`${ID}/feedback.md`]: feedbackMd(ID, 'hire') });

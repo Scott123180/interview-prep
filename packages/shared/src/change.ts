@@ -9,6 +9,8 @@ export const SCORE_STEADY = 0.2;
 export const FILLERS_STEADY = 0.5;
 /** Pace changes under 10 words per minute are steady. */
 export const PACE_STEADY = 10;
+/** Time-to-start changes under one second are steady (026). */
+export const START_STEADY = 1;
 
 /** The direction from `previous` to `current`, or null when either is missing. */
 export function changeOf(current: number | null, previous: number | null, threshold: number): ChangeDirection | null {

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
+import { answerByTyping } from './support/live.ts';
 
 // Runs against the fake interviewer scripted in e2e/fixtures/ai-script.yaml (AI_PROVIDER=fake):
 // opening question, one follow-up, closing. No CLI is ever started (constitution II, III).
@@ -27,6 +28,7 @@ test('set up a behavioral mock, answer a question and its follow-up, and find th
   await expect(page.getByText('Question 1 of 1')).toBeVisible();
 
   const answer = page.getByRole('textbox', { name: 'Your answer' });
+  await answerByTyping(page);
   await answer.fill('The situation was a disagreement about a launch date. I decided to bring data.');
   await expect(page.getByLabel('Situation: found')).toBeVisible();
   await page.getByRole('button', { name: 'Send answer' }).click();
@@ -69,4 +71,82 @@ test('practice one question from its detail page and end early', async ({ page }
   expect(text).toContain('questions:\n  - behavioral-project-that-failed');
   await expect(page.getByText('Ended early')).toBeVisible();
   await expect(page.getByText('Nothing to grade: no question was answered in this session.')).toBeVisible();
+});
+
+test('open with small talk, then answer question 1, and see the small talk rated in the report (028)', async ({ page }) => {
+  await page.goto('/practice?tab=all');
+  await page.getByRole('radio', { name: '1 question' }).check();
+  await page.getByRole('combobox', { name: 'Subcategory' }).selectOption({ label: 'Conflict' });
+  await page.getByRole('checkbox', { name: 'Start with small talk' }).check();
+  await page.getByRole('button', { name: 'Start interview' }).click();
+
+  const log = page.getByRole('log', { name: 'Conversation' });
+  await expect(log).toContainText('How has your week been so far?');
+  await expect(page.getByText('Small talk', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Small talk' })).toContainText('Warm-up chat before the first question');
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([]);
+
+  await answerByTyping(page);
+  const answer = page.getByRole('textbox', { name: 'Your answer' });
+  await answer.fill('Pretty good, thanks. Busy but fun. How about yours?');
+  await page.getByRole('button', { name: 'Send answer' }).click();
+  await expect(log).toContainText('Shall we get started?');
+  await expect(page.getByText('Question 1 of 1')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Answer shape' })).toBeVisible();
+
+  await answer.fill('The situation was a disagreement about a launch date. I decided to bring data. I would involve the team earlier. As a result we would ship sooner.');
+  await page.getByRole('button', { name: 'Send answer' }).click();
+  await expect(page.getByText('Interview complete.')).toBeVisible();
+  await page.getByRole('link', { name: 'See your feedback' }).click();
+
+  const section = page.getByRole('region', { name: 'Small talk' });
+  await expect(section).toContainText('Rating 3.8/5', { timeout: 15_000 });
+  await expect(section).toContainText("Tip: Keep it to one or two sentences, then follow the interviewer's lead.");
+  await expect(page.getByRole('heading', { name: 'Rubric scores' })).toBeVisible();
+  const report = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  expect(report.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([]);
+  const { text } = await savedSession(page);
+  expect(text).toContain('small_talk: true');
+  expect(text).toContain('## Small talk\n\n**Interviewer:** Hi, good to meet you!');
+});
+
+test('get a note after each answer and a coach hint on request, both listed in the report (029)', async ({ page }) => {
+  await page.goto('/practice?tab=all');
+  await page.getByRole('radio', { name: '1 question' }).check();
+  await page.getByRole('combobox', { name: 'Subcategory' }).selectOption({ label: 'Conflict' });
+  await page.getByRole('radio', { name: 'After each answer' }).check();
+  await expect(page.getByText(/Notes after each answer send the question and your answers/)).toBeVisible();
+  await page.getByRole('button', { name: 'Start interview' }).click();
+
+  const log = page.getByRole('log', { name: 'Conversation' });
+  await expect(log).toContainText('Tell me about a time you strongly disagreed');
+  const coach = page.getByRole('region', { name: 'Coach' });
+  await coach.getByRole('button', { name: 'Ask the coach for a hint' }).click();
+  await expect(coach).toContainText('Pick a story where you changed someone\'s mind with data');
+  await expect(log).not.toContainText('Pick a story where you changed');
+
+  await answerByTyping(page);
+  const answer = page.getByRole('textbox', { name: 'Your answer' });
+  await answer.fill('The situation was a disagreement about a launch date. I decided to bring data.');
+  await page.getByRole('button', { name: 'Send answer' }).click();
+  await expect(log).toContainText('What would you do differently next time?');
+  const notes = page.getByRole('region', { name: 'Answer notes' });
+  await expect(notes).toContainText('Question 1 · 3/5');
+  await expect(notes).toContainText('close with the result and a number');
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([]);
+
+  await answer.fill('I would involve the team earlier. As a result we would ship sooner.');
+  await page.getByRole('button', { name: 'Send answer' }).click();
+  await expect(page.getByText('Interview complete.')).toBeVisible();
+  await page.getByRole('link', { name: 'See your feedback' }).click();
+
+  await expect(page.getByRole('list', { name: 'About this session' })).toContainText('Coach hints used: 1', { timeout: 15_000 });
+  await expect(page.getByRole('list', { name: 'Notes during the interview' }).first()).toContainText('3/5 · A clear situation');
+  await expect(page.getByRole('list', { name: 'Coach hints used' }).first()).toContainText('Pick a story where you changed');
+  const { text } = await savedSession(page);
+  expect(text).toContain('feedback: after-each');
+  expect(text).toContain('answer_notes:');
+  expect(text).toContain('coach_hints:');
 });

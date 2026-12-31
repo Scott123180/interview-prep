@@ -24,6 +24,13 @@ const all = [
 const ids = (query: Parameters<typeof chooseRubric>[1]) => chooseRubric(all, query)?.id;
 
 describe('chooseRubric', () => {
+  it('never chooses the small-talk rubric, even when a question names it (028)', () => {
+    const smallTalk = rubric('small-talk', ['behavioral', 'people-management', 'open-ended']);
+
+    expect(chooseRubric([smallTalk, ...all], { type: 'open-ended', track: 'em', questionRubrics: ['small-talk'] })?.id).toBe('general');
+    expect(chooseRubric([smallTalk], { type: 'behavioral', track: 'em', questionRubrics: [] })).toBeUndefined();
+  });
+
   it('uses the rubric most answered questions name', () => {
     expect(ids({ type: 'behavioral', track: 'em', questionRubrics: ['leadership-strategy', undefined, 'leadership-strategy', 'general'] })).toBe('leadership-strategy');
   });

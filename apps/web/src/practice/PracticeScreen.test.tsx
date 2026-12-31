@@ -100,8 +100,8 @@ describe('Practice screen', () => {
     expect(within(within(level).getByRole('group', { name: 'Engineering manager' })).getByRole('radio', { name: 'Senior EM' })).toBeChecked();
     expect(radio('General')).toBeChecked();
     expect(radio(/^At the end/)).toBeChecked();
-    expect(radio(/^After each answer.*later feature/)).toBeDisabled();
-    expect(radio(/^Live coach hints.*Coming later/)).toBeDisabled();
+    expect(radio(/^After each answer/)).toBeEnabled();
+    expect(radio(/^Live coach hints/)).toBeEnabled();
     expect(await screen.findByText(/Voice answers need speech to text/)).toBeInTheDocument();
     expect(radio(/^Typing/)).toBeChecked();
     expect(radio(/^Push to talk.*Unavailable/)).toBeDisabled();
@@ -109,8 +109,27 @@ describe('Practice screen', () => {
     expect(screen.getByText(/typed answers go to the AI provider set for the Interviewer job/)).toBeInTheDocument();
   });
 
+  it('offers notes and hints for conversation interviews, explains why not for other kinds, and sends the choice (029)', async () => {
+    const { calls } = stubApi((call) => (call.method === 'POST' ? { status: 201, body: sessionView({ id: 's-9' }) } : undefined));
+    const { user } = open();
+    await user.click(await screen.findByRole('radio', { name: /^After each answer/ }));
+    expect(screen.getByText(/Notes after each answer send the question and your answers to the provider set for the Grader job/)).toBeInTheDocument();
+    expect(screen.getByText(/A coach hint sends the question, your answers so far, your draft and your stories/)).toBeInTheDocument();
+    await user.click(radio(/^Coding/));
+    expect(radio(/^At the end/)).toBeChecked();
+    expect(radio(/^Live coach hints.*own hint ladder/)).toBeDisabled();
+    await user.click(radio(/^System design/));
+    expect(radio(/^After each answer.*graded at the end/)).toBeDisabled();
+    await user.click(radio(/^Full loop/));
+    expect(radio(/^After each answer.*full loop/)).toBeDisabled();
+    await user.click(radio(/^Behavioral/));
+    await user.click(radio(/^Live coach hints/));
+    await user.click(screen.getByRole('button', { name: 'Start interview' }));
+    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ feedback: 'hints' });
+  });
+
   it('offers voice answers when speech to text is available, push to talk first, and sends the choice (016)', async () => {
-    const stt = { testMode: true, status: { state: 'stopped', message: 'Stopped.', model: 'small', device: null, available: true }, settings: { model: 'small', device: 'auto', startAtLaunch: false, keepAudio: false }, models: [], personalFile: '/x', configErrors: [], fillers: [] };
+    const stt = { testMode: true, status: { state: 'stopped', message: 'Stopped.', model: 'small', device: null, available: true }, settings: { model: 'small', device: 'auto', startAtLaunch: false, keepAudio: false }, defaults: { model: 'small', device: 'auto', startAtLaunch: false, keepAudio: false }, models: [], personalFile: '/x', configErrors: [], fillers: [] };
     const { calls } = stubApi((call) => (call.method === 'POST' ? { status: 201, body: sessionView({ id: 's-9' }) } : undefined), { '/api/settings/stt': stt });
     const { user } = open();
 
@@ -146,6 +165,34 @@ describe('Practice screen', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Subcategory' }), 'conflict');
     await user.click(screen.getByRole('button', { name: 'Start interview' }));
     expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ interviewerVoice: false });
+  });
+
+  it('offers small talk unticked with a hint, and sends it when ticked (028)', async () => {
+    const { calls } = stubApi((call) => (call.method === 'POST' ? { status: 201, body: sessionView({ id: 's-9' }) } : undefined));
+    const { user } = open();
+
+    const smallTalk = await screen.findByRole('checkbox', { name: 'Start with small talk' });
+    expect(smallTalk).not.toBeChecked();
+    expect(screen.getByText(/warm-up chat before the first question, rated separately/)).toBeInTheDocument();
+    await user.click(smallTalk);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Subcategory' }), 'conflict');
+    await user.click(screen.getByRole('button', { name: 'Start interview' }));
+    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ smallTalk: true });
+  });
+
+  it('disables small talk with the reason for system design and coding, and does not send it (028)', async () => {
+    const { calls } = stubApi((call) => (call.method === 'POST' ? { status: 201, body: sessionView({ id: 's-9' }) } : undefined));
+    const { user } = open();
+    await user.click(await screen.findByRole('checkbox', { name: 'Start with small talk' }));
+
+    await user.click(radio(/^System design/));
+
+    const smallTalk = screen.getByRole('checkbox', { name: 'Start with small talk' });
+    expect(smallTalk).toBeDisabled();
+    expect(smallTalk).not.toBeChecked();
+    expect(screen.getByText('Small talk is offered before behavioral, people management and open-ended interviews.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Start interview' }));
+    expect(calls.find((c) => c.method === 'POST')?.body).not.toHaveProperty('smallTalk');
   });
 
   it("sets the pushback to the persona's own when the persona changes", async () => {

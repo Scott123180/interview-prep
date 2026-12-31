@@ -1,4 +1,4 @@
-import { GradeRequestSchema } from '@interview-prep/shared';
+import { AnswerNoteRequestSchema, GradeRequestSchema } from '@interview-prep/shared';
 import { Hono } from 'hono';
 import type { FeedbackService } from '../feedback/index.ts';
 import { body, ndjson, respond } from './handlers.ts';
@@ -12,5 +12,7 @@ export function feedbackRoutes(feedback: FeedbackService): Hono {
         const { replace } = await body(c, GradeRequestSchema);
         return ndjson(c, await feedback.grade(c.req.param('id'), replace ?? false));
       }),
-    );
+    )
+    // A note after each answer (029).
+    .post('/sessions/:id/answer-notes', (c) => respond(c, async () => c.json(await feedback.note(c.req.param('id'), (await body(c, AnswerNoteRequestSchema)).answer))));
 }

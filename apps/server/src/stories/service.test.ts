@@ -9,7 +9,7 @@ const tempDir = useTempDir();
 
 const fact = (overrides: Partial<SessionFact>): SessionFact => ({
   id: 's1', day: '2026-12-20', started: '2026-12-20T09:00:00.000Z', status: 'completed', type: 'people-management', questions: [], role: null, round: null,
-  answered: true, score: 3.5, dimensions: [], delivery: [], story: null, signal: null, loop: null, ...overrides,
+  answered: true, score: 3.5, dimensions: [], delivery: [], starts: [], story: null, signal: null, loop: null, ...overrides,
 });
 
 describe('story service: files', () => {

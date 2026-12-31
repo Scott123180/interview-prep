@@ -1,15 +1,15 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import type { DesignView, GradeEvent } from '@interview-prep/shared';
+import type { DesignView, GradeEvent, TranscriptEntry } from '@interview-prep/shared';
 import { stringify } from 'yaml';
 import { describe, expect, it, vi } from 'vitest';
-import { type AiRuntime, createAiRuntime, type FakeScript } from '../ai/index.ts';
+import { AiFailure, type AiRuntime, createAiRuntime, type FakeScript } from '../ai/index.ts';
 import { createContentLibrary } from '../content/index.ts';
 import { questionMd, writeBuiltIn } from '../content/testing.ts';
 import { createPracticeService } from '../practice/index.ts';
 import { useTempDir } from '../test-helpers.ts';
 import { createFeedbackService } from './service.ts';
-import { grade, sessionFileText } from './testing.ts';
+import { grade, sessionFileText, transcript } from './testing.ts';
 
 const tempDir = useTempDir();
 const ID = '2026-12-21-behavioral-hiring-manager';
@@ -39,21 +39,54 @@ function gated(ai: AiRuntime) {
   return { runtime, release };
 }
 
+/** The first `failures` grader calls fail with the given kind; later calls answer as scripted. */
+function failingFirst(ai: AiRuntime, kinds: AiFailure['kind'][]) {
+  let calls = 0;
+  return {
+    ...ai,
+    forJob(job) {
+      const inner = ai.forJob(job);
+      return {
+        ...inner,
+        complete: async (request) => {
+          const kind = kinds[calls++];
+          if (kind) throw new AiFailure(kind, 'fake', `No structured output; the model wrote: "attempt ${calls}"`);
+          return inner.complete(request);
+        },
+      };
+    },
+  } satisfies AiRuntime;
+}
+
 const NORTHWIND = { company: 'Northwind Robotics', values: [{ name: 'Safety first', description: 'Stop the line.', sources: ['https://x.example/v'] }] };
 
-async function setup(options: { script?: FakeScript; live?: boolean; gate?: boolean; now?: () => number; forRole?: boolean; design?: DesignView } = {}) {
+const SMALL_TALK_RUBRIC = stringify({
+  name: 'Small talk',
+  categories: ['behavioral'],
+  dimensions: [
+    { id: 'warmth', name: 'Warmth and rapport', description: 'Friendly.', signals: ['Returns the greeting'] },
+    { id: 'brevity', name: 'Brevity', description: 'Short.', signals: ['Short'] },
+  ],
+});
+const SMALL_TALK: TranscriptEntry[] = [
+  { speaker: 'interviewer', kind: 'small-talk', question: 0, text: 'Hi! Did you have a good weekend?' },
+  { speaker: 'you', kind: 'answer', question: 0, text: 'I went sailing on the lake, thanks.' },
+];
+const SMALL_TALK_GRADE = { dimensions: [{ id: 'warmth', score: 4, comment: 'Friendly.' }, { id: 'brevity', score: 5, comment: 'Short.' }], summary: 'Warm and brief.', tip: 'Ask something back.' };
+
+async function setup(options: { script?: FakeScript; live?: boolean; gate?: boolean; now?: () => number; forRole?: boolean; design?: DesignView; failFirst?: AiFailure['kind'][]; smallTalk?: boolean } = {}) {
   const dir = await tempDir();
   const builtInDir = join(dir, 'content');
-  await writeBuiltIn(builtInDir, { 'questions/people-underperformer.md': questionMd({ id: 'people-underperformer', title: 'Managing an underperformer' }), 'rubrics/behavioral-em.yaml': RUBRIC });
+  await writeBuiltIn(builtInDir, { 'questions/people-underperformer.md': questionMd({ id: 'people-underperformer', title: 'Managing an underperformer' }), 'rubrics/behavioral-em.yaml': RUBRIC, 'rubrics/small-talk.yaml': SMALL_TALK_RUBRIC });
   const libraryDir = join(dir, 'library');
   const folder = join(libraryDir, 'sessions', ID);
   await mkdir(folder, { recursive: true });
-  await writeFile(join(folder, 'session.md'), sessionFileText(ID));
+  await writeFile(join(folder, 'session.md'), sessionFileText(ID, 'completed', options.smallTalk ? [...SMALL_TALK, ...transcript] : transcript));
   await writeFile(join(folder, 'scratchpad.md'), 'secret scratchpad notes');
   const content = await createContentLibrary({ builtInDir, libraryDir });
   const fake = await createAiRuntime({ env: { AI_PROVIDER: 'fake' }, personalFile: join(dir, 'ai.yaml'), fakeScript: options.script ?? { complete: { 'grader/system': grade() } } });
   const gate = gated(fake);
-  const ai = options.gate ? gate.runtime : fake;
+  const ai = options.gate ? gate.runtime : options.failFirst ? failingFirst(fake, options.failFirst) : fake;
   const sessions = createPracticeService({ content, ai, smartFilter: async () => undefined });
   // A live (still running) session is the only kind with status `active` (006).
   const live = options.live ? { get: async (id: string) => ({ ...(await sessions.get(id)), status: 'active' as const }) } : sessions;
@@ -63,7 +96,7 @@ async function setup(options: { script?: FakeScript; live?: boolean; gate?: bool
   const forDesign = { get: async (id: string) => ({ ...(await sessions.get(id)), design: options.design }) };
   const practice = options.forRole ? forRole : options.design ? forDesign : live;
   const roleValues = async (slug: string) => (slug === 'northwind' ? NORTHWIND : undefined);
-  const service = createFeedbackService({ content, ai, practice, roleValues, now: options.now ?? (() => NOW) });
+  const service = createFeedbackService({ content, ai, practice: { saveAnswerNote: sessions.saveAnswerNote, ...practice }, roleValues, now: options.now ?? (() => NOW) });
   return { service, fake, release: gate.release, file: join(folder, 'feedback.md') };
 }
 
@@ -75,6 +108,46 @@ async function collect(events: AsyncIterable<GradeEvent>): Promise<GradeEvent[]>
 
 const graderCalls = (fake: AiRuntime) => fake.fake!.calls.filter((c) => c.kind === 'complete');
 const fileExists = (file: string) => readFile(file).then(() => true, () => false);
+
+describe('small-talk rating (028)', () => {
+  const doneReport = (events: GradeEvent[]) => {
+    const last = events.at(-1);
+    return last?.type === 'done' ? last.feedback.report : null;
+  };
+
+  it('rates the small talk in a separate request and saves it with the report', async () => {
+    const { service, fake, file } = await setup({ smallTalk: true, script: { complete: { 'grader/system': grade(), 'grader/small-talk': SMALL_TALK_GRADE } } });
+
+    const report = doneReport(await collect(await service.grade(ID, false)));
+
+    expect(report?.smallTalk).toMatchObject({ rating: 4.5, summary: 'Warm and brief.', tip: 'Ask something back.' });
+    expect(report?.dimensions.map((d) => d.id)).toEqual(['structure', 'specifics']);
+    const calls = graderCalls(fake);
+    expect(calls.map((c) => c.promptId).sort()).toEqual(['grader/small-talk', 'grader/system']);
+    expect(calls.find((c) => c.promptId === 'grader/system')?.prompt).not.toContain('sailing');
+    expect(calls.find((c) => c.promptId === 'grader/small-talk')?.prompt).toContain('sailing');
+    expect(await readFile(file, 'utf8')).toContain('small_talk:');
+  });
+
+  it('keeps the main report when the small-talk rating fails, with the reason', async () => {
+    const { service, file } = await setup({ smallTalk: true, script: { complete: { 'grader/system': grade(), 'grader/small-talk': { fail: 'usage_limit' } } } });
+
+    const report = doneReport(await collect(await service.grade(ID, false)));
+
+    expect(report?.signal).toBe('lean-hire');
+    expect(report?.smallTalk).toEqual({ failure: expect.any(String) });
+    expect(await fileExists(file)).toBe(true);
+  });
+
+  it('makes no small-talk request for a session without small talk', async () => {
+    const { service, fake } = await setup();
+
+    const report = doneReport(await collect(await service.grade(ID, false)));
+
+    expect(report?.smallTalk).toBeUndefined();
+    expect(graderCalls(fake).map((c) => c.promptId)).toEqual(['grader/system']);
+  });
+});
 
 describe('feedback view', () => {
   it('has no report before grading, with the rubric and grader it would use', async () => {
@@ -189,6 +262,48 @@ describe('grading failures and grading again', () => {
 
     expect(last?.type === 'failure' ? last.failure.kind : undefined).toBe('invalid_output');
     expect(await fileExists(file)).toBe(false);
+  });
+
+  it('asks once more after an unusable answer and saves the second grade (026, D-442)', async () => {
+    const { service, file } = await setup({ failFirst: ['invalid_output'] });
+
+    const events = await collect(await service.grade(ID, false));
+
+    expect(events.filter((e) => e.type === 'step').map((e) => (e.type === 'step' ? e.step : ''))).toContain('retrying');
+    expect(events.at(-1)?.type).toBe('done');
+    expect(await fileExists(file)).toBe(true);
+  });
+
+  it('fails with the technical detail when the second answer is unusable too', async () => {
+    const { service, file } = await setup({ failFirst: ['invalid_output', 'invalid_output'] });
+
+    const last = (await collect(await service.grade(ID, false))).at(-1);
+
+    expect(last?.type === 'failure' ? last.failure : undefined).toMatchObject({ kind: 'invalid_output', detail: 'No structured output; the model wrote: "attempt 2"' });
+    expect((await service.view(ID)).failure?.detail).toBe('No structured output; the model wrote: "attempt 2"');
+    expect(await fileExists(file)).toBe(false);
+  });
+
+  it('does not retry other failures such as a timeout', async () => {
+    const { service, fake } = await setup({ failFirst: ['timeout'] });
+
+    const last = (await collect(await service.grade(ID, false))).at(-1);
+
+    expect(last?.type === 'failure' ? last.failure.kind : undefined).toBe('timeout');
+    expect(graderCalls(fake)).toHaveLength(0);
+  });
+
+  it('keeps the first items up to the report limits of a grade with too many', async () => {
+    const many = grade();
+    many.questions[0]!.gaps = ['g1', 'g2', 'g3', 'g4', 'g5', 'g6'];
+    many.nextSteps = ['n1', 'n2', 'n3', 'n4', 'n5'];
+    const { service } = await setup({ script: { complete: { 'grader/system': many } } });
+
+    const last = (await collect(await service.grade(ID, false))).at(-1);
+
+    const report = last?.type === 'done' ? last.feedback.report : null;
+    expect(report?.questions[0]?.gaps).toEqual(['g1', 'g2', 'g3', 'g4']);
+    expect(report?.nextSteps).toEqual(['n1', 'n2', 'n3', 'n4']);
   });
 
   it('refuses to replace a report unless asked, then overwrites it', async () => {

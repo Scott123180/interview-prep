@@ -2,16 +2,18 @@ import { z } from 'zod';
 import { EffortSchema, FailureKindSchema, PROVIDER_IDS } from './aiApi.ts';
 import { EntityIdSchema, LevelIdSchema, PushbackLevels } from './content.ts';
 import { PersonaSchema } from './contentApi.ts';
-import { DeliveryEntrySchema } from './delivery.ts';
+import { DeliveryEntrySchema, MAX_START_MS, TimeToStartEntrySchema } from './delivery.ts';
 import { CodingViewSchema, RunResultSchema } from './coding.ts';
 import { DesignViewSchema } from './design.ts';
+import { AnswerNoteSchema, CoachHintSchema } from './liveFeedback.ts';
 
 /** Practice setup, live session view and turn events (specs/006-text-mock-interview/data-model.md). */
 
 export const PushbackSchema = z.enum(PushbackLevels);
 export type Pushback = z.infer<typeof PushbackSchema>;
 
-export const FEEDBACK_TIMINGS = ['end', 'after-each'] as const;
+/** `after-each` and `hints` only for conversation interviews (029, D-475). */
+export const FEEDBACK_TIMINGS = ['end', 'after-each', 'hints'] as const;
 export const FeedbackTimingSchema = z.enum(FEEDBACK_TIMINGS);
 export type FeedbackTiming = z.infer<typeof FeedbackTimingSchema>;
 
@@ -68,6 +70,8 @@ export const PracticeSetupSchema = z.object({
   story: z.object({ slug: EntityIdSchema }).optional(),
   /** The full loop this session is a round of (023); set only by the loop service. */
   loop: LoopLinkSchema.optional(),
+  /** Open with a small-talk warm-up before question 1 (028); absent means off. */
+  smallTalk: z.boolean().optional(),
 });
 export type PracticeSetup = z.infer<typeof PracticeSetupSchema>;
 
@@ -87,18 +91,40 @@ export function timeLimitMs(length: SessionLength): number | null {
   return length.kind === 'minutes' ? length.minutes * 60_000 : null;
 }
 
+/** Small talk (028): the conversation interviews it may open, and the most replies before question 1. */
+export const SMALL_TALK_TYPES: readonly string[] = ['behavioral', 'people-management', 'open-ended'];
+export const SMALL_TALK_MAX_REPLIES = 2;
+export const allowsSmallTalk = (type: string) => SMALL_TALK_TYPES.includes(type);
+export const SMALL_TALK_UNAVAILABLE = 'Small talk is offered before behavioral, people management and open-ended interviews.';
+
+/** Notes after each answer and live coach hints (029): the same conversation interviews (D-475). */
+export const allowsLiveFeedback = (type: string) => SMALL_TALK_TYPES.includes(type);
+export const LIVE_FEEDBACK_REFUSED = 'After each answer and live coach hints are for behavioral, people management and open-ended interviews.';
+/** Why a setup cannot pick "After each answer" or "Live coach hints"; undefined when it can. */
+export function liveFeedbackUnavailable(type: string, loop: boolean): string | undefined {
+  if (loop) return 'A full loop is graded at the end, like a real interview day.';
+  if (type === 'coding') return 'Coding rounds have their own hint ladder.';
+  return allowsLiveFeedback(type) ? undefined : 'Design rounds are graded at the end.';
+}
+
 export const SPEAKERS = ['interviewer', 'you'] as const;
-export const ENTRY_KINDS = ['question', 'follow-up', 'answer', 'closing'] as const;
+/** `small-talk`: an interviewer line of the warm-up (028); the candidate's warm-up replies are answers at question 0. */
+export const ENTRY_KINDS = ['question', 'follow-up', 'answer', 'closing', 'small-talk'] as const;
 export const TranscriptEntrySchema = z
   .object({
     speaker: z.enum(SPEAKERS),
     kind: z.enum(ENTRY_KINDS),
-    question: z.number().int().min(1).nullable(),
+    /** 0 = the small talk before question 1 (028); null = the closing. */
+    question: z.number().int().min(0).nullable(),
     text: z.string().min(1),
   })
   .refine((e) => (e.kind === 'answer') === (e.speaker === 'you'), { message: 'Only the candidate answers; only the interviewer asks or closes.', path: ['kind'] })
-  .refine((e) => (e.kind === 'closing') === (e.question === null), { message: 'Only the closing has no question number.', path: ['question'] });
+  .refine((e) => (e.kind === 'closing') === (e.question === null), { message: 'Only the closing has no question number.', path: ['question'] })
+  .refine((e) => (e.kind === 'small-talk') === (e.question === 0 && e.speaker === 'interviewer'), { message: 'Question 0 holds only the small talk and the replies to it.', path: ['question'] });
 export type TranscriptEntry = z.infer<typeof TranscriptEntrySchema>;
+
+/** An answer to an interview question: small-talk replies (question 0) do not count (028). */
+export const isInterviewAnswer = (e: Pick<TranscriptEntry, 'kind' | 'question'>) => e.kind === 'answer' && e.question !== null && e.question > 0;
 
 export const AiUsedSchema = z.object({ provider: z.enum([...PROVIDER_IDS, 'fake']), model: z.string(), effort: EffortSchema });
 export type AiUsedInfo = z.infer<typeof AiUsedSchema>;
@@ -110,7 +136,8 @@ export type SessionStatus = z.infer<typeof SessionStatusSchema>;
 export const SESSION_PHASES = ['interviewer', 'answer', 'done'] as const;
 export type SessionPhase = (typeof SESSION_PHASES)[number];
 
-export const TurnFailureSchema = z.object({ kind: FailureKindSchema, message: z.string() });
+/** `detail`: the technical reason, for a bug report (026, grading failures only). */
+export const TurnFailureSchema = z.object({ kind: FailureKindSchema, message: z.string(), detail: z.string().max(500).optional() });
 export type TurnFailure = z.infer<typeof TurnFailureSchema>;
 
 export const SessionViewSchema = z.object({
@@ -137,12 +164,25 @@ export const SessionViewSchema = z.object({
   failure: TurnFailureSchema.nullable(),
   /** Delivery of each voice answer (016); absent or empty when every answer was typed. */
   delivery: z.array(DeliveryEntrySchema).optional(),
+  /** Time to start answering, per answer (026); absent or empty when none was measured. */
+  timeToStart: z.array(TimeToStartEntrySchema).optional(),
   /** The phases, diagram text and notes of a system design session (020); absent for other types. */
   design: DesignViewSchema.optional(),
   /** The problem, code, phases, hints and runs of a coding session (021); absent for other types. */
   coding: CodingViewSchema.optional(),
+  /** Notes after each answer (029); absent or empty when none was given. */
+  answerNotes: z.array(AnswerNoteSchema).optional(),
+  /** Coach hints given during questions (029); absent or empty when none was used. */
+  coachHints: z.array(CoachHintSchema).optional(),
 });
 export type SessionView = z.infer<typeof SessionViewSchema>;
+
+/** POST /api/sessions/:id/coach-hints (029); `hint` is null for an automatic request the question already had. */
+export const CoachHintResponseSchema = z.object({ hint: CoachHintSchema.nullable(), session: SessionViewSchema });
+export type CoachHintResponse = z.infer<typeof CoachHintResponseSchema>;
+/** POST /api/sessions/:id/answer-notes (029). */
+export const AnswerNoteResponseSchema = z.object({ note: AnswerNoteSchema, session: SessionViewSchema });
+export type AnswerNoteResponse = z.infer<typeof AnswerNoteResponseSchema>;
 
 /** POST /api/sessions/:id/run (021). */
 export const RunResponseSchema = z.object({ result: RunResultSchema, session: SessionViewSchema });
@@ -168,8 +208,11 @@ export const TurnRequestSchema = z
     answer: z.string().trim().min(1, 'Type an answer first.').max(MAX_ANSWER_LENGTH, `Answers are limited to ${MAX_ANSWER_LENGTH.toLocaleString('en')} characters.`).optional(),
     /** The held voice recording this answer came from (016). */
     recording: z.string().min(1).max(64).optional(),
+    /** Milliseconds from the delivered question to the start of the answer, as the browser measured it (026). */
+    startMs: z.number().int().min(0).max(MAX_START_MS).optional(),
   })
-  .refine((r) => r.recording === undefined || r.answer !== undefined, { message: 'Send the reviewed text with the recording.', path: ['answer'] });
+  .refine((r) => r.recording === undefined || r.answer !== undefined, { message: 'Send the reviewed text with the recording.', path: ['answer'] })
+  .refine((r) => r.startMs === undefined || r.answer !== undefined, { message: 'Send the answer with its time to start.', path: ['startMs'] });
 export type TurnRequest = z.infer<typeof TurnRequestSchema>;
 
 export const ScratchpadRequestSchema = z.object({ text: z.string().max(MAX_SCRATCHPAD_LENGTH, `The scratchpad is limited to ${MAX_SCRATCHPAD_LENGTH.toLocaleString('en')} characters.`) });

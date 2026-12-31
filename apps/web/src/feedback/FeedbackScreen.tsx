@@ -5,6 +5,7 @@ import { Blocked, FailurePanel, GradeAgain, GradePrompt, GradingPanel } from './
 import { CodingReview } from './CodingReview.tsx';
 import { DesignReview } from './DesignReview.tsx';
 import { QuestionReview } from './QuestionReview.tsx';
+import { SmallTalkPanel } from './SmallTalkPanel.tsx';
 import { NextSteps, ReportSource, RubricPanel, SignalPanel } from './ReportPanels.tsx';
 import { screenTitle, SessionFacts } from './SessionFacts.tsx';
 import { ListenToFeedback } from '../speech/index.ts';
@@ -24,6 +25,7 @@ function Report({ view, retryPrimary, grade }: { view: FeedbackView; retryPrimar
         <SignalPanel report={report} />
         <RubricPanel report={report} />
       </div>
+      {report.smallTalk && <SmallTalkPanel smallTalk={report.smallTalk} />}
       <ListenToFeedback report={report} />
       {report.story && <RehearsalPanel report={report} session={view.session} />}
       {report.design && <DesignReview design={report.design} />}
@@ -50,7 +52,7 @@ function Body({ state, grade }: { state: FeedbackState & { view: FeedbackView };
   return (
     <>
       {error && <p role="alert" className="status status-error">{error}</p>}
-      {view.failure && <FailurePanel message={view.failure.message} onRetry={() => grade(view.state !== 'none')} />}
+      {view.failure && <FailurePanel message={view.failure.message} detail={view.failure.detail} onRetry={() => grade(view.state !== 'none')} />}
       {view.state === 'none' && !view.failure && <GradePrompt view={view} onGrade={() => grade(false)} />}
       {view.state === 'invalid' && view.issue && (
         <div className="actions">

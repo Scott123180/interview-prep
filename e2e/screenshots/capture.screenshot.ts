@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../support/clock.ts';
 import { destinations } from '../../apps/web/src/shell/destinations.ts';
 import { parseMilestone, screenshotFileName } from '../../scripts/lib/screenshots-lib.ts';
 import { subScreens } from './screens.ts';

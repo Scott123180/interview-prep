@@ -1,4 +1,7 @@
 import {
+  AnswerNoteResponseSchema,
+  CoachHintResponseSchema,
+  type CoachHintRequest,
   CollectionListSchema,
   type LoopRequest,
   LoopStartedSchema,
@@ -41,6 +44,10 @@ export const resumeSession = (id: string) => request(SessionViewSchema, `${sessi
 export const endSession = (id: string) => request(SessionViewSchema, `${sessionUrl(id)}/end`, { method: 'POST' });
 /** Make a phase of a system design round current (020). */
 export const setRoundPhase = (id: string, phase: string) => request(SessionViewSchema, `${sessionUrl(id)}/phase`, jsonBody('POST', { phase }));
+/** A coach hint during a live interview (029). */
+export const requestCoachHint = (id: string, body: CoachHintRequest) => request(CoachHintResponseSchema, `${sessionUrl(id)}/coach-hints`, jsonBody('POST', body));
+/** A note on one answer, with notes after each answer (029). */
+export const requestAnswerNote = (id: string, answer: number) => request(AnswerNoteResponseSchema, `${sessionUrl(id)}/answer-notes`, jsonBody('POST', { answer }));
 export const saveScratchpad = (id: string, text: string) => request(ScratchpadSavedSchema, `${sessionUrl(id)}/scratchpad`, jsonBody('PUT', { text }));
 
 /** Full loops (023, specs/023-full-loop/contracts/api.md). */
@@ -55,7 +62,7 @@ const LOST: RequestError = { code: 'unreachable', message: 'The connection to th
  * Start the interviewer's next turn and pass each event to `onEvent` as it streams (FR-013, research R1).
  * Resolves when the stream ends; a refusal before streaming comes back as an error.
  */
-export function streamTurn(id: string, answer: string | undefined, onEvent: (event: TurnEvent) => void, recording?: string): Promise<Result<null>> {
-  const body = answer === undefined ? {} : recording === undefined ? { answer } : { answer, recording };
+export function streamTurn(id: string, answer: string | undefined, onEvent: (event: TurnEvent) => void, recording?: string, startMs?: number): Promise<Result<null>> {
+  const body = answer === undefined ? {} : { answer, ...(recording === undefined ? {} : { recording }), ...(startMs === undefined ? {} : { startMs }) };
   return postNdjson(`${sessionUrl(id)}/turns`, body, TurnEventSchema, onEvent, LOST);
 }

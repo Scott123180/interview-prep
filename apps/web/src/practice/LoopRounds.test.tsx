@@ -63,6 +63,25 @@ describe('Full loop in Practice', () => {
     expect(screen.getByRole('button', { name: 'Start loop' })).toBeEnabled();
   });
 
+  it('offers small talk for round 1 and sends it with the loop (028)', async () => {
+    const { posts } = stub();
+    const { user } = open('/practice?type=full-loop');
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Start round 1 with small talk' }));
+    await user.click(screen.getByRole('button', { name: 'Start loop' }));
+
+    await waitFor(() => expect(posts[0]).toMatchObject({ smallTalk: true }));
+  });
+
+  it('disables small talk when round 1 is a coding or system design round (028)', async () => {
+    stub();
+    const { user } = open('/practice?type=full-loop');
+    await user.click(await screen.findByRole('radio', { name: 'Senior' }));
+
+    expect(screen.getByRole('checkbox', { name: 'Start round 1 with small talk' })).toBeDisabled();
+    expect(screen.getByText('Small talk is offered before behavioral, people management and open-ended interviews.')).toBeInTheDocument();
+  });
+
   it('lists the standard IC loop for an IC level, with design timed by phase', async () => {
     stub();
     const { user } = open('/practice?type=full-loop');

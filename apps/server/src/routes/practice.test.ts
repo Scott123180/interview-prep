@@ -83,7 +83,7 @@ describe('POST /api/sessions', () => {
       [{ level: 'cto' }, 'level', /no level/],
       [{ persona: 'coach' }, 'persona', /no interviewer persona/],
       [{ persona: 'northwind-safety-hm' }, 'persona', /only for practice for its role/],
-      [{ feedback: 'after-each' }, 'feedback', /later feature/],
+      [{ type: 'coding', feedback: 'after-each' }, 'feedback', /behavioral, people management and open-ended/],
       [{ source: { kind: 'category', subcategory: 'failure' } }, 'source', /No questions match/],
     ];
     for (const [change, field, message] of cases) {
@@ -131,6 +131,18 @@ describe('POST /api/sessions/:id/turns', () => {
     await turn(app, id);
     expect((await post(app, `/api/sessions/${id}/turns`, { answer: '  ' })).status).toBe(400);
     expect((await post(app, `/api/sessions/${id}/turns`, { answer: 'x'.repeat(20_001) })).status).toBe(400);
+  });
+
+  it('passes the time to start on, and refuses an out-of-range one (026)', async () => {
+    const { app } = await setupApp();
+    const { id } = await create(app);
+    await turn(app, id);
+    expect((await post(app, `/api/sessions/${id}/turns`, { answer: 'Hi.', startMs: -1 })).status).toBe(400);
+    expect((await post(app, `/api/sessions/${id}/turns`, { answer: 'Hi.', startMs: 3_600_001 })).status).toBe(400);
+
+    const res = await post(app, `/api/sessions/${id}/turns`, { answer: 'I disagreed.', startMs: 0 });
+    const last = (await res.text()).trim().split('\n').map((line) => TurnEventSchema.parse(JSON.parse(line))).at(-1);
+    expect(last?.type === 'done' ? last.session.timeToStart : undefined).toEqual([{ answer: 1, seconds: 0 }]);
   });
 
   it('refuses a second turn while one is running', async () => {

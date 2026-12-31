@@ -1,4 +1,4 @@
-import { type FeedbackReport, type SessionView, STORY_TARGET_SECONDS, STORY_TARGET_WORDS } from '@interview-prep/shared';
+import { type FeedbackReport, isInterviewAnswer, type SessionView, STORY_TARGET_SECONDS, STORY_TARGET_WORDS } from '@interview-prep/shared';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { formatSeconds } from '../voice/index.ts';
@@ -11,7 +11,7 @@ const MARKS = { true: ['✓', 'landed'], false: ['✗', 'missed'], null: ['–',
 export function lengthText(session: Pick<SessionView, 'transcript' | 'delivery'>): string {
   const spoken = (session.delivery ?? []).reduce((sum, d) => sum + d.seconds, 0);
   if (spoken > 0) return `Length: ${formatSeconds(spoken)} spoken (aim for under ${formatSeconds(STORY_TARGET_SECONDS)})`;
-  const words = session.transcript.filter((e) => e.kind === 'answer').reduce((sum, e) => sum + (e.text.match(/\S+/g)?.length ?? 0), 0);
+  const words = session.transcript.filter(isInterviewAnswer).reduce((sum, e) => sum + (e.text.match(/\S+/g)?.length ?? 0), 0);
   return `Length: ${words} ${words === 1 ? 'word' : 'words'} (aim for about ${STORY_TARGET_WORDS})`;
 }
 

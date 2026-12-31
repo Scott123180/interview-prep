@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { collections, personas, question, scale, taxonomy } from './fixtures.ts';
-import { defaultSetup, LENGTH_OPTIONS, lengthForType, lengthKey, typeOptions } from './setupForm.ts';
+import { defaultSetup, feedbackFor, LENGTH_OPTIONS, lengthForType, lengthKey, smallTalkOffered, typeOptions } from './setupForm.ts';
 
 const options = { taxonomy, scale, personas, collections };
 
@@ -75,5 +75,30 @@ describe('system design length (020)', () => {
   it('starts a system design question at 45 minutes', () => {
     const q = question({ id: 'design-url-shortener', category: 'system-design', subcategory: 'storage' });
     expect(defaultSetup(options, { question: q }).length).toEqual({ kind: 'minutes', minutes: 45 });
+  });
+});
+
+describe('smallTalkOffered (028)', () => {
+  it('offers small talk before conversation interviews only', () => {
+    expect(smallTalkOffered('behavioral', undefined)).toBe(true);
+    expect(smallTalkOffered('open-ended', undefined)).toBe(true);
+    expect(smallTalkOffered('system-design', undefined)).toBe(false);
+    expect(smallTalkOffered('coding', undefined)).toBe(false);
+  });
+
+  it('in a full loop, follows the first included round', () => {
+    expect(smallTalkOffered('full-loop', 'behavioral')).toBe(true);
+    expect(smallTalkOffered('full-loop', 'coding')).toBe(false);
+    expect(smallTalkOffered('full-loop', null)).toBe(false);
+  });
+});
+
+describe('feedbackFor (029)', () => {
+  it('keeps notes and hints for conversation interviews and goes back to the end otherwise', () => {
+    expect(feedbackFor('behavioral', 'hints')).toBe('hints');
+    expect(feedbackFor('open-ended', 'after-each')).toBe('after-each');
+    expect(feedbackFor('coding', 'hints')).toBe('end');
+    expect(feedbackFor('system-design', 'after-each')).toBe('end');
+    expect(feedbackFor('full-loop', 'after-each')).toBe('end');
   });
 });

@@ -21,13 +21,16 @@ export function rubricText(rubric: Rubric, level: GradingContext['level']): stri
   return [header, ...dimensions].join('\n\n');
 }
 
-const SPEAKER: Record<TranscriptEntry['kind'], string> = { question: 'Interviewer', 'follow-up': 'Interviewer (follow-up)', answer: 'Candidate', closing: 'Interviewer' };
+const SPEAKER: Record<TranscriptEntry['kind'], string> = { question: 'Interviewer', 'follow-up': 'Interviewer (follow-up)', answer: 'Candidate', closing: 'Interviewer', 'small-talk': 'Interviewer' };
+
+/** Transcript lines as the grader reads them. */
+export const entriesText = (entries: readonly TranscriptEntry[]) => entries.map((e) => `${SPEAKER[e.kind]}: ${e.text}`).join('\n\n');
 
 /** Each answered question with what a good answer shows and its transcript. */
 export function questionsText(answered: readonly AnsweredQuestion[]): string {
   return answered
     .map((q) => {
-      const transcript = q.entries.map((e) => `${SPEAKER[e.kind]}: ${e.text}`).join('\n\n');
+      const transcript = entriesText(q.entries);
       return [`## Question ${q.number} · ${q.title}`, 'What a good answer shows:', bullets(q.signals, '(none listed)'), 'Transcript:', transcript].join('\n\n');
     })
     .join('\n\n');

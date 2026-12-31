@@ -13,7 +13,8 @@ export const screenTitle = (session: SessionView) =>
 /** The heading and facts of the graded session (FR-012). */
 export function SessionFacts({ session }: { session: SessionView }) {
   const count = session.questions.length;
-  const facts = [session.labels.persona, session.labels.level, `${count} ${count === 1 ? 'question' : 'questions'}`, duration(session.elapsedMs), STATUS[session.status]];
+  const hints = session.coachHints?.length ?? 0;
+  const facts = [session.labels.persona, session.labels.level, `${count} ${count === 1 ? 'question' : 'questions'}`, duration(session.elapsedMs), STATUS[session.status], ...(hints > 0 ? [`Coach hints used: ${hints}`] : [])];
   return (
     <>
       <h1 id="screen-title">{screenTitle(session)}</h1>

@@ -1,16 +1,16 @@
-import { type AnswerBy, FULL_LOOP, type PracticeSetup, type PracticeSource, type Pushback, type Question, type RoleSummary } from '@interview-prep/shared';
+import { type AnswerBy, type FeedbackTiming, FULL_LOOP, liveFeedbackUnavailable, SMALL_TALK_UNAVAILABLE, type PracticeSetup, type PracticeSource, type Pushback, type Question, type RoleSummary } from '@interview-prep/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import type { RequestError } from '../api/request.ts';
 import { dataOf, useApi } from '../api/useApi.ts';
 import { type TtsAvailability, useTtsAvailability } from '../speech/index.ts';
-import { ANSWER_CHOICES, effectiveMode, type SttAvailability, useSttAvailability } from '../voice/index.ts';
+import { effectiveMode, type SttAvailability, useSttAvailability, voiceChoices } from '../voice/index.ts';
 import { createLoop, createSession, getQuestionsOf, getRole } from './api.ts';
-import { ChoiceGroup } from './ChoiceGroup.tsx';
+import { ChoiceGroup } from '../ui/ChoiceGroup.tsx';
 import { GENERAL, nextRound, PracticeFor } from './PracticeFor.tsx';
 import { applyRole, clearRole } from './rolePrefill.ts';
 import { LoopRounds, loopRequest, useLoopPlan } from './LoopRounds.tsx';
-import { type Chosen, defaultMinutes, defaultSetup, LENGTH_OPTIONS, lengthForType, lengthKey, personasFor, type Prefill, type SetupOptions, typeOptions } from './setupForm.ts';
+import { type Chosen, feedbackFor, smallTalkOffered, defaultMinutes, defaultSetup, LENGTH_OPTIONS, lengthForType, lengthKey, personasFor, type Prefill, type SetupOptions, typeOptions } from './setupForm.ts';
 
 type Change = (change: Partial<PracticeSetup>) => void;
 interface PartProps {
@@ -29,7 +29,7 @@ function TypeChoice({ options, setup, change }: PartProps) {
   const choices = typeOptions(options.taxonomy).map((t) => ({ value: t.id, label: t.name, hint: t.description, unavailable: t.later && `Coming in ${t.later}` }));
   const source = setup.source.kind === 'collection' || setup.source.kind === 'random' ? setup.source : { kind: 'category' as const };
   // A full loop starts at 45 minutes per round (D-381); other types keep the length, timed rounds by phase.
-  const onChange = (type: string) => change({ type, source, length: type === FULL_LOOP ? { kind: 'minutes', minutes: defaultMinutes(type) } : lengthForType(type, setup.length) });
+  const onChange = (type: string) => change({ type, source, feedback: feedbackFor(type, setup.feedback), length: type === FULL_LOOP ? { kind: 'minutes', minutes: defaultMinutes(type) } : lengthForType(type, setup.length) });
   return <ChoiceGroup legend="Interview type" name="type" value={setup.type} choices={choices} onChange={onChange} wide />;
 }
 
@@ -121,18 +121,25 @@ function Timing({ setup, change }: Omit<PartProps, 'options'>) {
   return (
     <>
       <ChoiceGroup legend={setup.type === FULL_LOOP ? 'Length per round' : 'Length'} name="length" value={lengthKey(setup.length)} choices={lengths} onChange={onLength} />
-      <ChoiceGroup legend="Feedback" name="feedback" value={setup.feedback} onChange={() => undefined} choices={[
-        { value: 'end', label: 'At the end' },
-        { value: 'after-each', label: 'After each answer', unavailable: 'Coming in a later feature' },
-        { value: 'hints', label: 'Live coach hints', unavailable: 'Coming later' },
-      ]} />
+      <FeedbackChoice setup={setup} change={change} />
     </>
   );
 }
 
+/** Feedback timing (029): notes after each answer and live coach hints for conversation interviews only (D-475). */
+function FeedbackChoice({ setup, change }: Omit<PartProps, 'options'>) {
+  const unavailable = liveFeedbackUnavailable(setup.type, setup.type === FULL_LOOP);
+  const choices = [
+    { value: 'end', label: 'At the end' },
+    { value: 'after-each', label: 'After each answer', unavailable },
+    { value: 'hints', label: 'Live coach hints', unavailable },
+  ];
+  return <ChoiceGroup legend="Feedback" name="feedback" value={setup.feedback} choices={choices} onChange={(v) => change({ feedback: v as FeedbackTiming })} />;
+}
+
 /** Answer by: voice when speech to text is available, push to talk by default (016, D-243). */
 function AnswerByChoice({ value, stt, change }: { value: AnswerBy; stt: SttAvailability; change: Change }) {
-  const choices = ANSWER_CHOICES.map((c) => (c.value === 'typing' || stt.available ? c : { ...c, unavailable: stt.available === undefined ? 'Checking…' : 'Unavailable' }));
+  const choices = voiceChoices(stt.available);
   const hint = stt.available === false ? <>Voice answers need speech to text. {stt.reason} Set it up in <Link to="/settings#speech-title">Settings</Link>.</> : undefined;
   return <ChoiceGroup legend="Answer by" name="answer-by" value={value} choices={choices} onChange={(v) => change({ answerBy: v as AnswerBy })} hint={hint} />;
 }
@@ -153,6 +160,20 @@ function InterviewerVoiceChoice({ value, tts, change }: { value: boolean; tts: T
   );
 }
 
+/** Small talk before the first question (028): unticked by default, offered before conversation interviews (D-463, D-464). */
+function SmallTalkChoice({ checked, offered, loop, change }: { checked: boolean; offered: boolean; loop: boolean; change: Change }) {
+  const hint = offered ? 'A minute or two of warm-up chat before the first question, rated separately.' : SMALL_TALK_UNAVAILABLE;
+  return (
+    <div className="field">
+      <label className="checkbox">
+        <input type="checkbox" checked={offered && checked} disabled={!offered} aria-describedby="small-talk-hint" onChange={(e) => change({ smallTalk: e.target.checked })} />
+        {loop ? 'Start round 1 with small talk' : 'Start with small talk'}
+      </label>
+      <p id="small-talk-hint" className="hint">{hint}</p>
+    </div>
+  );
+}
+
 /** Why Start was refused; with no library, the way to Settings (spec edge cases). */
 function Refusal({ error }: { error: RequestError }) {
   return (
@@ -164,6 +185,16 @@ function Refusal({ error }: { error: RequestError }) {
 
 const GENERAL_PRIVACY = 'Your typed answers go to the AI provider set for the Interviewer job in Settings. Your scratchpad stays on this computer.';
 const VOICE_PRIVACY = 'Voice is transcribed on this computer; only the text you send goes to the AI provider.';
+const NOTES_PRIVACY = 'Notes after each answer send the question and your answers to the provider set for the Grader job.';
+const HINTS_PRIVACY = "A coach hint sends the question, your answers so far, your draft and your stories' titles, competencies and results to the provider set for the Coach job.";
+
+/** What notes and hints send (029, FR-004); hints can be asked for in every conversation interview. */
+function feedbackPrivacy(setup: PracticeSetup): string {
+  // A loop's conversation rounds offer hints on request too (D-475).
+  if (setup.type === FULL_LOOP) return ` ${HINTS_PRIVACY}`;
+  if (liveFeedbackUnavailable(setup.type, false)) return '';
+  return setup.feedback === 'after-each' ? ` ${NOTES_PRIVACY} ${HINTS_PRIVACY}` : ` ${HINTS_PRIVACY}`;
+}
 const ROLE_PRIVACY = "Sent to the interviewer: your typed answers, and this role's company, title, level, confirmed themes and round. Your scratchpad stays on this computer.";
 
 /** The form's first values; a role from the address or an earlier setup is applied (FR-007). */
@@ -238,9 +269,12 @@ export function SetupForm({ options, prefill, roles }: { options: SetupOptions; 
   const isLoop = setup.type === FULL_LOOP;
   const loop = useLoopPlan(options, setup.level, role.chosen);
   const included = loop.plan.rounds.filter((r) => r.type !== null).length;
+  const firstRound = loop.plan.rounds.find((r) => r.type !== null)?.type;
+  const smallTalk = smallTalkOffered(setup.type, firstRound) && setup.smallTalk === true;
   async function start() {
     setState({ busy: true });
-    const chosen = { ...setup, answerBy, interviewerVoice };
+    const { smallTalk: _wanted, ...rest } = setup;
+    const chosen = { ...rest, feedback: feedbackFor(setup.type, setup.feedback), answerBy, interviewerVoice, ...(smallTalk ? { smallTalk: true } : {}) };
     if (isLoop) {
       const result = await createLoop(loopRequest(chosen, loop.plan.rounds));
       if (result.ok) return navigate(`/live/${encodeURIComponent(result.data.session.id)}`);
@@ -270,7 +304,8 @@ export function SetupForm({ options, prefill, roles }: { options: SetupOptions; 
       <Timing setup={setup} change={change} />
       <AnswerByChoice value={answerBy} stt={stt} change={change} />
       <InterviewerVoiceChoice value={interviewerVoice} tts={tts} change={change} />
-      <p className="hint">{role.chosen ? ROLE_PRIVACY : GENERAL_PRIVACY}{answerBy !== 'typing' && ` ${VOICE_PRIVACY}`}</p>
+      <SmallTalkChoice checked={setup.smallTalk === true} offered={smallTalkOffered(setup.type, firstRound)} loop={isLoop} change={change} />
+      <p className="hint">{role.chosen ? ROLE_PRIVACY : GENERAL_PRIVACY}{answerBy !== 'typing' && ` ${VOICE_PRIVACY}`}{feedbackPrivacy(setup)}</p>
       <div className="actions">
         <button type="submit" className="button-primary" disabled={state.busy || !canStart} aria-describedby={isLoop && included === 0 ? 'loop-empty-hint' : undefined}>{isLoop ? 'Start loop' : 'Start interview'}</button>
         {isLoop && included === 0 && loop.plan.rounds.length > 0 && <p id="loop-empty-hint" className="hint">Pick a type for at least one round.</p>}

@@ -1,5 +1,5 @@
 import type { CoachEvent, CoachMode, CoachSources, CoachSubject, ConversationView, TurnFailure } from '@interview-prep/shared';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { RequestError, Result } from '../api/request.ts';
 import { applyProposal, dismissProposal, getConversation, retryMessage, sendMessage, startConversation, stopReply, undoProposal } from './api.ts';
@@ -17,6 +17,8 @@ export function useCoachChat(id: string | undefined) {
   const shown = conversation && conversation.id === id ? conversation : null;
   const mine = problem?.key === key ? problem : null;
   const loading = id !== undefined && !shown && !mine?.error;
+  /** Resolves the running send once the coach has your message saved (027: a voice review closes then). */
+  const accepted = useRef<(() => void) | undefined>(undefined);
 
   useEffect(() => {
     if (id === undefined || conversation?.id === id) return;
@@ -35,6 +37,7 @@ export function useCoachChat(id: string | undefined) {
     if (event.type === 'text') return setStreaming((s) => (s ?? '') + event.text);
     setConversation(event.conversation);
     if (event.type === 'conversation') {
+      accepted.current?.();
       setSent('');
       if (event.conversation.id !== id) void navigate(`/coach/${event.conversation.id}`);
       return;
@@ -43,16 +46,22 @@ export function useCoachChat(id: string | undefined) {
     if (event.type === 'failed') setProblem({ key: event.conversation.id, failure: event.failure, error: null });
   }
 
-  async function run(message: string, request: () => Promise<Result<null>>): Promise<boolean> {
+  /** Send and stream the reply; true once the message is saved, false if it was refused. */
+  function run(message: string, request: () => Promise<Result<null>>): Promise<boolean> {
     setSent(message);
     setStreaming('');
     setProblem(null);
-    const result = await request();
-    setStreaming(null);
-    setStopping(false);
-    setSent('');
-    if (!result.ok) setProblem({ key, failure: null, error: result.error });
-    return result.ok;
+    return new Promise((resolve) => {
+      accepted.current = () => resolve(true);
+      void request().then((result) => {
+        accepted.current = undefined;
+        setStreaming(null);
+        setStopping(false);
+        setSent('');
+        if (!result.ok) setProblem({ key, failure: null, error: result.error });
+        resolve(result.ok);
+      });
+    });
   }
 
   const send = (message: string, sources: CoachSources, start: { mode: CoachMode; subject: CoachSubject | null }) =>

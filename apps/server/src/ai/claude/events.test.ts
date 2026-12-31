@@ -31,6 +31,22 @@ describe('claudeResult (one-shot)', () => {
     expect(claudeResult(['{"type":"result","is_error":false,"result":"{\\"reply\\":\\"ok\\"}"}'])).toEqual({ reply: 'ok' });
   });
 
+  it('falls back to the result text when structured_output is null (026, D-442)', () => {
+    expect(claudeResult(['{"type":"result","is_error":false,"structured_output":null,"result":"{\\"reply\\":\\"ok\\"}"}'])).toEqual({ reply: 'ok' });
+  });
+
+  it('reads JSON inside one Markdown code fence in the result text', () => {
+    const result = JSON.stringify({ type: 'result', is_error: false, structured_output: null, result: '```json\n{"reply":"ok"}\n```' });
+    expect(claudeResult([result])).toEqual({ reply: 'ok' });
+  });
+
+  it('says what the model wrote when it ended with prose instead of a structured answer', () => {
+    const prose = `I tried again, and the structured output tool rejected the answer. ${'x'.repeat(300)}`;
+    const failure = failureOf(() => claudeResult([JSON.stringify({ type: 'result', subtype: 'success', is_error: false, structured_output: null, result: prose })]));
+    expect(failure.kind).toBe('invalid_output');
+    expect(failure.detail).toBe(`No structured output; the model wrote: "${prose.slice(0, 200)}…"`);
+  });
+
   it('reads a pretty-printed result object', () => {
     expect(claudeResult(['{', '  "type": "result",', '  "is_error": false,', '  "structured_output": { "reply": "ok" }', '}'])).toEqual({ reply: 'ok' });
   });

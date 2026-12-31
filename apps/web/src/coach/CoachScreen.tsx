@@ -1,5 +1,4 @@
 import {
-  COACH_LIMITS,
   COACH_MODE_LABELS,
   COACH_MODES,
   type CoachHome,
@@ -9,17 +8,22 @@ import {
   type ConversationSummary,
   defaultSources,
 } from '@interview-prep/shared';
-import { type FormEvent, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useApi } from '../api/useApi.ts';
 import { getQuestion } from '../questionBank/api.ts';
 import { useDocumentTitle } from '../shell/index.ts';
+import { useReadAloud } from '../speech/index.ts';
+import { useSttAvailability } from '../voice/index.ts';
 import { deleteConversation, getHome } from './api.ts';
 import { Chat } from './Chat.tsx';
 import { ContextPanel } from './ContextPanel.tsx';
 import { ConversationList } from './ConversationList.tsx';
 import { starterFor } from './format.ts';
+import { blockedReason } from './messageMode.ts';
+import { MessageInput } from './MessageInput.tsx';
 import { type CoachChat, useCoachChat } from './useCoachChat.ts';
+import { useComposer } from './useComposer.ts';
 
 /** Coach (wireframe `coach`, specs/015-coach-chat/contracts/ui.md). */
 
@@ -100,31 +104,6 @@ function Failure({ chat }: { chat: CoachChat }) {
   );
 }
 
-function Composer({ chat, initial, disabled, onSend }: { chat: CoachChat; initial: string; disabled: boolean; onSend: (message: string) => Promise<boolean> }) {
-  const [text, setText] = useState(initial);
-  const streaming = chat.streaming !== null;
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    const message = text.trim();
-    if (!message || streaming) return;
-    setText('');
-    if (!(await onSend(message))) setText(message);
-  }
-  return (
-    <form className="card coach-composer" onSubmit={(e) => void submit(e)}>
-      <label className="visually-hidden" htmlFor="coach-message">Message the coach</label>
-      <textarea id="coach-message" rows={3} maxLength={COACH_LIMITS.message} value={text} disabled={disabled} placeholder="Type to the coach"
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void submit(e); }} />
-      <div className="actions">
-        {streaming
-          ? <button type="button" aria-label="Stop the reply" disabled={chat.stopping || !chat.conversation} onClick={() => void chat.stop()}>Stop</button>
-          : <button type="submit" className="button-primary" disabled={disabled || !text.trim()}>Send</button>}
-      </div>
-    </form>
-  );
-}
-
 function Coach({ home, reloadHome }: { home: CoachHome; reloadHome: () => void }) {
   const { id } = useParams();
   const [params] = useSearchParams();
@@ -144,8 +123,16 @@ function Coach({ home, reloadHome }: { home: CoachHome; reloadHome: () => void }
     if (turns > 0) reloadHome();
   }, [turns, reloadHome]);
 
-  const needsSubject = !conversation && ((mode === 'debrief' && subject?.kind !== 'session') || (mode === 'prep' && subject?.kind !== 'question'));
-  const disabled = !home.library || needsSubject || chat.loading || chat.conversation?.subject?.missing === true;
+  const needs = conversation ? null : mode === 'debrief' && subject?.kind !== 'session' ? 'session' : mode === 'prep' && subject?.kind !== 'question' ? 'question' : null;
+  const subjectMissing = chat.conversation?.subject?.missing === true;
+  const disabled = !home.library || needs !== null || chat.loading || subjectMissing;
+  const blocked = blockedReason({ library: home.library, needs, loading: chat.loading, subjectMissing, replying: chat.streaming !== null });
+  const stt = useSttAvailability();
+  const reader = useReadAloud();
+  const [recording, setRecording] = useState(false);
+  const starter = id ? '' : starterFor(mode, params.get('from'), subject?.kind === 'offer' ? companyOf(offerLabel(home, subject.id)) : null);
+  const composerKey = `${id ?? 'new'}:${mode}:${subject?.id ?? ''}`;
+  const composer = useComposer(composerKey, starter, stt.available);
   const pickMode = (m: CoachMode) => void navigate(`/coach?mode=${m}`);
   async function remove(c: ConversationSummary) {
     if (!window.confirm('Delete this conversation? Its file is removed.')) return;
@@ -165,10 +152,10 @@ function Coach({ home, reloadHome }: { home: CoachHome; reloadHome: () => void }
       <div className="live-layout coach-layout">
         <div className="live-main-column">
           {chat.loading && <p className="hint">Loading the conversation…</p>}
-          <Chat messages={conversation?.messages ?? []} proposals={conversation?.proposals ?? []} sent={chat.sent} streaming={chat.streaming} onProposal={chat.proposal} />
+          <Chat reader={reader} recording={recording} messages={conversation?.messages ?? []} proposals={conversation?.proposals ?? []} sent={chat.sent} streaming={chat.streaming} onProposal={chat.proposal} />
           {conversation?.busy && chat.streaming === null && <p className="hint">The coach is still answering. Open the conversation again in a moment.</p>}
           <Failure chat={chat} />
-          <Composer key={`${id ?? 'new'}:${mode}:${subject?.id ?? ''}`} chat={chat} initial={id ? '' : starterFor(mode, params.get('from'), subject?.kind === 'offer' ? companyOf(offerLabel(home, subject.id)) : null)} disabled={disabled}
+          <MessageInput key={composerKey} chat={chat} stt={stt} composer={composer} disabled={disabled} blocked={blocked} turnKey={turns} reader={reader} onRecording={setRecording}
             onSend={(message) => chat.send(message, sources, { mode, subject })} />
         </div>
         <div className="live-side">

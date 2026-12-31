@@ -41,6 +41,7 @@ export const ApiErrorCodes = [
   'not_writable',
   'cannot_create',
   'config_invalid',
+  'download_running',
   'forbidden_host',
   'internal_error',
   'validation_failed',
@@ -80,6 +81,8 @@ export const ApiErrorCodes = [
   'nudge_refused',
   'round_running',
   'loop_finished',
+  'hint_refused',
+  'note_refused',
 ] as const;
 export type ApiErrorCode = (typeof ApiErrorCodes)[number];
 

@@ -37,6 +37,26 @@ describe('GET /api/settings/ai', () => {
   });
 });
 
+describe('POST /api/settings/ai/restore-defaults (025)', () => {
+  it('removes the job overrides and returns the view', async () => {
+    const { send, personalFile } = await setup();
+    await writeFile(personalFile, 'jobs:\n  grader: { model: claude-sonnet-5-5 }\n');
+    const response = await send('/restore-defaults', 'POST');
+    expect(response.status).toBe(200);
+    const view = AiSettingsViewSchema.parse(await response.json());
+    expect(view.jobs[2]!.setting.model).toBe('claude-opus-5-5');
+    expect(await readFile(personalFile, 'utf8')).not.toContain('grader');
+  });
+
+  it('answers 409 config_invalid when the personal file is not valid YAML', async () => {
+    const { send, personalFile } = await setup();
+    await writeFile(personalFile, 'jobs: [\n');
+    const response = await send('/restore-defaults', 'POST');
+    expect(response.status).toBe(409);
+    expect(ApiErrorSchema.parse(await response.json()).error.code).toBe('config_invalid');
+  });
+});
+
 describe('POST /api/settings/ai/refresh', () => {
   it('re-checks and returns the view', async () => {
     const { send } = await setup();

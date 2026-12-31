@@ -1,4 +1,4 @@
-import { DEFAULT_CODING_CONFIG, designPhases, type PracticeSetup, problemView, type SessionView } from '@interview-prep/shared';
+import { coachHintFromFile, DEFAULT_CODING_CONFIG, designPhases, type PracticeSetup, problemView, type SessionView } from '@interview-prep/shared';
 import type { ContentLibrary } from '../content/index.ts';
 import { codingFromFile } from './codingRound.ts';
 import type { StoredSession } from './store.ts';
@@ -13,7 +13,8 @@ function setupOf(fm: FrontMatter): PracticeSetup {
   const voice = fm.interviewer_voice === undefined ? {} : { interviewerVoice: fm.interviewer_voice };
   const story = fm.story === undefined ? {} : { story: { slug: fm.story } };
   const loop = fm.loop === undefined ? {} : { loop: fm.loop };
-  return { type: fm.type, level: fm.level, persona: fm.persona, pushback: fm.pushback, source: fm.source, length, feedback: fm.feedback, ...role, ...answerBy, ...voice, ...story, ...loop };
+  const smallTalk = fm.small_talk === undefined ? {} : { smallTalk: fm.small_talk };
+  return { type: fm.type, level: fm.level, persona: fm.persona, pushback: fm.pushback, source: fm.source, length, feedback: fm.feedback, ...role, ...answerBy, ...voice, ...story, ...loop, ...smallTalk };
 }
 
 /** Display names for the type, level and persona; the id when one is gone from the content. */
@@ -74,6 +75,9 @@ export function fileView(stored: StoredSession & { ok: true }, content: ContentL
     questions: fm.questions.map((id, i) => ({ id, title: titles[i] ?? id })),
     scratchpad: stored.scratchpad,
     delivery: fm.delivery,
+    timeToStart: fm.time_to_start,
+    answerNotes: fm.answer_notes,
+    coachHints: fm.coach_hints.map(coachHintFromFile),
     ...(design ? { design } : {}),
     ...(coding ? { coding } : {}),
   };

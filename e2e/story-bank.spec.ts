@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { e2eEnvironment } from './support/servers.ts';
+import { answerByTyping } from './support/live.ts';
 
 // Story bank journey (019): a graded answer → Save as story → edit → the coverage matrix updates
 // → Rehearse → the rehearsal report → last rehearsed is written. The interviewer and the grader
@@ -20,6 +21,7 @@ async function answerTwice(page: Page) {
   const answer = page.getByRole('textbox', { name: 'Your answer' });
   const log = page.getByRole('log', { name: 'Conversation' });
   await expect(log).toContainText('Tell me about a time');
+  await answerByTyping(page);
   await answer.fill('The situation was a disagreement about a launch date. I decided to bring data.');
   await page.getByRole('button', { name: 'Send answer' }).click();
   await expect(log).toContainText('What would you do differently next time?');

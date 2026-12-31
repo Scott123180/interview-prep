@@ -7,7 +7,9 @@ import { Tabs } from '../ui/Tabs.tsx';
 import { getHistory } from './api.ts';
 import { HistoryFilters } from './HistoryFilters.tsx';
 import { paramsFromQuery, queryFromParams, type QueryState } from './query.ts';
+import { recordsOf } from './records.ts';
 import { SessionList } from './SessionList.tsx';
+import { summaryText } from './summary.ts';
 import { TrendsPanel } from './TrendsPanel.tsx';
 
 const TABS = [
@@ -17,7 +19,7 @@ const TABS = [
 
 function Empty({ list, onClear }: { list: HistoryList; onClear: () => void }) {
   if (!list.library) return <p className="hint">Choose a library folder in Settings to keep your sessions. <Link to="/settings">Open Settings</Link></p>;
-  if (list.total === 0) return <p className="hint">No sessions yet. <Link to="/practice">Start a mock interview</Link></p>;
+  if (list.total === 0 && list.chatTotal === 0) return <p className="hint">No sessions yet. <Link to="/practice">Start a mock interview</Link></p>;
   return (
     <div className="actions">
       <p className="hint">No session matches these filters.</p>
@@ -36,14 +38,13 @@ function Issues({ issues }: { issues: HistoryList['issues'] }) {
   );
 }
 
-function Results({ list, onClear }: { list: HistoryList; onClear: () => void }) {
-  const count = list.sessions.length;
-  const noun = list.total === 1 ? 'session' : 'sessions';
+function Results({ list, query, onClear }: { list: HistoryList; query: QueryState; onClear: () => void }) {
+  const records = recordsOf(list);
   return (
     <>
       <Issues issues={list.issues} />
-      {count > 0 && <p className="hint">{count === list.total ? `${count} ${noun}` : `${count} of ${list.total} ${noun}`}</p>}
-      {count === 0 ? <Empty list={list} onClear={onClear} /> : <SessionList sessions={list.sessions} now={new Date()} />}
+      {records.length > 0 && <p className="hint">{summaryText(list, query)}</p>}
+      {records.length === 0 ? <Empty list={list} onClear={onClear} /> : <SessionList records={records} now={new Date()} plan={list.plan} />}
     </>
   );
 }
@@ -56,12 +57,13 @@ function SessionsPanel() {
   const { state } = useApi(() => getHistory(search), search);
   const update = (next: QueryState) => setParams(paramsFromQuery(next), { replace: true });
   const options = state.kind === 'ok' ? state.data.options : { types: [], subcategories: [], personas: [], roles: [] };
+  const plan = state.kind === 'ok' ? state.data.plan : null;
   return (
     <>
-      <HistoryFilters query={query} options={options} onChange={update} />
+      <HistoryFilters query={query} options={options} plan={plan} onChange={update} />
       {state.kind === 'loading' && <p className="hint">Loading your sessions…</p>}
       {state.kind === 'error' && <p role="alert" className="status status-error">{state.error.message}</p>}
-      {state.kind === 'ok' && <Results list={state.data} onClear={() => update({})} />}
+      {state.kind === 'ok' && <Results list={state.data} query={query} onClear={() => update({})} />}
     </>
   );
 }

@@ -13,6 +13,7 @@ const stt = (keepAudio: boolean): SttView => ({
   personalFile: '/x/stt.yaml',
   configErrors: [],
   fillers: [],
+  defaults: { model: 'small', device: 'auto', startAtLaunch: false, keepAudio: false },
 });
 
 function setup(saved: SavedAudio = { recordings: 3, sessions: 2, bytes: 2_500_000, running: 0 }, replies: Record<string, () => { status?: number; body: unknown }> = {}) {

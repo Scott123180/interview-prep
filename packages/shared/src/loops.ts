@@ -29,6 +29,8 @@ export const LoopRequestSchema = z.object({
   length: SessionLengthSchema,
   answerBy: AnswerBySchema.optional(),
   interviewerVoice: z.boolean().optional(),
+  /** Open round 1 with small talk (028). */
+  smallTalk: z.boolean().optional(),
   role: z.object({ slug: EntityIdSchema }).optional(),
   rounds: rounds(LoopRoundRequestSchema),
 });
@@ -43,6 +45,8 @@ export const LoopFileSchema = z.object({
   length: FileLengthSchema,
   answer_by: AnswerBySchema.optional(),
   interviewer_voice: z.boolean().optional(),
+  /** Round 1 opens with small talk (028). */
+  small_talk: z.boolean().optional(),
   rounds: rounds(z.object({ name: RoundName, type: RoundType, persona: EntityIdSchema, role_round: RoleRound.optional(), session: EntityIdSchema.optional() })),
 });
 export type LoopFile = z.infer<typeof LoopFileSchema>;

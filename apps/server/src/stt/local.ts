@@ -10,6 +10,8 @@ export interface LocalProbe {
   installed(): Promise<boolean>;
   cached(model: string): Promise<boolean>;
   command(): Promise<string>;
+  /** Bytes of the model that have arrived in the local cache (025 download progress). */
+  downloadedBytes(model: string): Promise<number>;
 }
 
 export interface LocalSttOptions {
@@ -33,7 +35,8 @@ const HEALTH_MS = 3000;
 /** Room for loading a model, plus time proportional to the recording (about 1 s per 8 KB of Opus). */
 const transcribeLimit = (bytes: number) => 120_000 + Math.ceil(bytes / 8);
 const sizeOf = (model: string) => STT_MODELS.find((m) => m.id === model)?.sizeMb ?? 0;
-const NOT_INSTALLED = "Speech to text isn't set up yet. Run this command in a terminal, then press Restart.";
+const NOT_INSTALLED = "Speech to text isn't set up yet. Run this command in a terminal, then press Check again.";
+const MB = 1024 * 1024;
 const DEVICE_LABEL = { cuda: 'GPU', cpu: 'CPU' } as const;
 
 function status(state: SttState, message: string, settings: SttSettings, extra: Partial<SttStatus> = {}): SttStatus {
@@ -104,12 +107,19 @@ export function createLocalStt(options: LocalSttOptions): SttProvider {
   async function runningStatus(sidecar: SidecarHandle, settings: SttSettings): Promise<SttStatus> {
     const health = await sidecar.request('/health', { timeoutMs: HEALTH_MS }).then((r) => SidecarHealth.parse(r.json), () => undefined);
     if (!health) return status('failed', 'Speech to text is not answering. Press Restart.', settings);
-    if (health.state === 'downloading') return status('downloading', `Downloading the ${settings.model} model (about ${sizeOf(settings.model)} MB)…`, settings);
+    if (health.state === 'downloading') return downloadingStatus(settings);
     if (health.state === 'failed') return status('failed', health.error?.message ?? 'Speech to text failed.', settings);
     if (health.state === 'loading') return status('loading', `Loading the ${settings.model} model…`, settings);
     if (!(await probe.cached(settings.model))) return status('download_needed', downloadNeeded(settings.model, sizeOf(settings.model)).message, settings, { downloadMb: sizeOf(settings.model) });
     if (health.state === 'ready' && health.device) return status('ready', `Ready · ${settings.model} on the ${DEVICE_LABEL[health.device]}`, settings, { device: health.device });
     return status('ready', `Running · the ${settings.model} model loads at your first recording`, settings);
+  }
+
+  /** MB arrived of the model's listed size, capped at it (the size is approximate). */
+  async function downloadingStatus(settings: SttSettings): Promise<SttStatus> {
+    const totalMb = sizeOf(settings.model);
+    const receivedMb = Math.min(totalMb, Math.round((await probe.downloadedBytes(settings.model).catch(() => 0)) / MB));
+    return status('downloading', `Downloading the ${settings.model} model… ${receivedMb} of ${totalMb} MB`, settings, { download: { receivedMb, totalMb } });
   }
 
   async function currentStatus(): Promise<SttStatus> {

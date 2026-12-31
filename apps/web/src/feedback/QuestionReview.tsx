@@ -1,4 +1,4 @@
-import { answerRecordings, type ReportQuestion, type SessionView } from '@interview-prep/shared';
+import { answerRecordings, formatClock, hintsFor, type ReportQuestion, type SessionView } from '@interview-prep/shared';
 import { Fragment } from 'react';
 import { Link } from 'react-router';
 import { AnswerAudio } from '../speech/index.ts';
@@ -54,6 +54,31 @@ function Outline({ question }: { question: ReportQuestion }) {
   );
 }
 
+/** Notes after each answer and coach hints given during this question (029, FR-021). */
+function LiveHelp({ session, number }: { session: SessionView; number: number }) {
+  const notes = (session.answerNotes ?? []).filter((n) => n.question === number);
+  const hints = hintsFor(session.coachHints ?? [], number);
+  if (notes.length === 0 && hints.length === 0) return null;
+  return (
+    <div className="review-grid">
+      {notes.length > 0 && (
+        <div>
+          <h4 className="review-label">Notes during the interview</h4>
+          <ul aria-label="Notes during the interview" className="plain-list">{notes.map((n) => <li key={n.answer}>{n.score}/5 · {n.text}</li>)}</ul>
+        </div>
+      )}
+      {hints.length > 0 && (
+        <div>
+          <h4 className="review-label">Coach hints used</h4>
+          <ul aria-label="Coach hints used" className="plain-list">
+            {hints.map((h) => <li key={`${h.atMs}${h.text}`}><span className="hint">{formatClock(h.atMs)}{h.story && ` · Suggested story: ${h.story.title}`}</span> {h.text}</li>)}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
 interface ReviewProps {
   question: ReportQuestion;
   session: SessionView;
@@ -85,6 +110,7 @@ export function QuestionReview({ question, session, exists, primary }: ReviewPro
         <Points title="Gaps" items={question.gaps} />
       </div>
       <p className="review-comment"><strong>Coach:</strong> {question.comment}</p>
+      <LiveHelp session={session} number={question.number} />
       <Outline question={question} />
       <div className="actions">
         <Link className={primary ? 'button-primary' : 'button'} to={retry.to} state={retry.state}>Retry this question</Link>

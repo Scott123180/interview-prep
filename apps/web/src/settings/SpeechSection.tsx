@@ -1,7 +1,10 @@
 import { STT_DEVICES, type SttDevice, type SttModel, type SttSettingsPatch, type SttStatus, type SttView } from '@interview-prep/shared';
 import { useEffect, useRef, useState } from 'react';
 import type { RequestError } from '../api/request.ts';
-import { downloadSttModel, getStt, MicError, restartStt, saveStt, transcribeTest, useRecorder } from '../voice/index.ts';
+import { downloadSttModel, getStt, MicError, restartStt, restoreStt, saveStt, transcribeTest, useRecorder } from '../voice/index.ts';
+import { DownloadProgress } from './DownloadProgress.tsx';
+import { EngineActions } from './EngineActions.tsx';
+import { type DefaultChange, RestoreDefaults } from './RestoreDefaults.tsx';
 
 type Announcement = { text: string; tone: 'success' | 'error' | 'neutral' };
 type Result = { ok: true; data: SttView } | { ok: false; error: RequestError };
@@ -57,6 +60,7 @@ function useSpeechSettings() {
     save,
     restart: () => apply(restartStt, (v) => `Restarted. ${v.status.message}`),
     download: () => apply(downloadSttModel, (v) => v.status.message),
+    restore: (changed: DefaultChange[]) => apply(restoreStt, () => `Defaults restored: ${changed.map((c) => c.label).join(', ')}.`),
   };
 }
 
@@ -72,6 +76,7 @@ function StatusLine({ status, onDownload }: { status: SttStatus; onDownload: () 
           <button type="button" className="button" onClick={() => void navigator.clipboard?.writeText(status.command!).then(() => setCopied(true))}>{copied ? 'Copied' : 'Copy'}</button>
         </p>
       )}
+      {status.download && <DownloadProgress label="Speech model download" receivedMb={status.download.receivedMb} totalMb={status.download.totalMb} />}
       {status.state === 'download_needed' && (
         <div className="actions"><button type="button" className="button-primary" onClick={onDownload}>{`Download model (about ${status.downloadMb ?? '?'} MB)`}</button></div>
       )}
@@ -108,8 +113,16 @@ function SpeechForm({ view, onSave }: { view: SttView; onSave: (patch: SttSettin
   );
 }
 
+const MIC_TEST_HINT = 'Records up to 5 seconds and turns it into text on this computer.';
+
+/** "Passed: heard “…” in 1.2 s", or why it failed (025: a test says what passed). */
+function micOutcome(text: string, seconds: string): Announcement {
+  const heard = text.trim();
+  return heard ? { text: `Passed: heard “${heard}” in ${seconds} s`, tone: 'success' } : { text: `Failed: nothing was heard in ${seconds} s. Check the microphone.`, tone: 'error' };
+}
+
 /** Test microphone: record up to 5 s, transcribe it here, show the text and the time taken. */
-function MicTest({ announce }: { announce: (a: Announcement) => void }) {
+function MicTest({ announce, hintId }: { announce: (a: Announcement) => void; hintId: string }) {
   const recorder = useRecorder();
   const [phase, setPhase] = useState<'idle' | 'recording' | 'transcribing'>('idle');
   const stopRef = useRef<(() => void) | undefined>(undefined);
@@ -129,7 +142,7 @@ function MicTest({ announce }: { announce: (a: Announcement) => void }) {
       const result = await transcribeTest(recording.blob, recording.mime);
       const seconds = ((performance.now() - started) / 1000).toFixed(1);
       if (!result.ok) announce({ text: result.error.message, tone: 'error' });
-      else announce({ text: result.data.text.trim() ? `Heard: “${result.data.text.trim()}” (${seconds} s)` : `Nothing was heard (${seconds} s). Check the microphone.`, tone: result.data.text.trim() ? 'success' : 'error' });
+      else announce(micOutcome(result.data.text, seconds));
     } catch (error) {
       announce({ text: error instanceof MicError ? error.message : 'The microphone could not start.', tone: 'error' });
     }
@@ -137,7 +150,7 @@ function MicTest({ announce }: { announce: (a: Announcement) => void }) {
     setPhase('idle');
   }
   if (phase === 'recording') return <button type="button" className="button" onClick={() => stopRef.current?.()}>Stop</button>;
-  return <button type="button" className="button" disabled={phase === 'transcribing'} onClick={() => void run()}>Test microphone</button>;
+  return <button type="button" className="button" aria-describedby={hintId} disabled={phase === 'transcribing'} onClick={() => void run()}>Test microphone</button>;
 }
 
 function SpeechFiles({ view }: { view: SttView }) {
@@ -147,6 +160,32 @@ function SpeechFiles({ view }: { view: SttView }) {
         <p key={`${e.file}:${e.field}`} className="notice-warning"><code>{e.file}</code> has a problem in "{e.field}": {e.message} The default is used until it is fixed.</p>
       ))}
       <p className="hint">Speech settings are stored in <code>{view.personalFile}</code>; the defaults are in <code>config/stt.yaml</code> and the filler words in <code>config/fillers.yaml</code>.</p>
+    </>
+  );
+}
+
+const MODEL_LABEL = (view: SttView, id: SttModel) => view.models.find((m) => m.id === id)?.label ?? id;
+const onOff = (on: boolean) => (on ? 'on' : 'off');
+
+/** The restorable settings that differ from the defaults; keep-audio is Privacy's and stays (025). */
+function changedSpeech(view: SttView): DefaultChange[] {
+  const { settings: s, defaults: d } = view;
+  return [
+    s.model !== d.model && { label: 'Speech model', from: MODEL_LABEL(view, s.model), to: MODEL_LABEL(view, d.model) },
+    s.device !== d.device && { label: 'Device', from: DEVICE_LABELS[s.device], to: DEVICE_LABELS[d.device] },
+    s.startAtLaunch !== d.startAtLaunch && { label: 'Start when the app starts', from: onOff(s.startAtLaunch), to: onOff(d.startAtLaunch) },
+  ].filter((c): c is DefaultChange => Boolean(c));
+}
+
+function SpeechActions({ view, speech }: { view: SttView; speech: ReturnType<typeof useSpeechSettings> }) {
+  return (
+    <>
+      <EngineActions engine="speech" state={view.status.state} onRestart={() => void speech.restart()} />
+      <div className="actions">
+        <MicTest announce={speech.setAnnouncement} hintId="speech-mic-hint" />
+        <RestoreDefaults changes={changedSpeech(view)} upToDate="Speech to text uses the defaults." onRestore={() => speech.restore(changedSpeech(view))} />
+      </div>
+      <p id="speech-mic-hint" className="hint">{MIC_TEST_HINT}</p>
     </>
   );
 }
@@ -163,12 +202,7 @@ export function SpeechSection() {
       {view?.testMode && <p className="notice-warning">Test mode: speech to text uses the fake provider.</p>}
       {view && <StatusLine status={view.status} onDownload={() => void speech.download()} />}
       {view && <SpeechForm view={view} onSave={(patch, what) => void speech.save(patch, what)} />}
-      {view && (
-        <div className="actions">
-          <button type="button" className="button" onClick={() => void speech.restart()}>Restart</button>
-          <MicTest announce={speech.setAnnouncement} />
-        </div>
-      )}
+      {view && <SpeechActions view={view} speech={speech} />}
       <p className="hint">{SPEECH_PRIVACY}</p>
       <p role="status" className={tone === 'error' ? 'status status-error' : tone === 'success' ? 'status status-success' : 'status'}>{statusText}</p>
       {view && <SpeechFiles view={view} />}

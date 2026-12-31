@@ -21,7 +21,8 @@ export const HIGHLIGHT_KINDS = ['strong', 'vague', 'filler'] as const;
 export type HighlightKind = (typeof HIGHLIGHT_KINDS)[number];
 
 export const GRADING_STEPS = ['preparing', 'grading', 'checking', 'saving'] as const;
-export const GradingStepSchema = z.enum(GRADING_STEPS);
+/** `retrying`: the first answer was unusable and the grader is asked once more (026); shown as the grading step. */
+export const GradingStepSchema = z.enum([...GRADING_STEPS, 'retrying']);
 export type GradingStep = z.infer<typeof GradingStepSchema>;
 
 export const MIN_NEXT_STEPS = 2;
@@ -36,14 +37,29 @@ export type Highlight = z.infer<typeof HighlightSchema>;
 export const OutlinePointSchema = z.object({ label: Text, text: Text });
 export type OutlinePoint = z.infer<typeof OutlinePointSchema>;
 
+/**
+ * What the report keeps of a grade (026, D-442). The grader's answer format has no upper caps: the
+ * Claude CLI rejects an answer over a schema cap and the model may then end without any structured
+ * answer. Grading keeps the first items up to these limits instead (`capGrade`).
+ */
+export const GRADE_LIMITS = { summary: 600, evidence: 4, strengths: 4, gaps: 4, highlights: 8, outline: 6, nextSteps: 4, storyPoints: 20 } as const;
+
 const GradeQuestionSchema = z.object({
   number: z.number().int().min(1),
   score: Score,
   comment: Text,
-  strengths: z.array(Text).max(4),
-  gaps: z.array(Text).max(4),
-  highlights: z.array(HighlightSchema).max(8),
-  outline: z.array(OutlinePointSchema).min(2).max(6),
+  strengths: z.array(Text).max(GRADE_LIMITS.strengths),
+  gaps: z.array(Text).max(GRADE_LIMITS.gaps),
+  highlights: z.array(HighlightSchema).max(GRADE_LIMITS.highlights),
+  outline: z.array(OutlinePointSchema).min(2).max(GRADE_LIMITS.outline),
+});
+
+/** The grader's answer for one question: minimums only (026). */
+const GradeAnswerQuestionSchema = GradeQuestionSchema.extend({
+  strengths: z.array(Text),
+  gaps: z.array(Text),
+  highlights: z.array(HighlightSchema),
+  outline: z.array(OutlinePointSchema).min(2),
 });
 
 /** A story rehearsal's key point as the grader judges it (019). */
@@ -51,15 +67,15 @@ const GradeQuestionSchema = z.object({
 export const StoryPointGradeSchema = z.object({ number: z.number().int().min(1), landed: z.boolean(), note: z.string() });
 export const STORY_NOTE_MAX = 300;
 
-/** The grader's structured answer (AI output), before the quote checks. */
+/** The grader's structured answer (AI output), before `capGrade` and the quote checks; minimums only (026). */
 export const GradeSchema = z.object({
   signal: HiringSignalSchema,
-  summary: Text.max(600),
-  dimensions: z.array(z.object({ id: z.string(), score: Score, comment: Text, evidence: z.array(Text).max(4) })).min(1),
-  questions: z.array(GradeQuestionSchema).min(1),
-  nextSteps: NextSteps,
+  summary: Text,
+  dimensions: z.array(z.object({ id: z.string(), score: Score, comment: Text, evidence: z.array(Text) })).min(1),
+  questions: z.array(GradeAnswerQuestionSchema).min(1),
+  nextSteps: z.array(Text).min(MIN_NEXT_STEPS),
   /** Only for story rehearsals (019): one entry per numbered key point. */
-  storyPoints: z.array(StoryPointGradeSchema).max(20).optional(),
+  storyPoints: z.array(StoryPointGradeSchema).optional(),
   /** Only for system design rounds (020): a comment per phase and comments on the diagram. No caps here:
    * a few extra items must not fail the whole grade; the report keeps known phases and six comments. */
   phases: z.array(z.object({ id: z.string(), comment: z.string() })).optional(),
@@ -115,6 +131,31 @@ export const ReportStorySchema = z.object({
   points: z.array(z.object({ label: z.enum(REHEARSAL_LABELS), text: z.string(), landed: z.boolean().nullable(), note: z.string().default('') })).default([]),
 });
 export type ReportStory = z.infer<typeof ReportStorySchema>;
+
+/** The small-talk rubric's id (028): never a session's main rubric. */
+export const SMALL_TALK_RUBRIC = 'small-talk';
+export const SMALL_TALK_LIMITS = { summary: 600, tip: 300, comment: 300 } as const;
+
+/** The grader's answer for the small talk (028, AI output): minimums only, like GradeSchema (D-442). */
+export const SmallTalkGradeSchema = z.object({
+  dimensions: z.array(z.object({ id: z.string(), score: Score, comment: z.string() })).min(1),
+  summary: Text,
+  tip: Text,
+});
+export type SmallTalkGrade = z.infer<typeof SmallTalkGradeSchema>;
+
+/** The report's small-talk section (028): a rating, or why it could not be rated. */
+export const ReportSmallTalkSchema = z.union([
+  z.object({
+    rubric: z.object({ id: z.string().min(1), name: Text }),
+    rating: z.number().min(1).max(5),
+    dimensions: z.array(z.object({ id: z.string().min(1), name: Text, score: Score, comment: z.string().max(SMALL_TALK_LIMITS.comment) })).min(1),
+    summary: Text.max(SMALL_TALK_LIMITS.summary),
+    tip: Text.max(SMALL_TALK_LIMITS.tip),
+  }),
+  z.object({ failure: Text }),
+]);
+export type ReportSmallTalk = z.infer<typeof ReportSmallTalkSchema>;
 export type Grade = z.infer<typeof GradeSchema>;
 
 const Named = z.object({ id: z.string().min(1), name: Text });
@@ -149,23 +190,24 @@ const reportFields = {
   quotes: z.object({ repaired: z.number().int().min(0), dropped: z.number().int().min(0) }).default({ repaired: 0, dropped: 0 }),
 };
 
-export const FeedbackReportSchema = z.object({ ...reportFields, nextSteps: NextSteps });
+/** `smallTalk` (API) / `small_talk` (file): the small-talk rating (028); absent without small talk. */
+export const FeedbackReportSchema = z.object({ ...reportFields, nextSteps: NextSteps, smallTalk: ReportSmallTalkSchema.optional() });
 export type FeedbackReport = z.infer<typeof FeedbackReportSchema>;
 export type ReportQuestion = FeedbackReport['questions'][number];
 export type ReportDimension = FeedbackReport['dimensions'][number];
 
 /** `sessions/<id>/feedback.md` front matter (contracts/files.md). Unknown keys are ignored. */
-export const FeedbackFrontMatterSchema = z.object({ ...reportFields, next_steps: NextSteps });
+export const FeedbackFrontMatterSchema = z.object({ ...reportFields, next_steps: NextSteps, small_talk: ReportSmallTalkSchema.optional() });
 export type FeedbackFrontMatter = z.infer<typeof FeedbackFrontMatterSchema>;
 
 export function toFrontMatter(report: FeedbackReport): FeedbackFrontMatter {
-  const { nextSteps, ...rest } = report;
-  return { ...rest, next_steps: nextSteps };
+  const { nextSteps, smallTalk, ...rest } = report;
+  return { ...rest, next_steps: nextSteps, ...(smallTalk ? { small_talk: smallTalk } : {}) };
 }
 
 export function fromFrontMatter(front: FeedbackFrontMatter): FeedbackReport {
-  const { next_steps: nextSteps, ...rest } = front;
-  return { ...rest, nextSteps };
+  const { next_steps: nextSteps, small_talk: smallTalk, ...rest } = front;
+  return { ...rest, nextSteps, ...(smallTalk ? { smallTalk } : {}) };
 }
 
 export const FEEDBACK_STATES = ['none', 'grading', 'ready', 'invalid'] as const;

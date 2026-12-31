@@ -2,7 +2,7 @@ import type { DeliveryMetrics, ReadinessView } from '@interview-prep/shared';
 import { describe, expect, it } from 'vitest';
 import type { SessionFact } from '../history/index.ts';
 import { fact } from '../plan/testing.ts';
-import { deliveryTrend, trendsOf, typeTrends, weakestItems, windowsOf } from './compute.ts';
+import { deliveryTrend, startTrend, trendsOf, typeTrends, weakestItems, windowsOf } from './compute.ts';
 
 const TODAY = '2026-12-30';
 const CATEGORIES = [
@@ -103,9 +103,25 @@ describe('deliveryTrend', () => {
   });
 });
 
+describe('startTrend (026)', () => {
+  it('is null without timed answers', () => {
+    expect(startTrend([fact('a')], [fact('e', { starts: [3] })])).toBeNull();
+  });
+
+  it('averages every timed answer of the window to one decimal and compares with the earlier window', () => {
+    const current = [fact('a', { starts: [2, 4.5] }), fact('b', { starts: [6] })];
+    expect(startTrend(current, [fact('e', { starts: [8, 9] })])).toEqual({ answers: 3, averageSeconds: 4.2, previousAverageSeconds: 8.5, change: 'down' });
+  });
+
+  it('calls a change under one second steady, and has no change without earlier answers', () => {
+    expect(startTrend([fact('a', { starts: [4] })], [fact('e', { starts: [4.5] })])).toMatchObject({ change: 'steady' });
+    expect(startTrend([fact('a', { starts: [4] })], [])).toMatchObject({ previousAverageSeconds: null, change: null });
+  });
+});
+
 describe('trendsOf', () => {
   it('builds the whole view for the day', () => {
     const view = trendsOf({ today: TODAY, facts: [graded('a', TODAY, 3, { dimensions: dims(['x', 'X', 3]), delivery: [voice(60, 150, 3)] })], categories: CATEGORIES, readiness: [] });
-    expect(view).toMatchObject({ today: TODAY, from: '2026-11-30', types: [{ type: 'behavioral', mean: 3 }], weakest: [{ id: 'x' }], delivery: { answers: 1, fillersPerMinute: 3, wpm: 150 } });
+    expect(view).toMatchObject({ today: TODAY, from: '2026-11-30', types: [{ type: 'behavioral', mean: 3 }], weakest: [{ id: 'x' }], delivery: { answers: 1, fillersPerMinute: 3, wpm: 150 }, start: null });
   });
 });

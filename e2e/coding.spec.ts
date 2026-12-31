@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
+import { answerByTyping } from './support/live.ts';
 
 // A coding round (021) against the fake interviewer, coach and grader in e2e/fixtures/ai-script.yaml.
 // The code runs for real in the local runner (Python), so Run and Submit show real results. No AI
@@ -63,6 +64,7 @@ test('write code, run the examples, take a hint, submit, end, read the coding re
   await expect(tests.getByText('Submit: 2 of 2 visible tests passed · hidden tests: 7 of 7 passed')).toBeVisible({ timeout: 15_000 });
   expect(await seriousViolations(page)).toEqual([]);
 
+  await answerByTyping(page);
   await page.getByRole('textbox', { name: 'Your answer' }).fill('It is one pass with a map from amount to index.');
   await page.getByRole('button', { name: 'Send answer' }).click();
   await expect(interviewer).toContainText('I see your submit: Python: 2 of 2 visible tests passed');

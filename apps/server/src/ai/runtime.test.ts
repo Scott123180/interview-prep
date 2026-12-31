@@ -129,6 +129,24 @@ describe('saveJob', () => {
   });
 });
 
+describe('restoreDefaults (025)', () => {
+  it('puts every job back to its default and returns the new view', async () => {
+    const ai = await runtime();
+    await ai.saveJob('grader', { provider: 'claude', model: 'claude-sonnet-5-5', effort: 'low' });
+    const view = await ai.restoreDefaults();
+    expect(view.jobs.map((j) => j.setting)).toEqual(view.jobs.map((j) => j.defaultSetting));
+    expect(view.jobs[2]!.setting).toEqual(DEFAULT_JOB_SETTINGS.grader);
+  });
+
+  it('refuses a personal file that is not valid YAML', async () => {
+    const dir = await tempDir();
+    const personalFile = join(dir, 'ai.yaml');
+    await writeFile(personalFile, 'jobs: [\n');
+    const ai = await createAiRuntime({ env: { AI_PROVIDER: 'fake' }, personalFile });
+    await expect(ai.restoreDefaults()).rejects.toBeInstanceOf(AiSettingsError);
+  });
+});
+
 describe('test', () => {
   it('sends the connection check with the test prompt and reports how long it took', async () => {
     const ai = await runtime();

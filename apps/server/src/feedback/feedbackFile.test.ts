@@ -43,6 +43,17 @@ describe('feedback.md', () => {
     expect(body).toContain('AI-inferred with the Behavioral (engineering managers) rubric by claude-opus-5-5 (claude, high effort)');
   });
 
+  it('adds a readable small-talk section, rated or failed, and reads it back (028)', () => {
+    const rated = { ...report(), smallTalk: { rubric: { id: 'small-talk', name: 'Small talk' }, rating: 4.5, dimensions: [{ id: 'warmth', name: 'Warmth and rapport', score: 4, comment: 'Friendly.' }], summary: 'Warm and brief.', tip: 'Ask something back.' } };
+    const text = renderFeedbackFile(rated, 'Behavioral');
+
+    expect(readFeedbackText(text, FILE)).toEqual({ ok: true, report: rated });
+    expect(text).toContain('## Small talk (4.5/5)\n\nWarm and brief.');
+    expect(text).toContain('- Warmth and rapport: 4/5. Friendly.');
+    expect(text).toContain('**Tip:** Ask something back.');
+    expect(renderFeedbackFile({ ...report(), smallTalk: { failure: 'Timed out.' } }, 'Behavioral')).toContain('## Small talk\n\nCould not be rated: Timed out.');
+  });
+
   it('names the file and the dotted field of an invalid value', () => {
     const text = renderFeedbackFile(report(), 'Behavioral').replace('signal: lean-hire', 'signal: maybe');
 

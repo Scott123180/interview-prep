@@ -38,6 +38,8 @@ describe('toEntry', () => {
       role: null,
       round: null,
       loop: null,
+      planWeek: null,
+      planItems: [],
     });
   });
 

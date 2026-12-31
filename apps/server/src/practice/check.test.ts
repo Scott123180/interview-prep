@@ -57,4 +57,12 @@ describe('practice.check', () => {
       expect(error.message).toMatch(message);
     }
   });
+
+  it('accepts notes after each answer and live coach hints for a conversation interview only (029)', async () => {
+    const { practice } = await service();
+    await expect(practice.check({ ...setup, feedback: 'after-each' })).resolves.toBeUndefined();
+    await expect(practice.check({ ...setup, feedback: 'hints' })).resolves.toBeUndefined();
+    const error = await refusal(practice.check({ ...setup, type: 'coding', feedback: 'hints' }));
+    expect(error.fields?.[0]?.field).toBe('feedback');
+  });
 });

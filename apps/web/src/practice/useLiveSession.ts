@@ -31,7 +31,7 @@ export function useLiveSession(id: string) {
     setState((s) => ({ ...s, view: event.session, viewAt: Date.now(), streaming: null, sentAnswer: '' }));
   }, []);
 
-  const runTurn = useCallback(async (answer?: string, recording?: string): Promise<boolean> => {
+  const runTurn = useCallback(async (answer?: string, recording?: string, startMs?: number): Promise<boolean> => {
     if (turning.current) return false;
     turning.current = true;
     setState((s) => ({ ...s, streaming: '', sentAnswer: answer ?? '', error: '' }));
@@ -39,7 +39,7 @@ export function useLiveSession(id: string) {
     const result = await streamTurn(id, answer, (event) => {
       if (event.type !== 'text') ended = true;
       onEvent(event);
-    }, recording);
+    }, recording, startMs);
     turning.current = false;
     if (result.ok && ended) return true;
     // A refused request, or a stream that closed without done or failure: stop showing a reply, re-read.
@@ -84,7 +84,7 @@ export function useLiveSession(id: string) {
 
   return {
     state,
-    send: (answer: string, recording?: string) => runTurn(answer, recording),
+    send: (answer: string, recording?: string, startMs?: number) => runTurn(answer, recording, startMs),
     retry: () => runTurn(),
     pause: () => act(pauseSession),
     resume: () => act(resumeSession),

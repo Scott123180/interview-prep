@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { AudioOutputContext } from '../speech/index.ts';
-import { noVoiceView, ttsView } from '../speech/fixtures.ts';
+import { downloadingView, ttsView } from '../speech/fixtures.ts';
 import { fakeOutput } from '../speech/testing.tsx';
 import { stubFetch } from '../test/fakeApi.tsx';
 import { VoicesSection } from './VoicesSection.tsx';
@@ -43,15 +43,46 @@ describe('Settings › Voices', () => {
     expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument();
   });
 
-  it('offers a voice download only on press and shows its progress', async () => {
-    const downloading = noVoiceView();
-    downloading.status = { ...downloading.status, state: 'downloading', message: 'Downloading en_US-lessac-medium… 0 of 63 MB', download: { voice: 'en_US-lessac-medium', receivedMb: 0, totalMb: 63 } };
-    const { calls, user } = setup(noVoiceView(), { 'POST /api/settings/tts/download': () => ({ body: downloading }) });
-    expect(await screen.findByRole('combobox', { name: 'Voice to download' })).toHaveDisplayValue('Lessac (US English, medium) · about 63 MB');
-    expect(calls.some((c) => c.url.endsWith('/download'))).toBe(false);
-    await user.click(screen.getByRole('button', { name: 'Download voice (about 63 MB)' }));
-    expect(calls.find((c) => c.url.endsWith('/download'))?.body).toEqual({ voice: 'en_US-lessac-medium' });
-    expect(await within(region()).findAllByText('Downloading en_US-lessac-medium… 0 of 63 MB')).not.toHaveLength(0);
+  it('has no separate download step: each role list offers the voices to download (025)', async () => {
+    setup(ttsView());
+    const list = await screen.findByRole('combobox', { name: 'Interviewer voice' });
+    expect(screen.queryByRole('combobox', { name: 'Voice to download' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Download voice/ })).toBeNull();
+    expect(within(list).getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Automatic (Lessac · en_US · medium)', 'Amy · en_US · medium', 'Lessac · en_US · medium', 'Ryan (US English, medium) · download, about 63 MB',
+    ]);
+  });
+
+  it('picking a voice that is not installed downloads it and shows the progress at that list (025)', async () => {
+    const { calls, user } = setup(ttsView(), { 'PUT /api/settings/tts': () => ({ body: downloadingView(['interviewer']) }) });
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Interviewer voice' }), 'en_US-ryan-medium');
+    expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ interviewerVoice: 'en_US-ryan-medium' });
+    expect(await within(region()).findByText('Downloading Ryan (US English, medium)… it becomes the interviewer voice when it arrives.')).toBeInTheDocument();
+    const list = screen.getByRole('combobox', { name: 'Interviewer voice' });
+    expect(list).toHaveValue('en_US-ryan-medium');
+    const bar = screen.getByRole('progressbar', { name: 'Interviewer voice download' });
+    expect(bar).toHaveAttribute('value', '20');
+    expect(within(list.closest('.field') as HTMLElement).getByText('Downloading Ryan (US English, medium)… 20 of 63 MB')).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar', { name: 'Coach voice download' })).toBeNull();
+  });
+
+  it('keeps other voices to download disabled while one downloads (025)', async () => {
+    const lessacOnly = [{ id: 'en_US-lessac-medium', language: 'en_US', label: 'Lessac · en_US · medium', english: true }];
+    const base = downloadingView(['interviewer']);
+    setup(ttsView(base.status, { voices: lessacOnly, offered: base.offered.map((o) => ({ ...o, installed: o.id === 'en_US-lessac-medium' })) }));
+    const coach = await screen.findByRole('combobox', { name: 'Coach voice' });
+    expect(within(coach).getByRole('option', { name: /^Ryan/ })).toBeEnabled();
+    expect(within(coach).getByRole('option', { name: /^Amy/ })).toBeDisabled();
+  });
+
+  it('says the voice was saved once its download arrives (025)', async () => {
+    let current = downloadingView(['coach'], 60);
+    const { output } = setup(current);
+    void output;
+    expect(await screen.findByRole('progressbar', { name: 'Coach voice download' })).toBeInTheDocument();
+    current = ttsView({}, { settings: { ...ttsView().settings, coachVoice: 'en_US-ryan-medium' }, voices: [...ttsView().voices, { id: 'en_US-ryan-medium', language: 'en_US', label: 'Ryan · en_US · medium', english: true }] });
+    stubFetch((call) => (call.method === 'GET' ? { body: current } : undefined));
+    expect(await within(region()).findByText('Saved: coach voice Ryan · en_US · medium.', {}, { timeout: 3000 })).toBeInTheDocument();
   });
 
   it('saves a role voice and the speed as patches', async () => {
@@ -69,16 +100,35 @@ describe('Settings › Voices', () => {
     await waitFor(() => expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ speed: 1.1 }));
   });
 
-  it('tests a role voice by speaking a sample', async () => {
+  it('tests a role voice by speaking a sample, saying what the test does and which voice plays (025)', async () => {
     const { calls, output, user } = setup(ttsView());
-    await user.click(await screen.findByRole('button', { name: 'Test coach voice' }));
+    const button = await screen.findByRole('button', { name: 'Test coach voice' });
+    expect(button).toHaveAccessibleDescription('Plays a sample sentence in that voice at the chosen speed.');
+    await user.click(button);
     await waitFor(() => expect(output.log.plays).toBe(1));
     expect(calls.find((c) => c.url === '/api/tts/speak')?.body).toMatchObject({ role: 'coach' });
+    expect(within(region()).getByRole('status')).toHaveTextContent('Playing a sample in Amy · en_US · medium.');
+  });
+
+  it('shows no Restart while voices are fine, and a named restart when they failed (025)', async () => {
+    setup(ttsView({ state: 'failed', message: 'The voice engine stopped.' }));
+    expect(await screen.findByRole('button', { name: 'Restart voices' })).toHaveAccessibleDescription(/Stops the local voice engine/);
+  });
+
+  it('restores the voice defaults after a confirmation (025)', async () => {
+    const changed = ttsView({}, { settings: { ...ttsView().settings, coachVoice: 'en_US-lessac-medium', speed: 1.2 } });
+    const { calls, user } = setup(changed, { 'POST /api/settings/tts/restore-defaults': () => ({ body: ttsView() }) });
+    await user.click(await screen.findByRole('button', { name: 'Restore defaults' }));
+    const confirm = screen.getByRole('group', { name: 'Restore defaults?' });
+    expect(within(confirm).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Coach voice: Lessac · en_US · medium → Automatic', 'Speech speed: 1.2× → 1.0×']);
+    await user.click(within(confirm).getByRole('button', { name: 'Restore defaults' }));
+    expect(await within(region()).findByText('Defaults restored: Coach voice, Speech speed.')).toBeInTheDocument();
+    expect(calls.some((c) => c.method === 'POST' && c.url === '/api/settings/tts/restore-defaults')).toBe(true);
   });
 
   it('shows a role whose chosen voice is gone', async () => {
-    setup(ttsView({ available: false, roles: { interviewer: { voice: null, problem: "The interviewer voice en_US-ryan-medium isn't installed. Pick another in Settings › Voices." }, coach: { voice: 'en_US-amy-medium', problem: null } } }, { settings: { ...ttsView().settings, interviewerVoice: 'en_US-ryan-medium' } }));
-    expect(await screen.findByText(/The interviewer voice en_US-ryan-medium isn't installed/)).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Interviewer voice' })).toHaveDisplayValue('en_US-ryan-medium (not installed)');
+    setup(ttsView({ available: false, roles: { interviewer: { voice: null, problem: "The interviewer voice en_GB-alan-low isn't installed. Pick another in Settings › Voices." }, coach: { voice: 'en_US-amy-medium', problem: null } } }, { settings: { ...ttsView().settings, interviewerVoice: 'en_GB-alan-low' } }));
+    expect(await screen.findByText(/The interviewer voice en_GB-alan-low isn't installed/)).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Interviewer voice' })).toHaveDisplayValue('en_GB-alan-low (not installed)');
   });
 });

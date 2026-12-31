@@ -3,7 +3,14 @@ import { Fragment } from 'react';
 import { Link } from 'react-router';
 import { AnswerAudio } from '../speech/index.ts';
 
-const WHO: Record<string, string> = { question: 'Interviewer:', 'follow-up': 'Interviewer (follow-up):', closing: 'Interviewer:', answer: 'You:' };
+const WHO: Record<TranscriptEntry['kind'], string> = { question: 'Interviewer:', 'follow-up': 'Interviewer (follow-up):', closing: 'Interviewer:', answer: 'You:', 'small-talk': 'Interviewer:' };
+
+/** A section's id and title: the small talk (028), a question, or the closing. */
+function sectionOf(n: number | null, title: string | undefined): { id: string; title: string } {
+  if (n === null) return { id: 'closing', title: 'Closing' };
+  if (n === 0) return { id: 'small-talk', title: 'Small talk' };
+  return { id: `q-${n}`, title: `Q${n} · ${title ?? `Question ${n}`}` };
+}
 
 /** Transcript entries; `recordings` (entry index → file) adds the kept audio under an answer (017). */
 export function Entries({ entries, sessionId, recordings }: { entries: readonly TranscriptEntry[]; sessionId?: string; recordings?: ReadonlyMap<number, string> }) {
@@ -40,13 +47,13 @@ export function TranscriptSections({ session, report, missing }: SectionsProps) 
   if (numbers.length === 0) return <p className="hint">Nothing was said in this session.</p>;
   return numbers.map((n) => {
     const entries = session.transcript.filter((e) => e.question === n);
-    const question = n === null ? undefined : session.questions[n - 1];
-    const id = n === null ? 'closing' : `q-${n}`;
+    const question = n === null || n === 0 ? undefined : session.questions[n - 1];
+    const { id, title } = sectionOf(n, question?.title);
     const score = report?.questions.find((q) => q.number === n)?.score;
     return (
       <section key={id} className="card transcript-section" aria-labelledby={`transcript-${id}`}>
         <div className="transcript-head">
-          <h3 id={`transcript-${id}`}>{n === null ? 'Closing' : `Q${n} · ${question?.title ?? `Question ${n}`}`}</h3>
+          <h3 id={`transcript-${id}`}>{title}</h3>
           {score !== undefined && <span className="tag">{`${score}/5`}</span>}
           {question && !missing.includes(question.id) && <Link to={`/question-bank/questions/${encodeURIComponent(question.id)}#attempts`}>All attempts</Link>}
         </div>

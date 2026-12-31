@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { EntityIdSchema, LevelIdSchema } from './content.ts';
-import { DeliveryEntrySchema } from './delivery.ts';
+import { DeliveryEntrySchema, TimeToStartEntrySchema } from './delivery.ts';
 import { CodingFrontMatterSchema } from './coding.ts';
 import { DesignFrontMatterSchema } from './design.ts';
+import { AnswerNoteFileSchema, CoachHintFileSchema } from './liveFeedback.ts';
 import {
   AiUsedSchema,
   AnswerBySchema,
@@ -52,16 +53,24 @@ export const SessionFrontMatterSchema = z.object({
   /** The interviewer's turns were spoken (017). */
   interviewer_voice: z.boolean().optional(),
   delivery: z.array(DeliveryEntrySchema).default([]),
+  /** Time to start answering, per answer (026). */
+  time_to_start: z.array(TimeToStartEntrySchema).default([]),
   /** The phase timeline and diagram text of a system design session (020). */
   design: DesignFrontMatterSchema.optional(),
   /** The language, phases, hints, nudges and runs of a coding session (021). */
   coding: CodingFrontMatterSchema.optional(),
   /** The full loop this session is a round of (023). */
   loop: LoopLinkSchema.optional(),
+  /** The session opened with small talk (028). */
+  small_talk: z.boolean().optional(),
+  /** Notes after each answer and coach hints (029); written only when non-empty. */
+  answer_notes: z.array(AnswerNoteFileSchema).default([]),
+  coach_hints: z.array(CoachHintFileSchema).default([]),
 });
 export type SessionFrontMatter = z.infer<typeof SessionFrontMatterSchema>;
 
 const CLOSING = '## Closing';
+const SMALL_TALK = '## Small talk';
 const SECTION = /^## Question (\d+) · (.*)$/;
 const LABEL = /^\*\*(Interviewer|Interviewer \(follow-up\)|You):\*\*(?: (.*))?$/;
 
@@ -80,7 +89,7 @@ export function renderTranscript(typeName: string, entries: readonly TranscriptE
   for (const entry of entries) {
     if (entry.question !== section) {
       section = entry.question;
-      blocks.push(section === null ? CLOSING : `## Question ${section} · ${titles[section - 1] ?? `Question ${section}`}`);
+      blocks.push(section === null ? CLOSING : section === 0 ? SMALL_TALK : `## Question ${section} · ${titles[section - 1] ?? `Question ${section}`}`);
     }
     blocks.push(`${label(entry)} ${entry.text.split('\n').map(escapeLine).join('\n')}`);
   }
@@ -117,11 +126,17 @@ function startEntry(state: ParseState, who: string, first: string, line: number)
   if (state.section === undefined) throw new TranscriptError(line, 'A message must be inside a "## Question N · title" or "## Closing" section.');
   const closing = state.section === null;
   if (closing && who !== 'Interviewer') throw new TranscriptError(line, 'The closing section holds only the interviewer\'s closing words.');
-  const kind = who === 'You' ? 'answer' : who === 'Interviewer' ? (closing ? 'closing' : 'question') : 'follow-up';
+  if (state.section === 0 && who === 'Interviewer (follow-up)') throw new TranscriptError(line, 'The small talk section holds only **Interviewer:** and **You:** lines.');
+  const kind = who === 'You' ? 'answer' : who === 'Interviewer' ? (closing ? 'closing' : state.section === 0 ? 'small-talk' : 'question') : 'follow-up';
   state.open = { entry: { speaker: who === 'You' ? 'you' : 'interviewer', kind, question: state.section }, lines: [unescapeLine(first)], line };
 }
 
 function startSection(state: ParseState, text: string, line: number): void {
+  if (text === SMALL_TALK) {
+    if (state.section !== undefined) throw new TranscriptError(line, '"## Small talk" may only be the first section.');
+    state.section = 0;
+    return;
+  }
   if (text === CLOSING) {
     state.section = null;
     return;

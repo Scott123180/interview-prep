@@ -1,5 +1,7 @@
 # UI: History (008)
 
+> Extended by 030: coach conversation rows, plan-week headings, the "Plan ✓" tag, "Coach chats" in Type and a Plan filter. See `specs/030-history-polish/contracts/ui.md`.
+
 ## /history (wireframe `history`) — inside the app layout
 
 - `h1` "History"; tabs (`Tabs`, label "History views"): "Sessions" (selected) and "Trends".

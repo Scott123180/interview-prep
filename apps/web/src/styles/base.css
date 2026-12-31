@@ -867,26 +867,28 @@ details > summary {
   }
 }
 
-/* Settings › AI, per job (feature 005). The table scrolls inside its wrapper at 360 px. */
+/* Settings › AI, per job (feature 005). 025: the table always equals its box (fixed layout,
+   selects fill their cells), and below 48rem each job stacks into a labeled block (D-436). */
 .ai-cli-lines {
   display: grid;
   gap: var(--space-1);
 }
 
 .ai-table-wrap {
-  /* Keeps the visually hidden caption and header inside the scrolling box. */
+  /* Keeps the visually hidden caption and header inside the box; the box width decides the layout. */
   position: relative;
+  container: ai-table / inline-size;
 }
 
 .ai-table {
   width: 100%;
-  min-width: 44rem;
+  table-layout: fixed;
   border-collapse: collapse;
 }
 
 .ai-table th,
 .ai-table td {
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-2);
   border-bottom: 1px solid var(--color-border);
   text-align: left;
   vertical-align: middle;
@@ -898,8 +900,17 @@ details > summary {
   font-weight: var(--weight-medium);
 }
 
+/* Column shares: Job, Provider, Model, Effort, Status, Test. */
+.ai-table thead th:nth-child(1) { width: 14%; }
+.ai-table thead th:nth-child(2) { width: 14%; }
+.ai-table thead th:nth-child(3) { width: 17%; }
+.ai-table thead th:nth-child(4) { width: 17%; }
+.ai-table thead th:nth-child(5) { width: 22%; }
+.ai-table thead th:nth-child(6) { width: 16%; }
+
 .ai-table tbody th {
   font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
 }
 
 .ai-table tbody tr:last-child th,
@@ -908,13 +919,82 @@ details > summary {
 }
 
 .ai-table .select {
-  width: auto;
-  min-width: 8rem;
+  width: 100%;
+  min-width: 0;
+  padding-inline: var(--space-2);
+}
+
+.ai-table .button {
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.ai-cell-hint {
+  display: block;
+  margin-top: var(--space-1);
+}
+
+@container ai-table (max-width: 47.99rem) {
+  .ai-table,
+  .ai-table tbody,
+  .ai-table tr,
+  .ai-table th,
+  .ai-table td {
+    display: block;
+  }
+
+  .ai-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .ai-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .ai-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .ai-table tbody th,
+  .ai-table tbody td {
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .ai-table tbody th,
+  .ai-local-row td[colspan] {
+    grid-column: 1 / -1;
+  }
+
+  .ai-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+  }
+
+  .ai-table td[data-label='Test']::before,
+  .ai-empty-cell {
+    display: none;
+  }
+
+  .ai-table td[data-label='Test'] {
+    align-self: end;
+  }
 }
 
 .ai-status {
   font-size: var(--text-sm);
-  max-width: 18rem;
   overflow-wrap: anywhere;
 }
 
@@ -1299,6 +1379,43 @@ details > summary {
   gap: var(--space-3) var(--space-4);
 }
 
+/* Settings polish (025): download progress, Restore defaults confirmation, engine actions. */
+.download-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.download-progress progress {
+  flex: 1 1 10rem;
+  max-width: 24rem;
+  height: 0.75rem;
+  accent-color: var(--color-accent);
+}
+
+.restore-confirm {
+  flex-basis: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+}
+
+.restore-title {
+  margin: 0 0 var(--space-2);
+  font-weight: var(--weight-medium);
+}
+
+.restore-confirm .plain-list {
+  margin-bottom: var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+.engine-actions .hint {
+  margin-top: var(--space-1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mic-meter span {
     transition: none;
@@ -1545,6 +1662,18 @@ details > summary {
   background: var(--color-accent-soft);
   color: var(--color-accent-soft-text);
   font-weight: var(--weight-medium);
+}
+
+/* A session that counted for the plan, or a coach chat that changed it (030). */
+.tag-plan {
+  background: var(--color-success-soft);
+  color: var(--color-text);
+}
+
+.history-plan-changes {
+  margin: 0;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
 }
 
 .history-snippet {
@@ -3095,6 +3224,12 @@ details > summary {
   gap: var(--space-4);
 }
 
+.trend-delivery {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
 .trend-cards,
 .trend-tiles {
   display: grid;
@@ -3103,7 +3238,8 @@ details > summary {
 }
 
 .trend-tiles {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* Three delivery tiles and Time to start (026): as many columns as fit, never one lone wide tile row. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
 }
 
 .trend-list {
@@ -3293,4 +3429,36 @@ details > summary {
   .offer-cards {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Coach composer (027): Message by, then one input. */
+.coach-input {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* Live feedback and coach hints (029): the Coach and Answer notes panels in the live side column. */
+.coach-panel,
+.answer-notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.coach-panel h2,
+.answer-notes h2 {
+  margin: 0;
+}
+
+.coach-panel .button {
+  align-self: flex-start;
+  max-width: 100%;
+}
+
+.coach-panel .hint-list,
+.answer-notes .hint-list {
+  overflow-wrap: anywhere;
 }

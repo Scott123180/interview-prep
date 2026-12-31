@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stubFetch } from '../test/fakeApi.tsx';
+import { sessionTranscriber } from './api.ts';
 import { RecorderContext } from './recorder.ts';
 import { fakeRecorder, recordingView } from './testing.tsx';
 import { VoicePanel, type VoicePanelProps } from './VoicePanel.tsx';
@@ -15,7 +16,7 @@ function setup(props: Partial<VoicePanelProps> = {}, mic = fakeRecorder(), reply
   const calls = stubFetch((call) => (call.url.endsWith('/recordings') ? reply() : undefined));
   const onSend = vi.fn(async () => true);
   const onReview = vi.fn();
-  const all: VoicePanelProps = { sessionId: 's-1', mode: 'push-to-talk', turnKey: 1, blocked: undefined, unavailable: undefined, fillers: ['um', 'you know'], onSend, onReview, onRestart: vi.fn(), ...props };
+  const all: VoicePanelProps = { transcribe: sessionTranscriber('s-1'), mode: 'push-to-talk', turnKey: 1, blocked: undefined, unavailable: undefined, fillers: ['um', 'you know'], onSend, onReview, onRestart: vi.fn(), ...props };
   const ui = (p: VoicePanelProps): ReactNode => (
     <MemoryRouter>
       <RecorderContext.Provider value={mic.recorder}>
@@ -118,11 +119,17 @@ describe('push to talk', () => {
     await waitFor(() => expect(status()).toBe('Nothing was heard. Try again.'));
   });
 
-  it('says the microphone is blocked and keeps typing available', async () => {
+  it('says the microphone is blocked and points to the Typing choice (026, D-420)', async () => {
     const { MicError } = await import('./recorder.ts');
-    setup({}, fakeRecorder({ refuse: new MicError('blocked', "Microphone blocked. Allow it in the browser's site settings, or type your answer.") }));
+    setup({}, fakeRecorder({ refuse: new MicError('blocked', "Microphone blocked. Allow it in the browser's site settings.") }));
     await userEvent.click(mic());
-    await waitFor(() => expect(status()).toBe("Microphone blocked. Allow it in the browser's site settings, or type your answer."));
+    await waitFor(() => expect(status()).toBe("Microphone blocked. Allow it in the browser's site settings. Or choose Typing under Answer by."));
+  });
+
+  it('points to the Typing choice when the microphone fails for another reason', async () => {
+    setup({}, fakeRecorder({ refuse: new Error('boom') }));
+    await userEvent.click(mic());
+    await waitFor(() => expect(status()).toBe('The microphone could not start. Or choose Typing under Answer by.'));
   });
 
   it('shows a speech failure with Try again and Restart', async () => {
@@ -241,5 +248,71 @@ describe('with the interviewer voice (017)', () => {
     await waitFor(() => expect(onRecording).toHaveBeenLastCalledWith(true));
     await user.click(await screen.findByRole('button', { name: 'Stop recording' }));
     await waitFor(() => expect(onRecording).toHaveBeenLastCalledWith(false));
+  });
+});
+
+describe('time to start (026, D-444)', () => {
+  const words = [{ start: 1.5, end: 1.9, word: 'The' }, { start: 2, end: 2.4, word: 'launch' }];
+
+  it('reports the push-to-talk press', async () => {
+    const onAnswerStart = vi.fn();
+    vi.spyOn(Date, 'now').mockReturnValue(5_000);
+    const { user } = setup({ onAnswerStart });
+    await user.click(mic());
+    expect(onAnswerStart).toHaveBeenCalledWith(5_000);
+    vi.restoreAllMocks();
+  });
+
+  it('reports the first heard word in hands free: the listening start plus its offset', async () => {
+    const onAnswerStart = vi.fn();
+    vi.spyOn(Date, 'now').mockReturnValue(10_000);
+    const reply = () => ({ body: recordingView('The launch.', { transcript: { text: 'The launch.', durationSec: 3, segments: [], words, model: 'fake', device: 'fake', elapsedMs: 4 } }) });
+    setup({ mode: 'hands-free', onAnswerStart }, fakeRecorder(), reply);
+    await userEvent.click(await screen.findByRole('button', { name: 'Stop recording' }));
+    await waitFor(() => expect(onAnswerStart).toHaveBeenCalledWith(11_500));
+    expect(onAnswerStart).toHaveBeenCalledTimes(1);
+    vi.restoreAllMocks();
+  });
+
+  it('reports nothing in hands free when nothing was heard', async () => {
+    const onAnswerStart = vi.fn();
+    setup({ mode: 'hands-free', onAnswerStart }, fakeRecorder(), () => ({ body: recordingView('') }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Stop recording' }));
+    await waitFor(() => expect(status()).toBe('Nothing was heard. Try again.'));
+    expect(onAnswerStart).not.toHaveBeenCalled();
+  });
+});
+
+describe('outside a session (027)', () => {
+  const take = { transcript: recordingView('Plan my week.').transcript };
+
+  it('uses the given transcriber and sends without a recording id', async () => {
+    const transcribe = vi.fn(async () => ({ ok: true as const, data: take }));
+    const { onSend, user, calls } = setup({ transcribe });
+    await user.click(mic());
+    await user.click(await screen.findByRole('button', { name: 'Stop recording' }));
+    expect(await screen.findByRole('textbox', { name: 'Transcript' })).toHaveValue('Plan my week.');
+    expect(transcribe).toHaveBeenCalledWith(expect.any(Blob), 'audio/webm');
+    expect(calls.some((c) => c.url.endsWith('/recordings'))).toBe(false);
+    await user.click(screen.getByRole('button', { name: 'Send answer' }));
+    expect(onSend).toHaveBeenCalledWith('Plan my week.', undefined);
+  });
+
+  it('takes the caller\'s wording for the region, mic, idle text, Send and the Typing hint', async () => {
+    const transcribe = vi.fn(async () => ({ ok: true as const, data: take }));
+    const copy = { region: 'Talk to the coach', start: 'Talk to the coach', send: 'Send', pushIdle: 'Hold the mic or Space to talk.', orType: 'Or choose Typing under Message by.' };
+    const { user } = setup({ transcribe, copy });
+    expect(screen.getByRole('region', { name: 'Talk to the coach' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Talk to the coach' }).querySelector('#voice-status')!.textContent).toBe('Hold the mic or Space to talk.');
+    await user.click(screen.getByRole('button', { name: 'Talk to the coach' }));
+    await user.click(await screen.findByRole('button', { name: 'Stop recording' }));
+    expect(await screen.findByRole('button', { name: 'Send' })).toBeEnabled();
+  });
+
+  it('names the caller\'s Typing hint when the microphone is refused', async () => {
+    const copy = { orType: 'Or choose Typing under Message by.' };
+    setup({ copy }, fakeRecorder({ refuse: new Error('boom') }));
+    await userEvent.click(mic());
+    await waitFor(() => expect(status()).toBe('The microphone could not start. Or choose Typing under Message by.'));
   });
 });

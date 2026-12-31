@@ -148,6 +148,8 @@ export const PersonaFrontMatterSchema = z.object({
   source: z.enum(['research']).optional(),
   role: EntityIdSchema.optional(),
   sources: z.array(WebUrlSchema).optional(),
+  /** How this interviewer makes small talk (028): one line. */
+  small_talk: Text.optional(),
 });
 export type PersonaFrontMatter = z.infer<typeof PersonaFrontMatterSchema>;
 

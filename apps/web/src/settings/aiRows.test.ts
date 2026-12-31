@@ -1,6 +1,6 @@
 import { type AiSettingsView, CLAUDE_MODELS, DEFAULT_JOB_SETTINGS, type ProviderStatus } from '@interview-prep/shared';
 import { describe, expect, it } from 'vitest';
-import { describeSetting, effortOptions, modelOptions, nearestEffort, providerOptions, switchModel, switchProvider } from './aiRows.ts';
+import { describeSetting, effortOptions, modelOptions, nearestEffort, providerHint, providerOptions, switchModel, switchProvider } from './aiRows.ts';
 
 const status = (provider: ProviderStatus['provider'], models: ProviderStatus['models']): ProviderStatus => ({
   provider, installed: true, version: '1', signedIn: true, problem: null, message: 'ok', models, checkedAt: 'now',
@@ -30,15 +30,22 @@ describe('providerOptions', () => {
     ]);
   });
 
-  it('disables Gemini for research with the reason', () => {
-    expect(providerOptions('research', DEFAULT_JOB_SETTINGS.research, view())[1]).toEqual({
-      value: 'antigravity', label: 'Gemini (agy): Claude only for research', disabled: true,
-    });
+  it('disables Gemini for research with a short label, so the list stays narrow (025)', () => {
+    expect(providerOptions('research', DEFAULT_JOB_SETTINGS.research, view())[1]).toEqual({ value: 'antigravity', label: 'Gemini (agy)', disabled: true });
   });
 
   it('disables Gemini when the Antigravity CLI lists no models, unless the job already uses it', () => {
-    expect(providerOptions('grader', DEFAULT_JOB_SETTINGS.grader, view(null))[1]).toMatchObject({ disabled: true, label: expect.stringContaining('not available') });
+    expect(providerOptions('grader', DEFAULT_JOB_SETTINGS.grader, view(null))[1]).toEqual({ value: 'antigravity', label: 'Gemini (agy)', disabled: true });
     expect(providerOptions('grader', { provider: 'antigravity', model: 'gemini-helium', effort: 'low' }, view(null))[1]?.disabled).toBeUndefined();
+  });
+});
+
+describe('providerHint (025)', () => {
+  it('gives the reason a provider cannot be picked, shown beside the list', () => {
+    expect(providerHint('research', DEFAULT_JOB_SETTINGS.research, view())).toBe('Research runs on Claude only.');
+    expect(providerHint('grader', DEFAULT_JOB_SETTINGS.grader, view(null))).toBe('Antigravity CLI not available.');
+    expect(providerHint('grader', DEFAULT_JOB_SETTINGS.grader, view())).toBeUndefined();
+    expect(providerHint('grader', { provider: 'antigravity', model: 'gemini-helium', effort: 'low' }, view(null))).toBeUndefined();
   });
 });
 

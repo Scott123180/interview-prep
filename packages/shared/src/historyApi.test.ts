@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AttemptListSchema, HistoryListSchema, HistoryQuerySchema, SessionDeletedSchema } from './historyApi.ts';
+import { AttemptListSchema, COACH_CHATS_TYPE, CoachChatEntrySchema, HISTORY_QUERY_KEYS, HistoryEntrySchema, HistoryListSchema, HistoryQuerySchema, SessionDeletedSchema } from './historyApi.ts';
 
 const named = (id: string) => ({ id, name: id.toUpperCase() });
 
@@ -48,12 +48,12 @@ describe('HistoryQuerySchema', () => {
 describe('response schemas', () => {
   it('accepts a history list', () => {
     const list = { sessions: [entry], total: 4, options: { types: [named('behavioral')], subcategories: [{ ...named('ownership'), type: 'behavioral' }], personas: [named('bar-raiser')], roles: [named('northwind')] }, issues: [{ file: '/x/session.md', field: 'level', message: 'bad' }], library: true };
-    expect(HistoryListSchema.parse(list)).toEqual(list);
+    expect(HistoryListSchema.parse(list)).toEqual({ ...list, sessions: [{ ...entry, planWeek: null, planItems: [] }], chats: [], chatTotal: 0, plan: null });
   });
 
   it('accepts an entry without an end, a report or a match', () => {
     const open = { ...entry, role: null, round: null, loop: null, endedAt: null, status: 'interrupted', durationMs: null, report: { state: 'none', signal: null }, match: null };
-    expect(HistoryListSchema.parse({ sessions: [open], total: 1, options: { types: [], subcategories: [], personas: [], roles: [] }, issues: [], library: true }).sessions[0]).toEqual(open);
+    expect(HistoryListSchema.parse({ sessions: [open], total: 1, options: { types: [], subcategories: [], personas: [], roles: [] }, issues: [], library: true }).sessions[0]).toEqual({ ...open, planWeek: null, planItems: [] });
   });
 
   it('rejects an unknown report state', () => {
@@ -88,5 +88,38 @@ describe('role filter (011)', () => {
   it('reads the role from the query and keeps it in the query keys', () => {
     expect(HistoryQuerySchema.parse({ role: 'northwind' }).role).toBe('northwind');
     expect(HistoryQuerySchema.parse({ role: '' }).role).toBeUndefined();
+  });
+});
+
+describe('coach chats and plan weeks (030)', () => {
+  const chat = { id: '2026-12-22-check-in-next-week', title: 'Next week is Christmas', mode: 'check-in', modeName: 'Weekly check-in', startedAt: '2026-12-22T09:00:00.000Z', messageCount: 2, planChanges: ['A lighter week'], planWeek: 1, match: null };
+
+  it('keeps a plan filter of counted or a week from 1 to 12, and drops anything else', () => {
+    expect(HistoryQuerySchema.parse({ plan: 'counted' }).plan).toBe('counted');
+    expect(HistoryQuerySchema.parse({ plan: '1' }).plan).toBe('1');
+    expect(HistoryQuerySchema.parse({ plan: '12' }).plan).toBe('12');
+    for (const bad of ['0', '13', 'week-2', 'all']) expect(HistoryQuerySchema.parse({ plan: bad })).toEqual({});
+  });
+
+  it('keeps the plan filter in the address and names the coach chats type', () => {
+    expect(HISTORY_QUERY_KEYS).toContain('plan');
+    expect(COACH_CHATS_TYPE).toBe('coach-chats');
+  });
+
+  it('reads a session with its plan week and the plan items it counted for', () => {
+    const parsed = HistoryEntrySchema.parse({ ...entry, planWeek: 2, planItems: [{ id: 'i4', title: 'Leading a production incident' }] });
+    expect(parsed).toMatchObject({ planWeek: 2, planItems: [{ id: 'i4' }] });
+    expect(HistoryEntrySchema.safeParse({ ...entry, planWeek: 0 }).success).toBe(false);
+  });
+
+  it('reads a coach chat entry and refuses a negative message count', () => {
+    expect(CoachChatEntrySchema.parse(chat)).toEqual(chat);
+    expect(CoachChatEntrySchema.safeParse({ ...chat, messageCount: -1 }).success).toBe(false);
+    expect(CoachChatEntrySchema.safeParse({ ...chat, mode: 'gossip' }).success).toBe(false);
+  });
+
+  it('reads a list with chats, their total and the plan span', () => {
+    const list = { sessions: [], total: 0, chats: [chat], chatTotal: 3, plan: { start: '2026-12-21', weeks: 4 }, options: { types: [], subcategories: [], personas: [], roles: [] }, issues: [], library: true };
+    expect(HistoryListSchema.parse(list)).toEqual(list);
   });
 });

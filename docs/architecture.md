@@ -78,7 +78,9 @@ built-in file overrides it.
 - Feedback reports (feature 007) go through the server's `apps/server/src/feedback/` module. It
   picks one rubric per session (question references, else the type's rubric for the level's
   track, else `general`; D-095), makes one `forJob('grader').complete` call with prompts from
-  `prompts/grader/` and the `GradeSchema` (300 s limit, D-094), checks every quote against the
+  `prompts/grader/` and the `GradeSchema` (300 s limit, D-094; since 026 it has minimums only and
+  `feedback/limits.ts` trims a grade to the report's `GRADE_LIMITS`, with one automatic retry on an
+  unusable answer, D-442), checks every quote against the
   candidate's own answers (repair near-exact, drop invented, refuse when more than half are
   invented; D-096), and writes `sessions/<id>/feedback.md` atomically: YAML front matter holding
   the whole report (the source of truth) and a generated readable body (D-093). Progress streams
@@ -92,7 +94,13 @@ built-in file overrides it.
   searched list (`GET /api/history`; search folds case and accents and returns one snippet per
   session, D-110), the attempts at one question (`GET /api/questions/:id/attempts`) and delete
   (`DELETE /api/sessions/:id`, refused while running or grading). The session page reuses 007's
-  `GET /api/sessions/:id/feedback`. Contracts: `specs/008-history/contracts/`.
+  `GET /api/sessions/:id/feedback`. Contracts: `specs/008-history/contracts/`. Since 030 the
+  History answer also lists coach conversations (a second stat-checked index of `coach/*.md`,
+  parsed with the coach module's exported `readConversationText`, searchable like transcripts)
+  and the plan's span, each record's plan week and the plan items a session counted for, from
+  the plan view passed in as a function (`app.ts` wires it late, since the plan reads history's
+  facts). Other modules' `list()` stays sessions only; the route uses `record()`. Contracts:
+  `specs/030-history-polish/contracts/`.
 - Roles (feature 009) go through the server's `apps/server/src/roles/` module. Each role is a
   library folder `roles/<slug>/` holding `role.yaml` (snake_case, `RoleFileSchema` in shared) and an
   append-only `timeline.jsonl` (`TimelineEventSchema`, one event per line; bad lines are reported
@@ -195,6 +203,14 @@ built-in file overrides it.
   enforcement (`plan/coach.ts`, `trimIncoming`), previews it with 014's `diffOf` and basis, and
   applies it through the same `writeProposal` path as a re-plan: one `coach` line, one Undo
   (D-227, D-228). Contracts: `specs/015-coach-chat/contracts/`.
+- Coach dictation (feature 027) adds "Message by" (Push to talk, Hands-free, Typing) to the coach
+  composer with one input visible at a time, like the live screen (D-420, D-457). It reuses 016's
+  `VoicePanel` with the transcriber passed in: live sessions pass `sessionTranscriber(id)` (the
+  recordings upload), the coach passes `localTranscriber` (`POST /api/stt/transcribe`, which keeps
+  no audio, D-458). The caller sets the panel's wording. The mode and the typed draft live in the
+  screen (`coach/useComposer.ts`, not saved, D-454); a dictated message is an ordinary coach message,
+  and the file format is unchanged (D-456). A send resolves once the coach has the message saved, so
+  the voice review closes while the reply streams.
 
 ## AI: Claude and Gemini through their CLIs
 
@@ -355,7 +371,20 @@ run outside `test:all`.
 - **Delivery.** Fillers (`config/fillers.yaml`), pace, length and long pauses are computed in
   `packages/shared/src/delivery.ts` from the transcript and word timings, and saved per voice
   answer in the session file's front matter (`delivery:`).
+- **Time to start (026).** On the live behavioral layout the browser measures, per answer, the
+  time in which the question was delivered (turn finished, not paused, interviewer voice silent)
+  until the mic press, the first typed character or, in hands free, the first heard word
+  (`apps/web/src/practice/startClock.ts`). The answer's POST carries `startMs`; the server caps it
+  at the session time since the last interviewer turn and saves `time_to_start: [{ answer,
+  seconds }]` in the front matter (only when non-empty, D-448). The report's Delivery card and a
+  Trends tile read it. The live screen shows one input for the chosen answer mode (D-420).
 - **Settings.** Defaults in `config/stt.yaml`, personal values in `stt.yaml` beside the app config.
+  While the model downloads, its progress is the size of the model's Hugging Face cache folder
+  against the model's listed size (025, D-438); the sidecar is unchanged.
+- **Restore defaults (025).** AI per job, Speech to text and Voices each expose their defaults in
+  their view and a `POST …/restore-defaults` that removes the restorable keys from the personal
+  file (AI: every job; speech: model, device, start at launch; voices: both voices, speed, start
+  at launch). Keep-audio, the voices folder and the library folder are never restored (D-434).
 - **Tests.** pytest tests mock the engine and run in `test:all` in a throwaway environment holding
   only pytest; Node tests use a fake sidecar process and the fake provider; E2E uses the fake
   provider and Chromium's fake microphone, headless. `npm run smoke:stt` is the opt-in live check
@@ -379,7 +408,10 @@ run outside `test:all`.
   English voice only; a picked voice that is gone is reported, never replaced), cleans the text,
   caches the WAV under `$XDG_CACHE_HOME/interview-prep/tts/` keyed by voice, speed and text
   (pruned above 100 MB, D-268), and turns every problem into a typed `TtsFailure`. A voice is
-  downloaded only when "Download voice" is pressed (D-262, D-266). No cloud TTS, no fallback.
+  downloaded only when you pick it in a role's voice list (D-262, D-266, D-438): the download runs
+  in the background with its progress in the view, and the role's setting is saved only when it
+  arrives (D-433). Only English voices are listed or used; a non-English voice set by hand is
+  reported (D-409). No cloud TTS, no fallback.
 - **Browser.** `apps/web/src/speech/` plays every spoken sentence through one shared audio
   element (D-269). The interviewer's turns are split into sentences while they stream and fetched
   ahead (D-265); the microphone opens only after playback is stopped, and hands-free waits for it
@@ -579,6 +611,54 @@ with a timeout, a temporary directory and no network, decided in the M7 spec.
 - **Web.** `apps/web/src/offers/` (`OffersScreen` at `/offers`, `OfferTable`, `PrioritiesCard`,
   `NegotiationCard`, `OfferFormScreen` at `/offers/:role/edit`); the Roles board links to it with
   "Compare offers". Contracts: `specs/024-offers/contracts/`.
+
+## Small talk (feature 028)
+
+An optional warm-up before question 1 of a behavioral, people management or open-ended mock
+("Start with small talk", off by default; refused for system design and coding with field
+`smallTalk`). In a full loop it opens round 1 only, when round 1 is a conversation round (D-466).
+
+- **Live session.** The app drives it like the rest of the interview (D-075, D-468): the system
+  prompt gets a small-talk block shaped by the persona's `small_talk:` line, the opening step asks
+  for a greeting and one light remark, and the interviewer moves on to question 1 with `[[NEXT]]`
+  after at most two candidate replies (the second step forces it). The clock runs. Small-talk lines
+  are stored as question 0: interviewer entries of kind `small-talk`, candidate entries of kind
+  `answer`, under a `## Small talk` section that may only come first in `session.md`
+  (`small_talk: true` in the front matter). They get no delivery, time to start or kept audio, and
+  `isInterviewAnswer` keeps them out of role timelines, plan progress and history facts (D-465).
+- **Rating.** `apps/server/src/feedback/smallTalk.ts` sends one `grader/small-talk` request with
+  the `grader` job, beside the main grade (`Promise.all`), against `content/rubrics/small-talk.yaml`
+  (never picked by `chooseRubric`). The rating is the mean of the dimension scores to one decimal.
+  It is saved as `small_talk:` in `feedback.md`, with `{ failure }` instead when it fails, so the
+  main report is always kept (D-467). The main grader never sees the small talk.
+- **Web.** The setup's `SmallTalkChoice`, the live screen's "Small talk" tag and `SmallTalkCard`
+  (in place of Answer shape), the report's `SmallTalkPanel` and the session page's "Small talk"
+  transcript section. Contracts: `specs/028-small-talk/contracts/`.
+
+## Live feedback and coach hints (feature 029)
+
+The Feedback timing is `end`, `after-each` or `hints`; the last two only for behavioral, people
+management and open-ended interviews (refused with field `feedback` otherwise; loops always use
+`end`; D-475). Both run beside 006's turn stream as separate requests, never inside it (D-478):
+
+- **Notes after each answer.** The live screen asks `POST /api/sessions/:id/answer-notes
+  { answer }` for each interview answer once its turn is done (never small talk, never after the
+  interview ended). `apps/server/src/feedback/answerNotes.ts` sends one `grader/answer-note`
+  request with the `grader` job against the session's rubric (`gradingContext`) and the question's
+  transcript up to that answer, retries once on an unusable answer, cuts the text to 300
+  characters and saves it through `practice.saveAnswerNote`. Concurrent requests share one call.
+- **Coach hints.** `POST /api/sessions/:id/coach-hints { auto?, draft? }`:
+  `apps/server/src/practice/coachHints.ts` sends one `coach/live-hint` request with the `coach`
+  job (question, the interviewer's latest words, the answers so far, the draft, finished stories'
+  titles, competencies and results). The live session refuses hints during small talk, while
+  paused, while the interviewer replies, after the end and past 3 per question; one runs at a time;
+  one automatic hint per question with `hints`. A story id the coach invents is dropped.
+- **Storage.** `answer_notes` and `coach_hints` in `session.md` front matter (written only when
+  non-empty, D-479); the report reads them from the session view, so the grader request is
+  unchanged and hints do not change scores (D-473). Time to start is unaffected (D-476).
+- **Web.** `CoachPanel` (every conversation interview) and `AnswerNotesPanel` (`after-each`) in
+  the live side column; the report's per-question "Notes during the interview" and "Coach hints
+  used" lists and a "Coach hints used: N" fact. Contracts: `specs/029-live-feedback-and-hints/contracts/`.
 
 ## Testing setup (constitution II and III)
 

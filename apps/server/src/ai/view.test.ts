@@ -36,9 +36,15 @@ describe('rowStatus', () => {
 
 describe('jobRows', () => {
   it('lists the seven jobs with labels, settings and web tools for research', () => {
-    const rows = jobRows(DEFAULT_JOB_SETTINGS, [ok('claude'), ok('antigravity', helium)], false);
+    const rows = jobRows(DEFAULT_JOB_SETTINGS, [ok('claude'), ok('antigravity', helium)], false, DEFAULT_JOB_SETTINGS);
     expect(rows.map((r) => r.label)).toEqual(['Interviewer', 'Coach and plan', 'Grader', 'Planner', 'Import and extraction', 'Level calibration', 'Company research']);
     expect(rows.filter((r) => r.webTools).map((r) => r.job)).toEqual(['research']);
     expect(rows[2]).toMatchObject({ job: 'grader', setting: DEFAULT_JOB_SETTINGS.grader, status: { state: 'ready' } });
+  });
+
+  it('carries each job default that Restore defaults returns to (025)', () => {
+    const jobs = { ...DEFAULT_JOB_SETTINGS, grader: { provider: 'claude' as const, model: 'claude-sonnet-5-5', effort: 'high' as const } };
+    const rows = jobRows(jobs, [ok('claude')], false, DEFAULT_JOB_SETTINGS);
+    expect(rows[2]).toMatchObject({ setting: jobs.grader, defaultSetting: DEFAULT_JOB_SETTINGS.grader });
   });
 });

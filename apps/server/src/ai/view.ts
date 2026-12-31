@@ -14,10 +14,10 @@ export function rowStatus(setting: JobSetting, provider: ProviderStatus | undefi
   return { state: 'ready', message: 'ready' };
 }
 
-export function jobRows(jobs: Record<AiJob, JobSetting>, statuses: ProviderStatus[], testMode: boolean): JobRow[] {
+export function jobRows(jobs: Record<AiJob, JobSetting>, statuses: ProviderStatus[], testMode: boolean, defaults: Record<AiJob, JobSetting>): JobRow[] {
   return AI_JOBS.map((job) => {
     const setting = jobs[job];
     const provider = statuses.find((s) => s.provider === setting.provider);
-    return { job, label: JOB_LABELS[job], setting, webTools: WEB_TOOL_JOBS.includes(job), status: rowStatus(setting, provider, testMode) };
+    return { job, label: JOB_LABELS[job], setting, defaultSetting: defaults[job], webTools: WEB_TOOL_JOBS.includes(job), status: rowStatus(setting, provider, testMode) };
   });
 }

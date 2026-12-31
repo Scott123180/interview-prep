@@ -43,7 +43,7 @@ function fakeLauncher(replies: Record<string, Reply[]> = {}, launchFailure?: Stt
 function setup(options: { replies?: Record<string, Reply[]>; probe?: Partial<LocalProbe>; settings?: Partial<SttSettings>; launchFailure?: SttFailure } = {}) {
   let settings: SttSettings = { ...DEFAULT_STT_SETTINGS, ...options.settings };
   const { launcher, launched } = fakeLauncher(options.replies, options.launchFailure);
-  const probe: LocalProbe = { installed: async () => true, cached: async () => true, command: async () => 'uv sync --project /x', ...options.probe };
+  const probe: LocalProbe = { installed: async () => true, cached: async () => true, command: async () => 'uv sync --project /x', downloadedBytes: async () => 0, ...options.probe };
   const stt = createLocalStt({ settings: async () => settings, launcher, probe });
   return { stt, launched, setSettings: (s: Partial<SttSettings>) => (settings = { ...settings, ...s }) };
 }
@@ -51,9 +51,9 @@ function setup(options: { replies?: Record<string, Reply[]>; probe?: Partial<Loc
 const AUDIO = new Uint8Array(8000);
 
 describe('local speech to text: status without starting anything', () => {
-  it('is not installed, with the setup command', async () => {
+  it('is not installed, with the setup command and what to press after it (025)', async () => {
     const { stt, launched } = setup({ probe: { installed: async () => false } });
-    expect(await stt.status()).toMatchObject({ state: 'not_installed', command: 'uv sync --project /x', available: false });
+    expect(await stt.status()).toMatchObject({ state: 'not_installed', command: 'uv sync --project /x', available: false, message: "Speech to text isn't set up yet. Run this command in a terminal, then press Check again." });
     expect(launched).toHaveLength(0);
   });
 
@@ -187,6 +187,14 @@ describe('local speech to text: running status, restart, download', () => {
     const { stt, launched } = setup({ probe: { cached: async () => false }, replies: { '/download': [HEALTH('downloading')], '/health': [HEALTH('downloading')] } });
     expect(await stt.download()).toMatchObject({ state: 'downloading', available: false });
     expect(launched[0]!.requests.map((r) => r.path)).toContain('/download');
+  });
+
+  it('reports download progress from the model cache, capped at the model size (025)', async () => {
+    let bytes = 120 * 1024 * 1024;
+    const { stt } = setup({ probe: { cached: async () => false, downloadedBytes: async () => bytes }, replies: { '/download': [HEALTH('downloading')], '/health': [HEALTH('downloading')] } });
+    expect(await stt.download()).toMatchObject({ state: 'downloading', message: 'Downloading the small model… 120 of 480 MB', download: { receivedMb: 120, totalMb: 480 } });
+    bytes = 600 * 1024 * 1024;
+    expect((await stt.status()).download).toEqual({ receivedMb: 480, totalMb: 480 });
   });
 
   it('start at launch starts the sidecar only when it can run', async () => {

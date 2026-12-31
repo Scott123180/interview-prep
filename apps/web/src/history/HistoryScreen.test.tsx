@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react';
 import type { HistoryList } from '@interview-prep/shared';
 import { describe, expect, it } from 'vitest';
 import { type Call, renderRoute, stubFetch } from '../test/fakeApi.tsx';
-import { entry, historyList } from './fixtures.ts';
+import { chat, entry, historyList } from './fixtures.ts';
 import { HistoryScreen } from './HistoryScreen.tsx';
 
 /** Every GET /api/history answers `list` (or `byQuery(search)` when given). */
@@ -81,7 +81,7 @@ describe('History screen: the sessions list', () => {
   it('opens the Trends tab with one press', async () => {
     stubFetch((call) => {
       if (call.url.startsWith('/api/history')) return { body: historyList() };
-      if (call.url === '/api/trends') return { body: { library: true, today: '2026-12-30', from: '2026-11-30', types: [], weakest: [], delivery: null } };
+      if (call.url === '/api/trends') return { body: { library: true, today: '2026-12-30', from: '2026-11-30', types: [], weakest: [], delivery: null, start: null } };
       return undefined;
     });
     const { user } = open();
@@ -167,5 +167,93 @@ describe('History screen: filters and search', () => {
 
     expect(location()).toBe('/history');
     expect(await screen.findByText('1 of 3 sessions')).toBeInTheDocument();
+  });
+});
+
+const COACH_TYPES = { types: [{ id: 'behavioral', name: 'Behavioral' }, { id: 'coach-chats', name: 'Coach chats' }], subcategories: [{ id: 'ownership', name: 'Ownership', type: 'behavioral' }], personas: [{ id: 'bar-raiser', name: 'Bar raiser' }], roles: [{ id: 'northwind', name: 'Northwind Robotics' }] };
+
+describe('History screen: coach chats (030)', () => {
+  it('lists a coach conversation with the sessions and opens it on the Coach screen', async () => {
+    const conversation = chat({ id: 'c1', startedAt: daysAgo(1), messageCount: 6 });
+    api(historyList([entry({ id: 's1', startedAt: daysAgo(3) })], { chats: [conversation], chatTotal: 1 }));
+    open();
+    const rows = await screen.findAllByRole('listitem');
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent('Coach · Weekly check-in · Next week is Christmas · 6 messages');
+    expect(within(rows[0]!).getByRole('link')).toHaveAttribute('href', '/coach/c1');
+    expect(within(rows[0]!).queryByText('Plan changed')).not.toBeInTheDocument();
+    expect(screen.getByText('1 session · 1 coach chat')).toBeInTheDocument();
+  });
+
+  it('says one message, and shows the applied plan changes with a link to the plan', async () => {
+    api(historyList([], { chats: [chat({ messageCount: 1, planChanges: ['Move the design mock', 'A lighter week'] })], chatTotal: 1 }));
+    open();
+    const row = await screen.findByRole('listitem');
+    expect(row).toHaveTextContent('· 1 message');
+    expect(within(row).getByText('Plan changed')).toBeInTheDocument();
+    expect(row).toHaveTextContent('Move the design mock; A lighter week');
+    expect(within(row).getByRole('link', { name: 'See plan' })).toHaveAttribute('href', '/plan');
+  });
+
+  it('lists conversations instead of saying there are no sessions yet', async () => {
+    api(historyList([], { chats: [chat()], chatTotal: 1 }));
+    open();
+    expect(await screen.findByRole('listitem')).toHaveTextContent('Coach');
+    expect(screen.queryByText('No sessions yet.')).not.toBeInTheDocument();
+  });
+
+  it('marks the matches in a coach snippet', async () => {
+    api(historyList([], { chats: [chat({ match: { text: 'Keep the canary drill', marks: [{ start: 9, end: 15 }] } })], chatTotal: 1 }));
+    open('/history?q=canary');
+    const mark = await screen.findByText('canary', { selector: 'mark' });
+    expect(mark.parentElement).toHaveTextContent('Keep the canary drill');
+  });
+
+  it('hides the session-only filters for Type Coach chats and clears them', async () => {
+    const calls = api(historyList([entry()], { chats: [chat()], chatTotal: 1, options: COACH_TYPES }));
+    const { user } = open('/history?persona=bar-raiser&grading=graded');
+    await screen.findAllByRole('listitem');
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Type' }), 'Coach chats');
+
+    expect(location()).toBe('/history?type=coach-chats');
+    expect(historyCalls(calls).at(-1)).toBe('/api/history?type=coach-chats');
+    for (const name of ['Subcategory', 'Persona', 'Role', 'Grading']) expect(screen.queryByRole('combobox', { name })).not.toBeInTheDocument();
+  });
+});
+
+describe('History screen: plan weeks and tags (030)', () => {
+  const plan = { start: '2026-11-30', weeks: 4 };
+
+  it('heads a week inside the plan with its plan week', async () => {
+    api(historyList([entry({ startedAt: new Date().toISOString(), planWeek: 3 })], { plan: { start: new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7) - 14).toLocaleDateString('en-CA'), weeks: 4 } }));
+    open();
+    expect((await screen.findAllByRole('heading', { level: 2 })).map((h) => h.textContent)).toEqual(['This week · plan week 3']);
+  });
+
+  it('tags a session that counted for the plan, naming the items', async () => {
+    api(historyList([entry({ planWeek: 1, planItems: [{ id: 'i4', title: 'Incident drill' }, { id: 'i5', title: 'Pitch run' }] }), entry({ id: 'other', startedAt: new Date(2026, 11, 1, 9).toISOString() })], { plan }));
+    open();
+    const rows = await screen.findAllByRole('listitem');
+    const tag = within(rows[0]!).getByText(/^Plan ✓/);
+    expect(tag).toHaveAttribute('title', 'Counted for the plan: Incident drill, Pitch run');
+    expect(tag).toHaveTextContent('Counted for the plan: Incident drill, Pitch run');
+    expect(within(rows[1]!).queryByText(/^Plan ✓/)).not.toBeInTheDocument();
+  });
+
+  it('offers the Plan filter only with a plan and writes it to the address', async () => {
+    api(historyList([entry()], { plan }));
+    const { user } = open();
+    const select = await screen.findByRole('combobox', { name: 'Plan' });
+    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['Any', 'Counted for the plan', 'Plan week 1', 'Plan week 2', 'Plan week 3', 'Plan week 4']);
+    await user.selectOptions(select, 'Plan week 2');
+    expect(location()).toBe('/history?plan=2');
+  });
+
+  it('has no Plan filter without a plan', async () => {
+    api(historyList([entry()]));
+    open();
+    await screen.findAllByRole('listitem');
+    expect(screen.queryByRole('combobox', { name: 'Plan' })).not.toBeInTheDocument();
   });
 });

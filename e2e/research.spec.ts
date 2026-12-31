@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { e2eEnvironment } from './support/servers.ts';
+import { answerByTyping } from './support/live.ts';
 
 // One journey (018): Research a role → a cited brief → add the company values to grading, add the
 // research persona, review and import the reported questions → they sit in "Reported: Tern
@@ -33,6 +34,7 @@ async function answerOneQuestion(page: Page) {
   const log = page.getByRole('log', { name: 'Conversation' });
   const answer = page.getByRole('textbox', { name: 'Your answer' });
   await expect(log).toContainText('Tell me about a time you strongly disagreed');
+  await answerByTyping(page);
   await answer.fill('The situation was a disagreement about a launch date. I decided to bring data.');
   await page.getByRole('button', { name: 'Send answer' }).click();
   await expect(log).toContainText('What would you do differently next time?');

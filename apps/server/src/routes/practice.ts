@@ -1,4 +1,4 @@
-import { DesignSaveRequestSchema, MAX_DESIGN_BODY_BYTES, PhaseRequestSchema, PracticeSetupSchema, ScratchpadRequestSchema, TurnRequestSchema } from '@interview-prep/shared';
+import { CoachHintRequestSchema, DesignSaveRequestSchema, MAX_DESIGN_BODY_BYTES, PhaseRequestSchema, PracticeSetupSchema, ScratchpadRequestSchema, TurnRequestSchema } from '@interview-prep/shared';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { apiError } from '../errors.ts';
@@ -21,9 +21,9 @@ export function practiceRoutes(practice: PracticeService): Hono {
     .get('/sessions/:id', (c) => respond(c, async () => c.json(await practice.get(c.req.param('id')))))
     .post('/sessions/:id/turns', (c) =>
       respond(c, async () => {
-        const { answer, recording } = await body(c, TurnRequestSchema);
+        const { answer, recording, startMs } = await body(c, TurnRequestSchema);
         // The turn runs to its end on the server whatever happens to this response (research R2).
-        return ndjson(c, await practice.turn(c.req.param('id'), answer, recording));
+        return ndjson(c, await practice.turn(c.req.param('id'), answer, recording, startMs));
       }),
     )
     .post('/sessions/:id/recordings', (c) =>
@@ -37,6 +37,8 @@ export function practiceRoutes(practice: PracticeService): Hono {
         }
       }),
     )
+    // Coach hints during a live conversation interview (029).
+    .post('/sessions/:id/coach-hints', (c) => respond(c, async () => c.json(await practice.coachHint(c.req.param('id'), await body(c, CoachHintRequestSchema)))))
     .post('/sessions/:id/pause', (c) => respond(c, async () => c.json(await practice.pause(c.req.param('id')))))
     .post('/sessions/:id/resume', (c) => respond(c, async () => c.json(await practice.resume(c.req.param('id')))))
     .post('/sessions/:id/end', (c) => respond(c, async () => c.json(await practice.end(c.req.param('id')))))

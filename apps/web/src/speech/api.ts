@@ -7,7 +7,7 @@ const BASE = '/api/settings/tts';
 export const getTts = () => request(TtsViewSchema, BASE);
 export const saveTts = (patch: TtsSettingsPatch) => request(TtsViewSchema, BASE, jsonBody('PUT', patch));
 export const restartTts = () => request(TtsViewSchema, `${BASE}/restart`, { method: 'POST' });
-export const downloadVoice = (voice: string) => request(TtsViewSchema, `${BASE}/download`, jsonBody('POST', { voice }));
+export const restoreTts = () => request(TtsViewSchema, `${BASE}/restore-defaults`, { method: 'POST' });
 export const getSavedAudio = () => request(SavedAudioSchema, '/api/audio');
 export const deleteSavedAudio = () => request(AudioDeletedSchema, '/api/audio', { method: 'DELETE' });
 

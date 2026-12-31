@@ -17,9 +17,9 @@ export interface SessionIssue {
 
 /** The whole `session.md`: YAML front matter, then the readable transcript (D-082). */
 export function renderSessionFile(record: SessionRecord & { typeName: string }): string {
-  const { id, started, ended, delivery, ...rest } = record.frontMatter;
-  // Typed-only sessions keep the 006 file shape: no empty delivery list.
-  const ordered = { id, started, ...(ended ? { ended } : {}), ...rest, ...(delivery.length > 0 ? { delivery } : {}) };
+  const { id, started, ended, delivery, time_to_start: starts = [], answer_notes: notes = [], coach_hints: hints = [], ...rest } = record.frontMatter;
+  // Typed-only sessions keep the 006 file shape: no empty delivery, time-to-start, notes or hints list (026, 029).
+  const ordered = { id, started, ...(ended ? { ended } : {}), ...rest, ...(delivery.length > 0 ? { delivery } : {}), ...(starts.length > 0 ? { time_to_start: starts } : {}), ...(notes.length > 0 ? { answer_notes: notes } : {}), ...(hints.length > 0 ? { coach_hints: hints } : {}) };
   const yaml = stringify(ordered, { flowCollectionPadding: false, collectionStyle: 'any' });
   return `---\n${yaml}---\n${renderTranscript(record.typeName, record.entries, record.titles)}`;
 }

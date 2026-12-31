@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { answerByTyping } from '../support/live.ts';
 
 /** Sub-screens captured after the nav screens (capture.screenshot.ts); the behind project numbers its shots after them. */
 
@@ -50,6 +51,21 @@ async function showComingUpNumber(page: Page) {
   await expect(page.getByText(/^Your coach is writing/)).toHaveCount(0);
 }
 
+/** The coach once speech to text is known (027), so Message by is not caught while checking. */
+async function coachSpeechKnown(page: Page) {
+  await expect(page.getByRole('group', { name: 'Message by' }).getByRole('radio', { name: /^Push to talk/ })).toBeEnabled({ timeout: 10_000 });
+}
+
+/** The coach with a dictated message in review (027): fake speech to text and Chromium's fake microphone. */
+async function coachVoiceInReview(page: Page) {
+  await expect(page.getByRole('group', { name: 'Message by' }).getByRole('radio', { name: /^Push to talk/ })).toBeChecked({ timeout: 10_000 });
+  const voice = page.getByRole('region', { name: 'Talk to the coach' });
+  await voice.getByRole('button', { name: 'Talk to the coach' }).click();
+  await expect(voice.getByLabel('Recording time')).toHaveText('0:01');
+  await voice.getByRole('button', { name: 'Stop recording' }).click();
+  await expect(page.getByRole('region', { name: 'Review before sending' })).toBeVisible();
+}
+
 /** A live voice answer in review (016): fake speech to text and Chromium's fake microphone. */
 async function voiceAnswerInReview(page: Page) {
   await page.getByRole('radio', { name: '1 question' }).check();
@@ -61,6 +77,14 @@ async function voiceAnswerInReview(page: Page) {
   await expect(voice.getByLabel('Recording time')).toHaveText('0:01');
   await voice.getByRole('button', { name: 'Stop recording' }).click();
   await expect(page.getByRole('region', { name: 'Review before sending' })).toBeVisible();
+}
+
+/** A voice answer sent (026): only the microphone shows, and the answer shape names the last answer and its time to start. */
+async function voiceAnswerSent(page: Page) {
+  await voiceAnswerInReview(page);
+  await page.getByRole('region', { name: 'Review before sending' }).getByRole('button', { name: 'Send answer' }).click();
+  await expect(page.getByRole('heading', { name: 'Last voice answer · Question 1' })).toBeVisible();
+  await expect(page.getByText(/^Time to start, last answer:/)).toBeVisible();
 }
 
 /** A live interview with the interviewer voice on and its first turn spoken (017). */
@@ -95,6 +119,7 @@ async function liveDesignRound(page: Page) {
   await page.waitForFunction(() => (window as { __designCanvas?: unknown }).__designCanvas !== undefined);
   await page.evaluate((skeletons) => (window as unknown as { __designCanvas: { draw: (s: unknown[]) => void } }).__designCanvas.draw(skeletons), DESIGN_DIAGRAM);
   await page.getByRole('textbox', { name: 'Notes' }).fill('## Requirements\n- Families share albums\n- 10M users, 2 uploads/day, 3 MB each\n\n## Estimates\n- ≈ 230 uploads/s, peak 700/s');
+  await answerByTyping(page);
   await page.getByRole('textbox', { name: 'Your answer' }).fill('Photos go from the app to an upload API, bytes to object storage and metadata to a database.');
   await page.getByRole('button', { name: 'Send answer' }).click();
   await expect(page.getByRole('region', { name: 'Interviewer', exact: true })).toContainText('I see these components');
@@ -112,6 +137,62 @@ async function liveCodingRound(page: Page) {
   await expect(page.getByText('Run: 2 of 2 examples passed')).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Reveal hint 1 of 3' }).click();
   await expect(page.getByRole('region', { name: 'Hints' })).toContainText('Hint 1');
+}
+
+/** A behavioral mock opened with small talk (028): the interviewer's warm-up and the Small talk card. */
+async function liveSmallTalk(page: Page) {
+  await page.getByRole('radio', { name: '1 question' }).check();
+  await page.getByRole('checkbox', { name: 'Start with small talk' }).check();
+  await page.getByRole('button', { name: 'Start interview' }).click();
+  await expect(page.getByRole('log', { name: 'Conversation' })).toContainText('How has your week been so far?');
+  await expect(page.getByRole('region', { name: 'Small talk' })).toBeVisible();
+}
+
+/** The same mock answered and graded: the report's Small talk section with its rating (028). */
+async function smallTalkReport(page: Page) {
+  await liveSmallTalk(page);
+  await answerByTyping(page);
+  const answer = page.getByRole('textbox', { name: 'Your answer' });
+  await answer.fill('Pretty good, thanks. Busy but fun. How about yours?');
+  await page.getByRole('button', { name: 'Send answer' }).click();
+  await expect(page.getByText('Question 1 of 1')).toBeVisible();
+  await answer.fill('The situation was a disagreement about a launch date. I decided to bring data. I would involve the team earlier. As a result we would ship sooner.');
+  await page.getByRole('button', { name: 'Send answer' }).click();
+  await page.getByRole('link', { name: 'See your feedback' }).click();
+  const section = page.getByRole('region', { name: 'Small talk' });
+  await expect(section).toContainText('Rating 3.8/5', { timeout: 15_000 });
+  await section.scrollIntoViewIfNeeded();
+}
+
+/** A mock with notes after each answer: the note on answer 1 in Answer notes (029). */
+async function liveAnswerNote(page: Page) {
+  await page.getByRole('radio', { name: '1 question' }).check();
+  await page.getByRole('radio', { name: 'After each answer' }).check();
+  await page.getByRole('button', { name: 'Start interview' }).click();
+  await answerByTyping(page);
+  await page.getByRole('textbox', { name: 'Your answer' }).fill('The situation was a disagreement about a launch date. I decided to bring data.');
+  await page.getByRole('button', { name: 'Send answer' }).click();
+  const notes = page.getByRole('region', { name: 'Answer notes' });
+  await expect(notes).toContainText('Question 1 · 3/5');
+  await notes.scrollIntoViewIfNeeded();
+}
+
+/** A mock with live coach hints: the hint the coach offered by itself for question 1 (029). */
+async function liveCoachHint(page: Page) {
+  await page.getByRole('radio', { name: '1 question' }).check();
+  await page.getByRole('radio', { name: 'Live coach hints' }).check();
+  await page.getByRole('button', { name: 'Start interview' }).click();
+  const coach = page.getByRole('region', { name: 'Coach' });
+  await expect(coach).toContainText('Offered automatically');
+  await coach.scrollIntoViewIfNeeded();
+}
+
+/** History's first plan week (030): the fixture check-in conversation and the session that counted for the plan. */
+async function historyPlanWeek(page: Page) {
+  const week = page.getByRole('region', { name: / · plan week 1$/ });
+  await expect(week.getByText(/^Plan ✓/)).toBeVisible();
+  await expect(week.getByText(/^Coach · Weekly check-in · /)).toBeVisible();
+  await week.scrollIntoViewIfNeeded();
 }
 
 /** Sub-screens of built screens: question bank (003), session page, feedback and attempts (007, 008). */
@@ -137,13 +218,23 @@ export const subScreens: SubScreen[] = [
   { id: 'practice-coach-pick', path: '/practice', heading: 'Practice', prepare: waitForPicks },
   { id: 'today-coming-up', path: '/today', heading: 'Today', prepare: showComingUpNumber },
   // A fixture check-in (015, e2e/fixtures/plan-library/coach/) with the coach's proposed plan change.
-  { id: 'coach-conversation', path: '/coach/2026-12-22-check-in-next-week-is-christmas-i-can', heading: 'Coach', prepare: (page) => expect(page.getByRole('region', { name: 'Proposed plan change' }).getByRole('button', { name: 'Apply' })).toBeVisible() },
+  { id: 'coach-conversation', path: '/coach/2026-12-22-check-in-next-week-is-christmas-i-can', heading: 'Coach', prepare: async (page) => {
+    await expect(page.getByRole('region', { name: 'Proposed plan change' }).getByRole('button', { name: 'Apply' })).toBeVisible();
+    await coachSpeechKnown(page);
+  } },
   // Voice answers (016): a transcript in review with its delivery, and Settings › Speech to text.
   { id: 'live-voice-review', path: '/practice?tab=all', heading: 'Practice', prepare: voiceAnswerInReview },
+  // Live answer polish (026): one input per mode, the last voice answer and its time to start.
+  { id: 'live-voice-sent', path: '/practice?tab=all', heading: 'Practice', prepare: voiceAnswerSent },
   { id: 'settings-speech', path: '/settings#speech-title', heading: 'Settings', prepare: async (page) => {
     const section = page.getByRole('region', { name: 'Speech to text' });
     await expect(section).toContainText('Ready (test mode)');
     await section.scrollIntoViewIfNeeded();
+  } },
+  // Settings polish (025): the AI table stacked into labeled job blocks on a phone (Settings itself is captured at 1280 px with the nav screens).
+  { id: 'settings-ai-narrow', path: '/settings', heading: 'Settings', prepare: async (page) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await expect(page.getByRole('button', { name: 'Test model for Grader' })).toBeVisible();
   } },
   // Spoken voice (017): the live voice controls, Settings › Voices and Privacy, a kept answer replay.
   { id: 'live-interviewer-voice', path: '/practice?tab=all', heading: 'Practice', prepare: interviewerSpeaking },
@@ -199,5 +290,19 @@ export const subScreens: SubScreen[] = [
   // M8: two fixture offers side by side with priorities and next steps, the offer form, and the coach role-playing the recruiter (024).
   { id: 'offers', path: '/offers', heading: 'Offers', prepare: (page) => expect(page.getByRole('table', { name: 'Your offers side by side' })).toBeVisible() },
   { id: 'offer-form', path: `/offers/${FERROUS}/edit`, heading: 'Offer: Ferrous Pay · Engineering Manager, Payments', prepare: (page) => expect(page.getByRole('radio', { name: 'Options' })).toBeChecked() },
-  { id: 'coach-offers', path: `/coach?mode=offers&offer=${FERROUS}&from=roleplay`, heading: 'Coach', prepare: (page) => expect(page.getByText('Offer: Ferrous Pay · EM II')).toBeVisible() },
+  { id: 'coach-offers', path: `/coach?mode=offers&offer=${FERROUS}&from=roleplay`, heading: 'Coach', prepare: async (page) => {
+    await expect(page.getByText('Offer: Ferrous Pay · EM II')).toBeVisible();
+    await coachSpeechKnown(page);
+  } },
+  // M9: dictating to the coach, a transcript in review before sending (027).
+  { id: 'coach-voice', path: '/coach', heading: 'Coach', prepare: coachVoiceInReview },
+  // M9: a mock that opens with small talk, and the small talk rated in its report (028).
+  { id: 'live-small-talk', path: '/practice?tab=all', heading: 'Practice', prepare: liveSmallTalk },
+  { id: 'small-talk-report', path: '/practice?tab=all', heading: 'Practice', prepare: smallTalkReport },
+  // M9: a note after each answer, and a live coach hint in the Coach panel (029).
+  { id: 'live-answer-note', path: '/practice?tab=all', heading: 'Practice', prepare: liveAnswerNote },
+  { id: 'live-coach-hint', path: '/practice?tab=all', heading: 'Practice', prepare: liveCoachHint },
+  // M9: History grouped by plan week with a plan tag and a coach conversation, and the Coach chats filter (030).
+  { id: 'history-plan-weeks', path: '/history', heading: 'History', prepare: historyPlanWeek },
+  { id: 'history-coach-chats', path: '/history?type=coach-chats', heading: 'History', prepare: (page) => expect(page.getByText(/^Coach · Weekly check-in · /).first()).toBeVisible() },
 ];

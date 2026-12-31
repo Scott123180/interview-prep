@@ -33,7 +33,7 @@ import type { HistoryService } from './history/index.ts';
 import { keyPointsOf } from '@interview-prep/shared';
 import { inboxRoutes } from './routes/inbox.ts';
 import type { Timers, WatchSource } from './content/index.ts';
-import { createPlanService } from './plan/index.ts';
+import { createPlanService, type PlanService } from './plan/index.ts';
 import { planRoutes } from './routes/plan.ts';
 import { createPickService } from './picks/index.ts';
 import { createTodayService } from './today/index.ts';
@@ -122,7 +122,9 @@ export function createApp(deps: AppDeps): Hono {
   };
   const feedback = createFeedbackService({ content: deps.content, ai: deps.ai, practice, roleValues, story: gradingStory, now: deps.practice?.now });
   app.route('/api', feedbackRoutes(feedback));
-  const history = createHistoryService({ content: deps.content, practice, feedback, roles });
+  // History reads the plan's view for plan weeks (030); the plan service is built later and reads history's facts.
+  const latePlans: { plans?: PlanService } = {};
+  const history = createHistoryService({ content: deps.content, practice, feedback, roles, plan: async () => (latePlans.plans ? (await latePlans.plans.view()).plan : null) });
   late.history = history;
   app.route('/api', storyRoutes({ stories, content: deps.content, feedback, practice }));
   app.route('/api', historyRoutes(history));
@@ -135,6 +137,7 @@ export function createApp(deps: AppDeps): Hono {
   app.route('/api', inboxRoutes(inbox));
   const planNow = deps.plan?.now ?? deps.roles?.now;
   const plans = createPlanService({ content: deps.content, ai: deps.ai, roles, history, inbox, now: planNow });
+  latePlans.plans = plans;
   app.route('/api', planRoutes(plans));
   const picks = createPickService({ content: deps.content, ai: deps.ai, plans, roles, history, stories, now: planNow });
   app.route('/api', pickRoutes(picks));

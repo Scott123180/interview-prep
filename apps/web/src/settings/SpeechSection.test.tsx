@@ -15,6 +15,7 @@ const view = (overrides: Partial<SttView> = {}, status: Partial<SttView['status'
   personalFile: '/home/me/.config/interview-prep/stt.yaml',
   configErrors: [],
   fillers: ['um'],
+  defaults: { model: 'small', device: 'auto', startAtLaunch: false, keepAudio: false },
   ...overrides,
 });
 
@@ -76,20 +77,65 @@ describe('Settings › Speech to text', () => {
     await waitFor(() => expect(status()).toHaveTextContent('The speech settings file cannot be read.'));
   });
 
-  it('restarts the engine', async () => {
-    const ready = view({}, { state: 'ready', message: 'Ready · small on the GPU', device: 'cuda' });
-    const { user } = setup(view(), { 'POST /api/settings/stt/restart': () => ({ body: ready }) });
-    await user.click(await screen.findByRole('button', { name: 'Restart' }));
-    await waitFor(() => expect(status()).toHaveTextContent('Restarted. Ready · small on the GPU'));
+  it('shows no Restart while the engine is fine (025)', async () => {
+    setup(view());
+    await screen.findByText('Stopped. It starts when you first record.');
+    expect(within(region()).queryByRole('button', { name: /Restart|Check again/ })).toBeNull();
   });
 
-  it('tests the microphone: records, transcribes and shows what it heard', async () => {
+  it('offers Check again when not set up, and restarts with an explanation when it failed (025)', async () => {
+    const ready = view({}, { state: 'ready', message: 'Ready · small on the GPU', device: 'cuda' });
+    const { calls, user } = setup(view({}, { state: 'failed', message: 'Speech to text is not answering.', available: true }), { 'POST /api/settings/stt/restart': () => ({ body: ready }) });
+    const restart = await screen.findByRole('button', { name: 'Restart speech to text' });
+    expect(restart).toHaveAccessibleDescription(/Stops the local speech engine and starts it again/);
+    await user.click(restart);
+    await waitFor(() => expect(status()).toHaveTextContent('Restarted. Ready · small on the GPU'));
+    expect(calls.some((c) => c.url === '/api/settings/stt/restart')).toBe(true);
+  });
+
+  it('shows the speech model download as a progress bar (025)', async () => {
+    setup(view({}, { state: 'downloading', message: 'Downloading the small model… 120 of 480 MB', available: false, download: { receivedMb: 120, totalMb: 480 } }));
+    const bar = await screen.findByRole('progressbar', { name: 'Speech model download' });
+    expect(bar).toHaveAttribute('value', '120');
+    expect(bar).toHaveAttribute('max', '480');
+    expect(screen.getByText('Downloading the small model… 120 of 480 MB')).toBeInTheDocument();
+  });
+
+  it('says what the microphone test does, then what passed (025)', async () => {
     const transcript = { text: 'Testing one two.', durationSec: 1.5, segments: [], words: [], model: 'small', device: 'cuda', elapsedMs: 300 };
     const { calls, user } = setup(view(), { 'POST /api/stt/transcribe': () => ({ body: transcript }) });
+    const button = await screen.findByRole('button', { name: 'Test microphone' });
+    expect(button).toHaveAccessibleDescription('Records up to 5 seconds and turns it into text on this computer.');
+    await user.click(button);
+    await user.click(await screen.findByRole('button', { name: 'Stop' }));
+    await waitFor(() => expect(status()).toHaveTextContent(/^Passed: heard “Testing one two\.” in \d+\.\d s$/));
+    expect(calls.find((c) => c.url === '/api/stt/transcribe')?.body).toBeInstanceOf(Blob);
+  });
+
+  it('fails the microphone test plainly when nothing was heard (025)', async () => {
+    const transcript = { text: ' ', durationSec: 1.5, segments: [], words: [], model: 'small', device: 'cuda', elapsedMs: 300 };
+    const { user } = setup(view(), { 'POST /api/stt/transcribe': () => ({ body: transcript }) });
     await user.click(await screen.findByRole('button', { name: 'Test microphone' }));
     await user.click(await screen.findByRole('button', { name: 'Stop' }));
-    await waitFor(() => expect(status()).toHaveTextContent(/^Heard: “Testing one two\.” \(\d+\.\d s\)$/));
-    expect(calls.find((c) => c.url === '/api/stt/transcribe')?.body).toBeInstanceOf(Blob);
+    await waitFor(() => expect(status()).toHaveTextContent(/^Failed: nothing was heard in \d+\.\d s\. Check the microphone\.$/));
+  });
+
+  it('restores model, device and start at launch after a confirmation (025)', async () => {
+    const changed = view({ settings: { model: 'base', device: 'cpu', startAtLaunch: false, keepAudio: true } });
+    const restored = view({ settings: { model: 'small', device: 'auto', startAtLaunch: false, keepAudio: true } });
+    const { calls, user } = setup(changed, { 'POST /api/settings/stt/restore-defaults': () => ({ body: restored }) });
+    await user.click(await screen.findByRole('button', { name: 'Restore defaults' }));
+    const confirm = screen.getByRole('group', { name: 'Restore defaults?' });
+    expect(within(confirm).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Speech model: Base → Small', 'Device: CPU → Automatic (GPU, else CPU)']);
+    await user.click(within(confirm).getByRole('button', { name: 'Restore defaults' }));
+    await waitFor(() => expect(status()).toHaveTextContent('Defaults restored: Speech model, Device.'));
+    expect(calls.some((c) => c.method === 'POST' && c.url === '/api/settings/stt/restore-defaults')).toBe(true);
+    expect(screen.getByRole('combobox', { name: 'Speech model' })).toHaveDisplayValue('Small (about 480 MB)');
+  });
+
+  it('says the section uses the defaults when nothing changed (025)', async () => {
+    setup(view({ settings: { model: 'small', device: 'auto', startAtLaunch: false, keepAudio: true } }));
+    expect(await screen.findByText('Speech to text uses the defaults.')).toBeInTheDocument();
   });
 
   it('says so when the microphone is blocked', async () => {

@@ -1,4 +1,4 @@
-import type { Attempt, FeedbackReport, FeedbackView, HistoryEntry, HistoryList, SessionView } from '@interview-prep/shared';
+import type { Attempt, CoachChatEntry, FeedbackReport, FeedbackView, HistoryEntry, HistoryList, SessionView } from '@interview-prep/shared';
 
 /** Test-only fixtures for the history screens. */
 
@@ -20,6 +20,24 @@ export function entry(overrides: Partial<HistoryEntry> = {}): HistoryEntry {
     role: null,
     round: null,
     loop: null,
+    planWeek: null,
+    planItems: [],
+    ...overrides,
+  };
+}
+
+/** A coach conversation row (030). */
+export function chat(overrides: Partial<CoachChatEntry> = {}): CoachChatEntry {
+  return {
+    id: '2026-12-10-check-in-next-week',
+    title: 'Next week is Christmas',
+    mode: 'check-in',
+    modeName: 'Weekly check-in',
+    startedAt: new Date(2026, 11, 10, 9, 0).toISOString(),
+    messageCount: 6,
+    planChanges: [],
+    planWeek: null,
+    match: null,
     ...overrides,
   };
 }
@@ -28,6 +46,9 @@ export function historyList(sessions: HistoryEntry[] = [entry()], overrides: Par
   return {
     sessions,
     total: sessions.length,
+    chats: [],
+    chatTotal: 0,
+    plan: null,
     options: {
       types: [named('behavioral', 'Behavioral'), named('people-management', 'People management')],
       subcategories: [

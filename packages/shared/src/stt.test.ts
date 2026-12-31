@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_STT_SETTINGS, RecordingViewSchema, STT_MODELS, SttSettingsSchema, SttViewSchema, TranscriptSchema } from './stt.ts';
+import { DEFAULT_STT_SETTINGS, RecordingViewSchema, STT_MODELS, SttSettingsSchema, SttStatusSchema, SttViewSchema, TranscriptSchema } from './stt.ts';
 
 const transcript = { text: 'hello', durationSec: 1.5, segments: [{ start: 0, end: 1, text: 'hello' }], words: [{ start: 0, end: 1, word: 'hello' }], model: 'small', device: 'cuda', elapsedMs: 120 };
 
@@ -30,7 +30,16 @@ describe('stt schemas', () => {
       personalFile: '/tmp/stt.yaml',
       configErrors: [],
       fillers: ['um'],
+      defaults: DEFAULT_STT_SETTINGS,
     };
     expect(SttViewSchema.safeParse(view).success).toBe(true);
+    const { defaults: _defaults, ...withoutDefaults } = view;
+    expect(SttViewSchema.safeParse(withoutDefaults).success).toBe(false);
+  });
+
+  it('a downloading status may carry the MB received and the total (025)', () => {
+    const status = { state: 'downloading', message: 'Downloading', model: 'small', device: null, available: false };
+    expect(SttStatusSchema.parse({ ...status, download: { receivedMb: 120, totalMb: 480 } }).download).toEqual({ receivedMb: 120, totalMb: 480 });
+    expect(SttStatusSchema.safeParse({ ...status, download: { receivedMb: -1, totalMb: 480 } }).success).toBe(false);
   });
 });

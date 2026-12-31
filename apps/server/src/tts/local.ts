@@ -21,7 +21,7 @@ const SidecarHealth = z.object({ state: z.string(), error: z.object({ message: z
 const HEALTH_MS = 3000;
 /** Room for loading a voice (a few seconds on first use), plus time per character. */
 const synthesisLimit = (text: string) => 60_000 + text.length * 50;
-const NOT_INSTALLED = "Voices aren't set up yet. Run this command in a terminal, then press Restart.";
+const NOT_INSTALLED = "Voices aren't set up yet. Run this command in a terminal, then press Check again.";
 
 function sidecarFailure(status: number, json: unknown): TtsFailure {
   const parsed = SidecarError.safeParse(json);

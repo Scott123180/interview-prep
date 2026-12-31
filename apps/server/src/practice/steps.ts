@@ -1,9 +1,16 @@
-import { type DesignPhaseId, MAX_FOLLOW_UPS } from '@interview-prep/shared';
+import { type DesignPhaseId, MAX_FOLLOW_UPS, SMALL_TALK_MAX_REPLIES } from '@interview-prep/shared';
 
+/** The small-talk steps before question 1 (028, research R3). */
+export type SmallTalkStep = 'small-talk-open' | 'small-talk' | 'small-talk-end';
 /** What the interviewer may do in its next turn (research R3, D-075). */
-export type Step = 'open' | 'follow-up-or-next' | 'next' | 'follow-up-or-close' | 'close';
-export type Marker = 'FOLLOW_UP' | 'NEXT' | 'END' | 'NEXT_PHASE';
-export type InterviewerTurnKind = 'question' | 'follow-up' | 'closing';
+export type Step = 'open' | 'follow-up-or-next' | 'next' | 'follow-up-or-close' | 'close' | SmallTalkStep;
+export type Marker = 'FOLLOW_UP' | 'NEXT' | 'END' | 'NEXT_PHASE' | 'SMALL_TALK';
+export type InterviewerTurnKind = 'question' | 'follow-up' | 'closing' | 'small-talk';
+
+/** The step after the candidate's nth small-talk reply: chat once more or move on, then move on (028). */
+export function smallTalkStep(replies: number): Exclude<SmallTalkStep, 'small-talk-open'> {
+  return replies < SMALL_TALK_MAX_REPLIES ? 'small-talk' : 'small-talk-end';
+}
 
 export interface Progress {
   /** Questions asked so far (the current one included). */
@@ -26,6 +33,10 @@ const MAY_FOLLOW_UP: ReadonlySet<Step> = new Set(['follow-up-or-next', 'follow-u
 
 /** The kind of the interviewer's turn: its marker when the step allows it, else the step's progress. */
 export function turnKind(step: Step, marker: Marker | undefined): InterviewerTurnKind {
+  // Small talk (028): a reply that does not move on is more small talk; the last step always moves on.
+  if (step === 'small-talk-open') return 'small-talk';
+  if (step === 'small-talk') return marker === 'NEXT' ? 'question' : 'small-talk';
+  if (step === 'small-talk-end') return 'question';
   if (marker === 'FOLLOW_UP' && MAY_FOLLOW_UP.has(step)) return 'follow-up';
   if (step === 'follow-up-or-close' || step === 'close') return 'closing';
   return 'question';

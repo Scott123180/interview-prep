@@ -8,6 +8,11 @@ describe('fake speech to text', () => {
     expect(await createFakeStt().status()).toMatchObject({ state: 'ready', message: 'Ready (test mode)', available: true });
   });
 
+  it('reports scripted download progress in the downloading state (025)', async () => {
+    expect((await createFakeStt({ state: 'downloading' }).status()).download).toEqual({ receivedMb: 120, totalMb: 480 });
+    expect((await createFakeStt().status()).download).toBeUndefined();
+  });
+
   it('answers the scripted transcripts in order, the last one repeating', async () => {
     const stt = createFakeStt({ transcripts: [{ text: 'first answer' }, { text: 'second answer' }] });
     expect((await stt.transcribe(AUDIO)).text).toBe('first answer');

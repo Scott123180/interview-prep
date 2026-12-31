@@ -1,5 +1,5 @@
 import { screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Call, type Reply, renderRoute, stubFetch } from '../test/fakeApi.tsx';
 import { item, planBody, planView, week } from './fixtures.ts';
 import { PlanScreen } from './PlanScreen.tsx';
@@ -12,6 +12,14 @@ const open = (path = '/plan') => renderRoute(path, '/plan', <PlanScreen />);
 const weekSection = (n: number) => screen.getByRole('region', { name: `Week ${n}` });
 
 describe('Prep plan', () => {
+  // The fixtures are dated 2026, and dates in the current year are shown without the year: pin the
+  // clock so these tests do not start failing on 2027-01-01 (031, time-bomb hunt).
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 28, 12));
+  });
+  afterEach(() => vi.useRealTimers());
+
   it('shows the header, coach note, layers, weeks with capacity and items', async () => {
     api();
     open();
