@@ -131,12 +131,12 @@ your review.
 |---|---------|-------|---------|--------|
 | 036 | coding-practice-mode | Build the approved wireframe: the reworked coding screen and the solo problem-solving mode next to the interview round | live-coding, setup, question | done (suite 64.1 s) |
 
-## M12 — System design workspace and loose ends · status: in-progress
+## M12 — System design workspace and loose ends · status: awaiting-review
 
 **Outcome:** the system design round fits one window like the coding round, and the known gaps
 left from M10 and M11 are closed.
 
 | # | Feature | Scope | Screens | Status |
 |---|---------|-------|---------|--------|
-| 037 | system-design-workspace | Put the system design round on 036's one-window workspace (your M10 gate answer 6, D-558): a header that measures itself (headerFit), the interviewer docked under the problem with the compact voice row, diagram and notes filling the right side, no page scroll, the narrow tab bar with the answer box pinned. Update the `live-system-design` wireframe and its notes first, in the same feature | live-system-design | todo |
-| 038 | known-gaps | The known gaps from the M10 and M11 gates: a Go solution whose top-level name matches one of the harness's imports fails to compile; the import keywords `exec` and `grow` put some imported prompts in the wrong category; find and fix the one-off `live-answer-note` screenshot failure (the answer box kept detaching) | live-coding, import | todo |
+| 037 | system-design-workspace | Put the system design round on 036's one-window workspace (your M10 gate answer 6, D-558): a header that measures itself (headerFit), the interviewer docked under the problem with the compact voice row, diagram and notes filling the right side, no page scroll, the narrow tab bar with the answer box pinned. Update the `live-system-design` wireframe and its notes first, in the same feature | live-system-design | done (suite 64.2 s) |
+| 038 | known-gaps | The known gaps from the M10 and M11 gates: a Go solution whose top-level name matches one of the harness's imports fails to compile; the import keywords `exec` and `grow` put some imported prompts in the wrong category; find and fix the one-off `live-answer-note` screenshot failure (the answer box kept detaching) | live-coding, import | done (suite 64.5 s) |

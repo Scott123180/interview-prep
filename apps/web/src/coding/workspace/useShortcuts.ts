@@ -48,6 +48,8 @@ export function useShortcuts(root: RefObject<HTMLElement | null>, actions: Short
         cycle(el, event.shiftKey);
       } else if (event.key === '?' && !mod && !(event.target instanceof Element && event.target.closest(EDITABLE))) {
         event.preventDefault();
+        // The drawing canvas opens its own help on ? (037): only this list opens.
+        event.stopPropagation();
         latest.current.help();
       }
     };

@@ -80,4 +80,24 @@ describe('built-in taxonomy keywords (032)', () => {
     for (const text of ['Design a food delivery app like DoorDash.', 'Design a logistics tracking system for parcels.', 'Design a social media feed with reliability in mind.'])
       expect(guess(text)?.category, text).toBe('system-design');
   });
+
+  it('files execution and growth of systems and code away from stakeholders and mentoring (038)', async () => {
+    const { taxonomy } = (await createContentLibrary({ builtInDir: BUILT_IN_CONTENT_DIR })).snapshot();
+    const guess = (text: string) => guessCategory(taxonomy, { text, tags: [] });
+
+    for (const text of ['Design a distributed task execution engine.', 'Design a growth platform for experiments.'])
+      expect(guess(text)?.category, text).toBe('system-design');
+    for (const text of ['How would you grow the system to 10x traffic?', 'Grow capital with at most k projects.', 'Fewest edits to execute to turn one name into another.', 'Where would you need to grow in this role?'])
+      expect(['growth-mentoring', 'stakeholders'], text).not.toContain(guess(text).subcategory);
+  });
+
+  it('still files exec and people-growth prompts under stakeholders and mentoring (038)', async () => {
+    const { taxonomy } = (await createContentLibrary({ builtInDir: BUILT_IN_CONTENT_DIR })).snapshot();
+    const guess = (text: string) => guessCategory(taxonomy, { text, tags: [] });
+
+    for (const text of ['How do you deliver bad news to an exec?', 'How do you keep the execs informed?', 'How do you keep executives aligned?'])
+      expect(guess(text), text).toMatchObject({ category: 'people-management', subcategory: 'stakeholders' });
+    for (const text of ['How do you grow engineers on your team?', 'How do you grow a strong senior engineer into a staff engineer?', 'How do you help the people on your team grow?', 'How do you grow your reports?', 'How do you grow an engineer into a tech lead?'])
+      expect(guess(text), text).toMatchObject({ category: 'people-management', subcategory: 'growth-mentoring' });
+  });
 });

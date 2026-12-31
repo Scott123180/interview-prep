@@ -2870,94 +2870,7 @@ details > summary {
   color: var(--color-danger);
 }
 
-/* System design round (020) */
-.design-layout {
-  display: grid;
-  grid-template-columns: 12rem minmax(0, 1fr) 14rem;
-  gap: var(--space-4);
-  align-items: start;
-}
-
-.design-phases,
-.design-diagram,
-.design-notes,
-.design-interviewer {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.design-question p {
-  margin: 0;
-  font-weight: var(--weight-medium);
-}
-
-.phase-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.phase {
-  display: flex;
-  width: 100%;
-  justify-content: space-between;
-  gap: var(--space-2);
-  min-height: 2.75rem;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.phase:disabled {
-  cursor: default;
-}
-
-.phase-time {
-  white-space: nowrap;
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
-}
-
-.phase-current {
-  flex-direction: column;
-  gap: 0;
-  border-color: var(--color-accent);
-  background: var(--color-accent-soft);
-  color: var(--color-accent-soft-text);
-  font-weight: var(--weight-bold);
-}
-
-.phase-done .phase-name::before {
-  content: '✓ ';
-  color: var(--color-success);
-}
-
-.phase-skipped .phase-name {
-  text-decoration: line-through;
-  color: var(--color-text-muted);
-}
-
-.design-suggestion {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.design-suggestion p {
-  margin: 0;
-}
-
+/* System design round (020; in one window since 037: see the workspace rules below) */
 .design-canvas {
   height: 28rem;
   border: 1px solid var(--color-border);
@@ -2982,26 +2895,6 @@ details > summary {
 
 .phase-review {
   overflow-x: auto;
-}
-
-@media (max-width: 1099.98px) {
-  .design-layout {
-    grid-template-columns: 12rem minmax(0, 1fr);
-  }
-
-  .design-notes {
-    grid-column: 1 / -1;
-  }
-}
-
-@media (max-width: 767.98px) {
-  .design-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .design-canvas {
-    height: 22rem;
-  }
 }
 
 .design-canvas-root {
@@ -3764,8 +3657,10 @@ select.ws-compact {
   height: 2.75rem;
 }
 
+/* About four lines: the whole answer box and its Send button stay in view beside a long turn (037 screenshots). */
 .ws-dock textarea {
   min-height: 3rem;
+  height: 6rem;
 }
 
 .ws-split {
@@ -3868,6 +3763,7 @@ select.ws-compact {
 
 .ws-console-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   min-height: 2.5rem;
@@ -3948,6 +3844,9 @@ kbd {
 .ws-head[data-fit='mid'] .phase-budget,
 .ws-head[data-fit='mid'] .ws-ai,
 .ws-head[data-fit='mid'] .ws-hide-mid,
+.ws-head[data-fit='short'] .phase-budget,
+.ws-head[data-fit='short'] .ws-ai,
+.ws-head[data-fit='short'] .ws-hide-mid,
 .ws-head[data-fit='menu'] .phase-budget,
 .ws-head[data-fit='menu'] .ws-ai,
 .ws-head[data-fit='menu'] .ws-hide-mid,
@@ -3962,6 +3861,20 @@ kbd {
 .ws-head[data-fit='menu'] .phase-menu,
 .ws-head[data-fit='tight'] .phase-menu {
   display: inline-block;
+}
+
+/* Short (037): the persona stays in the round name's accessible name and tooltip only, and the pills are tighter. */
+.ws-head[data-fit='short'] .ws-persona {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ws-head[data-fit='short'] .phase-pill {
+  padding: 0 var(--space-2);
 }
 
 .ws-head[data-fit='tight'] {
@@ -4002,6 +3915,8 @@ kbd {
   .ws[data-area='problem'] [data-area-of='problem'],
   .ws[data-area='code'] [data-area-of='code'],
   .ws[data-area='tests'] [data-area-of='tests'],
+  .ws[data-area='diagram'] [data-area-of='diagram'],
+  .ws[data-area='notes'] [data-area-of='notes'],
   .ws[data-area='talk'] [data-area-of='talk'] {
     display: flex;
     flex: 1;
@@ -4026,6 +3941,89 @@ kbd {
   .ws-console-body[hidden] {
     display: block;
   }
+
+  /* The pane is a tab here and never folds, and the pinned answer box stays whole under its tab (037). */
+  .ws-console-head .button-ghost {
+    display: none;
+  }
+
+  .ws-dock textarea {
+    height: 4.5rem;
+  }
+}
+
+/* System design round in the workspace (037): the canvas and the notes fill their panes. */
+.design-diagram {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.design-diagram .design-canvas {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.design-loading {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+}
+
+.design-notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  height: 100%;
+}
+
+.design-notes textarea {
+  flex: 1;
+  min-height: 3rem;
+  resize: none;
+}
+
+.design-notes .hint {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.design-sees {
+  margin: 0;
+  font-size: var(--text-sm);
+  white-space: pre-wrap;
+}
+
+.design-problem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.design-problem h2 {
+  font-size: var(--text-lg);
+}
+
+.design-problem h3 {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+}
+
+.design-times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+.design-times li[aria-current='step'] {
+  font-weight: var(--weight-bold);
 }
 
 /* Solo coding (036): Solve problems and the solving screen's extras. */

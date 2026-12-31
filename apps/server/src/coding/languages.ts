@@ -1,6 +1,6 @@
 import { type Language, type Signature, SOLUTION_FILES } from '@interview-prep/shared';
 import type { RunLimits } from './config.ts';
-import { cppMain, goCall, goSource, javaCall } from './glue.ts';
+import { cppMain, goCall, goNodes, goSource, javaCall } from './glue.ts';
 
 /**
  * How each language runs in its container (033 research R5): the files of the run folder, the
@@ -45,12 +45,12 @@ function typed(language: 'java' | 'cpp' | 'go', code: string, signature: Signatu
       };
     case 'go':
       return {
-        files: { 'solution.go': goSource(code), 'call.go': goCall(signature) },
+        files: { 'solution.go': goSource(code), 'call.go': goCall(signature), 'nodes.go': goNodes(code) },
         harness: ['harness.go'],
-        compile: 'go build -o /tmp/program solution.go call.go harness.go',
+        compile: 'go build -o /tmp/program solution.go call.go nodes.go harness.go',
         run: '/tmp/program',
         env: { GOMEMLIMIT: `${limits.memoryMb}MiB` },
-        glue: ['call.go', 'harness.go'],
+        glue: ['call.go', 'nodes.go', 'harness.go'],
       };
   }
 }

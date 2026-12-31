@@ -38,7 +38,7 @@ function usePassed(viewAt: number, running: boolean): number {
   return running ? Math.max(0, now - viewAt) : 0;
 }
 
-const ROUND_FITS: readonly HeaderFit[] = ['full', 'mid', 'menu', 'tight'];
+const ROUND_FITS: readonly HeaderFit[] = ['full', 'mid', 'short', 'menu', 'tight'];
 
 const budget = (p: PhaseView) => `${Math.round(p.budgetMs / 60_000)}m`;
 
@@ -79,7 +79,7 @@ export function RoundHeader({ view, viewAt, phases: given, onPhase, controls, be
   const head = useHeaderFit<HTMLElement>(ROUND_FITS);
   return (
     <header ref={head} className="ws-head">
-      <h1 id="screen-title" className="ws-title" title={ai}>{view.labels.type} · {view.labels.persona}</h1>
+      <h1 id="screen-title" className="ws-title" title={`${view.labels.type} · ${view.labels.persona} · ${ai}`}>{view.labels.type} <span className="ws-persona">· {view.labels.persona}</span></h1>
       <span className="hint ws-ai">{ai}</span>
       {view.setup.loop && <span className="tag ws-loop">{loopRoundLabel(view.setup.loop)}</span>}
       <PhaseStepper phases={phases} disabled={!active} onPhase={onPhase} />

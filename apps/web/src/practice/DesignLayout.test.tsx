@@ -1,8 +1,9 @@
 import type { DesignView, SessionView } from '@interview-prep/shared';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CanvasProps } from '../design/canvasProps.ts';
+import { DesignProblem } from './DesignProblem.tsx';
 import { sessionView } from './fixtures.ts';
 import { LiveSessionScreen } from './LiveSessionScreen.tsx';
 import { type Call, type Reply, renderAt, stubApi } from './testing.tsx';
@@ -58,33 +59,43 @@ function api(routes: { get?: SessionView; turn?: (call: Call) => Reply; other?: 
 
 const open = (user = userEvent.setup()) => renderAt('/live/s-1', '/live/:id', <LiveSessionScreen />, user);
 
-describe('Live system design round (020)', () => {
-  it('shows the phase in the header, the question, phases, the saved diagram, notes and the interviewer', async () => {
+describe('Live system design round in one window (020, 037)', () => {
+  it('shows the header phases, the problem with its brief and suggested times, the canvas, the notes and the interviewer docked', async () => {
     api();
     open();
-    expect(await screen.findByRole('heading', { level: 1, name: 'System design · Staff engineer' })).toBeInTheDocument();
-    expect(screen.getByText('Phase: Requirements')).toBeInTheDocument();
-    expect(within(screen.getByRole('region', { name: 'Design question' })).getByText('Design a URL shortener')).toBeInTheDocument();
-    const phases = screen.getByRole('region', { name: 'Phases' });
-    expect(within(phases).getByRole('button', { name: 'Requirements, current, 2:00 of 5:00' })).toHaveAttribute('aria-current', 'step');
-    expect(within(phases).getByText('Click a phase to make it current.')).toBeInTheDocument();
-    expect(await screen.findByRole('group', { name: 'Drawing canvas' })).toHaveAttribute('data-elements', '1');
-    expect(screen.getByRole('textbox', { name: 'Notes' })).toHaveValue('- 100M/day');
-    expect(within(screen.getByRole('region', { name: 'Interviewer' })).getByText(q1.text)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveAccessibleName('System design · Staff engineer');
+    const phases = screen.getByRole('group', { name: 'Phases' });
+    expect(within(phases).getAllByRole('button').map((b) => b.textContent)).toEqual(['Requirements 2:00 / 5:00', 'Estimates 5m', 'Wrap-up 5m']);
+    expect(screen.getByRole('button', { name: 'Requirements, current, 2:00 of 5:00' })).toHaveAttribute('aria-current', 'step');
+    expect(screen.getByRole('combobox', { name: 'Phase' })).toHaveValue('requirements');
+    const problem = screen.getByRole('region', { name: 'Problem' });
+    expect(within(problem).getByRole('heading', { name: 'Design a URL shortener' })).toBeInTheDocument();
+    expect(within(problem).getByText(q1.text)).toBeInTheDocument();
+    expect(within(problem).getByRole('list', { name: 'Suggested times' })).toHaveTextContent('Requirements 5m');
+    expect(await within(screen.getByRole('region', { name: 'Diagram' })).findByRole('group', { name: 'Drawing canvas' })).toHaveAttribute('data-elements', '1');
+    const notes = screen.getByRole('region', { name: 'Notes' });
+    expect(within(notes).getByRole('textbox', { name: 'Notes' })).toHaveValue('- 100M/day');
+    expect(within(notes).getByRole('status')).toHaveTextContent('Saved as you go');
+    const dock = screen.getByRole('region', { name: 'Interviewer' });
+    expect(within(dock).getByText(q1.text)).toBeInTheDocument();
+    expect(within(dock).getAllByRole('textbox')).toHaveLength(1);
+    expect(screen.getByRole('separator', { name: 'Resize problem and diagram' })).toBeInTheDocument();
+    expect(screen.getByRole('separator', { name: 'Resize diagram and notes' })).toBeInTheDocument();
+    expect(screen.getByRole('tablist', { name: 'Round areas' })).toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: 'Scratchpad' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Next phase' })).toBeNull();
   });
 
-  it('shows the full transcript on demand', async () => {
+  it('opens the whole conversation from the dock in the Transcript tab', async () => {
     api();
     const { user } = open();
-    const toggle = await screen.findByRole('button', { name: 'Show transcript' });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await user.click(toggle);
+    const dock = await screen.findByRole('region', { name: 'Interviewer' });
+    await user.click(within(dock).getByRole('button', { name: 'Transcript' }));
+    expect(screen.getByRole('tab', { name: 'Transcript' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('log', { name: 'Conversation' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Hide transcript' })).toHaveAttribute('aria-expanded', 'true');
   });
 
-  it('saves the drawing without deleted elements and the notes, and shows what the interviewer sees', async () => {
+  it('saves the drawing without deleted elements and the notes, shows the save state, and shows what the interviewer sees', async () => {
     const { calls } = api();
     const { user } = open();
     await user.click(await screen.findByRole('button', { name: 'Draw a box' }));
@@ -93,9 +104,22 @@ describe('Live system design round (020)', () => {
     const saves = calls.filter((c) => c.method === 'PUT');
     expect(saves).toHaveLength(1);
     expect(saves[0]?.body).toEqual({ scene: { elements: [{ id: 'b', type: 'rectangle' }] }, notes: '- 100M/day\n- reads ≫ writes' });
-    expect(await screen.findAllByText('Saved')).not.toHaveLength(0);
-    expect(screen.getByText('What the interviewer sees')).toBeInTheDocument();
-    expect(screen.getByText('Components: Unlabeled box 1')).toBeInTheDocument();
+    const notes = screen.getByRole('region', { name: 'Notes' });
+    await waitFor(() => expect(within(notes).getByRole('status')).toHaveTextContent('Saved'));
+    await user.click(within(notes).getByRole('tab', { name: 'What the interviewer sees' }));
+    expect(within(notes).getByText('Components: Unlabeled box 1')).toBeInTheDocument();
+    // The notes typed so far come back with their tab.
+    await user.click(within(notes).getByRole('tab', { name: 'Notes' }));
+    expect(within(notes).getByRole('textbox', { name: 'Notes' })).toHaveValue('- 100M/day\n- reads ≫ writes');
+  });
+
+  it('folds the notes to their head line with Hide', async () => {
+    api();
+    const { user } = open();
+    const notes = await screen.findByRole('region', { name: 'Notes' });
+    await user.click(within(notes).getByRole('button', { name: 'Hide' }));
+    expect(within(notes).getByRole('status')).toHaveTextContent('Saved as you go');
+    expect(screen.queryByRole('separator', { name: 'Resize diagram and notes' })).toBeNull();
   });
 
   it('saves the board before sending an answer', async () => {
@@ -109,7 +133,7 @@ describe('Live system design round (020)', () => {
     expect(order).toEqual(['design', 'turns']);
   });
 
-  it('shows a failed board save and still sends the answer', async () => {
+  it('shows a failed board save as an alert and still sends the answer', async () => {
     const { calls } = stubApi((call) => {
       if (call.method === 'GET' && call.url === '/api/sessions/s-1') return { body: asking };
       if (call.method === 'GET' && call.url.endsWith('/diagram')) return { body: { scene: null, issue: null } };
@@ -122,6 +146,7 @@ describe('Live system design round (020)', () => {
     await user.type(screen.getByRole('textbox', { name: 'Your answer' }), 'A box.');
     await user.click(screen.getByRole('button', { name: 'Send answer' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('The diagram could not be saved.');
+    expect(within(screen.getByRole('region', { name: 'Notes' })).getByRole('status')).toHaveTextContent('Not saved');
     await waitFor(() => expect(calls.some((c) => c.url.endsWith('/turns'))).toBe(true));
   });
 
@@ -156,25 +181,24 @@ describe('Live system design round (020)', () => {
     expect(saves[1]?.body).toEqual(saves[0]?.body);
   });
 
-  it('makes a clicked phase current, and moves on with Next phase', async () => {
+  it('makes a clicked phase pill current, and a phase picked in the menu', async () => {
     const { calls } = api({ other: (call) => (call.url.endsWith('/phase') ? { body: withPhase((call.body as { phase: 'estimates' | 'wrap-up' }).phase) } : undefined) });
     const { user } = open();
     await user.click(await screen.findByRole('button', { name: /^Wrap-up, upcoming/ }));
-    expect(await screen.findByText('Phase: Wrap-up')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Next phase' })).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: /^Estimates, upcoming/ }));
-    expect(await screen.findByText('Phase: Estimates')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Next phase' }));
-    expect(calls.filter((c) => c.url.endsWith('/phase')).map((c) => c.body)).toEqual([{ phase: 'wrap-up' }, { phase: 'estimates' }, { phase: 'wrap-up' }]);
+    expect(await screen.findByRole('button', { name: /^Wrap-up, current/ })).toHaveAttribute('aria-current', 'step');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Phase' }), 'estimates');
+    expect(await screen.findByRole('button', { name: /^Estimates, current/ })).toBeInTheDocument();
+    expect(calls.filter((c) => c.url.endsWith('/phase')).map((c) => c.body)).toEqual([{ phase: 'wrap-up' }, { phase: 'estimates' }]);
   });
 
-  it("shows the interviewer's suggestion with Move on", async () => {
+  it("shows the interviewer's suggestion with Move on in the dock", async () => {
     const { calls } = api({ get: { ...asking, design: { ...design, suggested: 'estimates' } }, other: (call) => (call.url.endsWith('/phase') ? { body: withPhase('estimates') } : undefined) });
     const { user } = open();
-    expect(await screen.findByText('The interviewer suggests moving to Estimates.')).toHaveAttribute('role', 'status');
-    await user.click(screen.getByRole('button', { name: 'Move on' }));
+    const dock = await screen.findByRole('region', { name: 'Interviewer' });
+    expect(await within(dock).findByText('The interviewer suggests moving to Estimates.')).toHaveAttribute('role', 'status');
+    await user.click(within(dock).getByRole('button', { name: 'Move on' }));
     expect(calls.find((c) => c.url.endsWith('/phase'))?.body).toEqual({ phase: 'estimates' });
-    expect(await screen.findByText('Phase: Estimates')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^Estimates, current/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Move on' })).toBeNull();
   });
 
@@ -190,11 +214,65 @@ describe('Live system design round (020)', () => {
     expect(screen.getByRole('button', { name: 'Requirements, current, 2:05 of 5:00' })).toBeInTheDocument();
   });
 
-  it('shows the diagram read-only and the feedback link after the round ended', async () => {
+  it('resizes the panes with the keyboard and keeps the design sizes apart from the coding round', async () => {
+    localStorage.clear();
+    api();
+    const { user } = open();
+    const bar = await screen.findByRole('separator', { name: 'Resize problem and diagram' });
+    bar.focus();
+    await user.keyboard('{ArrowLeft}');
+    expect(bar).toHaveAttribute('aria-valuenow', '33');
+    const notesBar = screen.getByRole('separator', { name: 'Resize diagram and notes' });
+    notesBar.focus();
+    await user.keyboard('{ArrowUp}');
+    expect(notesBar).toHaveAttribute('aria-valuenow', '35');
+    expect(JSON.parse(localStorage.getItem('interview-prep.workspace.design')!)).toEqual({ problem: 33, console: 35 });
+    expect(localStorage.getItem('interview-prep.workspace.round')).toBeNull();
+  });
+
+  it('moves between problem, interviewer, diagram and notes with F6, and ? lists the shortcuts', async () => {
+    api();
+    const { user } = open();
+    await screen.findByRole('group', { name: 'Drawing canvas' });
+    screen.getByRole('button', { name: 'Keyboard shortcuts' }).focus();
+    for (const name of ['Problem', 'Interviewer', 'Diagram', 'Notes']) {
+      await user.keyboard('{F6}');
+      expect(document.activeElement).toBe(screen.getByRole('region', { name }));
+    }
+    screen.getByRole('button', { name: 'Keyboard shortcuts' }).focus();
+    await user.keyboard('?');
+    const dialog = screen.getByRole('dialog', { name: 'Keyboard shortcuts' });
+    expect(within(dialog).getByText('Move between problem, interviewer, diagram and notes')).toBeInTheDocument();
+    expect(within(dialog).queryByText('Run tests')).toBeNull();
+  });
+
+  it('opens only the shortcuts list on ? from the canvas, not the canvas help as well', async () => {
+    api();
+    const { user } = open();
+    const canvas = await screen.findByRole('group', { name: 'Drawing canvas' });
+    const canvasKeys = vi.fn();
+    canvas.addEventListener('keydown', canvasKeys);
+    within(canvas).getByRole('button', { name: 'Draw a box' }).focus();
+    await user.keyboard('?');
+    expect(screen.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeInTheDocument();
+    expect(canvasKeys).not.toHaveBeenCalled();
+  });
+
+  it('hides the brief with the interviewer text, keeping the question and the suggested times', () => {
+    render(<DesignProblem view={{ ...asking, design }} hideText />);
+    expect(screen.getByRole('heading', { name: 'Design a URL shortener' })).toBeInTheDocument();
+    expect(screen.queryByText(q1.text)).toBeNull();
+    expect(screen.getByText('Text hidden')).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Suggested times' })).toHaveTextContent('Wrap-up 5m');
+  });
+
+  it('shows the diagram and notes read-only and the feedback link in the dock after the round ended', async () => {
     api({ get: { ...asking, status: 'completed', phase: 'done' } });
     open();
-    expect(await screen.findByRole('link', { name: 'See your feedback' })).toBeInTheDocument();
+    const dock = await screen.findByRole('region', { name: 'Interviewer' });
+    expect(await within(dock).findByRole('link', { name: 'See your feedback' })).toBeInTheDocument();
     expect(await screen.findByRole('group', { name: 'Drawing canvas' })).toHaveAttribute('data-view', 'true');
-    expect(screen.getByRole('button', { name: 'Next phase' })).toBeDisabled();
+    expect(screen.getByRole('textbox', { name: 'Notes' })).toHaveAttribute('readonly');
+    expect(screen.queryByRole('button', { name: 'End interview' })).toBeNull();
   });
 });

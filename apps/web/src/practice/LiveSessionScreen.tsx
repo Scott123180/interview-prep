@@ -84,11 +84,15 @@ function lastStart(view: SessionView): number | undefined {
   return view.timeToStart?.find((s) => s.answer === answers)?.seconds;
 }
 
-/** Answer by: Typing, Push to talk or Hands-free; voice needs speech to text (016, FR-008). */
+/**
+ * Answer by: Typing, Push to talk or Hands-free; voice needs speech to text (016, FR-008). While
+ * speech to text is checked Typing shows as chosen; picking it then keeps it when the check ends (038).
+ */
 function AnswerModeSwitch({ mode, stt, onChange }: { mode: AnswerBy; stt: SttAvailability; onChange: (mode: AnswerBy) => void }) {
   const choices = voiceChoices(stt.available);
   const hint = stt.available === false ? <>{stt.reason} <Link to="/settings#speech-title">Settings</Link></> : undefined;
-  return <ChoiceGroup legend="Answer by" name="live-answer-by" value={mode} choices={choices} onChange={(v) => onChange(v as AnswerBy)} hint={hint} />;
+  const pick = (v: string) => onChange(v as AnswerBy);
+  return <ChoiceGroup legend="Answer by" name="live-answer-by" value={mode} choices={choices} onChange={pick} onReselect={pick} hint={hint} />;
 }
 
 type Voice = ReturnType<typeof useInterviewerVoice>;
@@ -171,26 +175,26 @@ function Live({ id }: { id: string }) {
     // A loop round stays here for the between-rounds panel (023, FR-013).
     if ((await live.end()) && !inLoop) navigate(sessionPage(id), { state: GRADE });
   }
-  const header = (tag?: string, beforeEnd?: () => Promise<void>) => (
-    <SessionHeader view={view} viewAt={viewAt} busy={streaming !== null || view.busy} onPause={() => { voice.stop(); void live.pause(); }} onResume={() => void live.resume()} onEnd={() => void end(beforeEnd)} tag={tag} />
-  );
-  const voiceControls = view.status === 'active' && <InterviewerVoice {...controls} compact={view.coding !== undefined} />;
+  const pause = () => { voice.stop(); void live.pause(); };
+  // A design or coding round passes what to save before the session ends (its board or code).
+  const round = { busy: streaming !== null || view.busy, onPause: pause, onResume: () => void live.resume(), onEnd: (beforeEnd?: () => Promise<void>) => void end(beforeEnd) };
+  // The one-window rounds (036, 037) dock a compact voice row.
+  const voiceControls = view.status === 'active' && <InterviewerVoice {...controls} compact={view.coding !== undefined || view.design !== undefined} />;
   const problem = <TurnProblem view={view} error={error} streaming={streaming !== null} onRetry={() => void live.retry()} />;
   const answerArea = (send: Send, timed = false) => (
     <AnswerArea view={view} send={send} timed={timed} blocked={blockedReason(view, streaming !== null)} draft={draft} setDraft={setDraft} onReview={setReview} voice={voice} onRecording={setRecording} />
   );
   if (view.design) {
-    // A system design round (020): phases, diagram and notes around the same 006 session.
-    return <DesignLayout view={{ ...view, design: view.design }} viewAt={viewAt} live={live} header={header} voice={voiceControls} problem={problem} ending={<Ending view={view} />} answerArea={answerArea} hideText={hideText} />;
+    // A system design round (020) in one window (037): phases, diagram and notes around the same 006 session.
+    return <DesignLayout view={{ ...view, design: view.design }} viewAt={viewAt} live={live} controls={round} voice={voiceControls} problem={problem} ending={<Ending view={view} />} answerArea={answerArea} hideText={hideText} />;
   }
   if (view.coding) {
     // A coding round (021): problem, hints, editor and tests around the same 006 session.
-    const round = { busy: streaming !== null || view.busy, onPause: () => { voice.stop(); void live.pause(); }, onResume: () => void live.resume(), onEnd: (beforeEnd?: () => Promise<void>) => void end(beforeEnd) };
     return <CodingLayout view={{ ...view, coding: view.coding }} viewAt={viewAt} live={live} controls={round} voice={voiceControls} problem={problem} ending={<Ending view={view} />} answerArea={answerArea} hideText={hideText} answerDraft={draft} recording={controls.recording} />;
   }
   return (
     <>
-      {header()}
+      <SessionHeader view={view} viewAt={viewAt} busy={round.busy} onPause={pause} onResume={round.onResume} onEnd={() => void end()} />
       <div className="live-layout">
         <div className="live-main-column">
           {voiceControls}

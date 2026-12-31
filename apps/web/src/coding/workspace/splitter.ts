@@ -1,4 +1,4 @@
-/** The two resizable splits of the coding workspace (wireframe `live-coding` note 9, FR-004). */
+/** The two resizable splits of the workspace (wireframe `live-coding` note 9, FR-004; `live-system-design` note 7, 037). */
 export interface Split {
   min: number;
   max: number;
@@ -13,7 +13,7 @@ export const SPLITS = {
 } as const satisfies Record<string, Split>;
 
 export type Sizes = { problem: number; console: number };
-export type WorkspaceKind = 'round' | 'solo';
+export type WorkspaceKind = 'round' | 'solo' | 'design';
 
 const STEP = 5;
 

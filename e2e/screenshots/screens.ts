@@ -100,17 +100,26 @@ async function interviewerSpeaking(page: Page) {
   await expect(voice.getByRole('button', { name: 'Replay' })).toBeEnabled({ timeout: 10_000 });
 }
 
+/** Draw DESIGN_DIAGRAM after the hand-drawn font loads: labels are measured when drawn, and the fallback font is narrower. */
+async function drawDiagram(page: Page) {
+  await page.evaluate(async () => {
+    await Promise.all([...document.fonts].filter((f) => /excalifont/i.test(f.family)).map((f) => f.load()));
+    await document.fonts.ready;
+  });
+  await page.evaluate((skeletons) => (window as unknown as { __designCanvas: { draw: (s: unknown[]) => void } }).__designCanvas.draw(skeletons), DESIGN_DIAGRAM);
+}
+
 /** A fixture diagram (020) drawn through the dev-only canvas hook: five labeled boxes and four bound arrows. */
 const DESIGN_DIAGRAM = [
-  { type: 'rectangle', id: 'app', x: 0, y: 120, width: 140, height: 60, label: { text: 'Mobile app' } },
-  { type: 'rectangle', id: 'api', x: 200, y: 120, width: 140, height: 60, label: { text: 'Upload API' } },
-  { type: 'rectangle', id: 'store', x: 400, y: 40, width: 170, height: 60, label: { text: 'Object storage' } },
-  { type: 'rectangle', id: 'db', x: 400, y: 200, width: 170, height: 60, label: { text: 'Metadata DB' } },
-  { type: 'rectangle', id: 'cdn', x: 210, y: 270, width: 120, height: 60, label: { text: 'CDN' } },
-  { type: 'arrow', x: 140, y: 150, width: 60, height: 0, start: { id: 'app' }, end: { id: 'api' }, label: { text: 'upload' } },
-  { type: 'arrow', x: 340, y: 140, width: 60, height: -70, start: { id: 'api' }, end: { id: 'store' } },
-  { type: 'arrow', x: 340, y: 165, width: 60, height: 65, start: { id: 'api' }, end: { id: 'db' } },
-  { type: 'arrow', x: 210, y: 300, width: -130, height: -120, start: { id: 'cdn' }, end: { id: 'app' }, label: { text: 'thumbnails' } },
+  { type: 'rectangle', id: 'app', x: 0, y: 120, width: 160, height: 60, label: { text: 'Mobile app' } },
+  { type: 'rectangle', id: 'api', x: 260, y: 120, width: 160, height: 60, label: { text: 'Upload API' } },
+  { type: 'rectangle', id: 'store', x: 500, y: 40, width: 220, height: 60, label: { text: 'Object storage' } },
+  { type: 'rectangle', id: 'db', x: 500, y: 200, width: 220, height: 60, label: { text: 'Metadata DB' } },
+  { type: 'rectangle', id: 'cdn', x: 280, y: 290, width: 130, height: 60, label: { text: 'CDN' } },
+  { type: 'arrow', x: 160, y: 150, width: 100, height: 0, start: { id: 'app' }, end: { id: 'api' }, label: { text: 'upload' } },
+  { type: 'arrow', x: 420, y: 140, width: 80, height: -70, start: { id: 'api' }, end: { id: 'store' } },
+  { type: 'arrow', x: 420, y: 165, width: 80, height: 65, start: { id: 'api' }, end: { id: 'db' } },
+  { type: 'arrow', x: 280, y: 320, width: -200, height: -140, start: { id: 'cdn' }, end: { id: 'app' }, label: { text: 'thumbnails' } },
 ];
 
 /** A live system design round (020) with the fixture diagram, notes and the interviewer's reply to it. */
@@ -119,12 +128,36 @@ async function liveDesignRound(page: Page) {
   await page.getByRole('button', { name: 'Start interview' }).click();
   await expect(page.getByRole('region', { name: 'Interviewer', exact: true })).toContainText('Start with the requirements.');
   await page.waitForFunction(() => (window as { __designCanvas?: unknown }).__designCanvas !== undefined);
-  await page.evaluate((skeletons) => (window as unknown as { __designCanvas: { draw: (s: unknown[]) => void } }).__designCanvas.draw(skeletons), DESIGN_DIAGRAM);
+  await drawDiagram(page);
   await page.getByRole('textbox', { name: 'Notes' }).fill('## Requirements\n- Families share albums\n- 10M users, 2 uploads/day, 3 MB each\n\n## Estimates\n- ≈ 230 uploads/s, peak 700/s');
   await answerByTyping(page);
   await page.getByRole('textbox', { name: 'Your answer' }).fill('Photos go from the app to an upload API, bytes to object storage and metadata to a database.');
   await page.getByRole('button', { name: 'Send answer' }).click();
   await expect(page.getByRole('region', { name: 'Interviewer', exact: true })).toContainText('I see these components');
+  await expect(page.getByRole('region', { name: 'Notes', exact: true }).getByRole('status')).toHaveText('Saved');
+  await canvasDrawn(page);
+}
+
+/** The canvas is loaded and drawn at its pane's size: no "Loading the canvas…" in the capture (M11 gate lesson, D-575). */
+async function canvasDrawn(page: Page) {
+  const canvas = page.getByRole('group', { name: 'Drawing canvas' }).locator('canvas').first();
+  await expect(canvas).toBeVisible({ timeout: 15_000 });
+  await expect.poll(async () => (await canvas.boundingBox())?.width ?? 0).toBeGreaterThan(200);
+  await expect(page.getByText('Loading the canvas…')).toHaveCount(0);
+}
+
+/** The system design round on a phone (037): one column with the tab bar, the canvas drawn, the answer input pinned. */
+async function liveDesignNarrow(page: Page) {
+  await page.getByRole('link', { name: 'Practice this question' }).click();
+  await page.getByRole('button', { name: 'Start interview' }).click();
+  await expect(page.getByRole('region', { name: 'Interviewer', exact: true })).toContainText('Start with the requirements.');
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(page.getByRole('tablist', { name: 'Round areas' })).toBeVisible();
+  await answerByTyping(page);
+  await canvasDrawn(page);
+  // Drawn at the phone's size, so the drawing is centred in the narrow canvas.
+  await page.waitForFunction(() => (window as { __designCanvas?: unknown }).__designCanvas !== undefined);
+  await drawDiagram(page);
 }
 
 /** A live coding round (021) with fixture code, its example results and one hint shown. */
@@ -384,4 +417,6 @@ export const subScreens: SubScreen[] = [
   { id: 'solo-solving', path: '/solo/coding-majority-vote', heading: 'The value with a majority', prepare: soloSolving },
   { id: 'solo-result', path: '/solo/coding-first-unique-char', heading: 'First character that appears once', prepare: soloResult },
   { id: 'history-solo', path: '/history?type=solo-coding', heading: 'History', prepare: historySolo },
+  // M12: the system design round in one window (the live-system-design shot above) on a phone (037).
+  { id: 'live-system-design-narrow', path: '/question-bank/questions/design-photo-storage', heading: 'Design photo storage for a family-sharing app', prepare: liveDesignNarrow },
 ];

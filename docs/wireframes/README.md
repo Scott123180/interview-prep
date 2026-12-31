@@ -1,4 +1,4 @@
-# Interview Prep — Wireframes (v0.4, 2026-12-31)
+# Interview Prep — Wireframes (v0.5, 2026-12-31)
 
 These wireframes are the first spec input for this project. Open `index.html` in a browser.
 The left list shows every screen. The blue numbered markers on each screen match the
@@ -24,6 +24,16 @@ text: behavioral, people management, system design, coding, open-ended or a full
 is graded against a rubric, read back to you aloud, kept in your **history**, and fed back into
 the plan. Questions are plain local files organized by **category and subcategory**, with
 collections on top.
+
+## What changed in v0.5 (2026-12-31, feature 037: system design workspace)
+
+- **Live: system design fits one window**, as the user approved at the M10 gate (D-558 answer 6).
+  It reuses the coding round's workspace: the same one-row header that measures itself (phase
+  stepper with the suggested times, then a phase menu), a left pane with Problem / Transcript tabs
+  above the docked interviewer (latest turn, compact voice row, Move on, the one answer input),
+  and a right pane with the diagram above resizable notes (Notes and *What the interviewer sees*
+  tabs, the save state always shown). Below 1024 px the panes become tabs (Problem, Diagram,
+  Notes, Interviewer) with the answer input pinned at the bottom.
 
 ## What changed in v0.4 (2026-12-31, feature 035: coding screens)
 
@@ -103,7 +113,7 @@ measurements and options: `specs/035-coding-screen-wireframe/design.md`.
 | Roles | Offers | `#offers` | Later: compare offers, priorities, negotiation coach |
 | Practice | Practice | `#setup` | The Coach's pick, All options (practice for a role or at a generic level; Coding offers Mock interview or Solo practice) and Solve problems (solo coding list) tabs |
 | Practice | Live: behavioral | `#live-behavioral` | Voice Q&A with push-to-talk, review before sending, STAR tracker, coach hints, scratchpad |
-| Practice | Live: system design | `#live-system-design` | Phase tracker, diagram, notes, compact voice bar |
+| Practice | Live: system design | `#live-system-design` | One window like Live: coding: header with phases, problem tabs and the docked interviewer, diagram, resizable notes (v0.5) |
 | Practice | Live: coding | `#live-coding` | One window: header with phases, problem tabs and the docked interviewer, editor, test console, hint ladder, silence nudge (v0.4) |
 | Practice | Solo coding: solve | `#coding-practice` | Solo mode: problem tabs, editor, console, hints on request, timer, Submit, result and review (v0.4) |
 | Practice | Feedback report | `#feedback` | Hiring signal, rubric, spoken summary, transcript review, stronger outline, next steps added to the plan |
