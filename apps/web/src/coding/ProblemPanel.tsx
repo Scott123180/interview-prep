@@ -23,7 +23,7 @@ export function ProblemPanel({ problem, language }: { problem: CodingProblemView
         {problem.title} {problem.difficulty && <span className="badge">{problem.difficulty}</span>}
       </h2>
       <Statement text={problem.statement} />
-      <p className="hint">{LANGUAGE_NAMES[language]}: <code>{problem.languages[language].signature}</code></p>
+      {problem.languages[language] && <p className="hint">{LANGUAGE_NAMES[language]}: <code>{problem.languages[language].signature}</code></p>}
       <h3>Examples</h3>
       <ul className="plain-list coding-examples">
         {problem.examples.map((e) => (

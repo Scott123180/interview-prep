@@ -77,6 +77,8 @@ export const ApiErrorCodes = [
   'not_design',
   'not_coding',
   'run_busy',
+  'language_unavailable',
+  'no_runtime',
   'no_more_hints',
   'nudge_refused',
   'round_running',

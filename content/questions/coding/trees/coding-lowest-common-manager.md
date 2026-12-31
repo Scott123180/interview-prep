@@ -19,21 +19,8 @@ follow_ups:
   - How would you do it with parent pointers only?
   - The chain is 100,000 people deep and recursion fails. Now what?
 coding:
-  function: lowestCommonManager
-  languages:
-    python:
-      signature: "def lowestCommonManager(reports: dict[str, list[str]], ceo: str, a: str, b: str) -> str"
-      starter: |
-        def lowestCommonManager(reports, ceo, a, b):
-            # reports maps a person to their direct reports.
-            return ceo
-    typescript:
-      signature: "function lowestCommonManager(reports: Record<string, string[]>, ceo: string, a: string, b: string): string"
-      starter: |
-        export function lowestCommonManager(reports: Record<string, string[]>, ceo: string, a: string, b: string): string {
-          // reports maps a person to their direct reports.
-          return ceo;
-        }
+  signature: "lowestCommonManager(reports: map<string, string[]>, ceo: string, a: string, b: string) -> string"
+  todo: "Return the lowest manager of both a and b; reports maps a person to their direct reports."
   examples:
     - { args: [{"ceo": ["ana", "raj"], "ana": ["li", "sam"], "raj": ["kim"], "li": [], "sam": [], "kim": []}, "ceo", "li", "sam"], expected: "ana" }
     - { args: [{"ceo": ["ana", "raj"], "ana": ["li", "sam"], "raj": ["kim"], "li": [], "sam": [], "kim": []}, "ceo", "li", "kim"], expected: "ceo" }

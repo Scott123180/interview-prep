@@ -12,7 +12,7 @@ import { importRoutes } from './routes/import.ts';
 import { createPracticeService, createSavedAudio } from './practice/index.ts';
 import { practiceRoutes } from './routes/practice.ts';
 import { codingRoutes } from './routes/coding.ts';
-import { cachedPython, type CodeRunner, createRunner, runLimits } from './coding/index.ts';
+import { type CodeRunner, type CodingService, createCodingService, offlineExec } from './coding/index.ts';
 import { type CodingConfig, DEFAULT_CODING_CONFIG } from '@interview-prep/shared';
 import { audioRoutes } from './routes/audio.ts';
 import { createFeedbackService } from './feedback/index.ts';
@@ -77,8 +77,12 @@ export interface AppDeps {
   stt?: SttRuntime;
   /** Voices (017); without it, Settings › Voices and speaking answer 503. */
   tts?: TtsRuntime;
-  /** Coding rounds (021): the local test runner and `config/coding.yaml`; defaults find Python on PATH. */
-  coding?: { runner?: CodeRunner; config?: CodingConfig };
+  /**
+   * Coding rounds (021, 033): the container service (runner, Settings › Code runner, setup) and
+   * `config/coding.yaml`. Without a service no container tool is used: runs answer "not available".
+   * A runner replaces the service's runner (tests).
+   */
+  coding?: { service?: CodingService; runner?: CodeRunner; config?: CodingConfig };
 }
 
 /** Build the API. Routes are tested in-process with `app.request()`; no port is opened. */
@@ -107,10 +111,11 @@ export function createApp(deps: AppDeps): Hono {
   const late: { history?: HistoryService } = {};
   const stories = createStoryService({ content: deps.content, roles, now: deps.roles?.now, facts: () => late.history?.facts() ?? Promise.resolve([]) });
   const codingConfig = deps.coding?.config ?? DEFAULT_CODING_CONFIG;
-  const runner = deps.coding?.runner ?? createRunner({ python: cachedPython(deps.env), limits: runLimits(codingConfig) });
+  const codingService = deps.coding?.service ?? createCodingService({ config: codingConfig, images: [], exec: offlineExec });
+  const runner = deps.coding?.runner ?? codingService.runner;
   const practice = createPracticeService({ content: deps.content, ai: deps.ai, smartFilter: collections.smartFilter, roles, stories, stt: deps.stt, coding: { runner, config: codingConfig }, ...deps.practice });
   app.route('/api', practiceRoutes(practice));
-  app.route('/api', codingRoutes(practice, runner));
+  app.route('/api', codingRoutes(practice, codingService));
   app.route('/api', audioRoutes(createSavedAudio({ libraryDir: () => deps.content.roots().libraryDir, isRunning: practice.isRunning })));
   const roleValues = async (slug: string) => {
     const detail = await roles.get(slug).catch(() => undefined);

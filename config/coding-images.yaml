@@ -1,0 +1,34 @@
+# Container images for coding runs (033, docs/decisions.md D-522). Read only: the app never writes it.
+#
+# Each image is pinned: `pull` is a reference by digest (the multi-architecture index), `build` is a
+# Containerfile in config/coding-images/ whose FROM line is pinned by digest. Images are pulled or
+# built only by the setup step: `npm run coding:images`, or Settings › Code runner › Set up languages.
+# A built image is tagged localhost/interview-prep-<id>:<hash of its Containerfile>, so changing the
+# recipe makes it "not set up" until the setup runs again.
+#
+# label:   what Settings shows.   size_mb: about how much disk it takes once set up.
+images:
+  python:
+    label: Python 3.13
+    size_mb: 48
+    pull: docker.io/library/python@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e
+  node:
+    label: Node.js 24 (TypeScript, JavaScript)
+    size_mb: 175
+    pull: docker.io/library/node@sha256:315dfd2667ee8871f17e3ff68ceb3712a85c42f50356853103d1d341e7b5fb70
+  java:
+    label: Java 25 (Eclipse Temurin)
+    size_mb: 311
+    pull: docker.io/library/eclipse-temurin@sha256:22edbb1021420ae6e248519d1af07577742314d67d4c60fcbb2e285b7e47fa78
+  cpp:
+    label: C++20 (GCC on Alpine 3.22)
+    size_mb: 388
+    build: cpp.Containerfile
+  go:
+    label: Go 1.25
+    size_mb: 265
+    build: go.Containerfile
+  ruby:
+    label: Ruby 3.4
+    size_mb: 80
+    pull: docker.io/library/ruby@sha256:9dcabcff41be1383e226da7504827406e535d3b694763881608240759dc68cdc

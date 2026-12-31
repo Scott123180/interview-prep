@@ -1,6 +1,6 @@
-import { type ChildProcess, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { copyFile, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { chmod, copyFile, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,201 +11,151 @@ import {
   displayArgs,
   displayValue,
   type Language,
+  languageSignature,
+  resultMatches,
   RUN_OUTPUT_MAX,
   type RunResult,
   type RunStatus,
   type RunTestResult,
-  type RuntimesView,
-  SOLUTION_FILES,
+  type Signature,
 } from '@interview-prep/shared';
-import { PYTHON_MISSING, type PythonInfo } from './python.ts';
+import { collect, type Collected, type HarnessLine } from './collect.ts';
+import { killArgs, runArgs } from './command.ts';
+import type { RunLimits } from './config.ts';
+import type { RuntimeInfo } from './detect.ts';
+import type { Exec } from './exec.ts';
+import { type LanguageRun, languageRun, runScript } from './languages.ts';
 
 /**
- * Runs the person's code against a problem's tests in a child process (research R2, R3).
- * Best-effort isolation for their own code on their own machine, not a security boundary (D-350).
+ * Runs the person's code against a problem's tests in a fresh container (033, research R2-R5):
+ * no network, read-only system, the code mounted read-only, an unprivileged user, limits on time,
+ * memory, processes and output. The host's own toolchains are never used (D-517).
  */
 
 export interface RunInput {
   language: Language;
   code: string;
   fn: string;
+  /** The neutral signature; the typed languages need it, the 021 form has none. */
+  signature: Signature | null;
   compare: CodingProblem['compare'];
   examples: readonly CodingTest[];
   /** Empty for Run; the problem's hidden tests for Submit. */
   hidden: readonly CodingTest[];
 }
 
-export interface RunLimits {
-  timeoutMs: number;
-  memoryMb: number;
-  /** Printed output kept per run; past it the program is stopped. */
-  outputBytes: number;
-}
-
 export type RunOutcome = Omit<RunResult, 'mode' | 'atMs' | 'auto'>;
 
 export interface CodeRunner {
   run(input: RunInput): Promise<RunOutcome>;
-  runtimes(): Promise<RuntimesView>;
 }
 
+/** Where a language runs now, or why it cannot (no container tool, image not set up). */
+export type Prepared = { ok: true; runtime: RuntimeInfo; image: string } | { ok: false; message: string };
+
 export interface RunnerOptions {
-  python: () => Promise<PythonInfo | undefined>;
+  prepare: (language: Language) => Promise<Prepared>;
+  /** Told when a container could not start, so the image and tool are checked again. */
+  onStartFailure?: () => void;
   limits: RunLimits;
+  exec: Exec;
   /** Where run folders are made; the system temp folder by default. */
   tempRoot?: () => string;
 }
 
-const HARNESS: Record<Language, string> = { python: 'harness.py', typescript: 'harness.mjs' };
-const harnessFile = (language: Language) => fileURLToPath(new URL(`./harness/${HARNESS[language]}`, import.meta.url));
-/** Protocol lines are not the person's output, but are capped too (30 tests × a few KB). */
-const PROTOCOL_MAX = 1024 * 1024;
-const MINIMAL_PATH = '/usr/local/bin:/usr/bin:/bin';
+const harnessFile = (name: string) => fileURLToPath(new URL(`./harness/${name}`, import.meta.url));
+/** The tool's own exit code when the container could not start (Podman and Docker). */
+const TOOL_FAILED = 125;
+const KILLED = 137;
+const MEMORY = /heap out of memory|MemoryError|OutOfMemoryError|std::bad_alloc|runtime: out of memory|NoMemoryError|Allocation failed/i;
+const COMPILE_MESSAGE_MAX = 3000;
 
-interface HarnessLine {
-  i?: number;
-  load?: string;
-  passed?: boolean;
-  actual?: string | null;
-  stdout?: string;
-  error?: string | null;
-  ms?: number;
-}
-
-interface Collected {
-  lines: HarnessLine[];
-  output: string;
-  stopped: 'timeout' | 'output_limit' | null;
-  code: number | null;
-  stderr: string;
-  durationMs: number;
-}
-
-function command(language: Language, python: PythonInfo | undefined, dir: string, limits: RunLimits): { file: string; args: string[] } {
-  if (language === 'python') return { file: python!.path, args: ['-I', '-S', '-B', '-X', 'utf8', HARNESS.python] };
-  const permission = ['--permission', `--allow-fs-read=${dir}`, `--allow-fs-write=${dir}`];
-  return { file: process.execPath, args: [...permission, '--experimental-strip-types', `--max-old-space-size=${limits.memoryMb}`, '--disable-warning=ExperimentalWarning', HARNESS.typescript] };
-}
-
-function killGroup(child: ChildProcess): void {
-  try {
-    // A negative pid signals the whole process group the detached child leads.
-    if (process.platform !== 'win32' && child.pid !== undefined) process.kill(-child.pid, 'SIGKILL');
-    else child.kill('SIGKILL');
-  } catch {
-    child.kill('SIGKILL');
-  }
-}
-
-/** Reads the child's output: protocol lines by nonce, the rest as printed output, both capped. */
-function collect(child: ChildProcess, nonce: string, limits: RunLimits): Promise<Collected> {
-  const started = Date.now();
-  const marker = `@@${nonce} `;
-  const state = { lines: [] as HarnessLine[], output: '', protocol: 0, pending: '', stderr: '', stopped: null as Collected['stopped'] };
-  const stop = (why: NonNullable<Collected['stopped']>) => {
-    state.stopped ??= why;
-    killGroup(child);
-  };
-  const timer = setTimeout(() => stop('timeout'), limits.timeoutMs);
-  const addOutput = (text: string) => {
-    state.output += text;
-    if (Buffer.byteLength(state.output) > limits.outputBytes) stop('output_limit');
-  };
-  child.stdout!.setEncoding('utf8').on('data', (chunk: string) => {
-    const parts = (state.pending + chunk).split('\n');
-    state.pending = parts.pop()!;
-    for (const line of parts) readLine(line);
-    if (state.pending.length > limits.outputBytes && !state.pending.startsWith(marker)) addOutput(state.pending.slice(0, limits.outputBytes + 1));
-  });
-  function readLine(line: string) {
-    if (!line.startsWith(marker)) return addOutput(`${line}\n`);
-    state.protocol += line.length;
-    if (state.protocol > PROTOCOL_MAX) return stop('output_limit');
-    try {
-      state.lines.push(JSON.parse(line.slice(marker.length)) as HarnessLine);
-    } catch {
-      addOutput(`${line}\n`);
-    }
-  }
-  child.stderr!.setEncoding('utf8').on('data', (chunk: string) => {
-    state.stderr = cut(state.stderr + chunk, RUN_OUTPUT_MAX);
-    addOutput(chunk);
-  });
-  return new Promise((resolve) => {
-    // A spawn failure (the interpreter gone, too many processes) emits 'error', maybe without 'close':
-    // without a listener it would crash the server, and the run would never settle.
-    child.on('error', (error: Error) => {
-      clearTimeout(timer);
-      resolve({ lines: state.lines, output: state.output, stopped: state.stopped, code: null, stderr: cut(`${state.stderr}${error.message}`, RUN_OUTPUT_MAX), durationMs: Date.now() - started });
-    });
-    child.on('close', (code) => {
-      clearTimeout(timer);
-      if (state.pending && !state.pending.startsWith(marker)) state.output += state.pending;
-      resolve({ lines: state.lines, output: state.output, stopped: state.stopped, code, stderr: state.stderr, durationMs: Date.now() - started });
-    });
-  });
-}
-
-/** One visible or hidden test's result from its harness line (or why it has none). */
-function testResult(test: CodingTest, index: number, line: HarnessLine | undefined, missing: string): RunTestResult {
+function testResult(test: CodingTest, index: number, line: HarnessLine | undefined, missing: string, compare: RunInput['compare']): RunTestResult {
   const base = { name: test.name ?? `Example ${index + 1}`, input: displayArgs(test.args), expected: displayValue(test.expected) };
   if (!line) return { ...base, actual: null, passed: false, stdout: '', error: missing, ms: 0 };
-  return { ...base, actual: line.actual ?? null, passed: line.passed === true, stdout: line.stdout ?? '', error: line.error ?? null, ms: line.ms ?? 0 };
+  const has = 'value' in line && !line.error;
+  return { ...base, actual: has ? displayValue(line.value) : null, passed: has && resultMatches(line.value, test.expected, compare), stdout: line.stdout ?? '', error: line.error ?? null, ms: line.ms ?? 0 };
 }
 
-function statusOf(c: Collected, load: string | undefined, expected: number): RunStatus {
-  if (c.stopped) return c.stopped;
-  if (load !== undefined) return 'load_error';
-  if (/heap out of memory|MemoryError|Allocation failed/i.test(c.stderr)) return 'memory';
+interface Reading {
+  c: Collected;
+  load: string | undefined;
+  compiled: boolean;
+  started: boolean;
+}
+
+function statusOf({ c, load, compiled, started }: Reading, expected: number): RunStatus {
+  if (c.stopped) return c.stopped === 'output_limit' ? 'output_limit' : 'timeout';
+  if (!compiled || load !== undefined) return 'load_error';
+  if (!started && (c.code === TOOL_FAILED || c.code === null)) return 'runtime_missing';
+  if (c.code === KILLED || MEMORY.test(c.stderr)) return 'memory';
   const reported = c.lines.filter((l) => l.i !== undefined).length;
   return reported < expected || (c.code !== 0 && c.code !== null) ? 'crashed' : 'completed';
 }
 
-function messageOf(status: RunStatus, c: Collected, load: string | undefined, limits: RunLimits): string | null {
+/** The compiler's message as the person reads it: paths of the run folder removed, the generated files explained. */
+function compileMessage(stderr: string, input: RunInput, run: LanguageRun): string {
+  const text = stderr
+    .split('\n')
+    .filter((l) => !l.startsWith('# command-line-arguments'))
+    .map((l) => l.replaceAll('/src/', '').replace(/^\.\//, ''))
+    .join('\n')
+    .trim();
+  const glue = run.glue.some((f) => text.includes(f)) && input.signature ? ` Keep the signature: ${languageSignature(input.language, input.signature)}.` : '';
+  return `Your code did not compile.${glue}\n${cut(text, COMPILE_MESSAGE_MAX)}`;
+}
+
+function messageOf(status: RunStatus, r: Reading, input: RunInput, run: LanguageRun, limits: RunLimits): string | null {
   switch (status) {
     case 'timeout':
-      return `Stopped after ${limits.timeoutMs / 1000} s: your code took too long (an infinite loop, or too slow for the input).`;
+      return r.c.stopped === 'compile_timeout'
+        ? `Stopped after ${limits.compileTimeoutMs / 1000} s: compiling took too long.`
+        : `Stopped after ${limits.timeoutMs / 1000} s: your code took too long (an infinite loop, or too slow for the input).`;
     case 'output_limit':
       return `Stopped: your code printed more than ${Math.round(limits.outputBytes / 1024)} KB.`;
     case 'memory':
       return `Stopped: your code used more memory than allowed (${limits.memoryMb} MB).`;
     case 'load_error':
-      return load ?? 'Your code could not be loaded.';
+      return r.compiled ? (r.load ?? 'Your code could not be loaded.') : compileMessage(r.c.stderr, input, run);
+    case 'runtime_missing':
+      return `The container could not start: ${cut(r.c.stderr.trim().split('\n')[0] ?? '', 300)}. Check Settings › Code runner.`;
     case 'crashed':
-      return `The run stopped unexpectedly (exit code ${c.code ?? 'none'}). ${cut(c.stderr.trim().split('\n').slice(-3).join(' '), 300)}`.trim();
+      return `The run stopped unexpectedly (exit code ${r.c.code ?? 'none'}). ${cut(r.c.stderr.trim().split('\n').slice(-3).join(' '), 300)}`.trim();
     default:
       return null;
   }
 }
 
-/** The run's outcome from what the harness reported (research R3). */
-function outcome(input: RunInput, c: Collected, limits: RunLimits): RunOutcome {
+/** The run's outcome from what the harness reported; the server compares every value (D-525). */
+function outcome(input: RunInput, c: Collected, run: LanguageRun, limits: RunLimits): RunOutcome {
   const all = [...input.examples, ...input.hidden];
-  const load = c.lines.find((l) => l.load !== undefined)?.load;
-  const status = statusOf(c, load, all.length);
+  const reading: Reading = { c, load: c.lines.find((l) => l.load !== undefined)?.load, compiled: !c.lines.some((l) => l.compile === false), started: c.lines.some((l) => l.started) };
+  const status = statusOf(reading, all.length);
   const byIndex = new Map(c.lines.filter((l) => l.i !== undefined).map((l) => [l.i!, l]));
   const firstMissing = all.findIndex((_, i) => !byIndex.has(i));
-  const missing = (i: number) => (load !== undefined ? 'Not run: the code did not load.' : status === 'timeout' && i === firstMissing ? 'Stopped at the time limit.' : 'Not run.');
-  const results = all.map((t, i) => testResult(t, i, byIndex.get(i), missing(i)));
+  const notRun = status === 'load_error' ? 'Not run: the code did not load.' : 'Not run.';
+  const missing = (i: number) => (status === 'timeout' && i === firstMissing && reading.started ? 'Stopped at the time limit.' : notRun);
+  const results = all.map((t, i) => testResult(t, i, byIndex.get(i), missing(i), input.compare));
   const visible = results.slice(0, input.examples.length);
   const hidden = results.slice(input.examples.length);
+  const stderr = status === 'load_error' || status === 'runtime_missing' ? '' : c.stderr;
   return {
     language: input.language,
     status,
-    message: messageOf(status, c, load, limits),
+    message: messageOf(status, reading, input, run, limits),
     tests: visible,
     passed: visible.filter((t) => t.passed).length,
     total: visible.length,
     hidden: input.hidden.length === 0 ? null : { passed: hidden.filter((t) => t.passed).length, total: hidden.length },
-    output: cut(c.output, RUN_OUTPUT_MAX),
+    output: cut(`${c.output}${stderr}`, RUN_OUTPUT_MAX),
     durationMs: c.durationMs,
   };
 }
 
-const missingPython = (input: RunInput): RunOutcome => ({
+const notAvailable = (input: RunInput, message: string): RunOutcome => ({
   language: input.language,
   status: 'runtime_missing',
-  message: PYTHON_MISSING,
+  message,
   tests: [],
   passed: 0,
   total: input.examples.length,
@@ -214,40 +164,47 @@ const missingPython = (input: RunInput): RunOutcome => ({
   durationMs: 0,
 });
 
-/** Writes the code and the harness to a fresh folder, runs it, and always removes the folder. */
-async function runIn(root: string, input: RunInput, python: PythonInfo | undefined, limits: RunLimits): Promise<RunOutcome> {
+/** A fresh folder the container can read: the solution, generated call code and the harness. */
+async function writeRunFolder(root: string, run: LanguageRun): Promise<string> {
   const dir = await realpath(await mkdtemp(join(root, 'interview-prep-run-')));
+  await chmod(dir, 0o755);
+  for (const [name, text] of Object.entries(run.files)) await writeFile(join(dir, name), text, { mode: 0o644 });
+  for (const name of run.harness) {
+    await copyFile(harnessFile(name), join(dir, name));
+    await chmod(join(dir, name), 0o644);
+  }
+  return dir;
+}
+
+async function runInContainer(options: RunnerOptions, prepared: Prepared & { ok: true }, input: RunInput, run: LanguageRun): Promise<RunOutcome> {
+  const { limits, exec } = options;
+  const dir = await writeRunFolder((options.tempRoot ?? tmpdir)(), run);
   try {
-    await writeFile(join(dir, SOLUTION_FILES[input.language]), input.code);
-    await copyFile(harnessFile(input.language), join(dir, HARNESS[input.language]));
     const nonce = randomBytes(12).toString('hex');
-    const { file, args } = command(input.language, python, dir, limits);
-    const env = { PATH: MINIMAL_PATH, HOME: dir, LANG: 'C.UTF-8' };
-    const child = spawn(file, args, { cwd: dir, env, detached: process.platform !== 'win32', stdio: ['pipe', 'pipe', 'pipe'] });
-    const collected = collect(child, nonce, limits);
-    const config = { nonce, fn: input.fn, compare: input.compare, tests: [...input.examples, ...input.hidden].map((t) => ({ args: t.args, expected: t.expected })), memory_bytes: limits.memoryMb * 2 * 1024 * 1024 };
+    const name = `interview-prep-run-${nonce}`;
+    const spec = { runtime: prepared.runtime, image: prepared.image, dir, name, owner: process.pid, limits, env: { NONCE: nonce, ...run.env }, script: runScript(run) };
+    const child = spawn(prepared.runtime.bin, runArgs(spec), { stdio: ['pipe', 'pipe', 'pipe'] });
+    const stop = () => void exec(prepared.runtime.bin, killArgs(prepared.runtime.tool, name), { timeoutMs: 15_000 }).then(() => child.kill('SIGKILL'));
+    const collected = collect(child, nonce, limits, stop);
+    const config = { fn: input.fn, tests: [...input.examples, ...input.hidden].map((t) => t.args), memory_bytes: limits.memoryMb * 2 * 1024 * 1024 };
     child.stdin!.on('error', () => undefined);
     child.stdin!.end(JSON.stringify(config));
-    return outcome(input, await collected, limits);
+    const result = outcome(input, await collected, run, limits);
+    if (result.status === 'runtime_missing') options.onStartFailure?.();
+    return result;
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
 }
 
 export function createRunner(options: RunnerOptions): CodeRunner {
-  const root = options.tempRoot ?? tmpdir;
   return {
     async run(input) {
-      const python = input.language === 'python' ? await options.python() : undefined;
-      if (input.language === 'python' && !python) return missingPython(input);
-      return runIn(root(), input, python, options.limits);
-    },
-    async runtimes() {
-      const python = await options.python();
-      return {
-        python: python ? { available: true, version: python.version, message: null } : { available: false, version: null, message: PYTHON_MISSING },
-        typescript: { available: true, version: process.versions.node, message: null },
-      };
+      const prepared = await options.prepare(input.language);
+      if (!prepared.ok) return notAvailable(input, prepared.message);
+      const run = languageRun(input.language, input.code, input.signature, options.limits);
+      if (typeof run === 'string') return notAvailable(input, run);
+      return runInContainer(options, prepared, input, run);
     },
   };
 }

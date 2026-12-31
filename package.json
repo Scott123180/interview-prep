@@ -25,7 +25,8 @@
     "smoke:ai": "tsx scripts/smoke-ai.ts",
     "smoke:stt": "tsx scripts/smoke-stt.ts",
     "smoke:tts": "tsx scripts/smoke-tts.ts",
-    "smoke:research": "tsx scripts/smoke-research.ts"
+    "smoke:research": "tsx scripts/smoke-research.ts",
+    "coding:images": "tsx scripts/coding-images.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

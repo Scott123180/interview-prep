@@ -1,4 +1,4 @@
-import type { CodingView, CollectionSummary, Persona, Question, RunResult, Scale, SessionView, TaxonomyWithCounts } from '@interview-prep/shared';
+import { type CodingView, type CollectionSummary, LANGUAGES, type Persona, type Question, type RunResult, type RuntimesView, type Scale, type SessionView, type TaxonomyWithCounts } from '@interview-prep/shared';
 
 /** Test-only fixtures for the practice screens. */
 
@@ -85,7 +85,12 @@ const MIN = 60_000;
 export const codingView: CodingView = {
   problem: {
     id: 'coding-two-payments', title: 'Find two payments that add up to a refund', difficulty: 'easy', statement: 'Return the indices of two payments that add up to the refund.', function: 'twoPayments',
-    languages: { python: { signature: 'def twoPayments(payments, refund)', starter: 'def twoPayments(payments, refund):\n    return []\n' }, typescript: { signature: 'function twoPayments(payments: number[], refund: number): number[]', starter: 'export function twoPayments(payments: number[], refund: number): number[] {\n  return [];\n}\n' } },
+    signature: 'twoPayments(payments: int[], refund: int) -> int[]',
+    languages: {
+      python: { signature: 'def twoPayments(payments, refund)', starter: 'def twoPayments(payments, refund):\n    return []\n' },
+      typescript: { signature: 'function twoPayments(payments: number[], refund: number): number[]', starter: 'export function twoPayments(payments: number[], refund: number): number[] {\n  return [];\n}\n' },
+      go: { signature: 'func twoPayments(payments []int, refund int) []int', starter: 'func twoPayments(payments []int, refund int) []int {\n\treturn []int{}\n}\n' },
+    },
     examples: [{ name: 'Example 1', input: '[1250, 399, 5000, 850, 2100], 2100', expected: '[0, 3]' }], constraints: ['0 ≤ n ≤ 10⁵'], hintCount: 3,
   },
   language: 'python',
@@ -110,3 +115,26 @@ export const passingRun: RunResult = {
   mode: 'run', language: 'python', status: 'completed', message: null, passed: 1, total: 1, hidden: null, output: '', durationMs: 40, atMs: 120_000, auto: false,
   tests: [{ name: 'Example 1', input: '[1250, 399, 5000, 850, 2100], 2100', expected: '[0, 3]', actual: '[0, 3]', passed: true, stdout: '', error: null, ms: 0.1 }],
 };
+
+const IMAGE_ROWS = [
+  { id: 'python', label: 'Python', languages: ['python'], sizeMb: 48 },
+  { id: 'node', label: 'TypeScript and JavaScript', languages: ['typescript', 'javascript'], sizeMb: 175 },
+  { id: 'java', label: 'Java', languages: ['java'], sizeMb: 311 },
+  { id: 'cpp', label: 'C++', languages: ['cpp'], sizeMb: 388 },
+  { id: 'go', label: 'Go', languages: ['go'], sizeMb: 265 },
+  { id: 'ruby', label: 'Ruby', languages: ['ruby'], sizeMb: 80 },
+] as const;
+
+/** The code runner (033): rootless Podman with every image set up, unless `missing` names images. */
+export function runtimesView(missing: string[] = [], overrides: Partial<RuntimesView> = {}): RuntimesView {
+  const images = IMAGE_ROWS.map((i) => ({ ...i, languages: [...i.languages], state: missing.includes(i.id) ? ('missing' as const) : ('ready' as const), message: null }));
+  const languages = Object.fromEntries(LANGUAGES.map((l) => {
+    const image = images.find((i) => i.languages.includes(l))!;
+    return [l, image.state === 'ready' ? { available: true, version: image.id, message: null } : { available: false, version: null, message: `${image.label} is not set up yet. Set it up in Settings › Code runner (about ${image.sizeMb} MB).` }];
+  })) as RuntimesView['languages'];
+  return {
+    runtime: { tool: 'podman', version: '5.7.0', rootless: true, cpuLimit: false, ready: true, message: 'Podman 5.7.0, rootless: ready.', command: null },
+    languages, images, setup: { running: false, done: 0, total: 0, current: null, error: null },
+    ...overrides,
+  };
+}

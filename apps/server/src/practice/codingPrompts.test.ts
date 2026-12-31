@@ -6,7 +6,7 @@ import { createInterviewerPrompts } from './interviewerPrompts.ts';
 const loader = createPromptLoader();
 const prompts = createCodingPrompts(loader, createInterviewerPrompts(loader));
 const problem = {
-  id: 'p', title: 'Two payments', difficulty: 'easy', statement: 'Return the two indices.', function: 'twoPayments',
+  id: 'p', title: 'Two payments', difficulty: 'easy', statement: 'Return the two indices.', function: 'twoPayments', signature: null,
   languages: { python: { signature: 'def twoPayments(payments, refund)', starter: 'x' }, typescript: { signature: 'function twoPayments(payments: number[], refund: number): number[]', starter: 'y' } },
   examples: [{ name: 'Example 1', input: '[1, 2], 3', expected: '[0, 1]' }], constraints: ['n ≤ 10⁵'], hintCount: 3,
 };

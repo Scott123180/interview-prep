@@ -47,3 +47,19 @@ test('picking a voice that is not installed downloads it and selects it; Restore
   await expect(interviewer).toHaveValue('auto');
   await expect(voices.getByText('Voices use the defaults.')).toBeVisible();
 });
+
+// The real container tool on this machine (033): rootless Podman with every image set up by
+// `npm run coding:images`; the test fails, never skips, when that is not so.
+test('the Code runner section names the container tool and shows every language set up (033)', async ({ page }) => {
+  await page.goto('/settings#code-runner-title');
+  const runner = page.getByRole('region', { name: 'Code runner' });
+  await expect(runner.getByText(/^(Podman|Docker) [\d.]+.*ready\./)).toBeVisible({ timeout: 15_000 });
+  const rows = runner.getByRole('row');
+  await expect(rows).toHaveCount(7);
+  for (const language of ['Python', 'TypeScript, JavaScript', 'Java', 'C++', 'Go', 'Ruby']) await expect(rows.filter({ has: page.getByRole('rowheader', { name: language, exact: true }) })).toContainText('Set up');
+  await expect(runner.getByRole('button', { name: /Set up languages/ })).toHaveCount(0);
+  await runner.getByRole('button', { name: 'Check again' }).click();
+  await expect(runner.getByRole('status')).toHaveText(/^Checked: (Podman|Docker)/);
+  const { violations } = await new AxeBuilder({ page }).include('section[aria-labelledby="code-runner-title"]').withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
+});

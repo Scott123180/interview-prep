@@ -19,21 +19,8 @@ follow_ups:
   - What if N is a billion?
   - How would you count the number of different ways instead?
 coding:
-  function: fewestCalls
-  languages:
-    python:
-      signature: "def fewestCalls(sizes: list[int], n: int) -> int"
-      starter: |
-        def fewestCalls(sizes, n):
-            # Return the fewest calls to fetch exactly n items, or -1.
-            return -1
-    typescript:
-      signature: "function fewestCalls(sizes: number[], n: number): number"
-      starter: |
-        export function fewestCalls(sizes: number[], n: number): number {
-          // Return the fewest calls to fetch exactly n items, or -1.
-          return -1;
-        }
+  signature: "fewestCalls(sizes: int[], n: int) -> int"
+  todo: "Return the fewest calls to fetch exactly n items, or -1."
   examples:
     - { args: [[1, 5, 12, 25], 29], expected: 3 }
     - { args: [[5, 12], 7], expected: -1 }

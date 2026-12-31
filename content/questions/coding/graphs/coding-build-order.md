@@ -19,21 +19,8 @@ follow_ups:
   - One package changes. Which ones need rebuilding?
   - How do you make the order the same on every run?
 coding:
-  function: buildOrder
-  languages:
-    python:
-      signature: "def buildOrder(packages: list[str], deps: list[list[str]]) -> list[str]"
-      starter: |
-        def buildOrder(packages, deps):
-            # Return a build order, or [] when a cycle makes it impossible.
-            return []
-    typescript:
-      signature: "function buildOrder(packages: string[], deps: string[][]): string[]"
-      starter: |
-        export function buildOrder(packages: string[], deps: string[][]): string[] {
-          // Return a build order, or [] when a cycle makes it impossible.
-          return [];
-        }
+  signature: "buildOrder(packages: string[], deps: string[][]) -> string[]"
+  todo: "Return a build order, or [] when a cycle makes it impossible."
   examples:
     - { args: [["api", "db", "ui", "auth"], [["db", "api"], ["auth", "api"], ["api", "ui"]]], expected: ["auth", "db", "api", "ui"] }
     - { args: [["a", "b"], [["a", "b"], ["b", "a"]]], expected: [] }

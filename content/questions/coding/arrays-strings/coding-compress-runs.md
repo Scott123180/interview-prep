@@ -19,21 +19,8 @@ follow_ups:
   - What is the longest the output can be?
   - How would you test it?
 coding:
-  function: compress
-  languages:
-    python:
-      signature: "def compress(s: str) -> str"
-      starter: |
-        def compress(s):
-            # Return the run-length form when it is shorter, else s.
-            pass
-    typescript:
-      signature: "function compress(s: string): string"
-      starter: |
-        export function compress(s: string): string {
-          // Return the run-length form when it is shorter, else s.
-          return s;
-        }
+  signature: "compress(s: string) -> string"
+  todo: "Return the run-length form when it is shorter, else s."
   examples:
     - { args: ["aaabccdddd"], expected: "a3b1c2d4" }
     - { args: ["abc"], expected: "abc" }

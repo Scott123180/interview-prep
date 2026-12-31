@@ -6,6 +6,7 @@ import {
   FIRST_CODING_PHASE,
   formatClock,
   LANGUAGE_NAMES,
+  LANGUAGES,
   type Language,
   nextCodingPhase,
   roundBudgetsMs,
@@ -77,13 +78,20 @@ export function resultsText(r: RunResult): string {
 }
 
 /** The problem as the interviewer and the coach read it: statement, signatures, examples, constraints. */
+/** The neutral signature and the languages offered (033), or each language's own signature (021 form). */
+function signaturesText(p: CodingProblemView): string {
+  const offered = LANGUAGES.filter((l) => p.languages[l]);
+  if (p.signature) return `Signature (language-neutral): ${p.signature}\nLanguages offered: ${offered.map((l) => LANGUAGE_NAMES[l]).join(', ')}`;
+  return `Signatures:\n${offered.map((l) => `- ${LANGUAGE_NAMES[l]}: ${p.languages[l]!.signature}`).join('\n')}`;
+}
+
 export function problemText(p: CodingProblemView): string {
   const examples = p.examples.map((e) => `- ${p.function}(${e.input}) → ${e.expected}`).join('\n');
   const constraints = p.constraints.length ? p.constraints.map((c) => `- ${c}`).join('\n') : '- (none given)';
   return [
     `${p.title}${p.difficulty ? ` (${p.difficulty})` : ''}`,
     p.statement,
-    `Signatures:\n- Python: ${p.languages.python.signature}\n- TypeScript: ${p.languages.typescript.signature}`,
+    signaturesText(p),
     `Examples:\n${examples}`,
     `Constraints:\n${constraints}`,
   ].join('\n\n');

@@ -1,15 +1,27 @@
-# Coding rounds (021). Read only: the app never writes it.
+# Coding rounds (021, 033). Read only: the app never writes it.
 #
-# silence_nudge_seconds: seconds without edits, runs, hints or answers before the interviewer asks
-#                        what you are thinking (wireframe live-coding note 5: about 60 s). 15-600.
-# timeout_seconds:       wall-clock limit for one Run or Submit; the program and its children are killed.
-# memory_mb:             heap limit for TypeScript (Node --max-old-space-size); Python gets twice this
-#                        as its address-space limit where the platform allows (Linux, macOS).
-# output_kb:             printed output kept per run; a program printing more is stopped.
+# silence_nudge_seconds:   seconds without edits, runs, hints or answers before the interviewer asks
+#                          what you are thinking (wireframe live-coding note 5: about 60 s). 15-600.
+# timeout_seconds:         wall-clock limit for your program in one Run or Submit, counted from when
+#                          it starts (after compiling); the container is then stopped. 1-60.
+# compile_timeout_seconds: limit for compiling Java, C++ and Go before the program starts. 5-120.
+# memory_mb:               your program's memory (Python address space, Node and Java heap, Go soft
+#                          limit); the container gets twice this for the interpreter or compiler. 32-4096.
+# output_kb:               printed output kept per run; a program printing more is stopped. 4-4096.
+# processes:               most processes and threads in the container (Java and Go use about 30). 16-1024.
+# cpus:                    CPU limit of the container, where the container tool can apply it
+#                          (rootless Podman often cannot; the time limit still applies). 0.25-16.
+# scratch_mb:              size of the container's writable /tmp (compiled programs, caches). 16-1024.
+# runtime:                 auto (Podman if it works, else Docker), podman or docker.
 #
-# The runner is best-effort isolation for your own code on your own machine, not a security
-# boundary (docs/decisions.md D-350).
+# Every run happens in a fresh container from config/coding-images.yaml: no network, read-only
+# system, your code mounted read-only, a non-root user without capabilities (docs/decisions.md D-523).
 silence_nudge_seconds: 60
 timeout_seconds: 5
+compile_timeout_seconds: 20
 memory_mb: 256
 output_kb: 64
+processes: 128
+cpus: 1
+scratch_mb: 128
+runtime: auto

@@ -40,8 +40,11 @@ describe('CodingProblemSchema', () => {
     expect(paths(CodingProblemSchema.safeParse(problem({ function: 'merge meetings' })))).toEqual(['function']);
   });
 
-  it('requires both languages with a starter', () => {
-    expect(paths(CodingProblemSchema.safeParse(problem({ languages: { python: lang } })))).toEqual(['languages.typescript']);
+  it('keeps the 021 form valid with only the languages it gives, each with a starter', () => {
+    const parsed = CodingProblemSchema.parse(problem({ languages: { python: lang } }));
+    expect(Object.keys(parsed.languages)).toEqual(['python']);
+    expect(parsed.signature).toBeNull();
+    expect(paths(CodingProblemSchema.safeParse(problem({ languages: {} })))).toEqual(['languages']);
     expect(paths(CodingProblemSchema.safeParse(problem({ languages: { python: { signature: 'x', starter: '' }, typescript: lang } })))).toEqual(['languages.python.starter']);
   });
 
@@ -63,6 +66,43 @@ describe('CodingProblemSchema', () => {
   it('accepts the unordered compare mode and a reference complexity', () => {
     const parsed = CodingProblemSchema.parse(problem({ compare: 'unordered', complexity: { time: 'O(n)', space: 'O(1)' } }));
     expect(parsed).toMatchObject({ compare: 'unordered', complexity: { time: 'O(n)' } });
+  });
+});
+
+const neutral = (extra: Record<string, unknown> = {}) => ({
+  signature: 'minRooms(meetings: int[][]) -> int',
+  todo: 'Return the fewest rooms.',
+  examples: [{ args: [[[0, 30], [5, 10]]], expected: 2 }],
+  hidden: [{ name: 'none', args: [[]], expected: 0 }],
+  hints: ['a', 'b', 'c'],
+  ...extra,
+});
+
+describe('CodingProblemSchema: neutral signature (033)', () => {
+  it('derives the function and every language from one signature', () => {
+    const parsed = CodingProblemSchema.parse(neutral());
+    expect(parsed.function).toBe('minRooms');
+    expect(Object.keys(parsed.languages)).toEqual(['python', 'typescript', 'javascript', 'java', 'cpp', 'go', 'ruby']);
+    expect(parsed.languages.go).toEqual({ signature: 'func minRooms(meetings [][]int) int', starter: 'func minRooms(meetings [][]int) int {\n\t// Return the fewest rooms.\n\treturn 0\n}\n' });
+    expect(parsed.signature?.params[0]?.name).toBe('meetings');
+  });
+
+  it('uses a hand-written starter where one is given, and a default comment without todo', () => {
+    const parsed = CodingProblemSchema.parse(neutral({ todo: undefined, starters: { python: 'def minRooms(m):\n    return len(m)\n' } }));
+    expect(parsed.languages.python!.starter).toBe('def minRooms(m):\n    return len(m)\n');
+    expect(parsed.languages.ruby!.starter).toContain('# Write your solution here.');
+  });
+
+  it('names the field of a bad signature, a missing form, or both forms', () => {
+    expect(paths(CodingProblemSchema.safeParse(neutral({ signature: 'minRooms(meetings: matrix) -> int' })))).toEqual(['signature']);
+    expect(paths(CodingProblemSchema.safeParse({ ...neutral(), signature: undefined }))).toEqual(['signature']);
+    expect(paths(CodingProblemSchema.safeParse(neutral({ function: 'minRooms' })))).toEqual(['function']);
+  });
+
+  it('checks each test against the parameter and return types', () => {
+    const bad = CodingProblemSchema.safeParse(neutral({ examples: [{ args: [[[0, 'x']]], expected: 2 }], hidden: [{ args: [[], 1], expected: 0 }, { args: [[]], expected: 'zero' }] }));
+    expect(paths(bad)).toEqual(['examples.0.args.0', 'hidden.0.args', 'hidden.1.expected']);
+    expect(bad.error!.issues[0]!.message).toBe('meetings[0][1]: expected int, got "x"');
   });
 });
 
@@ -139,10 +179,15 @@ describe('run records', () => {
 
 describe('CodingConfigSchema', () => {
   it('defaults the silence nudge to 60 s and the timeout to 5 s', () => {
-    expect(CodingConfigSchema.parse({})).toEqual({ silence_nudge_seconds: 60, timeout_seconds: 5, memory_mb: 256, output_kb: 64 });
+    expect(CodingConfigSchema.parse({})).toEqual({ silence_nudge_seconds: 60, timeout_seconds: 5, compile_timeout_seconds: 20, memory_mb: 256, output_kb: 64, processes: 128, cpus: 1, scratch_mb: 128, runtime: 'auto' });
   });
 
   it('keeps the silence threshold between 15 and 600 seconds', () => {
     expect(CodingConfigSchema.safeParse({ silence_nudge_seconds: 5 }).success).toBe(false);
+  });
+
+  it('accepts only auto, podman or docker as the runtime', () => {
+    expect(CodingConfigSchema.safeParse({ runtime: 'lxc' }).success).toBe(false);
+    expect(CodingConfigSchema.parse({ runtime: 'docker' }).runtime).toBe('docker');
   });
 });
