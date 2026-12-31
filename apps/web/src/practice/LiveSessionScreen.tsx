@@ -174,7 +174,7 @@ function Live({ id }: { id: string }) {
   const header = (tag?: string, beforeEnd?: () => Promise<void>) => (
     <SessionHeader view={view} viewAt={viewAt} busy={streaming !== null || view.busy} onPause={() => { voice.stop(); void live.pause(); }} onResume={() => void live.resume()} onEnd={() => void end(beforeEnd)} tag={tag} />
   );
-  const voiceControls = view.status === 'active' && <InterviewerVoice {...controls} />;
+  const voiceControls = view.status === 'active' && <InterviewerVoice {...controls} compact={view.coding !== undefined} />;
   const problem = <TurnProblem view={view} error={error} streaming={streaming !== null} onRetry={() => void live.retry()} />;
   const answerArea = (send: Send, timed = false) => (
     <AnswerArea view={view} send={send} timed={timed} blocked={blockedReason(view, streaming !== null)} draft={draft} setDraft={setDraft} onReview={setReview} voice={voice} onRecording={setRecording} />

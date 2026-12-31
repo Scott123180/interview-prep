@@ -1,5 +1,8 @@
 import { countdownMinutes, formatClock, SOLO_STATUS_LABELS, type SoloStatus, type SoloTimer } from '@interview-prep/shared';
 import { Link } from 'react-router';
+import { type HeaderFit, useHeaderFit } from '../coding/workspace/index.ts';
+
+const SOLO_FITS: readonly HeaderFit[] = ['full', 'mid', 'tight'];
 
 interface SoloHeaderProps {
   title: string;
@@ -30,8 +33,9 @@ export function SoloHeader(props: SoloHeaderProps) {
   const minutes = countdownMinutes(difficulty ?? undefined);
   const shown = timerText(timer, elapsedMs, difficulty);
   const choices: { value: SoloTimer; label: string }[] = [{ value: 'off', label: 'Off' }, { value: 'stopwatch', label: 'Stopwatch' }, { value: 'countdown', label: `${minutes}:00` }];
+  const head = useHeaderFit<HTMLElement>(SOLO_FITS);
   return (
-    <header className="ws-head">
+    <header ref={head} className="ws-head">
       <Link className="button-ghost ws-compact" to="/practice?tab=solve">← Problems</Link>
       <h1 id="screen-title" className="ws-title" title={title}>{title}</h1>
       {difficulty && <span className="tag ws-hide-mid">{difficulty}</span>}

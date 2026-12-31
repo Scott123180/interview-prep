@@ -109,8 +109,8 @@ test('write code, run the examples, take a hint, submit, end, read the coding re
   expect(await seriousViolations(page)).toEqual([]);
 
   await answerByTyping(page);
-  // The answer input sits beside the editor: no scrolling to talk (036).
-  await expect(page.getByRole('textbox', { name: 'Your answer' })).toBeInViewport();
+  // The whole answer input sits beside the editor at 1280 × 800: no scrolling to talk (036, M11 gate).
+  await expect(page.getByRole('textbox', { name: 'Your answer' })).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole('textbox', { name: 'Code editor, Python' })).toBeInViewport();
   await page.getByRole('textbox', { name: 'Your answer' }).fill('It is one pass with a map from amount to index.');
   await page.getByRole('button', { name: 'Send answer' }).click();
@@ -137,16 +137,18 @@ test('write code, run the examples, take a hint, submit, end, read the coding re
   await expect(page.getByRole('region', { name: 'Test results' })).toContainText('hidden tests: 7 of 7 passed');
 });
 
-/** Every pill, tag and button in the header keeps its text inside (D-557). */
+/** Every pill, tag and button in the header keeps its text inside, and the header keeps them all in view (D-557). */
 async function spilled(page: Page): Promise<string[]> {
   return page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>('.ws-head button, .ws-head .tag, .ws-head .badge, .ws-head select, .ws-head a, .ws-toolbar button, .tabs-pane .tab')]
       .filter((el) => el.checkVisibility() && el.scrollWidth > el.clientWidth + 1)
-      .map((el) => `${el.textContent ?? ''} (${el.scrollWidth} > ${el.clientWidth})`),
+      .map((el) => `${el.textContent ?? ''} (${el.scrollWidth} > ${el.clientWidth})`)
+      // Nothing may run past the header's edge either, where the window would cut it off (036 gate).
+      .concat([...document.querySelectorAll<HTMLElement>('.ws-head')].filter((head) => head.scrollWidth > head.clientWidth + 1).map((head) => `header (${head.scrollWidth} > ${head.clientWidth})`)),
   );
 }
 
-test('the round header fits at every width: pills never shrink, then upcoming times go, then a phase menu (D-557)', async ({ page }) => {
+test('the round header fits at every width: pills never shrink or get cut off, then upcoming times go, then a phase menu (D-557)', async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto('/question-bank/questions/coding-two-payments');
   await page.getByRole('link', { name: 'Practice in a mock interview' }).click();
@@ -154,10 +156,12 @@ test('the round header fits at every width: pills never shrink, then upcoming ti
   await expect(page.getByRole('button', { name: /^Clarify, current/ })).toBeVisible();
   for (const width of [1440, 1280, 1180, 1080, 1000, 900, 800, 600, 360]) {
     await page.setViewportSize({ width, height: 800 });
-    expect(await spilled(page), `at ${width} px`).toEqual([]);
+    await expect.poll(() => spilled(page), { message: `at ${width} px` }).toEqual([]);
+    // The header picks the widest layout that fits (headerFit.ts): pills when wide, the phase menu when narrow.
     const stepper = page.getByRole('group', { name: 'Phases' });
-    if (width >= 1080) await expect(stepper).toBeVisible();
-    else await expect(page.getByRole('combobox', { name: 'Phase' })).toBeVisible();
+    if (width >= 1440) await expect(stepper).toBeVisible();
+    else if (width <= 900) await expect(page.getByRole('combobox', { name: 'Phase' })).toBeVisible();
+    else await expect(stepper.or(page.getByRole('combobox', { name: 'Phase' }))).toBeVisible();
     await expectOneWindow(page);
   }
   // A narrow window: one column with a tab bar; the answer input stays on every tab.

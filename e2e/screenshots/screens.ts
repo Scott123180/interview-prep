@@ -171,6 +171,7 @@ async function liveCodingNarrow(page: Page) {
   await expect(page.getByRole('region', { name: 'Interviewer', exact: true })).toContainText('find two payments');
   await page.setViewportSize({ width: 390, height: 800 });
   await expect(page.getByRole('tablist', { name: 'Round areas' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Code editor, Python' })).toBeVisible({ timeout: 15_000 });
 }
 
 /** Solving on my own (036): a first run with a failing example. */
@@ -192,8 +193,15 @@ async function soloResult(page: Page) {
 
 /** The solved attempt read-only in History (036). */
 async function historySolo(page: Page) {
+  // Shots run in parallel, so this one makes its own attempt on a problem no other shot uses.
+  await page.goto('/solo/coding-range-sums');
+  await typeSolo(page, reference('coding-range-sums'));
+  await page.getByRole('button', { name: 'Submit' }).click();
+  await expect(page.getByRole('region', { name: 'Test results', exact: true }).getByRole('heading', { name: 'Solved' })).toBeVisible({ timeout: 45_000 });
+  await page.goto('/history?type=solo-coding');
   await page.getByRole('main').getByRole('listitem').filter({ hasText: 'Solo coding · ' }).first().getByRole('link').click();
   await expect(page.getByRole('heading', { level: 1, name: /^Solo coding — / })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Final code, Python' })).toBeVisible({ timeout: 15_000 });
 }
 
 /** A behavioral mock opened with small talk (028): the interviewer's warm-up and the Small talk card. */

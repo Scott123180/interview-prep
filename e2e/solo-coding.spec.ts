@@ -22,12 +22,14 @@ async function typeCode(page: Page, code: string) {
   await page.keyboard.insertText(code);
 }
 
-/** Every pill, tag and button in the header keeps its text inside (D-557). */
+/** Every pill, tag and button in the header keeps its text inside, and the header keeps them all in view (D-557). */
 async function spilled(page: Page): Promise<string[]> {
   return page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>('.ws-head button, .ws-head .tag, .ws-head a, .ws-toolbar button, .tabs-pane .tab')]
       .filter((el) => el.checkVisibility() && el.scrollWidth > el.clientWidth + 1)
-      .map((el) => `${el.textContent ?? ''} (${el.scrollWidth} > ${el.clientWidth})`),
+      .map((el) => `${el.textContent ?? ''} (${el.scrollWidth} > ${el.clientWidth})`)
+      // Nothing may run past the header's edge either, where the window would cut it off (036 gate).
+      .concat([...document.querySelectorAll<HTMLElement>('.ws-head')].filter((head) => head.scrollWidth > head.clientWidth + 1).map((head) => `header (${head.scrollWidth} > ${head.clientWidth})`)),
   );
 }
 
@@ -79,7 +81,7 @@ test('the solo header fits at every width and a phone gets the tab bar (D-557)',
   await expect(page.getByRole('heading', { level: 1, name: TITLE })).toBeVisible();
   for (const width of [1440, 1280, 1100, 1000, 900, 800, 600, 360]) {
     await page.setViewportSize({ width, height: 800 });
-    expect(await spilled(page), `at ${width} px`).toEqual([]);
+    await expect.poll(() => spilled(page), { message: `at ${width} px` }).toEqual([]);
   }
   await page.setViewportSize({ width: 360, height: 740 });
   const areas = page.getByRole('tablist', { name: 'Solve areas' });

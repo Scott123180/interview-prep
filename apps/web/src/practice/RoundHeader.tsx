@@ -1,5 +1,6 @@
 import { loopRoundLabel, type PhaseView, type SessionView } from '@interview-prep/shared';
 import { useEffect, useState } from 'react';
+import { type HeaderFit, useHeaderFit } from '../coding/workspace/index.ts';
 import { phaseLabel, phaseTime, tickPhases } from '../design/phaseClock.ts';
 import { useClockText } from './SessionHeader.tsx';
 
@@ -37,9 +38,11 @@ function usePassed(viewAt: number, running: boolean): number {
   return running ? Math.max(0, now - viewAt) : 0;
 }
 
+const ROUND_FITS: readonly HeaderFit[] = ['full', 'mid', 'menu', 'tight'];
+
 const budget = (p: PhaseView) => `${Math.round(p.budgetMs / 60_000)}m`;
 
-/** Pills that never shrink: done ticked, the current one with its time, upcoming with their timebox (hidden under 1280 px). */
+/** Pills that never shrink: done ticked, the current one with its time, upcoming with their timebox (dropped when the header is short of room). */
 function PhaseStepper({ phases, disabled, onPhase }: { phases: readonly PhaseView[]; disabled: boolean; onPhase: (id: string) => void }) {
   return (
     <div className="phase-stepper" role="group" aria-label="Phases">
@@ -55,7 +58,7 @@ function PhaseStepper({ phases, disabled, onPhase }: { phases: readonly PhaseVie
   );
 }
 
-/** The phase menu that replaces the stepper under 1080 px (D-557). */
+/** The phase menu that replaces the stepper when even the short pills do not fit (D-557). */
 function PhaseMenu({ phases, disabled, onPhase }: { phases: readonly PhaseView[]; disabled: boolean; onPhase: (id: string) => void }) {
   const current = phases.find((p) => p.state === 'current');
   return (
@@ -73,8 +76,9 @@ export function RoundHeader({ view, viewAt, phases: given, onPhase, controls, be
   const time = useClockText(view, viewAt);
   const phases = tickPhases(given, usePassed(viewAt, active && !view.paused));
   const ai = aiLine(view);
+  const head = useHeaderFit<HTMLElement>(ROUND_FITS);
   return (
-    <header className="ws-head">
+    <header ref={head} className="ws-head">
       <h1 id="screen-title" className="ws-title" title={ai}>{view.labels.type} · {view.labels.persona}</h1>
       <span className="hint ws-ai">{ai}</span>
       {view.setup.loop && <span className="tag ws-loop">{loopRoundLabel(view.setup.loop)}</span>}

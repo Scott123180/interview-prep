@@ -3537,10 +3537,8 @@ select.ws-compact {
 .phase-stepper {
   display: flex;
   gap: var(--space-1);
-  flex: 1 1 auto;
+  flex: 1 0 auto;
   justify-content: center;
-  min-width: 0;
-  overflow: hidden;
 }
 
 .phase-pill {
@@ -3693,7 +3691,7 @@ select.ws-compact {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  max-height: 55%;
+  max-height: 70%;
   overflow: auto;
   padding: var(--space-2) var(--space-3);
   border-top: 1px solid var(--color-border);
@@ -3737,6 +3735,33 @@ select.ws-compact {
 
 .ws-dock .choice-group {
   margin: 0;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* "Answer by" on the same row as its choices: a floated legend is laid out like any child (M11 gate). */
+.ws-dock .choice-group legend {
+  float: left;
+  margin: 0;
+}
+
+.ws-dock .choice {
+  min-height: 2.125rem;
+  padding: var(--space-1) var(--space-3);
+}
+
+.ws-dock .voice-panel {
+  gap: var(--space-2);
+}
+
+.ws-dock .voice-row {
+  gap: var(--space-3);
+}
+
+.ws-dock .mic-button {
+  width: 2.75rem;
+  height: 2.75rem;
 }
 
 .ws-dock textarea {
@@ -3915,37 +3940,40 @@ kbd {
   font-size: var(--text-sm);
 }
 
-/* A little narrow: upcoming phases drop their times, the AI line moves to the tooltip (D-557). */
-@container ws (max-width: 1279.98px) {
-  .phase-budget,
-  .ws-ai,
-  .ws-head .ws-hide-mid {
-    display: none;
-  }
-
-  .ws-title {
-    min-width: 5rem;
-    flex-shrink: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
+/*
+ * The header measures itself (headerFit.ts) and takes the first layout that fits, so nothing is cut
+ * off whatever the role name or AI line: shorter (no upcoming times, AI line in the tooltip, no
+ * tags), then the phase menu, then a header that may wrap and shorten the title (D-557).
+ */
+.ws-head[data-fit='mid'] .phase-budget,
+.ws-head[data-fit='mid'] .ws-ai,
+.ws-head[data-fit='mid'] .ws-hide-mid,
+.ws-head[data-fit='menu'] .phase-budget,
+.ws-head[data-fit='menu'] .ws-ai,
+.ws-head[data-fit='menu'] .ws-hide-mid,
+.ws-head[data-fit='tight'] .phase-budget,
+.ws-head[data-fit='tight'] .ws-ai,
+.ws-head[data-fit='tight'] .ws-hide-mid,
+.ws-head[data-fit='menu'] .phase-stepper,
+.ws-head[data-fit='tight'] .phase-stepper {
+  display: none;
 }
 
-@container ws (max-width: 1079.98px) {
-  .phase-stepper {
-    display: none;
-  }
-
-  .phase-menu {
-    display: inline-block;
-  }
+.ws-head[data-fit='menu'] .phase-menu,
+.ws-head[data-fit='tight'] .phase-menu {
+  display: inline-block;
 }
 
-@container ws (max-width: 899.98px) {
-  .ws-head {
-    flex-wrap: wrap;
-    row-gap: var(--space-1);
-  }
+.ws-head[data-fit='tight'] {
+  flex-wrap: wrap;
+  row-gap: var(--space-1);
+}
+
+.ws-head[data-fit='tight'] .ws-title {
+  min-width: 5rem;
+  flex-shrink: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Narrow windows and phones: one column with a tab bar; the answer input stays pinned (wireframe note 11). */
@@ -4191,4 +4219,17 @@ kbd {
 .trend-facts dd {
   margin: 0;
   font-weight: var(--weight-bold);
+}
+
+/* The coding round's dock: the voice controls on one short row (036 gate). */
+.interviewer-voice-compact .voice-controls {
+  gap: var(--space-2);
+}
+
+.interviewer-voice-compact .voice-controls .checkbox {
+  margin-right: 0;
+}
+
+.interviewer-voice-compact .status:empty {
+  display: none;
 }
