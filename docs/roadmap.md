@@ -108,7 +108,7 @@ do today.
 | 028 | small-talk | Optional small-talk warm-up at the start of a mock interview, as in real interviews, with its own rating in the report | setup, live-behavioral, feedback | done (suite 41.3 s) |
 | 029 | live-feedback-and-hints | The two feedback timings shown as unavailable today: "After each answer" (a short graded note after each answer) and "Live coach hints" (the wireframe's coach panel during an answer, suggesting a story from the story bank and nudging; "Ask the coach for a hint" on request; hints used are noted in the report) | setup, live-behavioral, feedback | done (suite 42.7 s) |
 | 030 | history-polish | Coach conversations in History: listed, searchable, with a "Coach chats" filter; sessions grouped by plan week with plan tags (wireframe history notes; left out in D-104) | history | done (suite 44.5 s) |
-| 031 | test-reliability | A fixed clock for the screenshot run, so fixture dates stop going stale (D-407); find and fix the one-off Vitest failure of D-376 | — | building |
+| 031 | test-reliability | A fixed clock for the screenshot run, so fixture dates stop going stale (D-407); find and fix the one-off Vitest failure of D-376 | — | done (suite 44.8 s) |
 
 ## M10 — Content and coding · status: todo
 
