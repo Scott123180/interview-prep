@@ -95,14 +95,14 @@ do today.
 | 023 | full-loop | Multi-round sessions, as a role's real loop | setup | done (suite 37.0 s) |
 | 024 | offers | Offers comparison, priorities, negotiation coach (drafts, role-play) | offers | done (suite 38.3 s) |
 
-## M9 — Polish · status: todo
+## M9 — Polish · status: in-progress
 
 **Outcome:** rough edges from using the app are smoothed. Items are collected from your feedback
 (rows with source `M9 input` in `docs/decisions.md`) until you run `/orchestrate`.
 
 | # | Feature | Scope | Screens | Status |
 |---|---------|-------|---------|--------|
-| 025 | settings-polish | Settings: the AI-per-job table fits without a horizontal scroll bar at normal widths; each Test button says what it tests and what passed; Restore defaults for the AI-per-job table (and other settings sections where it makes sense); explain or remove speech to text's Restart; download progress for the speech model; English-only voices (none from other languages in Settings, setup or downloads); picking a voice downloads it itself, with progress, instead of a separate download step | app-settings, setup | todo |
+| 025 | settings-polish | Settings: the AI-per-job table fits without a horizontal scroll bar at normal widths; each Test button says what it tests and what passed; Restore defaults for the AI-per-job table (and other settings sections where it makes sense); explain or remove speech to text's Restart; download progress for the speech model; English-only voices (none from other languages in Settings, setup or downloads); picking a voice downloads it itself, with progress, instead of a separate download step | app-settings, setup | building |
 | 026 | live-answer-polish | Live behavioral screen: show only the input for the chosen answer mode (push to talk, hands free or typing), not a voice panel plus a typed box; fix "Words in this answer: 0"; make clear whether the delivery card is the current or the last answer; time to start answering (from the question to pressing record or typing) as a delivery metric in timed sessions, in the report and Trends; investigate and fix the intermittent "The Claude Code CLI sent an answer the app couldn't use" on a behavioral grade (seen on Dec 30, the retry graded fine) | live-behavioral, feedback, history (Trends tab) | todo |
 | 027 | coach-dictation | Dictate to the coach with push to talk or hands free (reusing 016's speech to text), typing still available | coach | todo |
 | 028 | small-talk | Optional small-talk warm-up at the start of a mock interview, as in real interviews, with its own rating in the report | setup, live-behavioral, feedback | todo |
