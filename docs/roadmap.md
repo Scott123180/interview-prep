@@ -131,7 +131,7 @@ your review.
 |---|---------|-------|---------|--------|
 | 036 | coding-practice-mode | Build the approved wireframe: the reworked coding screen and the solo problem-solving mode next to the interview round | live-coding, setup, question | done (suite 64.1 s) |
 
-## M12 — System design workspace and loose ends · status: awaiting-review
+## M12 — System design workspace and loose ends · status: approved
 
 **Outcome:** the system design round fits one window like the coding round, and the known gaps
 left from M10 and M11 are closed.
