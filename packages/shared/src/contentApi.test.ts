@@ -13,6 +13,9 @@ const question = {
   tags: ['performance'],
   followUps: ['What if the plan had not worked?'],
   signals: ['Diagnosed the cause before acting'],
+  whyAsked: 'To see how you handle performance.',
+  pitfalls: ['Waited too long'],
+  references: [{ title: 'The Manager’s Path', author: 'Camille Fournier' }],
   source: 'built-in',
   origin: 'built-in',
   path: 'questions/people-management/performance/underperformer.md',
@@ -43,6 +46,8 @@ describe('question shapes', () => {
 
     expect(summary).not.toHaveProperty('text');
     expect(summary).not.toHaveProperty('signals');
+    expect(summary).not.toHaveProperty('whyAsked');
+    expect(summary).not.toHaveProperty('references');
     expect(summary.path).toBe(question.path);
   });
 });

@@ -40,6 +40,21 @@ function addDuplicateIdIssues(items: readonly { id: string }[], path: PropertyKe
   });
 }
 
+/** A calendar day, YYYY-MM-DD, that exists (e.g. not 2026-02-30). */
+const isCalendarDay = (day: string) => /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(`${day}T00:00:00Z`)) && new Date(`${day}T00:00:00Z`).toISOString().startsWith(day);
+export const CalendarDaySchema = z.string().refine(isCalendarDay, 'Use a date that exists, written like 2026-12-31.');
+
+/** A cited source for a question (032): a book by title and author, or a web page with its address and the day it was read. */
+export const ReferenceSchema = z.object({
+  title: Text,
+  author: Text.optional(),
+  publisher: Text.optional(),
+  year: z.number().int().min(1900, 'Use a year from 1900 to 2100.').max(2100, 'Use a year from 1900 to 2100.').optional(),
+  url: WebUrlSchema.optional(),
+  accessed: CalendarDaySchema.optional(),
+});
+export type Reference = z.infer<typeof ReferenceSchema>;
+
 const TrackListSchema = z
   .array(TrackSchema)
   .min(1, 'List at least one track: em, ic.')
@@ -57,6 +72,12 @@ export const QuestionFrontMatterSchema = z.object({
   tags: TextList,
   follow_ups: TextList,
   signals: TextList,
+  /** Why interviewers ask this question (032). */
+  why_asked: Text.optional(),
+  /** Common ways answers go wrong (032). */
+  pitfalls: TextList,
+  /** Where the question and its guidance come from (032). */
+  references: z.array(ReferenceSchema).default([]),
   rubric: EntityIdSchema.optional(),
   source: QuestionSourceSchema.optional(),
   /** false for questions reported by candidates and collected by research (018). */

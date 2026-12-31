@@ -24,10 +24,22 @@ tracks: [em]                       # em, ic; default both
 levels: [em, senior_em]            # scale level ids; empty or missing = any level
 difficulty: medium                 # easy | medium | hard; optional
 tags: [performance, feedback]
+why_asked: Handling performance is a core management duty.   # optional (032)
 signals:                           # what a good answer shows
   - Diagnosed the cause before acting
+pitfalls:                          # optional list of common mistakes (032)
+  - Waited too long to address it
 follow_ups:
   - What if the plan hadn't worked?
+references:                        # optional list of cited sources (032)
+  - title: The Manager's Path      # required
+    author: Camille Fournier       # author and/or publisher
+    publisher: O'Reilly
+    year: 2017                     # optional integer 1900-2100
+  - title: Some article
+    publisher: Example blog
+    url: https://example.com/post  # optional http(s) address
+    accessed: 2026-12-31           # optional YYYY-MM-DD, the day the page was read
 rubric: people-management          # optional; a rubric id
 source: mine                       # built-in | mine | imported | ai; optional
 starter_code: "def solve(...):"    # coding only, optional

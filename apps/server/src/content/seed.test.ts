@@ -8,13 +8,15 @@ beforeAll(async () => {
   seed = await buildSnapshot({ builtInDir: BUILT_IN_CONTENT_DIR });
 });
 
+// FR-024's taxonomy plus the subcategories 032 added where research showed gaps (D-506).
 const FR_024_TAXONOMY = {
-  behavioral: ['leadership', 'conflict', 'failure', 'ownership', 'ambiguity', 'collaboration'],
-  'people-management': ['hiring', 'performance', 'growth-mentoring', 'org-design', 'strategy', 'stakeholders'],
-  'system-design': ['storage', 'messaging', 'real-time', 'search', 'apis-rate-limits', 'data-pipelines', 'deep-dive'],
+  behavioral: ['leadership', 'conflict', 'failure', 'ownership', 'ambiguity', 'collaboration', 'growth-feedback', 'delivery-pressure'],
+  'people-management': ['hiring', 'performance', 'growth-mentoring', 'org-design', 'strategy', 'stakeholders', 'team-health', 'execution-planning'],
+  'system-design': ['storage', 'messaging', 'real-time', 'search', 'apis-rate-limits', 'data-pipelines', 'feeds-social', 'transactions', 'media-files', 'reliability-ops', 'deep-dive'],
   coding: ['arrays-strings', 'intervals', 'trees', 'graphs', 'dp', 'concurrency'],
-  'open-ended': ['intro-pitch', 'why-us', 'career-story', 'questions-for-them'],
+  'open-ended': ['intro-pitch', 'why-us', 'career-story', 'strengths', 'working-style', 'offer-logistics', 'questions-for-them'],
 };
+const NON_CODING = ['behavioral', 'people-management', 'open-ended', 'system-design'];
 
 describe('built-in seed content', () => {
   it('loads with zero issues', () => {
@@ -115,6 +117,47 @@ describe('built-in seed content', () => {
     expect(smallTalk.dimensions.map((d) => d.id)).toEqual(['warmth', 'engagement', 'brevity', 'composure']);
     for (const d of smallTalk.dimensions) expect(d.signals.length, d.id).toBeGreaterThanOrEqual(2);
     for (const p of seed.personas) expect(p.smallTalk, p.id).toBeTruthy();
+  });
+
+  it('has at least 283 non-coding questions (33 before 032 plus 250 new), 50 per non-coding category, 4 per subcategory and every difficulty in each (032 FR-001, FR-002)', () => {
+    expect(seed.questions.filter((q) => NON_CODING.includes(q.category)).length).toBeGreaterThanOrEqual(283);
+    for (const category of seed.taxonomy.categories.filter((c) => NON_CODING.includes(c.id))) {
+      const inCategory = seed.questions.filter((q) => q.category === category.id);
+      expect(inCategory.length, category.id).toBeGreaterThanOrEqual(50);
+      expect(new Set(inCategory.map((q) => q.difficulty)), category.id).toEqual(new Set(['easy', 'medium', 'hard']));
+      for (const sub of category.subcategories) expect(inCategory.filter((q) => q.subcategory === sub.id).length, `${category.id}/${sub.id}`).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  it('leaves at least 5 questions of its track in every non-coding category at every level (032 SC-005)', () => {
+    for (const track of ['em', 'ic'] as const) {
+      for (const level of seed.scale.tracks[track].levels) {
+        for (const category of NON_CODING) {
+          const found = seed.questions.filter((q) => q.category === category && q.tracks.includes(track) && (q.levels.length === 0 || q.levels.includes(level.id)));
+          expect(found.length, `${category} at ${track}/${level.id}`).toBeGreaterThanOrEqual(5);
+        }
+      }
+    }
+  });
+
+  it('explains every non-coding question: why it is asked, 3+ signals, 2+ pitfalls, 2+ follow-ups and 1+ reference (032 FR-003)', () => {
+    for (const q of seed.questions.filter((x) => NON_CODING.includes(x.category))) {
+      expect(q.whyAsked, q.id).toBeTruthy();
+      expect(q.signals.length, q.id).toBeGreaterThanOrEqual(3);
+      expect(q.pitfalls.length, q.id).toBeGreaterThanOrEqual(2);
+      expect(q.followUps.length, q.id).toBeGreaterThanOrEqual(2);
+      expect(q.references.length, q.id).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  it('cites identifiable sources: web references carry the day they were read, books an author, and at least 15 distinct sources overall (032 FR-004)', () => {
+    const references = seed.questions.flatMap((q) => q.references.map((r) => ({ id: q.id, ...r })));
+    for (const r of references) {
+      if (r.url) expect(r.accessed, `${r.id}: ${r.title}`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      else expect(r.author, `${r.id}: ${r.title}`).toBeTruthy();
+      expect(r.author ?? r.publisher, `${r.id}: ${r.title}`).toBeTruthy();
+    }
+    expect(new Set(references.map((r) => r.title)).size).toBeGreaterThanOrEqual(15);
   });
 
   it('points the strategy and org design questions at the leadership and strategy rubric', () => {

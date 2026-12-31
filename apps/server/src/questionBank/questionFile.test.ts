@@ -58,6 +58,32 @@ Tell me about a time your team missed a deadline.
     expect(text).toContain('source: built-in\nrubric: behavioral\nstarter_code: "def f():"\ntests:\n  - input: "1"\n    expected: "2"\nowner: me\nnotes:\n  - a\n---');
   });
 
+  it('writes why_asked after tags, pitfalls after signals and references after follow-ups (032)', () => {
+    const text = renderQuestionFile('q', { ...draft, tags: [], levels: [], followUps: ['Then?'] }, {
+      source: 'built-in',
+      whyAsked: 'To see judgment.',
+      pitfalls: ['No result'],
+      references: [{ title: 'High Output Management', author: 'Andrew S. Grove', year: 1983 }, { title: 'Web', url: 'https://x.example/a', accessed: '2026-12-31' }],
+    });
+
+    expect(text).toContain(
+      'difficulty: medium\nwhy_asked: To see judgment.\nsignals:\n  - Raised the risk early\npitfalls:\n  - No result\nfollow_ups:\n  - Then?\nreferences:\n  - title: High Output Management\n    author: Andrew S. Grove\n    year: 1983\n  - title: Web\n    url: https://x.example/a\n    accessed: 2026-12-31\nsource: built-in\n',
+    );
+  });
+
+  it('carries why, pitfalls and references from a question into the kept fields (032)', () => {
+    const q = { source: 'built-in', whyAsked: 'W', pitfalls: ['P'], references: [{ title: 'T' }] } as unknown as Question;
+
+    expect(keptFromQuestion(q)).toMatchObject({ whyAsked: 'W', pitfalls: ['P'], references: [{ title: 'T' }] });
+  });
+
+  it('never lets an unknown why_asked or references key replace the kept ones (032)', () => {
+    const text = renderQuestionFile('q', draft, { source: 'mine', whyAsked: 'Kept.', extra: { why_asked: 'Other', references: [{ title: 'Other' }] } });
+
+    expect(text).toContain('why_asked: Kept.');
+    expect(text).not.toContain('Other');
+  });
+
   it('never lets an unknown key replace a known one', () => {
     const text = renderQuestionFile('q', draft, { source: 'mine', extra: { category: 'other' } });
 

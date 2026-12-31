@@ -34,6 +34,8 @@ export function question(overrides: Partial<Question> = {}): Question {
     tags: [],
     followUps: [],
     signals: [],
+    pitfalls: [],
+    references: [],
     source: 'built-in',
     origin: 'built-in',
     path: 'questions/behavioral/conflict/peer.md',

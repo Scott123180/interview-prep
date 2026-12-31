@@ -76,10 +76,29 @@ export function roleText(role: PlanRole, start: string): string {
   return [`## ${role.slug}`, `Company: ${role.company}`, `Title: ${role.title}`, `Level: ${role.level ?? 'Not mapped'}`, `Stage: ${role.stage}`, 'Rounds:', lines(rounds, '- None listed'), `Confirmed themes: ${role.themes.join('; ') || 'None'}`].join('\n');
 }
 
+/**
+ * Up to `cap` questions, taken round-robin by category in taxonomy order (each keeping its bank
+ * order; categories not in the taxonomy come last), so a large bank still shows every category (D-510).
+ */
+export function balancedQuestions<Q extends { category: string }>(questions: readonly Q[], categoryOrder: readonly string[], cap: number): Q[] {
+  const groups = new Map<string, Q[]>(categoryOrder.map((id) => [id, []]));
+  for (const q of questions) {
+    const group = groups.get(q.category);
+    if (group) group.push(q);
+    else groups.set(q.category, [q]);
+  }
+  const queues = [...groups.values()].filter((g) => g.length > 0);
+  const picked: Q[] = [];
+  for (let round = 0; picked.length < cap && queues.some((g) => g.length > round); round += 1) {
+    for (const group of queues) if (group[round] && picked.length < cap) picked.push(group[round]!);
+  }
+  return picked;
+}
+
 export function catalog(snapshot: ContentSnapshot) {
   const categories = snapshot.taxonomy.categories.map((c) => `- ${c.id}: ${c.name} (${c.subcategories.map((s) => s.name).join(', ')})`);
   const collections = snapshot.collections.map((c) => `- ${c.id}: ${c.name}`);
-  const questions = snapshot.questions.slice(0, MAX_PROMPT_QUESTIONS).map((q) => `- ${q.id} · ${q.category} · ${q.title}`);
+  const questions = balancedQuestions(snapshot.questions, snapshot.taxonomy.categories.map((c) => c.id), MAX_PROMPT_QUESTIONS).map((q) => `- ${q.id} · ${q.category} · ${q.title}`);
   return { categories: lines(categories, 'None.'), collections: lines(collections, 'None.'), questions: lines(questions, 'None.') };
 }
 

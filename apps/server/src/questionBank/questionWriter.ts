@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
-import { type DeletedQuestion, ENTITY_ID_PATTERN, type FieldError, type Question, type QuestionDraft, type QuestionSource } from '@interview-prep/shared';
+import { type DeletedQuestion, ENTITY_ID_PATTERN, type FieldError, type Question, type QuestionDraft, type QuestionSource, type Reference } from '@interview-prep/shared';
 import { type ContentLibrary, parseFrontMatter, validateQuestionSource } from '../content/index.ts';
 import { BankError, notFound, validationFailed } from './errors.ts';
 import { toFieldErrors } from './fieldErrors.ts';
@@ -117,7 +117,10 @@ export function createQuestionWriter(content: ContentLibrary): QuestionWriter {
     // A copy of a built-in question keeps its coding problem (021): the form does not edit it.
     const coding = previous.coding === undefined ? {} : { coding: previous.coding };
     const extra = own ? unknownKeys(previous) : coding;
-    return save({ libraryDir, rel, id, replaces: own }, draft, keptFromQuestion(existing, extra));
+    const kept = keptFromQuestion(existing, extra);
+    // References keep their keys as written (the loader drops keys it does not know); the save validates them (032 FR-010).
+    if (Array.isArray(previous.references)) kept.references = previous.references as Reference[];
+    return save({ libraryDir, rel, id, replaces: own }, draft, kept);
   }
 
   async function remove(id: string): Promise<DeletedQuestion> {

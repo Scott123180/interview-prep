@@ -1,9 +1,13 @@
-import type { Question, QuestionDraft, QuestionSource } from '@interview-prep/shared';
+import type { Question, QuestionDraft, QuestionSource, Reference } from '@interview-prep/shared';
 import { Document, isSeq } from 'yaml';
 
 /** Fields a question file keeps that the form does not edit (FR-019, D-042, D-047). */
 export interface KeptFields {
   source: QuestionSource;
+  /** Why interviewers ask it, pitfalls and cited sources (032): edited in the file, not the form. */
+  whyAsked?: string | undefined;
+  pitfalls?: string[] | undefined;
+  references?: Reference[] | undefined;
   rubric?: string | undefined;
   starterCode?: string | undefined;
   tests?: { input: string; expected: string }[] | undefined;
@@ -12,7 +16,7 @@ export interface KeptFields {
 }
 
 /** Every front matter key the app writes itself, in file order (research R1). */
-export const KNOWN_KEYS = ['id', 'title', 'category', 'subcategory', 'tracks', 'levels', 'difficulty', 'tags', 'signals', 'follow_ups', 'source', 'rubric', 'starter_code', 'tests'] as const;
+export const KNOWN_KEYS = ['id', 'title', 'category', 'subcategory', 'tracks', 'levels', 'difficulty', 'tags', 'why_asked', 'signals', 'pitfalls', 'follow_ups', 'references', 'source', 'rubric', 'starter_code', 'tests'] as const;
 const FLOW_KEYS = ['tracks', 'levels', 'tags'];
 
 const trimList = (items: string[]) => items.map((s) => s.trim()).filter(Boolean);
@@ -47,8 +51,11 @@ function frontMatter(id: string, d: QuestionDraft, kept: KeptFields): Record<str
     levels: nonEmpty(d.levels),
     difficulty: d.difficulty,
     tags: nonEmpty(d.tags),
+    why_asked: kept.whyAsked,
     signals: nonEmpty(d.signals),
+    pitfalls: nonEmpty(kept.pitfalls),
     follow_ups: nonEmpty(d.followUps),
+    references: nonEmpty(kept.references),
     source: kept.source,
     rubric: kept.rubric,
     starter_code: kept.starterCode,
@@ -88,5 +95,5 @@ export function draftFromQuestion(q: Question): QuestionDraft {
 
 /** The fields an edit keeps from an existing question (unknown keys are added by the caller). */
 export function keptFromQuestion(q: Question, extra: Record<string, unknown> = {}): KeptFields {
-  return { source: q.source, rubric: q.rubric, starterCode: q.starterCode, tests: q.tests, extra };
+  return { source: q.source, whyAsked: q.whyAsked, pitfalls: q.pitfalls, references: q.references, rubric: q.rubric, starterCode: q.starterCode, tests: q.tests, extra };
 }

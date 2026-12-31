@@ -63,5 +63,19 @@ describe('planRequest', () => {
     expect(text).toContain('- behavioral: Behavioral (');
     expect(text.match(/^- q-\d+ · /gm)).toHaveLength(MAX_PROMPT_QUESTIONS);
   });
+
+  it('fills the capped catalog round-robin by category in taxonomy order, so every category is listed (032, D-510)', async () => {
+    const base = await input();
+    const template = base.snapshot.questions[0]!;
+    const behavioral = Array.from({ length: 200 }, (_, i) => ({ ...template, id: `b-${i}`, category: 'behavioral' }));
+    const design = Array.from({ length: 3 }, (_, i) => ({ ...template, id: `d-${i}`, category: 'system-design' }));
+    const stray = { ...template, id: 'x-0', category: 'not-in-taxonomy' };
+    const text = await planRequest(prompts, { ...base, snapshot: { ...base.snapshot, questions: [...behavioral, stray, ...design] } });
+    const listed = [...text.matchAll(/^- ([a-z]-\d+) · /gm)].map((m) => m[1]);
+
+    expect(listed).toHaveLength(MAX_PROMPT_QUESTIONS);
+    expect(listed.slice(0, 3)).toEqual(['b-0', 'd-0', 'x-0']);
+    expect(listed).toEqual(expect.arrayContaining(['d-0', 'd-1', 'd-2', 'x-0']));
+  });
 });
 
