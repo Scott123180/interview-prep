@@ -110,7 +110,7 @@ do today.
 | 030 | history-polish | Coach conversations in History: listed, searchable, with a "Coach chats" filter; sessions grouped by plan week with plan tags (wireframe history notes; left out in D-104) | history | done (suite 44.5 s) |
 | 031 | test-reliability | A fixed clock for the screenshot run, so fixture dates stop going stale (D-407); find and fix the one-off Vitest failure of D-376 | — | done (suite 44.8 s) |
 
-## M10 — Content and coding · status: awaiting-review
+## M10 — Content and coding · status: approved
 
 **Outcome:** a much bigger, sourced question bank and coding problem set, and code that runs in
 containers in many languages. The milestone ends with a wireframe for the new coding screen for
