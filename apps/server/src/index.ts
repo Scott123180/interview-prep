@@ -2,6 +2,7 @@ import { homedir } from 'node:os';
 import { serve } from '@hono/node-server';
 import { createAiRuntime, personalAiFile } from './ai/index.ts';
 import { createApp } from './app.ts';
+import { appClock } from './clock.ts';
 import { loadCodingConfig } from './coding/index.ts';
 import { inboxWatchSource } from './inbox/index.ts';
 import { resolveConfigPath } from './config/appConfig.ts';
@@ -27,7 +28,12 @@ const ai = await createAiRuntime({ env, personalFile: personalAiFile(resolveConf
 const stt = await createSttRuntime({ env, homeDir, personalFile: personalSttFile(resolveConfigPath(env, homeDir)) });
 const tts = await createTtsRuntime({ env, homeDir, personalFile: personalTtsFile(resolveConfigPath(env, homeDir)) });
 const codingConfig = await loadCodingConfig();
-const app = createApp({ env, homeDir, content, ai, stt, tts, inbox: { watchSource: inboxWatchSource }, coding: { config: codingConfig } });
+// The real clock, or the screenshot run's fixed one (fake provider only, 031).
+const { now } = appClock({ env, testMode: ai.testMode });
+const app = createApp({
+  env, homeDir, content, ai, stt, tts, coding: { config: codingConfig },
+  practice: { now }, roles: { now }, plan: { now }, coach: { now }, inbox: { now, watchSource: inboxWatchSource },
+});
 
 // The speech sidecars also exit on their own when this process's pipes to them close (D-245).
 void stt.startIfWanted().catch((error: unknown) => console.error('Starting speech to text failed', error));

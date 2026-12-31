@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import type { HistoryList, PlanView, RoleDetail, TaxonomyWithCounts } from '@interview-prep/shared';
 import { describe, expect, it } from 'vitest';
 import { entry, historyList } from '../history/fixtures.ts';
@@ -126,9 +126,10 @@ describe('Prep tab: rounds, sessions and readiness', () => {
     api(detail({ rounds: [{ name: 'Values', date: '2099-01-14', done: false }, { name: 'Coding: data', date: null, done: false }, { name: 'Old', date: '2020-01-01', done: false }] }));
     open();
     const rounds = await screen.findByRole('region', { name: 'Upcoming rounds' });
-    const items = await within(rounds).findAllByRole('listitem');
+    // Round types come from the taxonomy, a separate request: wait for them (031: failed once when it answered last).
+    await waitFor(() => expect(within(rounds).getAllByRole('listitem')[0]).toHaveTextContent('Behavioral'));
+    const items = within(rounds).getAllByRole('listitem');
     expect(items.map((i) => i.textContent?.replace(/Practice this round.*/, ''))).toEqual([expect.stringContaining('Values'), expect.stringContaining('Coding: data')]);
-    expect(items[0]).toHaveTextContent('Behavioral');
     expect(items[1]).toHaveTextContent('Coding');
     expect(items[1]).not.toHaveTextContent('coming in');
     expect(within(rounds).getByRole('link', { name: 'Practice this round: Values' })).toHaveAttribute('href', `/practice?role=${SLUG}&round=Values`);

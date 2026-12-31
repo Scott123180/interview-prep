@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { SCREENSHOT_TIME_ZONE, screenshotServerEnv } from './e2e/support/clock.ts';
 import { e2eEnvironment, FAKE_MEDIA_ARGS, FIXTURE_LIBRARY, FIXTURE_OFFER_LIBRARY, FIXTURE_PLAN_LIBRARY, FIXTURE_STORY_LIBRARY, webServers } from './e2e/support/servers.ts';
 
 // Headless only (constitution III). Run through `npm run screenshots -- M<n>`.
@@ -21,6 +22,8 @@ export default defineConfig({
     permissions: ['microphone'],
     viewport: { width: 1280, height: 800 },
     colorScheme: 'light',
+    // One fixed zone (031); each page's clock starts at the fixed instant (e2e/support/clock.ts).
+    timezoneId: SCREENSHOT_TIME_ZONE,
     baseURL: `http://127.0.0.1:${WEB_PORT}`,
   },
   projects: [
@@ -28,5 +31,5 @@ export default defineConfig({
     // The behind-schedule shots rewrite the fixture plan, so they run after every other shot (014).
     { name: 'behind', testMatch: '**/behind.screenshot.ts', dependencies: ['main'] },
   ],
-  webServer: webServers({ apiPort: API_PORT, webPort: WEB_PORT, configFile: env.configFile, cacheDir: env.cacheDir }),
+  webServer: webServers({ apiPort: API_PORT, webPort: WEB_PORT, configFile: env.configFile, cacheDir: env.cacheDir, serverEnv: screenshotServerEnv }),
 });

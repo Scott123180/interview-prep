@@ -43,7 +43,7 @@ export function e2eEnvironment(name: string, options: { seed?: string | string[]
 }
 
 /** The real server (fake AI, temp config) and the Vite web app, on ports that never clash with `npm run dev`. */
-export function webServers(opts: { apiPort: number; webPort: number; configFile: string; cacheDir: string }): PlaywrightTestConfig['webServer'] {
+export function webServers(opts: { apiPort: number; webPort: number; configFile: string; cacheDir: string; serverEnv?: Record<string, string> }): PlaywrightTestConfig['webServer'] {
   return [
     {
       command: 'node_modules/.bin/tsx apps/server/src/index.ts',
@@ -60,6 +60,8 @@ export function webServers(opts: { apiPort: number; webPort: number; configFile:
         TTS_FAKE_SCRIPT: 'e2e/fixtures/tts-script.yaml',
         XDG_CACHE_HOME: opts.cacheDir,
         INTERVIEW_PREP_CONFIG: opts.configFile,
+        // The screenshot run's fixed clock and time zone (031); E2E journeys pass none and keep the real clock.
+        ...opts.serverEnv,
       },
       reuseExistingServer: false,
       stdout: 'ignore',

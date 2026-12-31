@@ -94,7 +94,8 @@ describe('feedback file front matter', () => {
   });
 
   it('names the field of a bad score', () => {
-    const front = toFrontMatter(report) as { questions: { score: number }[] };
+    // A deep copy: the front matter shares the report's question objects, and other tests reuse the report (031, shuffled runs).
+    const front = JSON.parse(JSON.stringify(toFrontMatter(report))) as { questions: { score: number }[] };
     front.questions[0]!.score = 9;
 
     const result = FeedbackFrontMatterSchema.safeParse(front);

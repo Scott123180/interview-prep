@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import type { RoleDetail } from '@interview-prep/shared';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Call, renderRoute, stubFetch } from '../test/fakeApi.tsx';
 import { detail } from './fixtures.ts';
 import { brief, researchView } from './research/fixtures.ts';
@@ -19,6 +19,14 @@ const open = (path = `/roles/${SLUG}`) => renderRoute(path, '/roles/:slug', <Rol
 const location = () => screen.getByTestId('location').textContent;
 
 describe('Role page', () => {
+  // The fixtures are dated 2026, and dates in the current year are shown without the year: pin the
+  // clock so these tests do not start failing on 2027-01-01 (031, time-bomb hunt).
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 28, 12));
+  });
+  afterEach(() => vi.useRealTimers());
+
   it('shows the header and the four tabs', async () => {
     api(detail({}, { next: { date: '2027-01-14', label: 'Onsite' } }));
     const { user } = open();
