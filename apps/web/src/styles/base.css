@@ -1664,6 +1664,18 @@ details > summary {
   font-weight: var(--weight-medium);
 }
 
+/* A session that counted for the plan, or a coach chat that changed it (030). */
+.tag-plan {
+  background: var(--color-success-soft);
+  color: var(--color-text);
+}
+
+.history-plan-changes {
+  margin: 0;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
 .history-snippet {
   margin: 0;
   color: var(--color-text-muted);

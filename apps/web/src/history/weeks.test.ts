@@ -39,3 +39,26 @@ describe('groupByWeek', () => {
     expect(groupByWeek([], NOW)).toEqual([]);
   });
 });
+
+describe('groupByWeek with a plan (030)', () => {
+  const plan = { start: '2026-12-14', weeks: 4 };
+  const rec = (y: number, m: number, d: number, planWeek: number | null) => ({ ...at(y, m, d), planWeek });
+
+  it('heads a plan week with its calendar heading and the plan week number', () => {
+    const groups = groupByWeek([rec(2026, 12, 21, 2), rec(2026, 12, 16, 1), rec(2026, 12, 15, 1), rec(2026, 12, 2, null)], NOW, plan);
+    expect(groups.map((g) => [g.label, g.sessions.length])).toEqual([
+      ['This week · plan week 2', 1],
+      ['Last week · plan week 1', 2],
+      ['Week of Nov 30', 1],
+    ]);
+  });
+
+  it('starts a plan week on the plan’s start day', () => {
+    const [group] = groupByWeek([rec(2026, 12, 23, 1)], NOW, { start: '2026-12-23', weeks: 2 });
+    expect(group!.start).toEqual(new Date(2026, 11, 23));
+  });
+
+  it('keeps calendar weeks without a plan', () => {
+    expect(groupByWeek([rec(2026, 12, 21, 2)], NOW, null).map((g) => g.label)).toEqual(['This week']);
+  });
+});

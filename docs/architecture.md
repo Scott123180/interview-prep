@@ -94,7 +94,13 @@ built-in file overrides it.
   searched list (`GET /api/history`; search folds case and accents and returns one snippet per
   session, D-110), the attempts at one question (`GET /api/questions/:id/attempts`) and delete
   (`DELETE /api/sessions/:id`, refused while running or grading). The session page reuses 007's
-  `GET /api/sessions/:id/feedback`. Contracts: `specs/008-history/contracts/`.
+  `GET /api/sessions/:id/feedback`. Contracts: `specs/008-history/contracts/`. Since 030 the
+  History answer also lists coach conversations (a second stat-checked index of `coach/*.md`,
+  parsed with the coach module's exported `readConversationText`, searchable like transcripts)
+  and the plan's span, each record's plan week and the plan items a session counted for, from
+  the plan view passed in as a function (`app.ts` wires it late, since the plan reads history's
+  facts). Other modules' `list()` stays sessions only; the route uses `record()`. Contracts:
+  `specs/030-history-polish/contracts/`.
 - Roles (feature 009) go through the server's `apps/server/src/roles/` module. Each role is a
   library folder `roles/<slug>/` holding `role.yaml` (snake_case, `RoleFileSchema` in shared) and an
   append-only `timeline.jsonl` (`TimelineEventSchema`, one event per line; bad lines are reported

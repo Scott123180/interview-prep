@@ -34,5 +34,29 @@ export function matchesQuery(row: Row, query: HistoryQuery, terms: readonly stri
   if (!matchesGrading(entry.report, query.grading)) return false;
   if (query.from !== undefined && row.day < query.from) return false;
   if (query.to !== undefined && row.day > query.to) return false;
+  if (!matchesPlan(entry, query.plan)) return false;
+  return terms.every((t) => row.folded.includes(t));
+}
+
+function matchesPlan(entry: Pick<HistoryEntry, 'planWeek' | 'planItems'>, plan: HistoryQuery['plan']): boolean {
+  if (plan === undefined) return true;
+  if (plan === 'counted') return entry.planItems.length > 0;
+  return entry.planWeek === Number(plan);
+}
+
+/** What the filters need of a coach conversation (030): local start day, plan week, folded search text. */
+export interface ChatRow {
+  day: string;
+  planWeek: number | null;
+  folded: string;
+}
+
+export { chatsExcluded, sessionsExcluded } from '@interview-prep/shared';
+
+/** Dates, plan week and every search term (data-model.md Filter rules); call only when chats are not excluded. */
+export function matchesChat(row: ChatRow, query: HistoryQuery, terms: readonly string[]): boolean {
+  if (query.from !== undefined && row.day < query.from) return false;
+  if (query.to !== undefined && row.day > query.to) return false;
+  if (query.plan !== undefined && query.plan !== 'counted' && row.planWeek !== Number(query.plan)) return false;
   return terms.every((t) => row.folded.includes(t));
 }

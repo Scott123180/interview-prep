@@ -1,6 +1,8 @@
-import type { HistoryEntry, HistoryOptions, Named, ReportSummary, SessionStatus } from '@interview-prep/shared';
+import { COACH_CHATS_TYPE, type HistoryEntry, type HistoryOptions, type Named, type ReportSummary, type SessionStatus } from '@interview-prep/shared';
 import type { ContentSnapshot } from '../content/index.ts';
 import type { FeedbackRead } from '../feedback/index.ts';
+import { localDay } from './filter.ts';
+import { NO_PLAN, type PlanContext } from './planContext.ts';
 import type { ValidSession } from './sessionIndex.ts';
 
 /** What turns an indexed session into an entry: the content now, and which sessions are running. */
@@ -9,6 +11,8 @@ export interface RecordContext {
   running: (id: string) => boolean;
   /** Role slug → company, for sessions practiced for a role (011). */
   roleNames?: ReadonlyMap<string, string>;
+  /** The current plan (030): plan weeks and the items each session counted for. */
+  plan?: PlanContext;
 }
 
 type FrontMatter = ValidSession['read']['record']['frontMatter'];
@@ -54,6 +58,8 @@ export function toEntry(session: ValidSession, ctx: RecordContext): HistoryEntry
     role: fm.role === undefined ? null : named(fm.role, ctx.roleNames?.get(fm.role)),
     round: fm.round ?? null,
     loop: fm.loop ?? null,
+    planWeek: (ctx.plan ?? NO_PLAN).weekOf(localDay(fm.started)),
+    planItems: (ctx.plan ?? NO_PLAN).itemsOf(session.id),
   };
 }
 
@@ -69,8 +75,10 @@ export function roleNamesOf(roles: readonly { slug: string; company: string; tit
   return new Map(roles.map((r) => [r.slug, shared(r.company) ? `${r.company} · ${r.title}` : r.company]));
 }
 
-/** Filter choices from the whole record: present types, subcategories, personas and roles (FR-008; 011 FR-022). */
-export function listOptions(sessions: readonly ValidSession[], snapshot: ContentSnapshot, roleNames: ReadonlyMap<string, string> = new Map()): HistoryOptions {
+const COACH_CHATS_OPTION: Named = { id: COACH_CHATS_TYPE, name: 'Coach chats' };
+
+/** Filter choices from the whole record: present types (then "Coach chats" when there are any, 030), subcategories, personas and roles (FR-008; 011 FR-022). */
+export function listOptions(sessions: readonly ValidSession[], snapshot: ContentSnapshot, roleNames: ReadonlyMap<string, string> = new Map(), hasChats = false): HistoryOptions {
   const fms = sessions.map((s) => s.read.record.frontMatter);
   const types = new Set(fms.map((fm) => fm.type));
   const subcategories = new Set(sessions.flatMap((s) => [...subcategoriesOf(s, snapshot)]));
@@ -80,7 +88,7 @@ export function listOptions(sessions: readonly ValidSession[], snapshot: Content
   const personaIds = [...new Set(fms.map((fm) => fm.persona))];
   const roleIds = [...new Set(fms.flatMap((fm) => (fm.role === undefined ? [] : [fm.role])))];
   return {
-    types: [...known, ...unknown],
+    types: [...known, ...unknown, ...(hasChats ? [COACH_CHATS_OPTION] : [])],
     subcategories: categories.flatMap((c) => c.subcategories.filter((s) => subcategories.has(s.id)).map((s) => ({ id: s.id, name: s.name, type: c.id }))),
     personas: personaIds.map((id) => named(id, snapshot.personas.find((p) => p.id === id)?.name)).sort((a, b) => a.name.localeCompare(b.name)),
     roles: roleIds.map((id) => named(id, roleNames.get(id))).sort((a, b) => a.name.localeCompare(b.name)),

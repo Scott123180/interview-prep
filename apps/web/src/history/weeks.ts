@@ -1,4 +1,6 @@
-/** Calendar weeks for History (D-105): weeks start on Monday, local time. */
+import type { PlanSpan } from '@interview-prep/shared';
+
+/** Calendar weeks for History (D-105): weeks start on Monday, local time; plan weeks inside the plan (030, research R3). */
 
 export interface WeekGroup<T> {
   start: Date;
@@ -24,14 +26,30 @@ export function weekLabel(start: Date, now: Date): string {
   return `Week of ${start.toLocaleDateString('en-US', options)}`;
 }
 
-/** Consecutive sessions of the same week, in the order given (newest first from the server). */
-export function groupByWeek<T extends { startedAt: string }>(sessions: readonly T[], now: Date): WeekGroup<T>[] {
-  const groups: WeekGroup<T>[] = [];
-  for (const session of sessions) {
-    const start = weekStart(new Date(session.startedAt));
-    const last = groups.at(-1);
-    if (last && last.start.getTime() === start.getTime()) last.sessions.push(session);
-    else groups.push({ start, label: weekLabel(start, now), sessions: [session] });
+/** 00:00 local time on the first day of plan week `week`. */
+export function planWeekStart(plan: PlanSpan, week: number): Date {
+  const [y, m, d] = plan.start.split('-').map(Number) as [number, number, number];
+  return new Date(y, m - 1, d + (week - 1) * 7);
+}
+
+/** The week a record belongs to: its plan week when it has one, else its calendar week. */
+function weekOf(record: { startedAt: string; planWeek?: number | null }, now: Date, plan: PlanSpan | null): { key: string; start: Date; label: string } {
+  if (plan && record.planWeek) {
+    const start = planWeekStart(plan, record.planWeek);
+    return { key: `plan-${record.planWeek}`, start, label: `${weekLabel(start, now)} · plan week ${record.planWeek}` };
   }
-  return groups;
+  const start = weekStart(new Date(record.startedAt));
+  return { key: `week-${start.getTime()}`, start, label: weekLabel(start, now) };
+}
+
+/** Consecutive records of the same week, in the order given (newest first). */
+export function groupByWeek<T extends { startedAt: string; planWeek?: number | null }>(records: readonly T[], now: Date, plan: PlanSpan | null = null): WeekGroup<T>[] {
+  const groups: (WeekGroup<T> & { key: string })[] = [];
+  for (const record of records) {
+    const week = weekOf(record, now, plan);
+    const last = groups.at(-1);
+    if (last && last.key === week.key) last.sessions.push(record);
+    else groups.push({ ...week, sessions: [record] });
+  }
+  return groups.map(({ key: _key, ...group }) => group);
 }

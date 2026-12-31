@@ -108,3 +108,36 @@ export async function writeHistoryContent(builtInDir: string): Promise<void> {
     'personas/bar-raiser.md': markdown({ name: 'Bar raiser', kind: 'interviewer', pushback: 'high' }, 'Probes.'),
   });
 }
+
+export interface ChatSpec {
+  mode?: string;
+  title?: string;
+  created?: string;
+  messages?: { who: 'You' | 'Coach'; text: string }[];
+  proposals?: { summary: string; state: 'pending' | 'applied' | 'dismissed' | 'invalid'; message?: number }[];
+}
+
+/** A valid `coach/<id>.md` (015 contracts/files.md). */
+export function chatMd(spec: ChatSpec = {}): string {
+  const created = spec.created ?? '2026-12-22T09:00:00.000Z';
+  const messages = spec.messages ?? [
+    { who: 'You', text: 'Next week is Christmas. I can only do three hours.' },
+    { who: 'Coach', text: 'Then keep the canary drill and move the design mock.' },
+  ];
+  const front = {
+    mode: spec.mode ?? 'check-in',
+    title: spec.title ?? 'Next week is Christmas',
+    created,
+    updated: created,
+    sources: { plan: true, roles: null, sessions: true, inbox: false },
+    ai: { provider: 'fake', model: 'claude-opus-5-5', effort: 'medium' },
+    proposals: (spec.proposals ?? []).map((p, i) => ({ id: `c${i + 1}`, message: p.message ?? 1, summary: p.summary, state: p.state, changes: [] })),
+  };
+  const body = messages.map((m) => `## ${m.who} · ${created}\n\n${m.text}\n`).join('\n');
+  return `---\n${stringify(front)}---\n# ${front.title}\n\n${body}`;
+}
+
+/** Write coach conversation files under `<library>/coach/`. */
+export async function writeChats(libraryDir: string, files: Record<string, string>): Promise<void> {
+  await writeTree(libraryDir, Object.fromEntries(Object.entries(files).map(([name, text]) => [`coach/${name}`, text])));
+}
