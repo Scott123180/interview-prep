@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stubFetch } from '../test/fakeApi.tsx';
+import { sessionTranscriber } from './api.ts';
 import { RecorderContext } from './recorder.ts';
 import { fakeRecorder, recordingView } from './testing.tsx';
 import { VoicePanel, type VoicePanelProps } from './VoicePanel.tsx';
@@ -15,7 +16,7 @@ function setup(props: Partial<VoicePanelProps> = {}, mic = fakeRecorder(), reply
   const calls = stubFetch((call) => (call.url.endsWith('/recordings') ? reply() : undefined));
   const onSend = vi.fn(async () => true);
   const onReview = vi.fn();
-  const all: VoicePanelProps = { sessionId: 's-1', mode: 'push-to-talk', turnKey: 1, blocked: undefined, unavailable: undefined, fillers: ['um', 'you know'], onSend, onReview, onRestart: vi.fn(), ...props };
+  const all: VoicePanelProps = { transcribe: sessionTranscriber('s-1'), mode: 'push-to-talk', turnKey: 1, blocked: undefined, unavailable: undefined, fillers: ['um', 'you know'], onSend, onReview, onRestart: vi.fn(), ...props };
   const ui = (p: VoicePanelProps): ReactNode => (
     <MemoryRouter>
       <RecorderContext.Provider value={mic.recorder}>
@@ -279,5 +280,39 @@ describe('time to start (026, D-444)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Stop recording' }));
     await waitFor(() => expect(status()).toBe('Nothing was heard. Try again.'));
     expect(onAnswerStart).not.toHaveBeenCalled();
+  });
+});
+
+describe('outside a session (027)', () => {
+  const take = { transcript: recordingView('Plan my week.').transcript };
+
+  it('uses the given transcriber and sends without a recording id', async () => {
+    const transcribe = vi.fn(async () => ({ ok: true as const, data: take }));
+    const { onSend, user, calls } = setup({ transcribe });
+    await user.click(mic());
+    await user.click(await screen.findByRole('button', { name: 'Stop recording' }));
+    expect(await screen.findByRole('textbox', { name: 'Transcript' })).toHaveValue('Plan my week.');
+    expect(transcribe).toHaveBeenCalledWith(expect.any(Blob), 'audio/webm');
+    expect(calls.some((c) => c.url.endsWith('/recordings'))).toBe(false);
+    await user.click(screen.getByRole('button', { name: 'Send answer' }));
+    expect(onSend).toHaveBeenCalledWith('Plan my week.', undefined);
+  });
+
+  it('takes the caller\'s wording for the region, mic, idle text, Send and the Typing hint', async () => {
+    const transcribe = vi.fn(async () => ({ ok: true as const, data: take }));
+    const copy = { region: 'Talk to the coach', start: 'Talk to the coach', send: 'Send', pushIdle: 'Hold the mic or Space to talk.', orType: 'Or choose Typing under Message by.' };
+    const { user } = setup({ transcribe, copy });
+    expect(screen.getByRole('region', { name: 'Talk to the coach' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Talk to the coach' }).querySelector('#voice-status')!.textContent).toBe('Hold the mic or Space to talk.');
+    await user.click(screen.getByRole('button', { name: 'Talk to the coach' }));
+    await user.click(await screen.findByRole('button', { name: 'Stop recording' }));
+    expect(await screen.findByRole('button', { name: 'Send' })).toBeEnabled();
+  });
+
+  it('names the caller\'s Typing hint when the microphone is refused', async () => {
+    const copy = { orType: 'Or choose Typing under Message by.' };
+    setup({ copy }, fakeRecorder({ refuse: new Error('boom') }));
+    await userEvent.click(mic());
+    await waitFor(() => expect(status()).toBe('The microphone could not start. Or choose Typing under Message by.'));
   });
 });

@@ -25,11 +25,21 @@ export function useSttAvailability(): SttAvailability {
   return { available: status.available, reason: status.available ? undefined : `Speech to text isn't available: ${status.message}`, fillers, restart };
 }
 
-export const ANSWER_CHOICES: { value: AnswerBy; label: string }[] = [
+export interface AnswerChoice {
+  value: AnswerBy;
+  label: string;
+  unavailable?: string;
+}
+
+export const ANSWER_CHOICES: AnswerChoice[] = [
   { value: 'push-to-talk', label: 'Push to talk' },
   { value: 'hands-free', label: 'Hands-free' },
   { value: 'typing', label: 'Typing' },
 ];
+
+/** The three choices, the voice ones marked while speech to text is being checked or cannot be used (016; 026; 027). */
+export const voiceChoices = (available: boolean | undefined): AnswerChoice[] =>
+  ANSWER_CHOICES.map((c) => (c.value === 'typing' || available === true ? c : { ...c, unavailable: available === undefined ? 'Checking…' : 'Unavailable' }));
 
 /** The answer mode actually in effect: voice falls back to typing while speech to text is unavailable. */
 export const effectiveMode = (wanted: AnswerBy | undefined, available: boolean | undefined): AnswerBy =>

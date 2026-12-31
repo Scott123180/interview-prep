@@ -51,6 +51,21 @@ async function showComingUpNumber(page: Page) {
   await expect(page.getByText(/^Your coach is writing/)).toHaveCount(0);
 }
 
+/** The coach once speech to text is known (027), so Message by is not caught while checking. */
+async function coachSpeechKnown(page: Page) {
+  await expect(page.getByRole('group', { name: 'Message by' }).getByRole('radio', { name: /^Push to talk/ })).toBeEnabled({ timeout: 10_000 });
+}
+
+/** The coach with a dictated message in review (027): fake speech to text and Chromium's fake microphone. */
+async function coachVoiceInReview(page: Page) {
+  await expect(page.getByRole('group', { name: 'Message by' }).getByRole('radio', { name: /^Push to talk/ })).toBeChecked({ timeout: 10_000 });
+  const voice = page.getByRole('region', { name: 'Talk to the coach' });
+  await voice.getByRole('button', { name: 'Talk to the coach' }).click();
+  await expect(voice.getByLabel('Recording time')).toHaveText('0:01');
+  await voice.getByRole('button', { name: 'Stop recording' }).click();
+  await expect(page.getByRole('region', { name: 'Review before sending' })).toBeVisible();
+}
+
 /** A live voice answer in review (016): fake speech to text and Chromium's fake microphone. */
 async function voiceAnswerInReview(page: Page) {
   await page.getByRole('radio', { name: '1 question' }).check();
@@ -147,7 +162,10 @@ export const subScreens: SubScreen[] = [
   { id: 'practice-coach-pick', path: '/practice', heading: 'Practice', prepare: waitForPicks },
   { id: 'today-coming-up', path: '/today', heading: 'Today', prepare: showComingUpNumber },
   // A fixture check-in (015, e2e/fixtures/plan-library/coach/) with the coach's proposed plan change.
-  { id: 'coach-conversation', path: '/coach/2026-12-22-check-in-next-week-is-christmas-i-can', heading: 'Coach', prepare: (page) => expect(page.getByRole('region', { name: 'Proposed plan change' }).getByRole('button', { name: 'Apply' })).toBeVisible() },
+  { id: 'coach-conversation', path: '/coach/2026-12-22-check-in-next-week-is-christmas-i-can', heading: 'Coach', prepare: async (page) => {
+    await expect(page.getByRole('region', { name: 'Proposed plan change' }).getByRole('button', { name: 'Apply' })).toBeVisible();
+    await coachSpeechKnown(page);
+  } },
   // Voice answers (016): a transcript in review with its delivery, and Settings › Speech to text.
   { id: 'live-voice-review', path: '/practice?tab=all', heading: 'Practice', prepare: voiceAnswerInReview },
   // Live answer polish (026): one input per mode, the last voice answer and its time to start.
@@ -216,5 +234,10 @@ export const subScreens: SubScreen[] = [
   // M8: two fixture offers side by side with priorities and next steps, the offer form, and the coach role-playing the recruiter (024).
   { id: 'offers', path: '/offers', heading: 'Offers', prepare: (page) => expect(page.getByRole('table', { name: 'Your offers side by side' })).toBeVisible() },
   { id: 'offer-form', path: `/offers/${FERROUS}/edit`, heading: 'Offer: Ferrous Pay · Engineering Manager, Payments', prepare: (page) => expect(page.getByRole('radio', { name: 'Options' })).toBeChecked() },
-  { id: 'coach-offers', path: `/coach?mode=offers&offer=${FERROUS}&from=roleplay`, heading: 'Coach', prepare: (page) => expect(page.getByText('Offer: Ferrous Pay · EM II')).toBeVisible() },
+  { id: 'coach-offers', path: `/coach?mode=offers&offer=${FERROUS}&from=roleplay`, heading: 'Coach', prepare: async (page) => {
+    await expect(page.getByText('Offer: Ferrous Pay · EM II')).toBeVisible();
+    await coachSpeechKnown(page);
+  } },
+  // M9: dictating to the coach, a transcript in review before sending (027).
+  { id: 'coach-voice', path: '/coach', heading: 'Coach', prepare: coachVoiceInReview },
 ];

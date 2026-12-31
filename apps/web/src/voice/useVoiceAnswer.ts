@@ -1,22 +1,26 @@
 import type { AnswerBy } from '@interview-prep/shared';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { postRecording } from './api.ts';
+import type { Transcriber } from './api.ts';
 import { type ActiveRecording, MicError, type RecordingResult, useRecorder } from './recorder.ts';
 import { createSilenceDetector } from './silence.ts';
 import { initialVoiceState, MAX_RECORDING_MS, MIN_RECORDING_MS, pressAction, releaseAction, type VoiceEvent, voiceReducer, type VoiceState } from './voiceState.ts';
 
 export const NOTHING_HEARD = 'Nothing was heard. Try again.';
 /** The live screen shows one input per mode (026, D-420): a microphone problem points to the mode choice. */
-const OR_TYPE = 'Or choose Typing under Answer by.';
+export const OR_TYPE = 'Or choose Typing under Answer by.';
 
 export interface VoiceAnswerOptions {
-  sessionId: string;
+  /** Turns the recording into text: a live session's upload, or local transcription only (027). */
+  transcribe: Transcriber;
+  /** Where Typing is chosen, added to a microphone problem (default: under Answer by). */
+  orType?: string;
   mode: Exclude<AnswerBy, 'typing'>;
   /** Answering is possible now (the interviewer asked, not paused, speech to text available). */
   canRecord: boolean;
   /** Changes with every interviewer turn; hands-free listens once per turn. */
   turnKey: number;
-  onSend: (text: string, recording: string) => Promise<boolean>;
+  /** The recording id is set when the audio was kept (live sessions). */
+  onSend: (text: string, recording: string | undefined) => Promise<boolean>;
   /** The interviewer's voice is playing: hands-free waits for it to end (017, D-271). */
   speaking?: boolean;
   /** Runs before the microphone opens, to stop playback so it is never recorded (017, D-271). */
@@ -70,7 +74,7 @@ export function useVoiceAnswer(options: VoiceAnswerOptions) {
 
   const transcribe = useCallback(async ({ result, handsFree, startedAt }: Failed) => {
     dispatch({ type: 'transcribing' });
-    const reply = await postRecording(opts.current.sessionId, result.blob, result.mime);
+    const reply = await opts.current.transcribe(result.blob, result.mime);
     if (!reply.ok) {
       failed.current = { result, handsFree, startedAt };
       return dispatch({ type: 'fail', message: reply.error.message, canRetry: reply.error.code === 'stt_failed' || reply.error.code === 'unreachable' });
@@ -106,7 +110,7 @@ export function useVoiceAnswer(options: VoiceAnswerOptions) {
     };
     const opening: Promise<ActiveRecording | undefined> = recorder.start(onLevel).catch((error: unknown) => {
       if (active.current === opening) active.current = undefined;
-      dispatch({ type: 'reset', notice: `${error instanceof MicError ? error.message : 'The microphone could not start.'} ${OR_TYPE}` });
+      dispatch({ type: 'reset', notice: `${error instanceof MicError ? error.message : 'The microphone could not start.'} ${opts.current.orType ?? OR_TYPE}` });
       return undefined;
     });
     active.current = opening;

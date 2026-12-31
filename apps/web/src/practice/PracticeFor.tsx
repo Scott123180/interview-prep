@@ -1,6 +1,6 @@
 import { localDay, type RoleDetail, type RoleSummary, upcomingRounds } from '@interview-prep/shared';
 import { Link } from 'react-router';
-import { ChoiceGroup } from './ChoiceGroup.tsx';
+import { ChoiceGroup } from '../ui/ChoiceGroup.tsx';
 import type { RoleNotes } from './rolePrefill.ts';
 import type { Chosen } from './setupForm.ts';
 

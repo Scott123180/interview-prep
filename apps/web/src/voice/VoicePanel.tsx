@@ -2,12 +2,40 @@ import { type AnswerBy, computeDelivery, type DeliveryMetrics } from '@interview
 import { type KeyboardEvent, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router';
 import { formatSeconds } from './DeliveryPanel.tsx';
-import { useVoiceAnswer, type VoiceAnswerOptions } from './useVoiceAnswer.ts';
+import { OR_TYPE, useVoiceAnswer, type VoiceAnswerOptions } from './useVoiceAnswer.ts';
 import type { VoiceState } from './voiceState.ts';
 
 type Voice = ReturnType<typeof useVoiceAnswer>;
 
-export interface VoicePanelProps extends Omit<VoiceAnswerOptions, 'canRecord'> {
+/** The panel's words; the live screen's are the defaults (027: the coach sets its own). */
+export interface VoiceCopy {
+  /** The region's accessible name. */
+  region: string;
+  /** The mic's label while idle. */
+  start: string;
+  send: string;
+  /** The status while the transcript is in review. */
+  review: string;
+  pushIdle: string;
+  handsFreeIdle: string;
+  /** While the other side's voice plays (hands-free waits). */
+  speaking: string;
+  /** Where Typing is chosen, added to a microphone problem. */
+  orType: string;
+}
+
+export const ANSWER_COPY: VoiceCopy = {
+  region: 'Voice answer',
+  start: 'Start answering',
+  send: 'Send answer',
+  review: 'Check your answer',
+  pushIdle: 'Hold the mic or Space to answer. A short press starts, the next press stops.',
+  handsFreeIdle: 'Listening starts when the interviewer finishes. Or press the mic.',
+  speaking: 'The interviewer is speaking…',
+  orType: OR_TYPE,
+};
+
+export interface VoicePanelProps extends Omit<VoiceAnswerOptions, 'canRecord' | 'orType'> {
   /** Why answering is not possible now (interviewer replying, paused); undefined when it is. */
   blocked: string | undefined;
   /** Why speech to text cannot be used; undefined when it can. */
@@ -19,6 +47,7 @@ export interface VoicePanelProps extends Omit<VoiceAnswerOptions, 'canRecord'> {
   onRestart: () => void;
   /** Whether a recording is in progress (the interviewer voice disables Replay meanwhile, D-271). */
   onRecording?: (recording: boolean) => void;
+  copy?: Partial<VoiceCopy>;
 }
 
 export interface VoiceReview {
@@ -52,23 +81,23 @@ function useSpaceToTalk(voice: Voice, enabled: boolean) {
   }, [enabled]);
 }
 
-function idleText(mode: Exclude<AnswerBy, 'typing'>, why: string | undefined, speaking: boolean): string {
+function idleText(copy: VoiceCopy, mode: Exclude<AnswerBy, 'typing'>, why: string | undefined, speaking: boolean): string {
   if (why) return why;
-  if (mode === 'hands-free' && speaking) return 'The interviewer is speaking…';
-  return mode === 'hands-free' ? 'Listening starts when the interviewer finishes. Or press the mic.' : 'Hold the mic or Space to answer. A short press starts, the next press stops.';
+  if (mode === 'hands-free' && speaking) return copy.speaking;
+  return mode === 'hands-free' ? copy.handsFreeIdle : copy.pushIdle;
 }
 
-function statusText(state: VoiceState, mode: Exclude<AnswerBy, 'typing'>, why: string | undefined, speaking: boolean): string {
+function statusText(copy: VoiceCopy, state: VoiceState, mode: Exclude<AnswerBy, 'typing'>, why: string | undefined, speaking: boolean): string {
   switch (state.kind) {
     case 'idle':
-      return state.notice ?? idleText(mode, why, speaking);
+      return state.notice ?? idleText(copy, mode, why, speaking);
     case 'recording':
       if (state.handsFree) return 'Listening… stops after 3 s of silence. Press the mic to stop now.';
       return state.latched ? 'Recording — press again to stop' : 'Recording — release to stop';
     case 'transcribing':
       return 'Transcribing locally…';
     case 'review':
-      return 'Check your answer';
+      return copy.review;
     case 'failed':
       return state.message;
   }
@@ -89,7 +118,7 @@ const StopIcon = () => (
   </svg>
 );
 
-function MicButton({ voice, disabled }: { voice: Voice; disabled: boolean }) {
+function MicButton({ voice, disabled, label }: { voice: Voice; disabled: boolean; label: string }) {
   const recording = voice.state.kind === 'recording';
   const key = (event: KeyboardEvent, act: () => void) => {
     if (!ACTIVATE.has(event.key)) return;
@@ -100,7 +129,7 @@ function MicButton({ voice, disabled }: { voice: Voice; disabled: boolean }) {
     <button
       type="button"
       className={recording ? 'mic-button mic-recording' : 'mic-button'}
-      aria-label={recording ? 'Stop recording' : 'Start answering'}
+      aria-label={recording ? 'Stop recording' : label}
       aria-pressed={recording}
       aria-describedby="voice-status"
       disabled={disabled && !recording}
@@ -123,7 +152,7 @@ function Meter({ level }: { level: number }) {
   );
 }
 
-function ReviewPanel({ voice, state }: { voice: Voice; state: Extract<VoiceState, { kind: 'review' }> }) {
+function ReviewPanel({ voice, state, send }: { voice: Voice; state: Extract<VoiceState, { kind: 'review' }>; send: string }) {
   return (
     <section className="voice-review" aria-label="Review before sending">
       <div className="field">
@@ -136,7 +165,7 @@ function ReviewPanel({ voice, state }: { voice: Voice; state: Extract<VoiceState
         </p>
       )}
       <div className="actions">
-        <button type="button" className="button-primary" disabled={voice.sending || state.text.trim() === ''} onClick={voice.send}>Send answer</button>
+        <button type="button" className="button-primary" disabled={voice.sending || state.text.trim() === ''} onClick={voice.send}>{send}</button>
         <button type="button" className="button" disabled={voice.sending} onClick={voice.reRecord}>Re-record</button>
         <button type="button" className="button" disabled={voice.sending} onClick={voice.discard}>Discard</button>
       </div>
@@ -155,9 +184,10 @@ function Failure({ voice, state, onRestart }: { voice: Voice; state: Extract<Voi
 }
 
 /** Voice answers in the live session: mic, timer, level, review and send (wireframe live-behavioral notes 3-4). */
-export function VoicePanel({ blocked, unavailable, fillers, onReview, onRestart, onRecording, ...options }: VoicePanelProps) {
+export function VoicePanel({ blocked, unavailable, fillers, onReview, onRestart, onRecording, copy: words, ...options }: VoicePanelProps) {
   const why = unavailable ?? blocked;
-  const voice = useVoiceAnswer({ ...options, canRecord: why === undefined });
+  const copy = { ...ANSWER_COPY, ...words };
+  const voice = useVoiceAnswer({ ...options, orType: copy.orType, canRecord: why === undefined });
   const { state } = voice;
   // Delivery follows the edited text: words and fillers from it, timing from the recording (FR-016).
   const transcript = state.kind === 'review' ? state.recording.transcript : undefined;
@@ -176,11 +206,11 @@ export function VoicePanel({ blocked, unavailable, fillers, onReview, onRestart,
     return () => onRecording?.(false);
   }, [recording, onRecording]);
   return (
-    <section className="card voice-panel" aria-label="Voice answer">
+    <section className="card voice-panel" aria-label={copy.region}>
       <div className="voice-row">
-        <MicButton voice={voice} disabled={why !== undefined || state.kind === 'transcribing'} />
+        <MicButton voice={voice} label={copy.start} disabled={why !== undefined || state.kind === 'transcribing'} />
         <div className="voice-state">
-          <p id="voice-status" role="status" className={state.kind === 'failed' ? 'status status-error' : 'status'}>{statusText(state, options.mode, why, options.speaking === true)}</p>
+          <p id="voice-status" role="status" className={state.kind === 'failed' ? 'status status-error' : 'status'}>{statusText(copy, state, options.mode, why, options.speaking === true)}</p>
           {unavailable && state.kind === 'idle' && <p className="hint"><Link to="/settings#speech-title">Set up speech to text in Settings</Link></p>}
           {state.kind === 'recording' && (
             <div className="voice-live">
@@ -190,7 +220,7 @@ export function VoicePanel({ blocked, unavailable, fillers, onReview, onRestart,
           )}
         </div>
       </div>
-      {state.kind === 'review' && <ReviewPanel voice={voice} state={state} />}
+      {state.kind === 'review' && <ReviewPanel voice={voice} state={state} send={copy.send} />}
       {state.kind === 'failed' && <Failure voice={voice} state={state} onRestart={onRestart} />}
     </section>
   );

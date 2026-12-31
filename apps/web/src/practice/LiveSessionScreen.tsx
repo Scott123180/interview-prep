@@ -3,11 +3,11 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useDocumentTitle } from '../shell/index.ts';
 import { InterviewerVoice, lastInterviewerTurn, useInterviewerVoice, useTtsAvailability } from '../speech/index.ts';
-import { ANSWER_CHOICES, effectiveMode, type SttAvailability, useSttAvailability, VoicePanel, type VoiceReview } from '../voice/index.ts';
+import { effectiveMode, sessionTranscriber, type SttAvailability, useSttAvailability, voiceChoices, VoicePanel, type VoiceReview } from '../voice/index.ts';
 import { AnswerBox } from './AnswerBox.tsx';
 import { AnswerShapePanel } from './AnswerShapePanel.tsx';
 import { answerContext } from './answerShape.ts';
-import { ChoiceGroup } from './ChoiceGroup.tsx';
+import { ChoiceGroup } from '../ui/ChoiceGroup.tsx';
 import { CodingLayout } from './CodingLayout.tsx';
 import { Conversation } from './Conversation.tsx';
 import { DesignLayout } from './DesignLayout.tsx';
@@ -83,7 +83,7 @@ function lastStart(view: SessionView): number | undefined {
 
 /** Answer by: Typing, Push to talk or Hands-free; voice needs speech to text (016, FR-008). */
 function AnswerModeSwitch({ mode, stt, onChange }: { mode: AnswerBy; stt: SttAvailability; onChange: (mode: AnswerBy) => void }) {
-  const choices = ANSWER_CHOICES.map((c) => (c.value === 'typing' || stt.available ? c : { ...c, unavailable: stt.available === undefined ? 'Checking…' : 'Unavailable' }));
+  const choices = voiceChoices(stt.available);
   const hint = stt.available === false ? <>{stt.reason} <Link to="/settings#speech-title">Settings</Link></> : undefined;
   return <ChoiceGroup legend="Answer by" name="live-answer-by" value={mode} choices={choices} onChange={(v) => onChange(v as AnswerBy)} hint={hint} />;
 }
@@ -126,7 +126,7 @@ function AnswerArea({ view, send, timed, blocked, draft, setDraft, onReview, voi
         <AnswerBox blocked={blocked} onSend={timedSend} draft={draft} setDraft={type} />
       ) : (
         <VoicePanel
-          sessionId={view.id} mode={mode} turnKey={view.transcript.length} blocked={blocked} unavailable={stt.reason} fillers={stt.fillers}
+          transcribe={sessionTranscriber(view.id)} mode={mode} turnKey={view.transcript.length} blocked={blocked} unavailable={stt.reason} fillers={stt.fillers}
           onSend={timedSend} onReview={onReview} onRestart={() => void stt.restart()}
           speaking={voice.speaking} beforeRecord={voice.stop} onRecording={onRecording} onAnswerStart={clock.start}
         />

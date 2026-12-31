@@ -197,6 +197,14 @@ built-in file overrides it.
   enforcement (`plan/coach.ts`, `trimIncoming`), previews it with 014's `diffOf` and basis, and
   applies it through the same `writeProposal` path as a re-plan: one `coach` line, one Undo
   (D-227, D-228). Contracts: `specs/015-coach-chat/contracts/`.
+- Coach dictation (feature 027) adds "Message by" (Push to talk, Hands-free, Typing) to the coach
+  composer with one input visible at a time, like the live screen (D-420, D-457). It reuses 016's
+  `VoicePanel` with the transcriber passed in: live sessions pass `sessionTranscriber(id)` (the
+  recordings upload), the coach passes `localTranscriber` (`POST /api/stt/transcribe`, which keeps
+  no audio, D-458). The caller sets the panel's wording. The mode and the typed draft live in the
+  screen (`coach/useComposer.ts`, not saved, D-454); a dictated message is an ordinary coach message,
+  and the file format is unchanged (D-456). A send resolves once the coach has the message saved, so
+  the voice review closes while the reply streams.
 
 ## AI: Claude and Gemini through their CLIs
 
