@@ -102,4 +102,18 @@ do today.
 
 | # | Feature | Scope | Screens | Status |
 |---|---------|-------|---------|--------|
-| 025 | polish | English-only voices: offer and list only English interviewer and coach voices (no other-language voices in Settings, setup or downloads) | app-settings, setup | todo |
+| 025 | settings-polish | Settings: the AI-per-job table fits without a horizontal scroll bar at normal widths; each Test button says what it tests and what passed; Restore defaults for the AI-per-job table (and other settings sections where it makes sense); explain or remove speech to text's Restart; download progress for the speech model; English-only voices (none from other languages in Settings, setup or downloads); picking a voice downloads it itself, with progress, instead of a separate download step | app-settings, setup | todo |
+| 026 | live-answer-polish | Live behavioral screen: show only the input for the chosen answer mode (push to talk, hands free or typing), not a voice panel plus a typed box; fix "Words in this answer: 0"; make clear whether the delivery card is the current or the last answer; time to start answering (from the question to pressing record or typing) as a delivery metric in timed sessions, in the report and Trends; investigate and fix the intermittent "The Claude Code CLI sent an answer the app couldn't use" on a behavioral grade (seen on Dec 30, the retry graded fine) | live-behavioral, feedback, history (Trends tab) | todo |
+| 027 | coach-dictation | Dictate to the coach with push to talk or hands free (reusing 016's speech to text), typing still available | coach | todo |
+| 028 | small-talk | Optional small-talk warm-up at the start of a mock interview, as in real interviews, with its own rating in the report | setup, live-behavioral, feedback | todo |
+
+## M10 — Content and coding · status: todo
+
+**Outcome:** a much bigger, sourced question bank and coding problem set, more languages, and a
+solo coding practice mode with a rethought coding screen.
+
+| # | Feature | Scope | Screens | Status |
+|---|---------|-------|---------|--------|
+| 029 | question-bank-expansion | Research-backed growth of the built-in bank: questions interviewers like to ask, from engineering and hiring blogs and hiring and management books, each with why it is asked and what a strong answer shows, cited, written in our own words (no copied text), across every category and level, deduplicated against the bank | question-bank, question | todo |
+| 030 | coding-languages-and-problems | More coding languages: Java, JavaScript (as its own language, not run as TypeScript), C++, Go and a few other common ones, in the editor and the local runner with the same limits; a much bigger set of coding problems with tests, starters for every language, hints and complexity | live-coding, question | todo |
+| 031 | coding-practice-mode | A solo problem-solving mode (no interviewer, like LeetCode) next to the interview round, and a rethought coding screen that is less vertical. The layout is designed first as a wireframe update for your review before it is built | live-coding, setup, question | todo |

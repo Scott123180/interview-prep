@@ -414,4 +414,23 @@ Rows marked **review** are the ones worth a look.
 | D-406 | 2026-12-30 | 024 code review | Fixed five review findings: a role in the URL is checked against the entity id pattern before any offer path is built (a `../` role could delete library files); a file whose name does not match its `role:` is listed as an issue; Undo of an inbox offer apply is refused once the offer was deleted since; offer suggestions with no terms are dropped at extraction; the role `priorities` stores its offer as `priorities--offer.yaml` (a name no role slug can take) instead of `priorities-offer.yaml`, which could clash with a role of that slug | Correctness and security of the library files | |
 | D-407 | 2026-12-30 | M8 gate | The screenshot fixtures' Kestrel recruiter screen moved from 2026-12-23 to 2027-01-06 (role file and plan anchor; the plan item's reason no longer says "in two days"), because the `today-coming-up` capture failed: the server uses the real clock and the date had passed, so Today's "Coming up" was empty | Fixture dates drift with the wall clock; the E2E journeys were unaffected. A fixed clock for the screenshot server would stop this recurring and is left as a follow-up | |
 | D-408 | 2026-12-30 | M8 review | M8 approved as built; flagged decisions accepted; merge into main and push main to origin over SSH | Your answer: /orchestrate approve | |
-| D-409 | 2026-12-30 | M9 input | Only English interviewer and coach voices are needed; other-language voices go away. Collected as the first item of 025 polish in a new M9 polish milestone that gathers further feedback | Your request | |
+| D-409 | 2026-12-30 | M9 input | Only English interviewer and coach voices are needed; other-language voices go away. Collected as the first item of 025 polish in a new M9 polish milestone that gathers further feedback | Your request → 025 | |
+| D-410 | 2026-12-30 | M9 input | Settings › AI per job shows a horizontal scroll bar although the screen has room; fix the layout | Your feedback → 025 | |
+| D-411 | 2026-12-30 | M9 input | The Settings Test button is ambiguous: it should say what it is testing | Your feedback → 025 | |
+| D-412 | 2026-12-30 | M9 input | Add a way to restore the default settings | Your feedback → 025 | |
+| D-413 | 2026-12-30 | M9 input | The Restart button in speech to text is unclear; explain it or remove it | Your feedback → 025 | |
+| D-414 | 2026-12-30 | M9 input | Show progress while the speech model downloads | Your feedback → 025 | |
+| D-415 | 2026-12-30 | M9 input | The voice selection is good, but having to download a voice before you can pick it is confusing; picking a voice should get it | Your feedback → 025 | |
+| D-416 | 2026-12-30 | M9 input | Answer shape is good, and the STAR tracker already lights up as parts are detected (no change needed) | Your feedback | |
+| D-417 | 2026-12-30 | M9 input | In a timed session the time taken to start answering (pressing record) matters, as it would in a real interview; measure it | Your feedback → 026 | |
+| D-418 | 2026-12-30 | M9 input | The delivery card doesn't say whether it is the last answer or the current one | Your feedback → 026 | |
+| D-419 | 2026-12-30 | M9 input | "Words in this answer: 0" looks broken | Your feedback → 026 | |
+| D-420 | 2026-12-30 | M9 input | The answer-mode choice (push to talk, hands free, typing) sits above, yet two input boxes show although only one mode is on; show only the chosen one | Your feedback → 026 | |
+| D-421 | 2026-12-30 | M9 input | On the Dec 30 behavioral mock the first grade failed with "The Claude Code CLI sent an answer the app couldn't use…"; the second try graded fine; investigate | Your feedback → 026 | |
+| D-422 | 2026-12-30 | M9 input | Add the small talk that often comes before an interview, with a rating for it | Your feedback → 028 | |
+| D-423 | 2026-12-30 | M9 input | A concerted effort to grow the question bank from blogs and hiring and management books: questions people like to ask and why | Your feedback → 029 (M10) | |
+| D-424 | 2026-12-30 | M9 input | Grow the coding problems the same way | Your feedback → 030 (M10) | |
+| D-425 | 2026-12-30 | M9 input | More coding languages: Java, JavaScript, C++, Go and a few other common ones | Your feedback → 030 (M10) | |
+| D-426 | 2026-12-30 | M9 input | The coding screen is very vertical; its UX needs a lot of thought before building | Your feedback → 031 (M10), wireframe first | |
+| D-427 | 2026-12-30 | M9 input | Add a solo coding mode (LeetCode style, no interviewer) next to the interview round | Your feedback → 031 (M10) | |
+| D-428 | 2026-12-30 | M9 input | Dictate to the coach instead of only typing; keep typing as an option | Your feedback → 027 | |
