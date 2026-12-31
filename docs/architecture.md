@@ -591,6 +591,34 @@ describe the round; the runner paragraph there is replaced by "Feature 033 as bu
   TypeScript built in). Modes load on first use: Ruby 5 KB, Go 31 KB, Python 44 KB, Java 53 KB,
   TypeScript and JavaScript 84 KB, C++ 104 KB (minified, before gzip).
 
+### Feature 034 as built
+
+- **The bank.** 146 coding questions, 145 with a `coding:` block (138 new in 034; bounded
+  concurrency keeps none, D-538), in 15 subcategories (`content/taxonomy.yaml`, D-531): arrays and
+  strings, two pointers and sliding window, stacks and queues, binary search, intervals, heaps and
+  top-k, linked lists, trees (including tries), graphs, backtracking, greedy, dynamic programming,
+  bits and math, data-structure design, concurrency. 34 easy, 83 medium, 28 hard. Easy problems
+  are offered at Senior and Staff, medium and hard ones at all four IC levels, and the lighter EM
+  set (48 problems, easy or medium) at EM and Senior EM (D-535). Each has examples, 6 or more
+  hidden tests, constraints, 3 or 4 hints, reference complexity, `why_asked`, pitfalls and cited
+  references; problems and tests are written in our own words with our own data.
+- **Node types** (D-532, D-536). The neutral signature also takes `ListNode` and `TreeNode`, alone
+  or in one list level. Test values are plain JSON: a list is the array of its values, a tree is
+  level order with `null` for a missing child (trailing nulls trimmed), and `[]` is no node. Each
+  harness defines the classes, builds them from the arguments and serializes returned nodes, with
+  a 100,000-node cap that reports a cycle. Starters show the class definition as a comment.
+- **Design problems** (D-537) are functions over operation lists (`runLru(capacity, ops, args)`),
+  so they use the same harness and tests.
+- **Correctness** (D-533, D-534). Every problem has a Python reference solution in
+  `apps/server/src/coding/reference/<id>.py` (not shown to the user). `referenceSolutions.test.ts`
+  runs each one against all its tests in real containers in test:all; `nodeTypes.test.ts` runs
+  node problems in all seven languages; `seedCoding.test.ts` checks the bank's size, spread and
+  completeness. `npm run coding:verify` (`scripts/coding-verify.ts`) is the full on-demand check:
+  every reference against every test plus every language's starter against the examples.
+- **Loading.** Front matter is parsed once per file text per process (`content/parse.ts`, D-544), so
+  a snapshot rebuild over the larger bank takes about 120 ms; test inputs are kept to a few hundred
+  values so the coding folder stays under 1 MB.
+
 ## Trends and the readiness trend (feature 022)
 
 - **Server.** `apps/server/src/trends/` owns no file. `GET /api/trends` reads `history.facts()`

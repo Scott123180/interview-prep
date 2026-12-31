@@ -4,7 +4,8 @@
 // Reads {"fn", "tests"} from stdin and calls the method once per test through Call.call(). Each
 // result is one line on stdout, "@@<NONCE> <json>" with the value as JSON; the server compares it.
 // Java has no JSON in its standard library, so a small reader and writer are here. The container
-// is the isolation boundary (docs/decisions.md D-523, D-525).
+// is the isolation boundary (docs/decisions.md D-523, D-525). ListNode and TreeNode (034) are
+// classes here; Json.as builds them from arrays and Json.write writes them back as arrays.
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.lang.reflect.Array;
@@ -15,6 +16,77 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+
+class ListNode {
+    int val;
+    ListNode next;
+    ListNode() {}
+    ListNode(int val) { this.val = val; }
+    ListNode(int val, ListNode next) { this.val = val; this.next = next; }
+}
+
+class TreeNode {
+    int val;
+    TreeNode left, right;
+    TreeNode() {}
+    TreeNode(int val) { this.val = val; }
+    TreeNode(int val, TreeNode left, TreeNode right) { this.val = val; this.left = left; this.right = right; }
+}
+
+final class NodeLimit extends RuntimeException {
+    NodeLimit(String message) { super(message); }
+}
+
+final class Nodes {
+    static final int MAX = 100000;
+
+    static ListNode list(List<?> values) {
+        ListNode head = null;
+        for (int i = values.size() - 1; i >= 0; i--) head = new ListNode(((Number) values.get(i)).intValue(), head);
+        return head;
+    }
+
+    /** A tree from its level order, with null for a missing child. */
+    static TreeNode tree(List<?> values) {
+        if (values.isEmpty()) return null;
+        TreeNode root = new TreeNode(((Number) values.get(0)).intValue());
+        List<TreeNode> queue = new ArrayList<>(List.of(root));
+        int i = 1;
+        for (int q = 0; q < queue.size() && i < values.size(); q++) {
+            TreeNode node = queue.get(q);
+            if (i < values.size() && values.get(i) != null) { node.left = new TreeNode(((Number) values.get(i)).intValue()); queue.add(node.left); }
+            i++;
+            if (i < values.size() && values.get(i) != null) { node.right = new TreeNode(((Number) values.get(i)).intValue()); queue.add(node.right); }
+            i++;
+        }
+        return root;
+    }
+
+    static List<Object> values(ListNode head) {
+        List<Object> out = new ArrayList<>();
+        for (ListNode n = head; n != null; n = n.next) {
+            if (out.size() >= MAX) throw new NodeLimit("The returned list has a cycle or more than " + MAX + " nodes.");
+            out.add(n.val);
+        }
+        return out;
+    }
+
+    static List<Object> values(TreeNode root) {
+        List<Object> out = new ArrayList<>();
+        List<TreeNode> queue = new ArrayList<>();
+        queue.add(root);
+        for (int q = 0; q < queue.size(); q++) {
+            if (queue.size() > 2 * MAX + 1) throw new NodeLimit("The returned tree has a cycle or more than " + MAX + " nodes.");
+            TreeNode node = queue.get(q);
+            if (node == null) { out.add(null); continue; }
+            out.add(node.val);
+            queue.add(node.left);
+            queue.add(node.right);
+        }
+        while (!out.isEmpty() && out.get(out.size() - 1) == null) out.remove(out.size() - 1);
+        return out;
+    }
+}
 
 final class Json {
     private final String text;
@@ -107,6 +179,8 @@ final class Json {
         if (type.endsWith("[]")) return classOf(type.substring(0, type.length() - 2)).arrayType();
         if (type.startsWith("map<")) return Map.class;
         return switch (type) {
+            case "ListNode" -> ListNode.class;
+            case "TreeNode" -> TreeNode.class;
             case "int" -> int.class;
             case "long" -> long.class;
             case "double" -> double.class;
@@ -132,6 +206,8 @@ final class Json {
             return out;
         }
         return switch (type) {
+            case "ListNode" -> Nodes.list((List<?>) value);
+            case "TreeNode" -> Nodes.tree((List<?>) value);
             case "int" -> ((Number) value).intValue();
             case "long" -> ((Number) value).longValue();
             case "double" -> ((Number) value).doubleValue();
@@ -147,6 +223,8 @@ final class Json {
 
     private static void write(Object v, StringBuilder out) {
         if (v == null) out.append("null");
+        else if (v instanceof ListNode n) write(Nodes.values(n), out);
+        else if (v instanceof TreeNode n) write(Nodes.values(n), out);
         else if (v instanceof Boolean || v instanceof Integer || v instanceof Long || v instanceof Short || v instanceof Byte) out.append(v);
         else if (v instanceof Double || v instanceof Float) {
             double d = ((Number) v).doubleValue();
@@ -190,6 +268,7 @@ public final class Harness {
     private static final int STDOUT_MAX = 4096;
 
     private static String describe(Throwable error) {
+        if (error instanceof NodeLimit) return error.getMessage();
         String message = error.getClass().getSimpleName() + (error.getMessage() == null ? "" : ": " + error.getMessage());
         if (message.length() > 1000) message = message.substring(0, 999) + "…";
         for (StackTraceElement frame : error.getStackTrace()) {
@@ -214,11 +293,11 @@ public final class Harness {
             PrintStream capture = new PrintStream(buffer, true, StandardCharsets.UTF_8);
             System.setOut(capture);
             System.setErr(capture);
-            Object value = null;
+            String value = null;
             Throwable error = null;
             long start = System.nanoTime();
             try {
-                value = Call.call((List<?>) tests.get(i));
+                value = Json.write(Call.call((List<?>) tests.get(i)));
             } catch (Throwable e) {
                 error = e;
             }
@@ -228,7 +307,7 @@ public final class Harness {
             StringBuilder line = new StringBuilder("{\"i\":").append(i).append(",\"stdout\":");
             Json.quote(captured(buffer), line);
             line.append(",\"error\":");
-            if (error == null) line.append("null,\"value\":").append(Json.write(value));
+            if (error == null) line.append("null,\"value\":").append(value);
             else Json.quote(describe(error), line);
             line.append(",\"ms\":").append(Math.round(ms * 1000) / 1000.0).append('}');
             out.println("@@" + nonce + " " + line);

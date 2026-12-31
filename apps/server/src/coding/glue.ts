@@ -33,8 +33,24 @@ export function cppMain(s: Signature): string {
   ].join('\n');
 }
 
+/** Go reads a node argument as a plain array and builds the nodes with the harness's builder (D-532). */
+const GO_NODE_READS: Record<string, { raw: string; build: string }> = {
+  ListNode: { raw: '[]int', build: 'ipharness_list' },
+  TreeNode: { raw: '[]*int', build: 'ipharness_tree' },
+  'ListNode[]': { raw: '[][]int', build: 'ipharness_lists' },
+  'TreeNode[]': { raw: '[][]*int', build: 'ipharness_trees' },
+};
+
+const unmarshal = (name: string, i: number) => [`\tif err := json.Unmarshal(args[${i}], &${name}); err != nil {`, '\t\treturn nil, err', '\t}'];
+
+function goRead(type: TypeRef, i: number): string[] {
+  const node = GO_NODE_READS[typeText(type)];
+  if (node) return [`\tvar r${i} ${node.raw}`, ...unmarshal(`r${i}`, i), `\ta${i} := ${node.build}(r${i})`];
+  return [`\tvar a${i} ${typeName('go', type)}`, ...unmarshal(`a${i}`, i)];
+}
+
 export function goCall(s: Signature): string {
-  const reads = s.params.flatMap((p, i) => [`\tvar a${i} ${typeName('go', p.type)}`, `\tif err := json.Unmarshal(args[${i}], &a${i}); err != nil {`, '\t\treturn nil, err', '\t}']);
+  const reads = s.params.flatMap((p, i) => goRead(p.type, i));
   const args = s.params.map((_, i) => `a${i}`).join(', ');
   return ['package main', '', 'import "encoding/json"', '', 'func call(args []json.RawMessage) (any, error) {', ...reads, `\treturn ${s.name}(${args}), nil`, '}', ''].join('\n');
 }

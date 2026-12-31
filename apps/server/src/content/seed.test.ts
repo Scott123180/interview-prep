@@ -8,12 +8,12 @@ beforeAll(async () => {
   seed = await buildSnapshot({ builtInDir: BUILT_IN_CONTENT_DIR });
 });
 
-// FR-024's taxonomy plus the subcategories 032 added where research showed gaps (D-506).
+// FR-024's taxonomy plus the subcategories 032 (D-506) and 034 (D-531) added where research showed gaps.
 const FR_024_TAXONOMY = {
   behavioral: ['leadership', 'conflict', 'failure', 'ownership', 'ambiguity', 'collaboration', 'growth-feedback', 'delivery-pressure'],
   'people-management': ['hiring', 'performance', 'growth-mentoring', 'org-design', 'strategy', 'stakeholders', 'team-health', 'execution-planning'],
   'system-design': ['storage', 'messaging', 'real-time', 'search', 'apis-rate-limits', 'data-pipelines', 'feeds-social', 'transactions', 'media-files', 'reliability-ops', 'deep-dive'],
-  coding: ['arrays-strings', 'intervals', 'trees', 'graphs', 'dp', 'concurrency'],
+  coding: ['arrays-strings', 'intervals', 'trees', 'graphs', 'dp', 'two-pointers', 'stacks-queues', 'binary-search', 'heaps', 'linked-lists', 'backtracking', 'greedy', 'bit-math', 'data-structure-design', 'concurrency'],
   'open-ended': ['intro-pitch', 'why-us', 'career-story', 'strengths', 'working-style', 'offer-logistics', 'questions-for-them'],
 };
 const NON_CODING = ['behavioral', 'people-management', 'open-ended', 'system-design'];

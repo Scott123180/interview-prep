@@ -7,6 +7,7 @@ tracks: [ic]
 levels: [senior, staff, senior_staff, principal]
 difficulty: medium
 tags: [graphs, topological-sort]
+why_asked: "Topological sorting from a familiar story (package builds); it checks cycle detection and a deterministic order."
 signals:
   - Models the problem as a directed graph and recognizes a topological sort
   - Implements Kahn's algorithm, or DFS with visiting states, correctly
@@ -18,6 +19,19 @@ follow_ups:
   - How would you report the packages that form the cycle?
   - One package changes. Which ones need rebuilding?
   - How do you make the order the same on every run?
+pitfalls:
+  - "Reverses the dependency direction"
+  - "Loops forever or returns a partial order when there is a cycle"
+  - "Forgets packages with no dependencies"
+references:
+  - title: "Topological sorting"
+    publisher: "Wikipedia"
+    url: https://en.wikipedia.org/wiki/Topological_sorting
+    accessed: 2026-12-31
+  - title: "Introduction to Algorithms, 4th edition"
+    author: "Thomas H. Cormen, Charles E. Leiserson, Ronald L. Rivest and Clifford Stein"
+    publisher: "MIT Press"
+    year: 2022
 coding:
   signature: "buildOrder(packages: string[], deps: string[][]) -> string[]"
   todo: "Return a build order, or [] when a cycle makes it impossible."

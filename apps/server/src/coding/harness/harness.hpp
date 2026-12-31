@@ -5,10 +5,25 @@
 // through the generated call. Each result is one line on stdout, "@@<NONCE> <json>" with the value
 // as JSON; the server compares it. C++ has no JSON in its standard library, so a small reader and
 // writer are here. Printed output is captured per test by pointing fd 1 at a scratch file. The
-// container is the isolation boundary (docs/decisions.md D-523, D-525).
+// container is the isolation boundary (docs/decisions.md D-523, D-525). ListNode and TreeNode
+// (034) are defined here, before the person's code; read() builds them from arrays and to_json()
+// writes them back as arrays.
 #pragma once
 #include <fcntl.h>
 #include <unistd.h>
+
+struct ListNode {
+  int val;
+  ListNode* next;
+  ListNode(int x = 0, ListNode* next = nullptr) : val(x), next(next) {}
+};
+
+struct TreeNode {
+  int val;
+  TreeNode* left;
+  TreeNode* right;
+  TreeNode(int x = 0, TreeNode* left = nullptr, TreeNode* right = nullptr) : val(x), left(left), right(right) {}
+};
 
 namespace ipharness {
 
@@ -88,6 +103,15 @@ template <class T> std::string to_json(const std::vector<T>& v);
 template <class T> std::string to_json(const std::unordered_map<std::string, T>& m);
 template <class T> std::string to_json(const std::map<std::string, T>& m);
 
+struct NodeLimit : std::runtime_error {
+  using std::runtime_error::runtime_error;
+};
+constexpr size_t NODE_MAX = 100000;
+inline void read(const Json& j, ListNode*& v);
+inline void read(const Json& j, TreeNode*& v);
+inline std::string to_json(ListNode* v);
+inline std::string to_json(TreeNode* v);
+
 // Reading arguments into the signature's C++ types.
 inline void read(const Json& j, int& v) { v = static_cast<int>(j.integer); }
 inline void read(const Json& j, long& v) { v = static_cast<long>(j.integer); }
@@ -101,6 +125,25 @@ template <class T> void read(const Json& j, std::vector<T>& v) {
 }
 template <class T> void read(const Json& j, std::unordered_map<std::string, T>& v) {
   for (const auto& [k, item] : j.fields) { T x{}; read(item, x); v.emplace(k, std::move(x)); }
+}
+inline void read(const Json& j, ListNode*& v) {
+  v = nullptr;
+  for (size_t i = j.items.size(); i-- > 0;) v = new ListNode(static_cast<int>(j.items[i].integer), v);
+}
+/** A tree from its level order, with null for a missing child. */
+inline void read(const Json& j, TreeNode*& v) {
+  v = nullptr;
+  const auto& values = j.items;
+  if (values.empty()) return;
+  v = new TreeNode(static_cast<int>(values[0].integer));
+  std::vector<TreeNode*> queue{v};
+  size_t i = 1;
+  for (size_t q = 0; q < queue.size() && i < values.size(); q++) {
+    for (TreeNode** side : {&queue[q]->left, &queue[q]->right}) {
+      if (i < values.size() && values[i].kind != Json::Null) queue.push_back(*side = new TreeNode(static_cast<int>(values[i].integer)));
+      i++;
+    }
+  }
 }
 template <class T> T from_json(const Json& j) { T v{}; read(j, v); return v; }
 
@@ -133,6 +176,30 @@ inline std::string to_json(double v) {
 }
 inline std::string to_json(const std::string& v) { return quote(v); }
 inline std::string to_json(const char* v) { return quote(v); }
+inline std::string to_json(ListNode* v) {
+  std::string out = "[";
+  for (size_t n = 0; v; v = v->next, n++) {
+    if (n >= NODE_MAX) throw NodeLimit("The returned list has a cycle or more than 100000 nodes.");
+    out += (n ? "," : "") + std::to_string(v->val);
+  }
+  return out + "]";
+}
+inline std::string to_json(TreeNode* root) {
+  std::vector<TreeNode*> queue{root};
+  std::vector<std::string> values;
+  for (size_t q = 0; q < queue.size(); q++) {
+    if (queue.size() > 2 * NODE_MAX + 1) throw NodeLimit("The returned tree has a cycle or more than 100000 nodes.");
+    TreeNode* node = queue[q];
+    if (!node) { values.push_back("null"); continue; }
+    values.push_back(std::to_string(node->val));
+    queue.push_back(node->left);
+    queue.push_back(node->right);
+  }
+  while (!values.empty() && values.back() == "null") values.pop_back();
+  std::string out = "[";
+  for (size_t i = 0; i < values.size(); i++) out += (i ? "," : "") + values[i];
+  return out + "]";
+}
 template <class T> std::string to_json(const std::vector<T>& v) {
   std::string out = "[";
   for (size_t i = 0; i < v.size(); i++) { if (i) out += ","; out += to_json(static_cast<T>(v[i])); }
@@ -177,6 +244,8 @@ inline int run(Call call) {
     auto start = std::chrono::steady_clock::now();
     try {
       value = call(tests->items[i].items);
+    } catch (const NodeLimit& e) {
+      error = e.what();
     } catch (const std::exception& e) {
       error = std::string("exception: ") + e.what();
     } catch (...) {
