@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
+import { answerByTyping } from './support/live.ts';
 
 // A system design round (020) against the fake interviewer and grader in e2e/fixtures/ai-script.yaml.
 // The diagram is drawn through the dev-only canvas hook (Excalidraw's own imperative API, D-332):
@@ -62,6 +63,7 @@ test('draw, talk through phases, end, read the design report and see the diagram
   await page.getByText('What the interviewer sees').click();
   await expect(page.locator('.diagram-text pre')).toContainText('Connections: Client → API server (upload)');
 
+  await answerByTyping(page);
   await page.getByRole('textbox', { name: 'Your answer' }).fill('Families upload photos from the client to an API server.');
   await page.getByRole('button', { name: 'Send answer' }).click();
   await expect(interviewer).toContainText('I see these components: Client; API server.');

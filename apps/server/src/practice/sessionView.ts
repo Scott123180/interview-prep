@@ -74,6 +74,7 @@ export function fileView(stored: StoredSession & { ok: true }, content: ContentL
     questions: fm.questions.map((id, i) => ({ id, title: titles[i] ?? id })),
     scratchpad: stored.scratchpad,
     delivery: fm.delivery,
+    timeToStart: fm.time_to_start,
     ...(design ? { design } : {}),
     ...(coding ? { coding } : {}),
   };

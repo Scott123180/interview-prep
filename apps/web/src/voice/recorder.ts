@@ -49,13 +49,13 @@ function levelMeter(stream: MediaStream, onLevel: (level: number) => void): () =
 }
 
 async function openMicrophone(): Promise<MediaStream> {
-  if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') throw new MicError('unavailable', 'This browser cannot record audio. Type your answer instead.');
+  if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') throw new MicError('unavailable', 'This browser cannot record audio.');
   try {
     return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
   } catch (error) {
     const name = (error as DOMException).name;
-    if (name === 'NotAllowedError' || name === 'SecurityError') throw new MicError('blocked', "Microphone blocked. Allow it in the browser's site settings, or type your answer.");
-    throw new MicError('unavailable', 'No microphone was found. Connect one, or type your answer.');
+    if (name === 'NotAllowedError' || name === 'SecurityError') throw new MicError('blocked', "Microphone blocked. Allow it in the browser's site settings.");
+    throw new MicError('unavailable', 'No microphone was found. Connect one.');
   }
 }
 

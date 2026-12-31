@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { EntityIdSchema, LevelIdSchema } from './content.ts';
-import { DeliveryEntrySchema } from './delivery.ts';
+import { DeliveryEntrySchema, TimeToStartEntrySchema } from './delivery.ts';
 import { CodingFrontMatterSchema } from './coding.ts';
 import { DesignFrontMatterSchema } from './design.ts';
 import {
@@ -52,6 +52,8 @@ export const SessionFrontMatterSchema = z.object({
   /** The interviewer's turns were spoken (017). */
   interviewer_voice: z.boolean().optional(),
   delivery: z.array(DeliveryEntrySchema).default([]),
+  /** Time to start answering, per answer (026). */
+  time_to_start: z.array(TimeToStartEntrySchema).default([]),
   /** The phase timeline and diagram text of a system design session (020). */
   design: DesignFrontMatterSchema.optional(),
   /** The language, phases, hints, nudges and runs of a coding session (021). */

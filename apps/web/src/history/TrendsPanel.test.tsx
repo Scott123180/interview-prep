@@ -19,6 +19,7 @@ function view(extra: Partial<TrendsView> = {}): TrendsView {
       { id: 'talking', name: 'Talking while coding', mean: 3, previous: null, change: null },
     ],
     delivery: { answers: 6, averageSeconds: 220, fillersPerMinute: 4.1, previousFillersPerMinute: 6.8, fillersChange: 'down', wpm: 152, previousWpm: 150, paceChange: 'steady' },
+    start: null,
     ...extra,
   };
 }
@@ -86,6 +87,27 @@ describe('TrendsPanel: delivery', () => {
     open({ body: view({ delivery: null }) });
     expect(await screen.findByText('Answer out loud in Practice to see your fillers, answer length and pace here.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open Practice' })).toHaveAttribute('href', '/practice');
+  });
+});
+
+describe('TrendsPanel: time to start (026)', () => {
+  it('shows the average time to start with its change', async () => {
+    open({ body: view({ start: { answers: 5, averageSeconds: 4.2, previousAverageSeconds: 8.5, change: 'down' } }) });
+    const delivery = await screen.findByRole('region', { name: 'Delivery' });
+    expect(within(delivery).getByRole('group', { name: 'Time to start' })).toHaveTextContent('4.2 sdown from 8.5 s');
+  });
+
+  it('shows the tile beside the voice hint when no answer was spoken', async () => {
+    open({ body: view({ delivery: null, start: { answers: 2, averageSeconds: 3, previousAverageSeconds: null, change: null } }) });
+    const delivery = await screen.findByRole('region', { name: 'Delivery' });
+    expect(within(delivery).getByRole('group', { name: 'Time to start' })).toHaveTextContent('3 s');
+    expect(within(delivery).getByText('Answer out loud in Practice to see your fillers, answer length and pace here.')).toBeInTheDocument();
+  });
+
+  it('has no tile without timed answers', async () => {
+    open({ body: view() });
+    await screen.findByRole('region', { name: 'Delivery' });
+    expect(screen.queryByRole('group', { name: 'Time to start' })).toBeNull();
   });
 });
 

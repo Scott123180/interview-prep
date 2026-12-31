@@ -13,6 +13,7 @@ const metrics = { seconds: 10, words: 20, wpm: 120, fillers: { total: 0, counts:
 const frontMatter = (id: string, audio: boolean): SessionFrontMatter => ({
   id, started: '2026-12-21T09:30:00.000Z', ended: '2026-12-21T09:40:00.000Z', status: 'completed', type: 'behavioral', level: 'senior_em', persona: 'bar-raiser', pushback: 'high', feedback: 'end',
   length: { questions: 1 }, source: { kind: 'random' }, ai: { provider: 'fake', model: 'm', effort: 'low' }, paused_ms: 0, questions: ['q-1'], answer_by: 'push-to-talk',
+  time_to_start: [],
   delivery: [{ answer: 1, ...metrics, ...(audio ? { audio: 'audio/answer-1.webm' } : {}) }, { answer: 2, ...metrics, ...(audio ? { audio: 'audio/answer-2.wav' } : {}) }],
 });
 const entries = [{ speaker: 'interviewer', kind: 'question', question: 1, text: 'Hello.' }, { speaker: 'you', kind: 'answer', question: 1, text: 'Hi.' }] as const;

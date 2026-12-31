@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
+import { answerByTyping } from './support/live.ts';
 
 // Runs against the fake interviewer scripted in e2e/fixtures/ai-script.yaml (AI_PROVIDER=fake):
 // opening question, one follow-up, closing. No CLI is ever started (constitution II, III).
@@ -27,6 +28,7 @@ test('set up a behavioral mock, answer a question and its follow-up, and find th
   await expect(page.getByText('Question 1 of 1')).toBeVisible();
 
   const answer = page.getByRole('textbox', { name: 'Your answer' });
+  await answerByTyping(page);
   await answer.fill('The situation was a disagreement about a launch date. I decided to bring data.');
   await expect(page.getByLabel('Situation: found')).toBeVisible();
   await page.getByRole('button', { name: 'Send answer' }).click();

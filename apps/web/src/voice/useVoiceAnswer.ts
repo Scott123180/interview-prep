@@ -6,6 +6,8 @@ import { createSilenceDetector } from './silence.ts';
 import { initialVoiceState, MAX_RECORDING_MS, MIN_RECORDING_MS, pressAction, releaseAction, type VoiceEvent, voiceReducer, type VoiceState } from './voiceState.ts';
 
 export const NOTHING_HEARD = 'Nothing was heard. Try again.';
+/** The live screen shows one input per mode (026, D-420): a microphone problem points to the mode choice. */
+const OR_TYPE = 'Or choose Typing under Answer by.';
 
 export interface VoiceAnswerOptions {
   sessionId: string;
@@ -19,11 +21,18 @@ export interface VoiceAnswerOptions {
   speaking?: boolean;
   /** Runs before the microphone opens, to stop playback so it is never recorded (017, D-271). */
   beforeRecord?: () => void;
+  /**
+   * The answer started at this time (026, D-444): the press in push to talk; in hands free, which
+   * listens by itself, the first heard word (the recording start plus the word's offset).
+   */
+  onAnswerStart?: (at: number) => void;
 }
 
 interface Failed {
   result: RecordingResult;
   handsFree: boolean;
+  /** When the recording started (ms). */
+  startedAt: number;
 }
 
 /** The ticking time since `since` (ms), or 0 when not running. */
@@ -59,15 +68,17 @@ export function useVoiceAnswer(options: VoiceAnswerOptions) {
     setState(current.current);
   }, []);
 
-  const transcribe = useCallback(async ({ result, handsFree }: Failed) => {
+  const transcribe = useCallback(async ({ result, handsFree, startedAt }: Failed) => {
     dispatch({ type: 'transcribing' });
     const reply = await postRecording(opts.current.sessionId, result.blob, result.mime);
     if (!reply.ok) {
-      failed.current = { result, handsFree };
+      failed.current = { result, handsFree, startedAt };
       return dispatch({ type: 'fail', message: reply.error.message, canRetry: reply.error.code === 'stt_failed' || reply.error.code === 'unreachable' });
     }
     failed.current = undefined;
     if (!reply.data.transcript.text.trim()) return dispatch({ type: 'reset', notice: NOTHING_HEARD });
+    const first = reply.data.transcript.words[0];
+    if (handsFree && first) opts.current.onAnswerStart?.(startedAt + Math.round(first.start * 1000));
     dispatch({ type: 'transcribed', recording: reply.data, handsFree });
   }, [dispatch]);
 
@@ -80,20 +91,22 @@ export function useVoiceAnswer(options: VoiceAnswerOptions) {
     const result = await recording.stop();
     setLevel(0);
     if (result.durationMs < MIN_RECORDING_MS || result.blob.size === 0) return dispatch({ type: 'reset', notice: NOTHING_HEARD });
-    await transcribe({ result, handsFree: state.handsFree });
+    await transcribe({ result, handsFree: state.handsFree, startedAt: state.pressedAt });
   }, [dispatch, transcribe]);
 
   const start = useCallback((handsFree: boolean) => {
     const detector = handsFree ? createSilenceDetector() : undefined;
     opts.current.beforeRecord?.();
-    dispatch({ type: 'record', at: Date.now(), handsFree });
+    const at = Date.now();
+    if (!handsFree) opts.current.onAnswerStart?.(at);
+    dispatch({ type: 'record', at, handsFree });
     const onLevel = (value: number) => {
       setLevel(value);
       if (detector?.push(value, Date.now()) === 'end' && active.current === opening) void stop();
     };
     const opening: Promise<ActiveRecording | undefined> = recorder.start(onLevel).catch((error: unknown) => {
       if (active.current === opening) active.current = undefined;
-      dispatch({ type: 'reset', notice: error instanceof MicError ? error.message : 'The microphone could not start. Type your answer instead.' });
+      dispatch({ type: 'reset', notice: `${error instanceof MicError ? error.message : 'The microphone could not start.'} ${OR_TYPE}` });
       return undefined;
     });
     active.current = opening;

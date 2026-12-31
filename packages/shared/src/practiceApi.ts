@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { EffortSchema, FailureKindSchema, PROVIDER_IDS } from './aiApi.ts';
 import { EntityIdSchema, LevelIdSchema, PushbackLevels } from './content.ts';
 import { PersonaSchema } from './contentApi.ts';
-import { DeliveryEntrySchema } from './delivery.ts';
+import { DeliveryEntrySchema, MAX_START_MS, TimeToStartEntrySchema } from './delivery.ts';
 import { CodingViewSchema, RunResultSchema } from './coding.ts';
 import { DesignViewSchema } from './design.ts';
 
@@ -110,7 +110,8 @@ export type SessionStatus = z.infer<typeof SessionStatusSchema>;
 export const SESSION_PHASES = ['interviewer', 'answer', 'done'] as const;
 export type SessionPhase = (typeof SESSION_PHASES)[number];
 
-export const TurnFailureSchema = z.object({ kind: FailureKindSchema, message: z.string() });
+/** `detail`: the technical reason, for a bug report (026, grading failures only). */
+export const TurnFailureSchema = z.object({ kind: FailureKindSchema, message: z.string(), detail: z.string().max(500).optional() });
 export type TurnFailure = z.infer<typeof TurnFailureSchema>;
 
 export const SessionViewSchema = z.object({
@@ -137,6 +138,8 @@ export const SessionViewSchema = z.object({
   failure: TurnFailureSchema.nullable(),
   /** Delivery of each voice answer (016); absent or empty when every answer was typed. */
   delivery: z.array(DeliveryEntrySchema).optional(),
+  /** Time to start answering, per answer (026); absent or empty when none was measured. */
+  timeToStart: z.array(TimeToStartEntrySchema).optional(),
   /** The phases, diagram text and notes of a system design session (020); absent for other types. */
   design: DesignViewSchema.optional(),
   /** The problem, code, phases, hints and runs of a coding session (021); absent for other types. */
@@ -168,8 +171,11 @@ export const TurnRequestSchema = z
     answer: z.string().trim().min(1, 'Type an answer first.').max(MAX_ANSWER_LENGTH, `Answers are limited to ${MAX_ANSWER_LENGTH.toLocaleString('en')} characters.`).optional(),
     /** The held voice recording this answer came from (016). */
     recording: z.string().min(1).max(64).optional(),
+    /** Milliseconds from the delivered question to the start of the answer, as the browser measured it (026). */
+    startMs: z.number().int().min(0).max(MAX_START_MS).optional(),
   })
-  .refine((r) => r.recording === undefined || r.answer !== undefined, { message: 'Send the reviewed text with the recording.', path: ['answer'] });
+  .refine((r) => r.recording === undefined || r.answer !== undefined, { message: 'Send the reviewed text with the recording.', path: ['answer'] })
+  .refine((r) => r.startMs === undefined || r.answer !== undefined, { message: 'Send the answer with its time to start.', path: ['startMs'] });
 export type TurnRequest = z.infer<typeof TurnRequestSchema>;
 
 export const ScratchpadRequestSchema = z.object({ text: z.string().max(MAX_SCRATCHPAD_LENGTH, `The scratchpad is limited to ${MAX_SCRATCHPAD_LENGTH.toLocaleString('en')} characters.`) });

@@ -6,7 +6,7 @@ interface AnswerBoxProps {
   onSend: (answer: string) => Promise<boolean>;
 }
 
-/** The typed answer: Send answer or Ctrl/Cmd+Enter (FR-016, FR-017); always available beside voice (016). */
+/** The typed answer: Send answer or Ctrl/Cmd+Enter (FR-016, FR-017); shown when the answer mode is Typing (026). */
 export function AnswerBox({ blocked, onSend, draft, setDraft }: AnswerBoxProps & { draft: string; setDraft: (text: string) => void }) {
   const [sending, setSending] = useState(false);
   const disabled = blocked !== undefined || sending;

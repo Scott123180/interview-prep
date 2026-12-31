@@ -44,4 +44,16 @@ describe('Delivery card (report and session page)', () => {
       'Long pauses 2',
     ]);
   });
+
+  it('adds the average and the longest time to start, naming its question (026)', () => {
+    const starts = [{ answer: 1, seconds: 2 }, { answer: 3, seconds: 7.5 }];
+    render(<DeliveryCard delivery={[{ answer: 1, ...metrics }]} answers={3} starts={starts} questionOf={(n) => (n === 3 ? 2 : 1)} />);
+    expect(screen.getAllByRole('listitem').at(-1)).toHaveTextContent('Average time to start 4.8 s · longest 7.5 s (Question 2)');
+  });
+
+  it('shows only the time to start for a session answered by typing', () => {
+    render(<DeliveryCard delivery={[]} answers={2} starts={[{ answer: 1, seconds: 3 }]} />);
+    expect(screen.getByRole('heading', { name: 'Delivery' })).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Average time to start 3 s · longest 3 s']);
+  });
 });

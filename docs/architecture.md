@@ -78,7 +78,9 @@ built-in file overrides it.
 - Feedback reports (feature 007) go through the server's `apps/server/src/feedback/` module. It
   picks one rubric per session (question references, else the type's rubric for the level's
   track, else `general`; D-095), makes one `forJob('grader').complete` call with prompts from
-  `prompts/grader/` and the `GradeSchema` (300 s limit, D-094), checks every quote against the
+  `prompts/grader/` and the `GradeSchema` (300 s limit, D-094; since 026 it has minimums only and
+  `feedback/limits.ts` trims a grade to the report's `GRADE_LIMITS`, with one automatic retry on an
+  unusable answer, D-442), checks every quote against the
   candidate's own answers (repair near-exact, drop invented, refuse when more than half are
   invented; D-096), and writes `sessions/<id>/feedback.md` atomically: YAML front matter holding
   the whole report (the source of truth) and a generated readable body (D-093). Progress streams
@@ -355,6 +357,13 @@ run outside `test:all`.
 - **Delivery.** Fillers (`config/fillers.yaml`), pace, length and long pauses are computed in
   `packages/shared/src/delivery.ts` from the transcript and word timings, and saved per voice
   answer in the session file's front matter (`delivery:`).
+- **Time to start (026).** On the live behavioral layout the browser measures, per answer, the
+  time in which the question was delivered (turn finished, not paused, interviewer voice silent)
+  until the mic press, the first typed character or, in hands free, the first heard word
+  (`apps/web/src/practice/startClock.ts`). The answer's POST carries `startMs`; the server caps it
+  at the session time since the last interviewer turn and saves `time_to_start: [{ answer,
+  seconds }]` in the front matter (only when non-empty, D-448). The report's Delivery card and a
+  Trends tile read it. The live screen shows one input for the chosen answer mode (D-420).
 - **Settings.** Defaults in `config/stt.yaml`, personal values in `stt.yaml` beside the app config.
   While the model downloads, its progress is the size of the model's Hugging Face cache folder
   against the model's listed size (025, D-438); the sidecar is unchanged.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answerRecordings, computeDelivery, countFillers, DEFAULT_FILLERS, summarizeDelivery, wordCount } from './delivery.ts';
+import { answerRecordings, computeDelivery, countFillers, DEFAULT_FILLERS, summarizeDelivery, summarizeStarts, TimeToStartEntrySchema, wordCount } from './delivery.ts';
 
 const timed = (words: Array<[number, number, string]>) => words.map(([start, end, word]) => ({ start, end, word }));
 
@@ -96,3 +96,20 @@ describe('answerRecordings (017)', () => {
   });
 });
 
+
+describe('time to start (026)', () => {
+  it('accepts an answer number and seconds, and rejects answer 0 or negative seconds', () => {
+    expect(TimeToStartEntrySchema.safeParse({ answer: 1, seconds: 4.2 }).success).toBe(true);
+    expect(TimeToStartEntrySchema.safeParse({ answer: 0, seconds: 1 }).success).toBe(false);
+    expect(TimeToStartEntrySchema.safeParse({ answer: 1, seconds: -1 }).success).toBe(false);
+  });
+
+  it('summarizes nothing as null', () => {
+    expect(summarizeStarts([])).toBeNull();
+  });
+
+  it('gives the average to one decimal and the first of the equal longest', () => {
+    const summary = summarizeStarts([{ answer: 1, seconds: 2 }, { answer: 2, seconds: 7.5 }, { answer: 3, seconds: 7.5 }, { answer: 4, seconds: 1.2 }]);
+    expect(summary).toEqual({ answers: 4, average: 4.6, longest: { answer: 2, seconds: 7.5 } });
+  });
+});

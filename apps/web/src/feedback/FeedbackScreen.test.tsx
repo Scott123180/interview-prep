@@ -8,7 +8,7 @@ import { feedbackView, ready, report } from './fixtures.ts';
 afterEach(() => vi.unstubAllGlobals());
 
 const URL = '/api/sessions/s-1/feedback';
-const step = (s: 'preparing' | 'grading' | 'checking' | 'saving'): GradeEvent => ({ type: 'step', step: s });
+const step = (s: 'preparing' | 'grading' | 'checking' | 'saving' | 'retrying'): GradeEvent => ({ type: 'step', step: s });
 const done = (feedback: FeedbackView = ready()): GradeEvent => ({ type: 'done', feedback });
 
 /** GETs answer `view` (or each view in turn, repeating the last); POSTs answer `posts` in turn. */
@@ -98,6 +98,29 @@ describe('Feedback screen: grading', () => {
 
     expect(await screen.findByRole('heading', { name: 'Hiring signal' })).toBeInTheDocument();
     expect(posts(calls)).toHaveLength(2);
+  });
+});
+
+describe('Feedback screen: unusable answers (026, D-442)', () => {
+  it('says when it asks the grader again', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    api(feedbackView(), [{ lines: [step('retrying'), done()], gate }]);
+    open(true);
+
+    expect(await screen.findByText("Step 2 of 4: Asking again: the first answer couldn't be used")).toBeInTheDocument();
+    release();
+  });
+
+  it('shows the technical detail of a failure in a closed disclosure', async () => {
+    const failure = { kind: 'invalid_output' as const, message: "The Claude Code CLI sent an answer the app couldn't use.", detail: 'No structured output; the model wrote: "I tried again"' };
+    api(feedbackView({ failure }));
+    open();
+
+    const alert = await screen.findByRole('alert');
+    const summary = within(alert).getByText('Technical detail');
+    expect(summary.closest('details')).not.toHaveAttribute('open');
+    expect(within(alert).getByText('No structured output; the model wrote: "I tried again"')).toBeInTheDocument();
   });
 });
 

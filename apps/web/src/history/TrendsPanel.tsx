@@ -1,4 +1,4 @@
-import { ANSWER_TARGET_TEXT, type DeliveryTrend, type ItemTrend, type TrendsView, type TypeTrend } from '@interview-prep/shared';
+import { ANSWER_TARGET_TEXT, type DeliveryTrend, type ItemTrend, type StartTrend, type TrendsView, type TypeTrend } from '@interview-prep/shared';
 import { type ReactNode, useId } from 'react';
 import { Link } from 'react-router';
 import { useApi } from '../api/useApi.ts';
@@ -75,18 +75,29 @@ function Tile({ label, value, note }: { label: string; value: string; note: stri
 
 const shown = (n: number | null, unit = '') => (n === null ? '—' : `${n}${unit}`);
 
-function DeliveryTiles({ delivery }: { delivery: DeliveryTrend | null }) {
+/** "down from 8.5 s", "steady", or nothing (026). */
+function startChangeText(start: StartTrend): string {
+  const text = rateChangeText(start.change, start.previousAverageSeconds);
+  return text === '' || text === 'steady' ? text : `${text} s`;
+}
+
+function DeliveryTiles({ delivery, start }: { delivery: DeliveryTrend | null; start: StartTrend | null }) {
   const id = useId();
+  const startTile = start && <Tile label="Time to start" value={`${start.averageSeconds} s`} note={startChangeText(start)} />;
   return (
     <section aria-labelledby={id} className="trend-delivery">
       <h2 id={id} className="visually-hidden">Delivery</h2>
-      {delivery === null ? (
-        <p className="card hint">Answer out loud in Practice to see your fillers, answer length and pace here. <Link to="/practice">Open Practice</Link></p>
-      ) : (
+      {delivery === null && <p className="card hint">Answer out loud in Practice to see your fillers, answer length and pace here. <Link to="/practice">Open Practice</Link></p>}
+      {(delivery !== null || startTile) && (
         <div className="trend-tiles">
-          <Tile label="Fillers per minute" value={shown(delivery.fillersPerMinute)} note={rateChangeText(delivery.fillersChange, delivery.previousFillersPerMinute)} />
-          <Tile label="Average answer length" value={minutesText(delivery.averageSeconds)} note={ANSWER_TARGET_TEXT} />
-          <Tile label="Speaking pace" value={shown(delivery.wpm, ' wpm')} note={rateChangeText(delivery.paceChange, delivery.previousWpm)} />
+          {delivery && (
+            <>
+              <Tile label="Fillers per minute" value={shown(delivery.fillersPerMinute)} note={rateChangeText(delivery.fillersChange, delivery.previousFillersPerMinute)} />
+              <Tile label="Average answer length" value={minutesText(delivery.averageSeconds)} note={ANSWER_TARGET_TEXT} />
+              <Tile label="Speaking pace" value={shown(delivery.wpm, ' wpm')} note={rateChangeText(delivery.paceChange, delivery.previousWpm)} />
+            </>
+          )}
+          {startTile}
         </div>
       )}
     </section>
@@ -101,7 +112,7 @@ function Trends({ view }: { view: TrendsView }) {
         <TypeCard types={view.types} />
         <WeakestCard items={view.weakest} />
       </div>
-      <DeliveryTiles delivery={view.delivery} />
+      <DeliveryTiles delivery={view.delivery} start={view.start} />
     </div>
   );
 }

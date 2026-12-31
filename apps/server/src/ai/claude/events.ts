@@ -48,13 +48,32 @@ function events(lines: string[]): ClaudeEvent[] {
   return whole ? [whole] : [];
 }
 
-function structuredOf(event: ClaudeEvent): unknown {
-  if ('structured_output' in event) return event.structured_output;
+const FENCED = /^```[a-z]*\s*\n([\s\S]*?)\n?```$/i;
+const QUOTED = 200;
+
+/** The result text as JSON: bare, or inside one Markdown code fence; undefined when it is neither. */
+function jsonText(text: string): unknown {
+  const trimmed = text.trim();
+  const body = FENCED.exec(trimmed)?.[1] ?? trimmed;
   try {
-    return JSON.parse(String(event.result ?? ''));
+    return JSON.parse(body);
   } catch {
-    throw failure('invalid_output', 'The result had no structured output and was not JSON');
+    return undefined;
   }
+}
+
+/**
+ * The structured answer of a result event. When the CLI's structured-output tool rejected the
+ * model's answers, the result says success with `structured_output: null` and the model's prose
+ * (026, D-442): the prose is quoted in the failure detail so the cause can be read in the log.
+ */
+function structuredOf(event: ClaudeEvent): unknown {
+  if (event.structured_output !== undefined && event.structured_output !== null) return event.structured_output;
+  const text = String(event.result ?? '');
+  const parsed = jsonText(text);
+  if (parsed !== undefined) return parsed;
+  const quoted = text.length > QUOTED ? `${text.slice(0, QUOTED)}…` : text;
+  throw failure('invalid_output', `No structured output; the model wrote: "${quoted}"`);
 }
 
 /** The structured answer of a one-shot `--output-format json` call. Throws AiFailure. */

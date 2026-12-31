@@ -39,6 +39,15 @@ export const DeliveryTrendSchema = z.object({
 });
 export type DeliveryTrend = z.infer<typeof DeliveryTrendSchema>;
 
+/** Time to start answering over the window's timed answers (026), seconds to one decimal. */
+export const StartTrendSchema = z.object({
+  answers: z.number().int().min(1),
+  averageSeconds: z.number().min(0),
+  previousAverageSeconds: z.number().min(0).nullable(),
+  change: Change,
+});
+export type StartTrend = z.infer<typeof StartTrendSchema>;
+
 export const TrendsViewSchema = z.object({
   library: z.boolean(),
   today: Day,
@@ -46,5 +55,6 @@ export const TrendsViewSchema = z.object({
   types: z.array(TypeTrendSchema),
   weakest: z.array(ItemTrendSchema).max(WEAKEST_ITEMS),
   delivery: DeliveryTrendSchema.nullable(),
+  start: StartTrendSchema.nullable(),
 });
 export type TrendsView = z.infer<typeof TrendsViewSchema>;

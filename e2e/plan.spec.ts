@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { e2eEnvironment } from './support/servers.ts';
+import { answerByTyping } from './support/live.ts';
 
 // Without a plan, Today nudges to Getting started and Practice opens on All options (013). Then
 // one journey (012, 013): add a role → Getting started → build the plan (fake planner in
@@ -62,6 +63,7 @@ async function answerOneQuestion(page: Page) {
   const log = page.getByRole('log', { name: 'Conversation' });
   const answer = page.getByRole('textbox', { name: 'Your answer' });
   await expect(log).toContainText('Tell me about a time you strongly disagreed');
+  await answerByTyping(page);
   await answer.fill('I led the incident call and we rolled back in ten minutes.');
   await page.getByRole('button', { name: 'Send answer' }).click();
   await expect(log).toContainText('What would you do differently next time?');

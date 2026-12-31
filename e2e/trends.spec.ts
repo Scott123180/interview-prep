@@ -66,6 +66,8 @@ test.describe('History › Trends', () => {
     await expect(delivery.getByRole('group', { name: 'Fillers per minute' })).toContainText(/\d/);
     await expect(delivery.getByRole('group', { name: 'Average answer length' })).toContainText('target 2–3 min');
     await expect(delivery.getByRole('group', { name: 'Speaking pace' })).toContainText(/\d+ wpm/);
+    // The copied session keeps the fixture's time to start (026).
+    await expect(delivery.getByRole('group', { name: 'Time to start' })).toContainText(/\d+(\.\d)? s/);
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     expect(overflow).toBe(false);

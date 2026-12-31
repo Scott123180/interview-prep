@@ -6,6 +6,7 @@ import { InterviewerVoice, lastInterviewerTurn, useInterviewerVoice, useTtsAvail
 import { ANSWER_CHOICES, effectiveMode, type SttAvailability, useSttAvailability, VoicePanel, type VoiceReview } from '../voice/index.ts';
 import { AnswerBox } from './AnswerBox.tsx';
 import { AnswerShapePanel } from './AnswerShapePanel.tsx';
+import { answerContext } from './answerShape.ts';
 import { ChoiceGroup } from './ChoiceGroup.tsx';
 import { CodingLayout } from './CodingLayout.tsx';
 import { Conversation } from './Conversation.tsx';
@@ -14,6 +15,7 @@ import { LoopEnding } from './LoopEnding.tsx';
 import { ScratchpadPanel } from './ScratchpadPanel.tsx';
 import { SessionHeader } from './SessionHeader.tsx';
 import { canStart, useLiveSession } from './useLiveSession.ts';
+import { useStartClock } from './useStartClock.ts';
 
 const STAR_TYPES = new Set(['behavioral', 'people-management']);
 const sessionPage = (id: string) => `/feedback/${encodeURIComponent(id)}`;
@@ -65,6 +67,20 @@ function TurnProblem({ view, error, streaming, onRetry }: { view: SessionView; e
 const answeredSoFar = (view: SessionView) =>
   view.transcript.filter((e) => e.speaker === 'you' && e.question === view.questionNumber).map((e) => e.text).join('\n');
 
+/** The Delivery block's answers: the one in review, else the last sent voice answer (026, D-418). */
+function deliveryOf(view: SessionView, review: VoiceReview | undefined) {
+  const saved = view.delivery ?? [];
+  const lastEntry = saved.at(-1);
+  const last = lastEntry && { metrics: lastEntry, ...answerContext(view.transcript, lastEntry.answer) };
+  return { review: review?.delivery, last, session: saved };
+}
+
+/** Seconds to start the last sent answer, when it was measured (026). */
+function lastStart(view: SessionView): number | undefined {
+  const answers = view.transcript.filter((e) => e.speaker === 'you').length;
+  return view.timeToStart?.find((s) => s.answer === answers)?.seconds;
+}
+
 /** Answer by: Typing, Push to talk or Hands-free; voice needs speech to text (016, FR-008). */
 function AnswerModeSwitch({ mode, stt, onChange }: { mode: AnswerBy; stt: SttAvailability; onChange: (mode: AnswerBy) => void }) {
   const choices = ANSWER_CHOICES.map((c) => (c.value === 'typing' || stt.available ? c : { ...c, unavailable: stt.available === undefined ? 'Checking…' : 'Unavailable' }));
@@ -74,9 +90,13 @@ function AnswerModeSwitch({ mode, stt, onChange }: { mode: AnswerBy; stt: SttAva
 
 type Voice = ReturnType<typeof useInterviewerVoice>;
 
+type Send = (answer: string, recording?: string, startMs?: number) => Promise<boolean>;
+
 interface AnswerAreaProps {
   view: SessionView;
-  live: ReturnType<typeof useLiveSession>;
+  send: Send;
+  /** Measure the time to start answering (026): the behavioral layout only. */
+  timed: boolean;
   blocked: string | undefined;
   draft: string;
   setDraft: (text: string) => void;
@@ -85,22 +105,32 @@ interface AnswerAreaProps {
   onRecording: (recording: boolean) => void;
 }
 
-/** The voice panel for the voice modes, above the typed box that is always there (016). */
-function AnswerArea({ view, live, blocked, draft, setDraft, onReview, voice, onRecording }: AnswerAreaProps) {
+/** One input for the chosen mode: the voice panel for push to talk and hands free, else the typed box (016; 026, D-420). */
+function AnswerArea({ view, send, timed, blocked, draft, setDraft, onReview, voice, onRecording }: AnswerAreaProps) {
   const stt = useSttAvailability();
   const [wanted, setWanted] = useState<AnswerBy | undefined>(view.setup.answerBy);
   const mode = effectiveMode(wanted ?? 'typing', stt.available);
+  const clock = useStartClock(view.transcript.length, blocked === undefined && !voice.speaking);
+  const timedSend = (answer: string, recording?: string) => send(answer, recording, timed ? clock.take() : undefined);
+  // The first character of a typed answer is its start (D-444).
+  const type = (text: string) => {
+    if (draft === '' && text !== '') clock.start();
+    // Typing while speech to text is still being checked is a choice: it must not flip to voice and hide the draft.
+    if (text !== '' && wanted !== 'typing') setWanted('typing');
+    setDraft(text);
+  };
   return (
     <>
       <AnswerModeSwitch mode={mode} stt={stt} onChange={setWanted} />
-      {mode !== 'typing' && (
+      {mode === 'typing' ? (
+        <AnswerBox blocked={blocked} onSend={timedSend} draft={draft} setDraft={type} />
+      ) : (
         <VoicePanel
           sessionId={view.id} mode={mode} turnKey={view.transcript.length} blocked={blocked} unavailable={stt.reason} fillers={stt.fillers}
-          onSend={live.send} onReview={onReview} onRestart={() => void stt.restart()}
-          speaking={voice.speaking} beforeRecord={voice.stop} onRecording={onRecording}
+          onSend={timedSend} onReview={onReview} onRestart={() => void stt.restart()}
+          speaking={voice.speaking} beforeRecord={voice.stop} onRecording={onRecording} onAnswerStart={clock.start}
         />
       )}
-      <AnswerBox blocked={blocked} onSend={live.send} draft={draft} setDraft={setDraft} />
     </>
   );
 }
@@ -143,8 +173,8 @@ function Live({ id }: { id: string }) {
   );
   const voiceControls = view.status === 'active' && <InterviewerVoice {...controls} />;
   const problem = <TurnProblem view={view} error={error} streaming={streaming !== null} onRetry={() => void live.retry()} />;
-  const answerArea = (send: typeof live.send) => (
-    <AnswerArea view={view} live={{ ...live, send }} blocked={blockedReason(view, streaming !== null)} draft={draft} setDraft={setDraft} onReview={setReview} voice={voice} onRecording={setRecording} />
+  const answerArea = (send: Send, timed = false) => (
+    <AnswerArea view={view} send={send} timed={timed} blocked={blockedReason(view, streaming !== null)} draft={draft} setDraft={setDraft} onReview={setReview} voice={voice} onRecording={setRecording} />
   );
   if (view.design) {
     // A system design round (020): phases, diagram and notes around the same 006 session.
@@ -162,10 +192,10 @@ function Live({ id }: { id: string }) {
           {voiceControls}
           <Conversation entries={view.transcript} streaming={streaming} sentAnswer={sentAnswer} hideInterviewer={hideText} />
           {problem}
-          {view.status === 'active' ? answerArea(live.send) : <Ending view={view} />}
+          {view.status === 'active' ? answerArea(live.send, true) : <Ending view={view} />}
         </div>
         <aside className="live-side" aria-label="Your notes">
-          <AnswerShapePanel answered={answeredSoFar(view)} draft={review?.text ?? draft} star={STAR_TYPES.has(view.setup.type)} delivery={{ current: review?.delivery ?? view.delivery?.at(-1), session: view.delivery ?? [] }} />
+          <AnswerShapePanel answered={answeredSoFar(view)} draft={review?.text ?? draft} star={STAR_TYPES.has(view.setup.type)} delivery={deliveryOf(view, review)} lastStart={lastStart(view)} />
           <ScratchpadPanel id={view.id} initial={view.scratchpad} />
         </aside>
       </div>

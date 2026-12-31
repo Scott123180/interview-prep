@@ -26,13 +26,14 @@ transcript of that question (the interviewer's question, follow-ups and the cand
 Choose one: `strong-no`, `no`, `lean-no`, `lean-hire`, `hire`, `strong-hire`. It answers: "Based
 on this interview alone, would you hire this candidate at the target level?" Most dimension
 scores at 3 or above with no serious gap is `lean-hire` or better; several scores at 2 or below is
-`lean-no` or worse. Write a summary of at most two sentences: the strongest point, then the most
-important gap.
+`lean-no` or worse. Write a summary of at most two sentences and at most 600 characters: the
+strongest point, then the most important gap.
 
 ## Quotes
 
 Every `evidence` item and every highlight `quote` MUST be copied exactly, word for word, from the
 candidate's own answers (never from the interviewer). Keep quotes short: a phrase or one sentence.
+Give at most four `evidence` quotes per dimension and at most eight highlights per question.
 Do not fix typos, change punctuation or join separate passages. A highlight's quote must come from
 an answer to that same question.
 

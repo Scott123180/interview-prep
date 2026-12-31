@@ -1,3 +1,5 @@
+import type { TranscriptEntry } from '@interview-prep/shared';
+
 /** The STAR answer-shape tracker: fixed cue phrases, no AI (research R7, D-077, FR-018). */
 export interface AnswerShape {
   situation: boolean;
@@ -28,3 +30,14 @@ export function answerShape(text: string): AnswerShape {
 }
 
 export const wordCount = (text: string) => text.match(/\S+/g)?.length ?? 0;
+
+/** The question of the nth answer (from 1) and whether it answered a follow-up (026). */
+export function answerContext(transcript: readonly TranscriptEntry[], n: number): { question: number | null; followUp: boolean } {
+  let seen = 0;
+  for (let i = 0; i < transcript.length; i += 1) {
+    const entry = transcript[i]!;
+    if (entry.speaker !== 'you' || ++seen !== n) continue;
+    return { question: entry.question, followUp: transcript[i - 1]?.kind === 'follow-up' };
+  }
+  return { question: null, followUp: false };
+}

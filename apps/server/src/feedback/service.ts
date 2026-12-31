@@ -1,15 +1,16 @@
 import { readFile, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { type FeedbackReport, type FeedbackView, type GradeEvent, GradeSchema, type GradingStep, type SessionView, type TurnFailure } from '@interview-prep/shared';
+import { type FeedbackReport, type FeedbackView, type Grade, type GradeEvent, GradeSchema, type GradingStep, type SessionView, type TurnFailure } from '@interview-prep/shared';
 import { type AiRuntime, isAiFailure } from '../ai/index.ts';
 import type { ContentLibrary } from '../content/index.ts';
 import { type Channel, createChannel, PracticeError, type PracticeService } from '../practice/index.ts';
 import { writeFileAtomic } from '../questionBank/index.ts';
-import { checkGrade } from './checkGrade.ts';
+import { checkGrade, type CheckedGrade } from './checkGrade.ts';
 import type { RoleValues } from './companyValues.ts';
 import { type GradingContext, gradingContext } from './context.ts';
 import { FEEDBACK_FILE, type FeedbackRead, readFeedbackText, renderFeedbackFile } from './feedbackFile.ts';
 import { createGraderPrompts, GRADER_PROMPT_ID } from './graderPrompts.ts';
+import { capGrade } from './limits.ts';
 import { capIndependence, checkCoding } from './codingReview.ts';
 import { checkDesign } from './designReview.ts';
 import { checkStoryPoints, type GradingStory } from './storyPoints.ts';
@@ -48,7 +49,7 @@ async function readReport(file: string): Promise<FeedbackRead | undefined> {
 function toFailure(error: unknown): TurnFailure {
   if (isAiFailure(error)) {
     console.warn(`Grading failed (${error.source}, ${error.kind}): ${error.detail}`);
-    return { kind: error.kind, message: error.userMessage };
+    return { kind: error.kind, message: error.userMessage, ...(error.detail ? { detail: error.detail.slice(0, 500) } : {}) };
   }
   console.error(error);
   return { kind: 'crashed', message: `Grading could not finish: ${error instanceof Error ? error.message : String(error)}` };
@@ -95,15 +96,37 @@ export function createFeedbackService(options: FeedbackServiceOptions) {
     };
   }
 
-  /** Prompts → one grader call → checks; returns the report to save. */
+  /** One grader call, trimmed to the report's limits and checked (FR-005, FR-006; 026). */
+  async function attempt(ctx: GradingContext, request: { system: string; prompt: string }, step: (s: GradingStep) => void) {
+    const setting = await grader.setting();
+    const graded = capGrade(await grader.complete({ promptId: GRADER_PROMPT_ID, ...request, schema: GradeSchema, timeoutMs: GRADING_TIMEOUT_MS }));
+    step('checking');
+    const checked = checkGrade(graded, { rubric: ctx.rubric!, answered: ctx.answered }, setting.provider);
+    return { setting, graded, checked };
+  }
+
+  /** An unusable answer is asked for once more (026, D-442); other failures end the grade. */
+  async function gradeOnce(ctx: GradingContext, request: { system: string; prompt: string }, step: (s: GradingStep) => void) {
+    try {
+      return await attempt(ctx, request, step);
+    } catch (error) {
+      if (!isAiFailure(error) || error.kind !== 'invalid_output') throw error;
+      console.warn(`Grading answer unusable, asking again (${error.source}): ${error.detail}`);
+      step('retrying');
+      return attempt(ctx, request, step);
+    }
+  }
+
+  /** Prompts → a grader call (once more after an unusable answer) → checks; returns the report to save. */
   async function produce(ctx: GradingContext, step: (s: GradingStep) => void): Promise<FeedbackReport> {
     const [system, prompt] = await Promise.all([prompts.system(), prompts.request(ctx)]);
     step('grading');
-    const setting = await grader.setting();
-    const graded = await grader.complete({ promptId: GRADER_PROMPT_ID, system, prompt, schema: GradeSchema, timeoutMs: GRADING_TIMEOUT_MS });
-    step('checking');
+    const { setting, graded, checked } = await gradeOnce(ctx, { system, prompt }, step);
+    return reportOf(ctx, setting, graded, checked);
+  }
+
+  function reportOf(ctx: GradingContext, setting: FeedbackReport['ai'], graded: Grade, checked: CheckedGrade): FeedbackReport {
     const rubric = ctx.rubric!;
-    const checked = checkGrade(graded, { rubric, answered: ctx.answered }, setting.provider);
     const level = { id: ctx.level.id, name: ctx.level.name };
     const gradedAt = new Date(now()).toISOString();
     const values = ctx.values ? { values: { company: ctx.values.company, names: ctx.values.values.map((v) => v.name) } } : {};

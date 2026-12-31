@@ -8,6 +8,8 @@ import {
   PACE_STEADY,
   type ReadinessView,
   SCORE_STEADY,
+  START_STEADY,
+  type StartTrend,
   summarizeDelivery,
   TREND_WINDOW_DAYS,
   type TrendsView,
@@ -109,6 +111,20 @@ export function deliveryTrend(current: readonly SessionFact[], earlier: readonly
   };
 }
 
+/** The mean time to start over the facts' timed answers, one decimal; null without any. */
+function meanStart(facts: readonly SessionFact[]): { answers: number; mean: number | null } {
+  const all = facts.flatMap((f) => f.starts);
+  return { answers: all.length, mean: all.length > 0 ? round1(mean(all)) : null };
+}
+
+/** The Time to start tile (026), or null without a timed answer in the window. */
+export function startTrend(current: readonly SessionFact[], earlier: readonly SessionFact[]): StartTrend | null {
+  const now = meanStart(current);
+  if (now.mean === null) return null;
+  const before = meanStart(earlier).mean;
+  return { answers: now.answers, averageSeconds: now.mean, previousAverageSeconds: before, change: changeOf(now.mean, before, START_STEADY) };
+}
+
 /** The Trends view for the day (without the library flag, which the service adds). */
 export function trendsOf(input: TrendsInput): Omit<TrendsView, 'library'> {
   const { from, current, earlier } = windowsOf(input.today, input.facts);
@@ -118,5 +134,6 @@ export function trendsOf(input: TrendsInput): Omit<TrendsView, 'library'> {
     types: typeTrends(current, input.categories, input.readiness),
     weakest: weakestItems(current, earlier),
     delivery: deliveryTrend(current, earlier),
+    start: startTrend(current, earlier),
   };
 }
