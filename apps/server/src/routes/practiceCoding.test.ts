@@ -1,9 +1,10 @@
 import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { ApiErrorSchema, HintResponseSchema, RunResponseSchema, RuntimesViewSchema, type SessionView, SessionViewSchema } from '@interview-prep/shared';
+import { ApiErrorSchema, displayArgs, displayValue, resultMatches, HintResponseSchema, RunResponseSchema, RuntimesViewSchema, type SessionView, SessionViewSchema } from '@interview-prep/shared';
 import { describe, expect, it } from 'vitest';
 import { stringify } from 'yaml';
 import { createAiRuntime, type FakeScript } from '../ai/index.ts';
+import type { CodeRunner } from '../coding/index.ts';
 import { createApp } from '../app.ts';
 import { createContentLibrary } from '../content/index.ts';
 import { markdown, questionMd, writeBuiltIn } from '../content/testing.ts';
@@ -30,6 +31,18 @@ const coding = {
   hints: ['Use the plus operator.', 'Return a + b.', 'return a + b'],
 };
 
+/** Runs `add` without a container: the code's `a - b` or `a + b` decides the result (the real runner has its own tests). */
+const fakeRunner: CodeRunner = {
+  run: async (input) => {
+    const all = [...input.examples, ...input.hidden];
+    const value = (args: unknown[]) => (input.code.includes('a - b') ? (args[0] as number) - (args[1] as number) : (args[0] as number) + (args[1] as number));
+    const results = all.map((t, i) => ({ name: t.name ?? `Example ${i + 1}`, input: displayArgs(t.args), expected: displayValue(t.expected), actual: displayValue(value(t.args)), passed: resultMatches(value(t.args), t.expected, input.compare), stdout: '', error: null, ms: 1 }));
+    const visible = results.slice(0, input.examples.length);
+    const hidden = results.slice(input.examples.length);
+    return { language: input.language, status: 'completed', message: null, tests: visible, passed: visible.filter((t) => t.passed).length, total: visible.length, hidden: input.hidden.length ? { passed: hidden.filter((t) => t.passed).length, total: hidden.length } : null, output: '', durationMs: 5 };
+  },
+};
+
 async function setupApp() {
   const dir = await tempDir();
   const builtInDir = join(dir, 'content');
@@ -45,7 +58,7 @@ async function setupApp() {
   const content = await createContentLibrary({ builtInDir, libraryDir });
   const ai = await createAiRuntime({ env: { AI_PROVIDER: 'fake' }, personalFile: join(dir, 'ai.yaml'), fakeScript: SCRIPT });
   let now = Date.UTC(2026, 11, 22, 9, 0);
-  const app = createApp({ env: { PATH: process.env.PATH }, homeDir: dir, content, ai, practice: { now: () => now, random: () => 0 } });
+  const app = createApp({ env: { PATH: process.env.PATH }, homeDir: dir, content, ai, practice: { now: () => now, random: () => 0 }, coding: { runner: fakeRunner } });
   return { app, ai, libraryDir, advance: (ms: number) => void (now += ms) };
 }
 
@@ -149,7 +162,8 @@ describe('coding sessions through the API', () => {
     const res = await send(app, 'POST', `/api/sessions/${id}/hints`);
     expect(res.status).toBe(409);
     expect((await errorOf(res)).code).toBe('not_coding');
+    // Without a coding service the app uses no container tool, and says so (033).
     const runtimes = RuntimesViewSchema.parse(await (await app.request('/api/coding/runtimes')).json());
-    expect(runtimes).toMatchObject({ python: { available: true }, typescript: { available: true } });
+    expect(runtimes).toMatchObject({ runtime: { tool: null, ready: false }, languages: { python: { available: false } } });
   });
 });

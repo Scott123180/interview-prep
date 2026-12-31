@@ -144,8 +144,18 @@ function attemptUnit(attempt: Attempt): string {
   return `Your answer on ${attempt.startedAt.slice(0, 10)}:${review}\n${answers}`;
 }
 
+/** The question's guidance lines that are present: follow-ups, signals, why it is asked and pitfalls (032). */
+function questionGuidance(q: Question): string[] {
+  return [
+    ...(q.followUps.length > 0 ? [`Likely follow-ups: ${q.followUps.join(' ')}`] : []),
+    ...(q.signals.length > 0 ? [`Strong answers show: ${q.signals.join('; ')}`] : []),
+    ...(q.whyAsked ? [`Why interviewers ask it: ${q.whyAsked}`] : []),
+    ...(q.pitfalls.length > 0 ? [`Common pitfalls: ${q.pitfalls.join('; ')}`] : []),
+  ];
+}
+
 function questionUnits(question: Question, attempts: readonly Attempt[]): string[] {
-  const head = [`Question: ${question.title}`, question.text, ...(question.followUps.length > 0 ? [`Likely follow-ups: ${question.followUps.join(' ')}`] : []), ...(question.signals.length > 0 ? [`Strong answers show: ${question.signals.join('; ')}`] : [])].join('\n');
+  const head = [`Question: ${question.title}`, question.text, ...questionGuidance(question)].join('\n');
   return [head, ...attempts.slice(0, MAX_ANSWERS).map(attemptUnit)];
 }
 

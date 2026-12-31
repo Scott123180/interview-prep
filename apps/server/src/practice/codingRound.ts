@@ -11,6 +11,9 @@ import {
   type HintUse,
   type Language,
   DEFAULT_LANGUAGE,
+  LANGUAGE_NAMES,
+  LANGUAGES,
+  summarizeProblem,
   nextCodingPhase,
   problemView,
   type RoundPhaseChange,
@@ -55,14 +58,14 @@ const refuse = (code: 'run_busy' | 'no_more_hints' | 'nudge_refused', message: s
 /** A coding round (021) on the round seam: language, code, runs, hints, nudges and phases (data-model.md). */
 export function createCodingRound(deps: CodingRoundDeps) {
   const { problem, prompts } = deps;
-  const view = problemView(deps.question, { ...problem, hintCount: problem.hints.length });
+  const view = problemView(deps.question, summarizeProblem(problem));
   const timeline: RoundPhaseChange<CodingPhaseId>[] = [{ phase: FIRST_CODING_PHASE, atMs: 0 }];
   const code: Partial<Record<Language, string>> = {};
   const hints: HintUse[] = [];
   const nudges: number[] = [];
   let pendingNudges: string[] = [];
   let suggested: CodingPhaseId | null = null;
-  let language: Language = DEFAULT_LANGUAGE;
+  let language: Language = problem.languages[DEFAULT_LANGUAGE] ? DEFAULT_LANGUAGE : LANGUAGES.find((l) => problem.languages[l])!;
   let runs = 0;
   let lastRun: RunResult | null = null;
   let final: RunResult | null = null;
@@ -73,7 +76,7 @@ export function createCodingRound(deps: CodingRoundDeps) {
   const sent: { code?: string; results?: string } = {};
 
   const phase = () => timeline.at(-1)!.phase;
-  const currentCode = () => code[language] ?? problem.languages[language].starter;
+  const currentCode = () => code[language] ?? problem.languages[language]?.starter ?? '';
   const codeKey = () => hashOf(`${language}\n${currentCode()}`);
   const resultsKey = (r: RunResult) => hashOf(JSON.stringify(r));
 
@@ -157,6 +160,7 @@ export function createCodingRound(deps: CodingRoundDeps) {
 
   /** Save the code of one language and make it current (FR-006). */
   async function saveCode(request: CodeSaveRequest): Promise<string> {
+    if (!problem.languages[request.language]) throw new PracticeError('language_unavailable', `This problem has no ${LANGUAGE_NAMES[request.language]} starter; choose one of its languages.`, 400, 'language');
     await deps.store.writeSolution(deps.id, request.language, request.code);
     code[request.language] = request.code;
     language = request.language;
@@ -165,7 +169,7 @@ export function createCodingRound(deps: CodingRoundDeps) {
 
   async function execute(mode: RunRequest['mode'], lang: Language, text: string, elapsedMs: number, auto: boolean): Promise<RunResult> {
     const hidden = mode === 'submit' ? problem.hidden : [];
-    const outcome = await deps.runner.run({ language: lang, code: text, fn: problem.function, compare: problem.compare, examples: problem.examples, hidden });
+    const outcome = await deps.runner.run({ language: lang, code: text, fn: problem.function, signature: problem.signature, compare: problem.compare, examples: problem.examples, hidden });
     return { ...outcome, mode, atMs: elapsedMs, auto };
   }
 

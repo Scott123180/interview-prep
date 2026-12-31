@@ -3,7 +3,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { EditorProps } from '../coding/editorProps.ts';
-import { codingView, passingRun, sessionView } from './fixtures.ts';
+import { codingView, passingRun, runtimesView, sessionView } from './fixtures.ts';
 import { LiveSessionScreen } from './LiveSessionScreen.tsx';
 import { type Call, type Reply, renderAt, stubApi } from './testing.tsx';
 
@@ -26,7 +26,7 @@ const asking = sessionView({
   phase: 'answer', questionNumber: 1, questionCount: 1, remainingMs: 40 * MIN,
   transcript: [q1], questions: [{ id: 'coding-two-payments', title: 'Find two payments that add up to a refund' }], coding: codingView,
 });
-const runtimes = { python: { available: true, version: '3.14', message: null }, typescript: { available: true, version: '25', message: null } };
+const runtimes = runtimesView();
 
 function api(routes: { get?: SessionView; other?: (call: Call) => Reply | undefined } = {}) {
   return stubApi((call) => {
@@ -76,7 +76,7 @@ describe('Live coding round (021)', () => {
     expect(await within(tests).findByText('Run: 1 of 1 examples passed')).toBeInTheDocument();
     expect(within(tests).getByText('Pass')).toBeInTheDocument();
     await user.selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'typescript');
-    expect(screen.getByRole('textbox', { name: 'Code editor, TypeScript' })).toHaveValue(codingView.problem!.languages.typescript.starter);
+    expect(screen.getByRole('textbox', { name: 'Code editor, TypeScript' })).toHaveValue(codingView.problem!.languages.typescript!.starter);
     await waitFor(() => expect(calls.filter((c) => c.url.endsWith('/code')).at(-1)?.body).toMatchObject({ language: 'typescript' }));
   });
 
@@ -100,17 +100,46 @@ describe('Live coding round (021)', () => {
     expect(editor).toHaveValue('print(1)');
     await user.click(screen.getByRole('button', { name: 'Reset to starter' }));
     expect(confirm).toHaveBeenCalledWith('Replace your Python code with the starter code?');
-    expect(editor).toHaveValue(codingView.problem!.languages.python.starter);
+    expect(editor).toHaveValue(codingView.problem!.languages.python!.starter);
   });
 
-  it('says when Python is not installed', async () => {
+  it('says when the language is not set up, with a link to Settings', async () => {
     stubApi((call) => {
       if (call.method === 'GET' && call.url === '/api/sessions/s-1') return { body: asking };
-      if (call.url === '/api/coding/runtimes') return { body: { ...runtimes, python: { available: false, version: null, message: 'Python not found. Install Python 3.8 or newer.' } } };
+      if (call.url === '/api/coding/runtimes') return { body: runtimesView(['python']) };
       return undefined;
     });
     open();
-    expect(await screen.findByRole('alert')).toHaveTextContent('Python not found.');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Python is not set up yet.');
+    expect(within(screen.getByRole('combobox', { name: 'Language' })).getAllByRole('option').map((o) => o.textContent)).toEqual(['Python (not set up)', 'TypeScript', 'Go']);
+    expect(within(alert).getByRole('link', { name: 'Open Settings › Code runner' })).toHaveAttribute('href', '/settings#code-runner-title');
+  });
+
+  it('reads the runtimes again after a run, so a language set up meanwhile is ready (033)', async () => {
+    let setUp = false;
+    stubApi((call) => {
+      if (call.method === 'GET' && call.url === '/api/sessions/s-1') return { body: asking };
+      if (call.url === '/api/coding/runtimes') return { body: setUp ? runtimesView() : runtimesView(['python']) };
+      if (call.url.endsWith('/run')) return { body: { result: passingRun, session: { ...asking, coding: { ...codingView, lastRun: passingRun } } } };
+      if (call.method === 'PUT' && call.url.endsWith('/code')) return { body: { savedAt: '2026-12-22T09:00:00.000Z' } };
+      return undefined;
+    });
+    const { user } = open();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Python is not set up yet.');
+    setUp = true;
+    await user.click(screen.getByRole('button', { name: 'Run tests' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  });
+
+  it('offers only the languages the problem has, with each one\'s signature and starter (033)', async () => {
+    api();
+    const { user } = open();
+    const picker = await screen.findByRole('combobox', { name: 'Language' });
+    expect(within(picker).getAllByRole('option').map((o) => o.textContent)).toEqual(['Python', 'TypeScript', 'Go']);
+    await user.selectOptions(picker, 'go');
+    expect(screen.getByRole('textbox', { name: 'Code editor, Go' })).toHaveValue(codingView.problem!.languages.go!.starter);
+    expect(screen.getByText('func twoPayments(payments []int, refund int) []int')).toBeInTheDocument();
   });
 
   it('reveals a hint and shows it with its time', async () => {

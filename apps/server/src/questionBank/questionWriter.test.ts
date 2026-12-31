@@ -188,6 +188,29 @@ describe('update', () => {
     expect(data.coding).toEqual(coding);
   });
 
+  it('keeps why, pitfalls and references of a built-in question in its library copy (032)', async () => {
+    const research = { why_asked: 'To see self-awareness.', pitfalls: ['Fake weakness'], references: [{ title: 'Radical Candor', author: 'Kim Scott', year: 2017 }] };
+    const { writer, libraryDir, builtInDir, content } = await setup();
+    await writeBuiltIn(builtInDir, { 'questions/behavioral/conflict/a.md': questionMd({ id: 'a', title: 'Built-in A', ...research }, 'Tell me about A.') });
+    await content.reload();
+
+    const question = await writer.update('a', draft({ title: 'Built-in A, edited', subcategory: 'conflict' }));
+
+    const { data } = await frontMatterOf(join(libraryDir, 'questions/behavioral/conflict/a.md'));
+    expect(data).toMatchObject(research);
+    expect(question).toMatchObject({ whyAsked: 'To see self-awareness.', pitfalls: ['Fake weakness'], references: research.references });
+  });
+
+  it('keeps keys of a reference that the loader does not know (032 FR-010)', async () => {
+    const references = [{ title: 'Radical Candor', author: 'Kim Scott', note: 'chapter 3' }];
+    const { writer, libraryDir } = await setup({ 'questions/behavioral/conflict/a.md': questionMd({ id: 'a', title: 'A', references }, 'Tell me about A.') });
+
+    await writer.update('a', draft({ title: 'A, edited', subcategory: 'conflict' }));
+
+    const { data } = await frontMatterOf(join(libraryDir, 'questions/behavioral/conflict/a.md'));
+    expect(data.references).toEqual(references);
+  });
+
   it('suffixes the file name of a copy when the name is taken, keeping the id', async () => {
     const other = questionMd({ id: 'other' }, 'Other.');
     const { writer, libraryDir } = await setup({ 'questions/behavioral/conflict/a.md': other });

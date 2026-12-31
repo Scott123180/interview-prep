@@ -167,6 +167,83 @@ details.box[open] summary{margin-bottom:10px}
 .item>*{flex-shrink:0;white-space:nowrap}.item.done{color:var(--mute)}.item.now{border:2px solid var(--ink)}
 details.hist{border-bottom:1px solid var(--soft)}details.hist:last-child{border:0}
 details.hist summary{cursor:pointer;list-style:none;padding:10px 4px}details.hist summary::-webkit-details-marker{display:none}
+/* coding workspace (v0.4, feature 035): one window, panes scroll inside, never the page */
+.idewrap{container:ide/inline-size;display:flex;flex-direction:column}
+.ide{display:flex;flex-direction:column;height:660px;border:1.5px solid var(--soft);border-radius:10px;overflow:hidden;background:var(--frame)}
+.ihead{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1.5px solid var(--soft);min-height:52px;flex:none}
+.ihead>*{flex-shrink:0}.ihead .btn{min-height:34px;padding:4px 10px}
+.nw{white-space:nowrap}
+.pstep{display:flex;gap:4px;flex:1 1 auto;justify-content:center;overflow:hidden;flex-shrink:1}
+.pstep button{flex-shrink:0;border:1.5px solid var(--soft);background:var(--frame);border-radius:999px;padding:2px 9px;font-size:12px;cursor:pointer;white-space:nowrap;min-height:30px}
+.pstep button.done{color:var(--mute)}.pstep button.done::before{content:"✓ "}
+.pstep button.cur{border-color:var(--ink);font-weight:600;background:var(--fill2)}
+.pphase{display:none;width:auto;min-height:34px;padding:2px 8px;font-size:13px}
+.ibody{display:grid;grid-template-columns:var(--left,38%) 10px minmax(0,1fr);flex:1;min-height:0}
+.ipane{display:flex;flex-direction:column;min-height:0;min-width:0}
+.ptop{display:flex;flex-direction:column;flex:1;min-height:0}
+.ptabs{display:flex;align-items:center;gap:2px;padding:4px 8px 0;border-bottom:1.5px solid var(--soft);flex:none}
+.ptabs button{border:0;border-bottom:2.5px solid transparent;background:none;padding:6px 10px;font-size:13px;cursor:pointer;min-height:36px;font-weight:500;display:inline-flex;gap:6px;align-items:center}
+.ptabs button[aria-selected=true]{border-bottom-color:var(--ink);font-weight:700}
+.pscroll{flex:1;overflow:auto;padding:12px 14px;min-height:0;font-size:14px}
+.pscroll p{margin:0 0 8px}
+.vsplit,.hsplit{background:var(--fill);position:relative;flex:none}
+.vsplit{cursor:col-resize;border-left:1px solid var(--soft);border-right:1px solid var(--soft)}
+.vsplit::after{content:"";position:absolute;left:3px;right:3px;top:50%;height:30px;margin-top:-15px;border-left:1.5px dotted var(--line);border-right:1.5px dotted var(--line)}
+.hsplit{height:10px;cursor:row-resize;border-top:1px solid var(--soft);border-bottom:1px solid var(--soft)}
+.hsplit::after{content:"";position:absolute;top:3px;bottom:3px;left:50%;width:30px;margin-left:-15px;border-top:1.5px dotted var(--line);border-bottom:1.5px dotted var(--line)}
+.vsplit .n{position:absolute;top:22%;left:-5px;margin:0}
+.ecode{display:flex;flex-direction:column;flex:1;min-height:0}
+.etool{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1.5px solid var(--soft);flex:none}
+.etool .btn{min-height:34px;padding:4px 12px}.etool select{width:auto;min-height:34px;padding:2px 8px;font-size:14px}
+.ed{flex:1;margin:0;border:0;border-radius:0;min-height:0;overflow:auto;position:relative}
+.ed .ln{display:inline-block;width:2.2em;color:var(--mute);user-select:none}
+.ed>.n{position:absolute;right:10px;top:10px}
+.console{display:flex;flex-direction:column;height:var(--con,30%);flex:none;min-height:40px}
+.console.min{height:40px}
+.chead{display:flex;align-items:center;gap:8px;padding:0 8px;min-height:40px;border-bottom:1px solid var(--soft);flex:none}
+.chead .ptabs{border:0;padding:0}
+.cbody{flex:1;overflow:auto;padding:8px 12px;min-height:0;font-size:14px}
+.console.min .cbody{display:none}
+.dock{border-top:1.5px solid var(--soft);background:var(--fill);padding:8px 12px 10px;display:flex;flex-direction:column;gap:6px;flex:none}
+.dock .btn{min-height:30px;padding:2px 8px;font-size:13px}
+.dock .said{font-size:14px;max-height:4.6em;overflow:auto}
+.seg{display:inline-flex;border:1.5px solid var(--soft);border-radius:8px;overflow:hidden;flex-wrap:nowrap}
+.seg .chip{border:0;border-radius:0;min-height:30px;white-space:nowrap}
+.mic.sm2{width:44px;height:44px}.mic.sm2 span{width:14px;height:20px;border-width:2px}
+.ntabs{display:none;gap:2px;padding:4px 6px;border-bottom:1.5px solid var(--soft);flex:none}
+.ntabs button{flex:1;border:1.5px solid var(--soft);background:var(--frame);border-radius:7px;min-height:40px;font-size:13px;cursor:pointer}
+.ntabs button[aria-selected=true]{background:var(--ink);color:var(--frame);border-color:var(--ink)}
+.notice{border:1.5px solid var(--warn);color:var(--ink);background:light-dark(#fff6e5,#33270f);border-radius:8px;padding:6px 10px;font-size:13px;margin:6px 10px 0}
+.wfonly{border:1.5px dashed var(--line);border-radius:8px;padding:6px 10px;font-size:13px;color:var(--mute)}
+.res{display:grid;gap:8px}
+.pillrow{display:flex;flex-wrap:wrap;gap:6px}
+.etool .btn,.ptabs .tag,.ihead .btn,.ptabs button{white-space:nowrap}.ptabs{overflow-x:auto}.ptabs button,.ptabs .n{flex-shrink:0}
+@container ide (max-width:1279px){.ihead .hide-m,.pstep .pt{display:none}.ihead b.nw{overflow:hidden;text-overflow:ellipsis;flex-shrink:1;min-width:80px}}
+@container ide (max-width:1079px){.pstep{display:none}.pphase{display:inline-block}}
+@container ide (max-width:900px){.ihead b.nw{overflow:hidden;text-overflow:ellipsis;flex-shrink:1;min-width:80px}.pstep,.ihead .hide-n{display:none}.pphase{display:inline-block}.ihead,.etool{flex-wrap:wrap;row-gap:4px}.ihead .seg .chip{padding:4px 8px}}
+@container ide (max-width:600px){
+  .ntabs{display:flex}
+  .ibody{display:flex;flex-direction:column}
+  .ipane{display:contents}
+  .vsplit,.hsplit,.pstep,.ihead .hide-n{display:none}
+  .pphase{display:inline-block}
+  .ihead{flex-wrap:wrap;min-height:0}
+  .ide [data-nt]{display:none!important}
+  .ide[data-ncur=problem] [data-nt=problem],.ide[data-ncur=code] [data-nt=code],.ide[data-ncur=tests] [data-nt=tests],.ide[data-ncur=talk] [data-nt=talk]{display:flex!important;flex:1;min-height:0}
+  .ide[data-ncur=talk] .dock [data-nt=talk]{flex:none}
+  .console{height:auto}.console.min .cbody{display:block}
+  .dock{order:9}
+  .etool{flex-wrap:wrap}
+}
+/* full window: the frame alone at the browser's size (wireframe only) */
+body.full .top,body.full .toc,body.full .notes,body.full .wfonly{display:none!important}
+body.full .wrap{display:block;padding:0;max-width:none}
+body.full .frame{border:0;border-radius:0;min-height:100vh}
+body.full .main{padding:12px}
+body.full .ide{height:calc(100vh - 24px)}
+.fullhint{display:none;position:fixed;left:8px;bottom:8px;z-index:5;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--fill2);color:var(--mute);border:1px solid var(--soft)}
+body.full .fullhint{display:block}body.full.touched .fullhint{display:none}
+
 @media(min-width:601px){.item,.list>*{flex-wrap:nowrap}}
 @media(max-width:600px){.week{grid-template-columns:minmax(0,1fr)}}
 
@@ -179,10 +256,12 @@ details.hist summary{cursor:pointer;list-style:none;padding:10px 4px}details.his
 <body>
 <header class="top">
   <h1>Interview prep — wireframes</h1>
-  <span class="meta">v0.3.1 · 2026-12-19 · input for /speckit-specify</span>
+  <span class="meta">v0.4 · 2026-12-31 · input for /speckit-specify</span>
   <span class="sp"></span>
+  <label class="tog"><input type="checkbox" id="fullwin"> Full window (Esc to leave)</label>
   <label class="tog"><input type="checkbox" id="shownotes" checked> Spec notes</label>
 </header>
+<span class="fullhint">Full window · Esc to leave</span>
 
 <div class="wrap">
   <nav class="toc" aria-label="Screens">
@@ -196,7 +275,7 @@ details.hist summary{cursor:pointer;list-style:none;padding:10px 4px}details.his
       <a href="#today" data-nav="today">Today</a>
       <a href="#roles" data-nav="roles role offers">Roles</a>
       <a href="#plan" data-nav="plan plan-intake catch-up">Prep plan</a>
-      <a href="#setup" data-nav="setup live-behavioral live-system-design live-coding feedback">Practice</a>
+      <a href="#setup" data-nav="setup live-behavioral live-system-design live-coding coding-practice feedback">Practice</a>
       <a href="#question-bank" data-nav="question-bank question import">Question bank</a>
       <a href="#story-bank" data-nav="story-bank">Story bank</a>
       <a href="#history" data-nav="history">History</a>
@@ -494,7 +573,7 @@ details.hist summary{cursor:pointer;list-style:none;padding:10px 4px}details.his
 </section>
 
 <section class="scr" id="setup" data-title="Practice" data-group="Practice" data-tabs>
-  <div class="row"><div class="ttl">Practice</div><span class="sp"></span><div class="tabs"><button data-tab="pick">Coach's pick</button><button data-tab="all">All options</button></div><span class="n">1</span></div>
+  <div class="row"><div class="ttl">Practice</div><span class="sp"></span><div class="tabs"><button data-tab="pick">Coach's pick</button><button data-tab="all">All options</button><button data-tab="solve">Solve problems</button></div><span class="n">1</span></div>
   <div data-pane="pick" class="col" style="gap:14px">
     <div class="grid3">
       <div class="box col" style="border-color:var(--ink)"><span class="tag">recommended · from plan</span><b>System design mock</b><span class="sm">Notification service · staff engineer · 35 min</span><span class="sm"><b>Why:</b> lowest round; estimates cost you on Tuesday.</span><span class="sp"></span><a class="btn p" href="#live-system-design">Start</a><span class="n">2</span></div>
@@ -515,6 +594,7 @@ details.hist summary{cursor:pointer;list-style:none;padding:10px 4px}details.his
       <button class="box chip" style="border-radius:10px;display:block;text-align:left;padding:12px"><b>Open-ended</b><div class="sm">"Tell me about yourself", why us, questions for them</div></button>
       <button class="box chip" style="border-radius:10px;display:block;text-align:left;padding:12px"><b>Full loop</b><div class="sm">Several rounds back to back</div></button>
     </div>
+    <div class="box dash row" style="margin-top:10px"><span class="sm">When <b>Coding</b> is chosen:</span><span class="lbl" style="margin:0">Mode</span><div class="row" data-single><span class="chip on">Mock interview</span><button class="chip" data-gotab="solve">Solo practice: no interviewer →</button></div><span class="n">12</span></div>
   </div>
   <div class="grid2">
     <div><div class="lbl">Role and level</div>
@@ -536,6 +616,45 @@ details.hist summary{cursor:pointer;list-style:none;padding:10px 4px}details.his
     <div><div class="lbl">Answer by</div><div class="row" data-single><span class="chip on">Push to talk</span><span class="chip">Hands-free</span><span class="chip">Typing</span></div></div>
   </div>
   <div class="row"><a class="btn p big" href="#live-system-design">Start interview</a><span class="sm">Northwind level, values and round format · counts toward a plan item</span></div>
+  </div>
+  <div data-pane="solve" class="col" style="gap:14px">
+  <div class="sm"><span class="n">8</span>Solve coding problems on your own: no interviewer, no phases, no grade. Every attempt is saved to History. Also reached from a coding question's page (<b>Solve on your own</b>) and from the coach's picks. <span class="n">13</span></div>
+  <div class="row">
+    <input class="inp" style="flex:1;min-width:180px" placeholder="Search problems" aria-label="Search problems">
+    <label class="row sm" style="gap:6px">Solve in <select class="inp" style="width:auto" aria-label="Solve in"><option>Python</option><option>TypeScript</option><option>JavaScript</option><option>Java</option><option>C++</option><option>Go (not set up)</option><option>Ruby</option></select></label>
+    <label class="row sm" style="gap:6px">Timer <select class="inp" style="width:auto" aria-label="Timer"><option>Off</option><option>Stopwatch</option><option>Countdown by difficulty</option></select></label>
+    <a class="btn p big" href="#coding-practice">Start next problem</a><span class="n">11</span>
+  </div>
+  <div class="split" style="--side:250px">
+    <div class="col" style="gap:12px">
+      <div><div class="lbl">Pattern <span class="n">9</span></div>
+        <div class="row" style="gap:6px"><span class="chip">Arrays &amp; strings 18</span><span class="chip">Two pointers 11</span><span class="chip">Stacks &amp; queues 9</span><span class="chip">Binary search 10</span><span class="chip on">Intervals 7</span><span class="chip">Heaps 8</span><span class="chip">Linked lists 10</span><span class="chip">Trees 17</span><span class="chip">Graphs 14</span><span class="chip">Backtracking 7</span><span class="chip">Greedy 6</span><span class="chip">DP 15</span><span class="chip">Bits &amp; math 7</span><span class="chip">Design 6</span></div></div>
+      <div class="row" style="gap:18px">
+        <div><div class="lbl">Difficulty</div><div class="row" style="gap:6px"><span class="chip">Easy</span><span class="chip on">Medium</span><span class="chip">Hard</span></div></div>
+        <div><div class="lbl">Status</div><div class="row" style="gap:6px"><span class="chip on">New</span><span class="chip on">Attempted</span><span class="chip on">Solved</span></div></div>
+        <label class="tog sm"><input type="checkbox" checked> Only my level (Staff SWE)</label>
+      </div>
+      <div class="scroll"><table>
+        <thead><tr><th>Status</th><th>Problem <span class="n">10</span></th><th>Pattern</th><th>Difficulty</th><th>Last attempt</th><th>Best</th></tr></thead>
+        <tbody>
+          <tr><td><span class="wn">Attempted</span></td><td><a href="#coding-practice">Cancel the fewest reservations to remove every clash</a></td><td>Intervals</td><td>medium</td><td>Dec 28 · TypeScript</td><td>—</td></tr>
+          <tr><td><span class="sm">New</span></td><td><a href="#coding-practice">Merge overlapping meetings</a></td><td>Intervals</td><td>medium</td><td>—</td><td>—</td></tr>
+          <tr><td><span class="sm">New</span></td><td><a href="#coding-practice">Minimum number of meeting rooms</a></td><td>Intervals</td><td>medium</td><td>—</td><td>—</td></tr>
+          <tr><td><span class="sm">New</span></td><td><a href="#coding-practice">Add a booking to a merged calendar</a></td><td>Intervals</td><td>medium</td><td>—</td><td>—</td></tr>
+          <tr><td><span class="ok">Solved</span></td><td><a href="#coding-practice">Times two people are both free to talk</a></td><td>Intervals</td><td>medium</td><td>Dec 22 · Python</td><td>18 min · 0 hints</td></tr>
+        </tbody></table></div>
+      <div class="sm">5 of 5 match · <a href="#setup">Clear filters</a>. No match shows "No problems match these filters" with Clear filters; all solved shows "All solved here. Try Hard, or another pattern."</div>
+    </div>
+    <aside class="box col"><h3>Progress by pattern</h3>
+      <div class="bars sm" style="gap:6px">
+        <div style="grid-template-columns:minmax(0,110px) minmax(0,1fr) 44px"><span>Intervals</span><div class="bar"><i style="width:29%"></i></div><span>2/7</span></div>
+        <div style="grid-template-columns:minmax(0,110px) minmax(0,1fr) 44px"><span>Trees</span><div class="bar"><i style="width:12%"></i></div><span>2/17</span></div>
+        <div style="grid-template-columns:minmax(0,110px) minmax(0,1fr) 44px"><span>Graphs</span><div class="bar"><i style="width:7%"></i></div><span>1/14</span></div>
+        <div style="grid-template-columns:minmax(0,110px) minmax(0,1fr) 44px"><span>DP</span><div class="bar"><i style="width:0%"></i></div><span>0/15</span></div>
+      </div>
+      <div class="sm">12 of 145 solved · weakest first. Next problem picks from your weakest pattern in the filter.</div>
+    </aside>
+  </div>
   </div>
 </section>
 
@@ -615,35 +734,152 @@ details.hist summary{cursor:pointer;list-style:none;padding:10px 4px}details.his
 </section>
 
 <section class="scr" id="live-coding" data-title="Live: coding" data-group="Practice" data-focus>
-  <div class="row"><b>Coding · Staff engineer</b><span class="sm">22:10 left</span><span class="sp"></span><a class="btn" href="#feedback">End interview</a></div>
-  <div class="split even">
-    <div class="col">
-      <div class="box"><h3>Merge intervals <span class="tag">medium</span><span class="n">1</span></h3>
-        <p style="margin:0 0 8px">Given a list of intervals, merge all overlapping intervals and return the result sorted by start.</p>
-        <pre style="margin:0">in:  [[1,3],[2,6],[8,10]]
+  <div class="idewrap"><div class="ide" data-ide data-ncur="code" aria-label="Coding round">
+    <div class="ihead">
+      <span class="n">1</span><b class="nw" title="Claude · effort low">Coding · Hiring manager</b><span class="sm nw hide-n hide-m">Claude · effort low</span>
+      <div class="pstep" id="cphases" role="group" aria-label="Phases">
+        <button class="done">Clarify</button><button class="done">Approach</button><button class="cur" aria-current="step">Code 12:40 / 20:00</button><button>Test <span class="pt">7m</span></button><button>Complexity <span class="pt">3m</span></button><button>Wrap-up <span class="pt">5m</span></button>
+      </div>
+      <select class="inp pphase" aria-label="Phase"><option>Clarify ✓</option><option>Approach ✓</option><option selected>Code 12:40 / 20:00</option><option>Test</option><option>Complexity</option><option>Wrap-up</option></select>
+      <span class="sp"></span>
+      <span class="nw"><b>22:10</b> <span class="sm">left</span></span>
+      <button class="btn ghost" aria-label="Keyboard shortcuts">?</button><span class="n">10</span>
+      <button class="btn">Pause</button><a class="btn" href="#feedback">End interview</a>
+    </div>
+    <div class="ntabs" role="tablist" aria-label="Round areas">
+      <button role="tab" data-nt-go="problem" aria-selected="false">Problem</button><button role="tab" data-nt-go="code" aria-selected="true">Code</button><button role="tab" data-nt-go="tests" aria-selected="false">Tests</button><button role="tab" data-nt-go="talk" aria-selected="false">Interviewer</button><span class="n">11</span>
+    </div>
+    <div class="ibody">
+      <div class="ipane">
+        <div class="ptop" data-nt="problem" data-pgroup role="region" aria-label="Problem">
+          <div class="ptabs" role="tablist" aria-label="Problem pane"><button role="tab" data-ptab="prob" aria-selected="true">Problem</button><button role="tab" data-ptab="hints" aria-selected="false">Hints <span class="tag" id="hintcount">0 of 3</span></button><button role="tab" data-ptab="tx" aria-selected="false">Transcript</button><span class="n">2</span></div>
+          <div class="pscroll" data-ppane="prob">
+            <p><b>Merge intervals</b> <span class="tag">medium</span> <span class="tag">Intervals</span></p>
+            <p>Given a list of intervals, merge all overlapping intervals and return the result sorted by start.</p>
+<pre style="margin:0 0 8px">in:  [[1,3],[2,6],[8,10]]
 out: [[1,6],[8,10]]</pre>
-        <div class="sm" style="margin-top:8px">1 ≤ n ≤ 10⁴ · start ≤ end</div></div>
-      <div class="box col"><h3>Hints <span class="n">4</span></h3>
-        <div id="hints" class="col sm"></div>
-        <button class="btn" id="hintbtn">Reveal hint 1 of 3</button></div>
+            <p class="sm">Python: <code>def merge(intervals: list[list[int]]) -&gt; list[list[int]]</code></p>
+            <p class="sm"><b>Constraints</b> · 1 ≤ n ≤ 10⁴ · start ≤ end</p>
+          </div>
+          <div class="pscroll" data-ppane="hints" hidden><span class="n">3</span>
+            <div id="hints" class="col sm"></div>
+            <div class="row" style="margin-top:8px"><button class="btn" id="hintbtn">Reveal hint 1 of 3</button></div>
+            <p class="sm" style="margin-top:8px">Each hint lowers your independence score and shows in your report.</p>
+          </div>
+          <div class="pscroll" data-ppane="tx" hidden>
+            <div class="list sm"><div><b>Interviewer</b> Hi, today's problem: merge intervals. What would you like to clarify?</div><div><b>You</b> Can intervals touch, like [1,4] and [4,5]?</div><div><b>Interviewer</b> Yes, touching ones merge.</div><div><b>Interviewer</b> What's the time complexity, and can you do it without sorting?</div></div>
+          </div>
+        </div>
+        <div class="dock" role="region" aria-label="Interviewer">
+          <div class="row" data-nt="talk" style="gap:6px"><b>Interviewer</b><span class="tag">Silent 0:40</span><span class="n">7</span><span class="sp"></span><button class="btn" aria-pressed="true">Voice on</button><button class="btn ghost">Hide text</button><button class="btn ghost" data-open-tx>Transcript</button></div>
+          <div class="said" data-nt="talk">"What's the time complexity, and can you do it without sorting?"</div>
+          <div class="row" style="gap:6px"><span class="sm">Answer by</span><div class="seg" data-single data-answer><button class="chip on" data-mode="ptt">Push to talk</button><button class="chip" data-mode="hf">Hands-free</button><button class="chip" data-mode="type">Typing</button></div><span class="n">8</span></div>
+          <div class="row" data-input="ptt" style="gap:8px;flex-wrap:nowrap"><button class="mic sm2" aria-label="Hold to answer"><span></span></button><span class="sm">Hold the mic or <span class="kbd">Space</span> · in the editor <span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">M</span></span></div>
+          <div class="row" data-input="hf" hidden style="gap:8px"><div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="sm">Listening. Pause to send.</span></div>
+          <div class="row" data-input="type" hidden style="gap:8px;flex-wrap:nowrap"><textarea class="inp" style="min-height:44px" aria-label="Your answer" placeholder="Type your answer"></textarea><button class="btn p">Send</button></div>
+        </div>
+      </div>
+      <div class="vsplit" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize problem and code" aria-valuemin="25" aria-valuemax="60" aria-valuenow="38"><span class="n">9</span></div>
+      <div class="ipane" data-right>
+        <div class="ecode" data-nt="code" role="region" aria-label="Code">
+          <div class="etool"><span class="n">4</span><select class="inp" aria-label="Language" data-lang><option>Python</option><option>TypeScript</option><option>JavaScript</option><option>Java</option><option>C++</option><option>Go (not set up)</option><option>Ruby</option></select><button class="btn ghost">Reset to starter</button><span class="sp"></span><button class="btn" id="submittests">Submit</button><button class="btn p" id="runtests">Run tests</button></div>
+          <div class="notice" data-notsetup hidden>Go is not set up on this machine. <a href="#app-settings">Open Settings › Code runner</a></div>
+<pre class="code ed"><span class="n">5</span><span class="ln">1</span>def merge(intervals):
+<span class="ln">2</span>    intervals.sort(key=lambda x: x[0])
+<span class="ln">3</span>    out = []
+<span class="ln">4</span>    for s, e in intervals:
+<span class="ln">5</span>        if out and s &lt;= out[-1][1]:
+<span class="ln">6</span>            out[-1][1] = max(out[-1][1], e)
+<span class="ln">7</span>        else:
+<span class="ln">8</span>            out.append([s, e])
+<span class="ln">9</span>    return out
+<span class="ln">10</span></pre>
+        </div>
+        <div class="hsplit" role="separator" tabindex="0" aria-orientation="horizontal" aria-label="Resize code and test results" aria-valuemin="15" aria-valuemax="70" aria-valuenow="30"></div>
+        <div class="console" data-nt="tests" data-pgroup role="region" aria-label="Test results">
+          <div class="chead"><div class="ptabs" role="tablist" aria-label="Console"><button role="tab" data-ptab="tests" aria-selected="true">Tests</button><button role="tab" data-ptab="out" aria-selected="false">Output</button></div><span class="sm" role="status" data-consum>Not run yet</span><span class="n">6</span><span class="sp"></span><button class="btn ghost" data-contog aria-expanded="true">Hide</button></div>
+          <div class="cbody" data-ppane="tests" id="testres"><span class="sm">Run tests checks the examples. Submit also runs hidden tests and shows only how many pass. <span class="kbd">Ctrl</span>+<span class="kbd">Enter</span> runs, <span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">Enter</span> submits.</span></div>
+          <div class="cbody" data-ppane="out" hidden><pre style="margin:0">(nothing printed)</pre></div>
+        </div>
+      </div>
     </div>
-    <div class="col">
-      <div class="row"><select class="inp" style="width:auto" aria-label="Language"><option>Python</option><option>TypeScript</option></select><span class="n">2</span><span class="sp"></span><button class="btn p" id="runtests">Run tests</button></div>
-<pre class="code">def merge(intervals):
-    intervals.sort(key=lambda x: x[0])
-    out = []
-    for s, e in intervals:
-        if out and s &lt;= out[-1][1]:
-            out[-1][1] = max(out[-1][1], e)
-        else:
-            out.append([s, e])
-    return out</pre>
-      <div class="box" id="testres"><span class="lbl" style="margin:0">Tests <span class="n">3</span></span><span class="sm">Not run yet</span></div>
+  </div></div>
+  <div class="wfonly">Wireframe: click the tabs, phases, hints, <b>Run tests</b> and <b>Answer by</b>. Drag the dotted bars or focus them and use the arrow keys. Tick <b>Full window</b> to see the screen at your browser's size; narrow the window to see the phone layout <span class="n">11</span></div>
+</section>
+
+<section class="scr" id="coding-practice" data-title="Solo coding: solve" data-group="Practice" data-focus>
+  <div class="idewrap"><div class="ide" data-ide data-ncur="code" aria-label="Solo coding">
+    <div class="ihead">
+      <span class="n">1</span><a class="btn ghost" href="#setup" data-go-solve>← Problems</a><b class="nw">Cancel the fewest reservations</b><span class="tag hide-n hide-m">medium</span><span class="tag hide-n hide-m">Intervals</span><span class="tag" id="sstatus">Attempted</span>
+      <span class="sp"></span>
+      <span class="sm nw hide-n hide-m">Timer</span><div class="seg" data-single data-timer aria-label="Timer"><button class="chip on" data-t="off">Off</button><button class="chip" data-t="up">Stopwatch</button><button class="chip" data-t="down">25:00</button></div><span class="nw" id="stimer" hidden><b>0:00</b></span>
+      <button class="btn ghost" id="sapproach">Show approach</button>
+      <button class="btn ghost" aria-label="Keyboard shortcuts">?</button>
+      <a class="btn" href="#coding-practice">Next problem →</a>
     </div>
-  </div>
-  <div class="box row"><span class="n">5</span><button class="mic" style="width:56px;height:56px" aria-label="Talk to interviewer"><span></span></button>
-    <div class="col" style="gap:2px;flex:1"><span class="sm">Interviewer said</span><span>"What's the time complexity, and can you do it without sorting?"</span></div>
-    <span class="tag">Silent 0:40</span></div>
+    <div class="ntabs" role="tablist" aria-label="Solve areas">
+      <button role="tab" data-nt-go="problem" aria-selected="false">Problem</button><button role="tab" data-nt-go="code" aria-selected="true">Code</button><button role="tab" data-nt-go="tests" aria-selected="false">Tests</button>
+    </div>
+    <div class="ibody">
+      <div class="ipane">
+        <div class="ptop" data-nt="problem" data-pgroup role="region" aria-label="Problem">
+          <div class="ptabs" role="tablist" aria-label="Problem pane"><button role="tab" data-ptab="prob" aria-selected="true">Problem</button><button role="tab" data-ptab="hints" aria-selected="false">Hints <span class="tag" id="shintcount">0 of 3</span></button><button role="tab" data-ptab="att" aria-selected="false">Attempts <span class="tag">1</span></button><span class="n">2</span></div>
+          <div class="pscroll" data-ppane="prob">
+            <p>A single court has reservations [start, end]. Return the fewest reservations to cancel so that the rest do not overlap. Touching ends do not overlap.</p>
+<pre style="margin:0 0 8px">reservations = [[1,2],[2,3],[3,4],[1,3]]  -&gt; 1
+reservations = [[1,2],[1,2],[1,2]]        -&gt; 2</pre>
+            <p class="sm">Python: <code>def fewestCancellations(reservations: list[list[int]]) -&gt; int</code></p>
+            <p class="sm"><b>Constraints</b> · 0 ≤ len(reservations) ≤ 10⁵ · start &lt; end</p>
+            <details class="sm"><summary>Why interviewers ask it</summary>The interval-scheduling greedy: keep the reservation that ends first. Interviewers want the exchange argument, not just the code.</details>
+          </div>
+          <div class="pscroll" data-ppane="hints" hidden><span class="n">3</span>
+            <div id="shints" class="col sm"></div>
+            <div class="row" style="margin-top:8px"><button class="btn" id="shintbtn">Show hint 1 of 3</button></div>
+            <p class="sm" style="margin-top:8px">Hints carry no score here. The attempt notes how many you used.</p>
+          </div>
+          <div class="pscroll" data-ppane="att" hidden>
+            <div class="list sm"><a href="#history" style="text-decoration:none">Dec 28 · TypeScript · not solved · hidden 3 of 7 · 22 min · 2 hints<span class="sp"></span>open</a></div>
+            <p class="sm">Each attempt opens read-only in History.</p>
+          </div>
+        </div>
+      </div>
+      <div class="vsplit" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize problem and code" aria-valuemin="25" aria-valuemax="60" aria-valuenow="38"></div>
+      <div class="ipane" data-right>
+        <div class="ecode" data-nt="code" role="region" aria-label="Code">
+          <div class="etool"><span class="n">4</span><select class="inp" aria-label="Language" data-lang><option>Python</option><option>TypeScript</option><option>JavaScript</option><option>Java</option><option>C++</option><option>Go (not set up)</option><option>Ruby</option></select><button class="btn ghost">Reset to starter</button><span class="sp"></span><button class="btn" id="sruntests">Run tests</button><button class="btn p" id="ssubmit">Submit</button></div>
+          <div class="notice" data-notsetup hidden>Go is not set up on this machine. <a href="#app-settings">Open Settings › Code runner</a></div>
+<pre class="code ed"><span class="ln">1</span>def fewestCancellations(reservations):
+<span class="ln">2</span>    reservations.sort(key=lambda r: r[1])
+<span class="ln">3</span>    kept, last = 0, float("-inf")
+<span class="ln">4</span>    for start, end in reservations:
+<span class="ln">5</span>        if start &gt;= last:
+<span class="ln">6</span>            kept += 1
+<span class="ln">7</span>            last = end
+<span class="ln">8</span>    return len(reservations) - kept
+<span class="ln">9</span></pre>
+        </div>
+        <div class="hsplit" role="separator" tabindex="0" aria-orientation="horizontal" aria-label="Resize code and test results" aria-valuemin="15" aria-valuemax="70" aria-valuenow="30"></div>
+        <div class="console" data-nt="tests" data-pgroup role="region" aria-label="Test results">
+          <div class="chead"><div class="ptabs" role="tablist" aria-label="Console"><button role="tab" data-ptab="tests" aria-selected="true">Tests</button><button role="tab" data-ptab="out" aria-selected="false">Output</button><button role="tab" data-ptab="result" aria-selected="false" id="sresulttab" hidden>Result</button></div><span class="sm" role="status" data-consum>Not run yet</span><span class="n">5</span><span class="sp"></span><button class="btn ghost" data-contog aria-expanded="true">Hide</button></div>
+          <div class="cbody" data-ppane="tests" id="stestres"><span class="sm">Run tests checks the examples. Submit runs the hidden tests too and shows your result.</span></div>
+          <div class="cbody" data-ppane="out" hidden><pre style="margin:0">(nothing printed)</pre></div>
+          <div class="cbody" data-ppane="result" hidden>
+            <div class="res">
+              <div class="row"><b class="ok" style="font-size:16px">Solved</b><span class="sm">examples 2 of 2 · hidden tests 7 of 7 · Python · 14:05 · 1 hint · first Submit</span><span class="n">6</span></div>
+              <div class="row sm"><b>Reference complexity</b> O(n log n) time · O(1) space besides sorting <span class="sp"></span><button class="btn ghost" data-open-hints>All hints</button></div>
+              <div class="pillrow"><button class="btn" id="sreview">Review my solution</button><button class="btn" id="sref">Show reference solution (Python)</button><a class="btn p" href="#coding-practice">Next problem →</a><button class="btn ghost">Solve again in another language</button></div>
+              <div class="box dash sm" id="sreviewtxt" hidden><b>Review</b> (grader · Claude, high effort): correct, and O(n log n) as the reference. Line 2: sorting by end is the key step; say why keeping the earliest end is safe. Line 3: <code>float("-inf")</code> works; the first start would do too.</div>
+              <pre class="box dash" id="sreftxt" hidden style="margin:0">rs.sort(key=lambda r: r[1]); kept = 0; last = -inf
+for s, e in rs: if s &gt;= last: kept += 1; last = e
+return len(rs) - kept</pre>
+              <div class="sm">Saved to History as Solo coding · counts toward plan item <b>Intervals: 3 problems</b> (2 of 3) <span class="n">7</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div></div>
+  <div class="wfonly">Wireframe: try the tabs, <b>Timer</b>, <b>Show approach</b>, hints, <b>Run tests</b> and <b>Submit</b>, then <b>Review my solution</b>. <b>Full window</b> shows it at your browser's size; narrow the window for the phone layout <span class="n">8</span></div>
 </section>
 
 <section class="scr" id="feedback" data-title="Feedback report" data-group="Practice">
@@ -881,9 +1117,15 @@ engineer who was underperforming.</pre></div>
     <div><div class="lbl">Context in</div><div class="lane"><a class="fb" href="#context-inbox">Inbox: job description, emails, notes</a><span class="ar">→</span><a class="fb" href="#roles">Roles</a><span class="ar">→</span><a class="fb" href="#role">Role: level, process, research</a><span class="ar">→</span><a class="fb" href="#plan">Plan overlay</a></div></div>
     <div><div class="lbl">Guided practice</div><div class="lane"><a class="fb" href="#plan-intake">Getting started</a><span class="ar">→</span><a class="fb" href="#plan">Prep plan</a><span class="ar">→</span><a class="fb" href="#today">Today: coach's pick</a><span class="ar">→</span><span class="lanes"><a class="fb" href="#live-behavioral">Live: behavioral</a><a class="fb" href="#live-system-design">Live: system design</a><a class="fb" href="#live-coding">Live: coding</a></span><span class="ar">→</span><a class="fb" href="#feedback">Feedback</a><span class="ar">→</span><span class="fb" style="border-style:dashed">plan adapts</span></div></div>
     <div><div class="lbl">Falling behind</div><div class="lane"><a class="fb" href="#today">Today banner</a><span class="ar">→</span><a class="fb" href="#catch-up">Re-plan options</a><span class="ar">→</span><a class="fb" href="#plan">Plan, change logged</a></div></div>
+    <div><div class="lbl">Solo coding (v0.4)</div><div class="lane"><a class="fb" href="#setup">Practice: Solve problems</a><span class="ar">→</span><a class="fb" href="#coding-practice">Solo coding: solve</a><span class="ar">→</span><span class="fb" style="border-style:dashed">Result · review on request</span><span class="ar">→</span><span class="lanes"><a class="fb" href="#coding-practice">Next problem</a><a class="fb" href="#history">History: Solo coding</a></span></div></div>
     <div><div class="lbl">Self-directed</div><div class="lane"><a class="fb" href="#setup">Practice: all options</a><span class="ar">→</span><span class="fb" style="border-style:dashed">live session</span><span class="ar">→</span><a class="fb" href="#history">History</a></div></div>
     <div><div class="lbl">Endgame (later)</div><div class="lane"><a class="fb" href="#roles">Role reaches Offer</a><span class="ar">→</span><a class="fb" href="#offers">Compare offers</a><span class="ar">→</span><a class="fb" href="#coach">Negotiation coach</a></div></div>
   </div>
+  <div class="box col"><h3>What changed in v0.4 (2026-12-31)</h3>
+    <div class="list sm">
+      <div><b>Live: coding</b> fits one window: a one-row header with phases, problem tabs and the interviewer docked on the left, the editor and a test console on the right; panes resize and scroll inside.</div>
+      <div><b>Solo coding</b>: a <b>Solve problems</b> tab on Practice (filters, status, next problem) and a solving screen without an interviewer, with a result, the reference complexity and an optional review.</div>
+    </div></div>
   <div class="box col"><h3>What changed in v0.3</h3>
     <div class="list sm">
       <div><b>Roles</b> are first-class: a pipeline board and a role screen with level calibration, process, research, prep and timeline.</div>
@@ -943,7 +1185,14 @@ setup:{why:"Choose what to practice. Opens on the coach's recommendations; every
 "<b>Interview types:</b> behavioral, people management, system design, coding, open-ended, full loop.",
 "<b>Interviewer persona</b> and pushback level. Personas are data files.",
 "<b>Question source:</b> a category/subcategory, a collection, AI-generated, or hand-picked.",
-"<b>Practice for</b> a role (its confirmed level, values, round format and research) or at a generic level on the app scale. Sessions that match plan items count toward them."]},
+"<b>Practice for</b> a role (its confirmed level, values, round format and research) or at a generic level on the app scale. Sessions that match plan items count toward them.",
+"<b>Solve problems</b> (v0.4) is the third tab: the solo coding mode's home, next to the interview round. Coach's pick still opens first. No new app navigation item.",
+"<b>Filters:</b> pattern (the coding subcategories that have runnable problems, with counts; several at once), difficulty, status (new, attempted, solved), \"only my level\" (on by default, from the plan's target level) and search. Filters stay while the app is open.",
+"<b>Problem list:</b> status, title, pattern, difficulty, last attempt (date and language) and best time. A row opens <i>Solo coding: solve</i>. Status comes from the attempts: <b>solved</b> once any Submit passes every example and hidden test, <b>attempted</b> once you edited or ran code, otherwise <b>new</b>. <b>Progress by pattern</b> shows solved out of total. Empty filter and all-solved states have their own message.",
+"<b>Start next problem</b> takes the next new or attempted problem in the filter, from your weakest pattern first (Trends), easier first within it. <b>Solve in</b> sets the starting language (every problem has all seven; ones not set up are marked). <b>Timer</b> sets the default for the solving screen.",
+"<b>Coding mode:</b> when Coding is the interview type, choose <b>Mock interview</b> (this form, as today) or <b>Solo practice</b>, which opens Solve problems with the chosen category as its pattern filter.",
+"<b>Other ways in:</b> a coding question's page shows <b>Solve on your own</b> next to <b>Practice in a mock interview</b>; the coach's pick may recommend a solo set (\"Solve 3 interval problems · 30 min\") when the plan asks for one."],
+q:["<b>Where should the solo mode live?</b> (a) a third Practice tab, Solve problems, as drawn; (b) its own app navigation item, \"Coding\"; (c) only from the question bank. <b>Recommended: (a)</b>: it is \"just another mode\" next to the interview round, and the question page and coach's pick link to it."]},
 "live-behavioral":{why:"Voice conversation with the AI interviewer. Used for behavioral, people management and open-ended types. Try the mic: it is scripted.",n:[
 "<b>Session header:</b> type, persona, question count, countdown. Focus mode hides app nav. Ending early still produces a report.",
 "<b>Interviewer turns</b> are spoken aloud (local TTS) and shown as text. Replay and show/hide text are available.",
@@ -959,13 +1208,32 @@ q:"Does the interviewer interrupt long answers (realistic) or always wait? Propo
 "<b>Notes:</b> requirements, estimates and decisions, typed by the user. Also given to the grader.",
 "<b>Voice bar:</b> same push-to-talk as behavioral, compact. Full transcript on demand."],
 q:"v1 diagram: a real canvas, or a text diagram (e.g. Mermaid) the user types? A text diagram is much cheaper and easy for the model to read."},
-"live-coding":{why:"Coding round: solve a problem while explaining out loud.",n:[
-"<b>Problem</b> statement, examples and constraints from the question file.",
-"<b>Editor</b> with language choice (Python and TypeScript in v1).",
-"<b>Run tests</b> executes the question's test cases locally in a sandboxed subprocess with a timeout.",
-"<b>Hint ladder:</b> nudge → approach → pseudocode. Each hint used lowers the problem-solving score and appears in the report.",
-"<b>Voice bar</b> with a silence timer: after about 60 s of silence the interviewer asks what you're thinking. Interviewer asks about complexity and edge cases."],
-q:"Should the interviewer see code live as you type, or only when you run or ask?"},
+"live-coding":{why:"Coding round: solve a problem while explaining out loud. v0.4 fits the whole round in one window: nothing on the page scrolls, each pane scrolls inside (D-426). Tick Full window to see it at your browser's size.",n:[
+"<b>One-row header:</b> type, persona and AI (provider and effort), the phase stepper (done phases ticked, the current one with its time, click a phase to make it current, as built), time left, keyboard help, Pause and End interview. Focus mode: no app navigation, and the screen uses the whole window width (today's page stops at 1104 px). Phase pills never shrink, so their text always stays inside them. When the screen is a little narrow (in this wireframe: a frame under 1280 px), upcoming phases drop their times and the provider and effort move to the round name's tooltip. When it is narrower still (a frame under 1080 px, as with notes shown), the stepper becomes a phase menu, and under 900 px the header may take two rows (D-557).",
+"<b>Problem pane tabs:</b> Problem (statement, the signature in the chosen language, examples, constraints), Hints (its badge counts hints used), Transcript (the whole conversation). Each tab scrolls inside the pane.",
+"<b>Hint ladder</b>, unchanged: one hint at a time, each with its time, each lowering the independence score and shown in the report. Later rungs are tailored to your code (021).",
+"<b>Editor toolbar:</b> language (all seven; one not set up is marked and shows a notice linking to Settings › Code runner, 033), Reset to starter (asks first), Submit, Run tests (the primary action). <span class=\"kbd\">Ctrl</span>+<span class=\"kbd\">Enter</span> runs, <span class=\"kbd\">Ctrl</span>+<span class=\"kbd\">Shift</span>+<span class=\"kbd\">Enter</span> submits.",
+"<b>Editor</b> is the largest area: at least 20 lines at 1280 × 800 with the console open (20 in this wireframe, 23 at 1440 × 900), against 16 today. <span class=\"kbd\">Escape</span> then <span class=\"kbd\">Tab</span> leaves it, as today.",
+"<b>Console</b> under the editor: Tests and Output tabs and a summary line that always shows (\"Run: 4 of 5 passing\"). It opens by itself on a run, resizes, and Hide folds it to the summary. Examples show input, expected and got; hidden tests only as counts.",
+"<b>Interviewer dock</b> under the problem: the latest turn (or the one streaming), voice on or off, Stop speaking, Hide text, Transcript. The silence tag and the nudge after about 60 s stay as built (021); the dock is beside the editor, so you never scroll to talk.",
+"<b>Answer by</b> push to talk, hands-free or typing, with exactly one input shown for the chosen mode (026). Push to talk: the mic, <span class=\"kbd\">Space</span> when focus is outside the editor, and <span class=\"kbd\">Ctrl</span>+<span class=\"kbd\">Shift</span>+<span class=\"kbd\">M</span> to start and stop from inside it. Review before sending as built.",
+"<b>Resizable split:</b> drag the dotted bars, or focus one and use the arrow keys (5% steps; Home and End for the limits; double-click resets). Problem 25-60% of the width (38% to start); console 15-70% of the right side (30%). Sizes are kept for the next round.",
+"<b>Keyboard and screen reader:</b> each pane is a labelled region; <span class=\"kbd\">F6</span> and <span class=\"kbd\">Shift</span>+<span class=\"kbd\">F6</span> move between problem, editor, console and interviewer; tabs follow the tab pattern (arrow keys); results and interviewer turns are announced as today; ? lists the shortcuts.",
+"<b>Narrow windows</b> (below 1024 px wide or 640 px tall) and 360 px phones: one column with a tab bar (Problem, Code, Tests, Interviewer); the phases become a menu; the answer input stays pinned at the bottom on every tab. In this wireframe it shows when the frame is under 600 px."],
+q:["<b>Is the layout right?</b> (a) two panes, the interviewer docked under the problem, as drawn; (b) the interviewer under the console on the right; (c) a full-width conversation bar along the bottom. <b>Recommended: (a)</b>: the editor keeps its full height, and reading the problem and talking about it sit together.",
+"<b>Should the system design round get the same one-window treatment later?</b> Not in 036's scope. <b>Recommended:</b> yes, as a later feature, once this layout has been used."]},
+"coding-practice":{why:"Solo coding mode (D-427): solve a problem on your own, like a practice site. No interviewer, no phases, no silence nudge, no voice, no hiring-signal grade. Same window layout as the round.",n:[
+"<b>Header:</b> back to Problems, title, difficulty, pattern and status; the optional <b>timer</b> (Off, Stopwatch, or a countdown by difficulty: 15, 25 or 40 min; the default comes from Practice); <b>Show approach</b>; keyboard help; <b>Next problem</b>. No Pause or End: leave any time, the draft is kept.",
+"<b>Problem pane tabs:</b> Problem (statement, signature, examples, constraints, why interviewers ask it), Hints, and Attempts (your earlier attempts at this problem: date, language, result, time, hints; each opens read-only in History).",
+"<b>Hints on request:</b> the same ladder as the round, recorded with their times. No score here; the attempt says \"solved with 2 hints\". <b>Show approach</b> opens the whole ladder up to pseudocode and the reference complexity, and is recorded in the attempt.",
+"<b>Editor toolbar</b> as in the round: seven languages with the not-set-up notice, Reset to starter, Run tests, and <b>Submit</b> as the primary action. Same shortcuts, same resizable split.",
+"<b>Console:</b> Tests and Output as in the round; after a Submit a <b>Result</b> tab opens and the console grows to show it (the editor keeps about 12 lines; drag back any time).",
+"<b>Result:</b> solved or not yet, examples and hidden tests passed, language, time, hints used, first Submit or not; the reference complexity; <b>All hints</b>; <b>Review my solution</b> (on request: the grader job explains and checks your code, with comments by line and a complexity check; it says what it sends and is saved with the attempt); <b>Show reference solution (Python)</b> (gate question); <b>Next problem</b>; <b>Solve again in another language</b>.",
+"<b>Saving and counting:</b> an attempt is a session in the library (sessions/&lt;id&gt;/, kind solo coding: code, runs, hints, time, result, review), written at the first edit or run; opening a problem and leaving untouched saves nothing. History lists it as type \"Solo coding\"; Trends gets a separate solo card (solved by pattern, first-Submit pass rate, median time, hints per solve); plan items that ask for coding problems or a pattern drill count solved attempts. Mock-round readiness uses graded mocks only.",
+"<b>Keyboard, screen reader and narrow windows</b> as in the round: labelled regions, F6 between panes, announced results; below 1024 px a tab bar (Problem, Code, Tests)."],
+q:["<b>Show the full reference solution?</b> (a) never (034's rule today); (b) after your first Submit, recorded in the attempt, as drawn; (c) any time. <b>Recommended: (b)</b>: you see a clean answer once you have tried, and practice is not spoiled.",
+"<b>Do solo solves count toward the plan?</b> (a) toward plan items that ask for coding problems or a pattern drill, not toward round readiness, as drawn; (b) not at all; (c) also toward coding readiness, at a lower weight. <b>Recommended: (a)</b>: a solve without an interviewer shows skill, not interview performance.",
+"<b>Timer default?</b> (a) off, with the time always recorded, as drawn; (b) a countdown by difficulty (15, 25, 40 min). <b>Recommended: (a)</b>: solo practice is for learning; the round already trains the clock."]},
 feedback:{why:"The payoff screen. Turns a session into specific changes — and into plan updates.",n:[
 "<b>Hiring signal</b> on a six-step scale, plus a two-sentence summary.",
 "<b>Rubric</b> scores (1–5). Each type has its own rubric, stored as data. Behavioral: structure, specifics, ownership, leadership, concision, delivery.",
@@ -1062,7 +1330,7 @@ function show(){
   $('#tocsel').value=id;
   $$('.anav a').forEach(a=>a.classList.toggle('on',a.dataset.nav.split(' ').includes(id)));
   const N=NOTES[id];
-  $('#notes').innerHTML=`<h2>${s.dataset.title}</h2><p class="why">${N.why}</p><ol>${N.n.map((t,i)=>`<li><span class="n">${i+1}</span><span>${t}</span></li>`).join('')}</ol>`+(N.q?`<div class="q"><b>Open question:</b> ${N.q}</div>`:'');
+  $('#notes').innerHTML=`<h2>${s.dataset.title}</h2><p class="why">${N.why}</p><ol>${N.n.map((t,i)=>`<li><span class="n">${i+1}</span><span>${t}</span></li>`).join('')}</ol>`+(Array.isArray(N.q)?`<div class="q"><b>Open questions for the gate:</b><ol style="list-style:decimal;padding-left:18px;display:block">${N.q.map(t=>`<li style="display:list-item;margin-top:6px">${t}</li>`).join('')}</ol></div>`:N.q?`<div class="q"><b>Open question:</b> ${N.q}</div>`:'');
   window.scrollTo({top:0});
 }
 addEventListener('hashchange',show);show();
@@ -1099,10 +1367,54 @@ addEventListener('keyup',e=>{if(e.code==='Space'&&phase==='rec'&&location.hash==
 /* system design phases */
 $('#phases').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const all=[...$('#phases').children];const i=all.indexOf(b);all.forEach((x,j)=>{x.classList.toggle('done',j<=i);x.classList.toggle('cur',j===i+1)})});
 
-/* coding */
+/* coding (v0.4): pane tabs, splitters, console, answer mode, narrow tabs, phases, hints, runs */
+const ptab=(g,k)=>{g.querySelectorAll(':scope [data-ptab]').forEach(b=>{if(b.closest('[data-pgroup]')===g)b.setAttribute('aria-selected',String(b.dataset.ptab===k))});g.querySelectorAll('[data-ppane]').forEach(p=>{if(p.closest('[data-pgroup]')===g)p.hidden=p.dataset.ppane!==k})};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ptab]');if(b)ptab(b.closest('[data-pgroup]'),b.dataset.ptab)});
+$$('[role=tablist]').forEach(l=>l.addEventListener('keydown',e=>{if(!/Arrow(Left|Right)/.test(e.key))return;const t=[...l.querySelectorAll('[role=tab]:not([hidden])')],i=t.indexOf(document.activeElement);if(i<0)return;const n=t[(i+(e.key==='ArrowRight'?1:t.length-1))%t.length];n.focus();n.click()}));
+const consoleOf=ide=>ide.querySelector('.console');
+const openConsole=(ide,tab)=>{const c=consoleOf(ide);c.classList.remove('min');c.querySelector('[data-contog]').textContent='Hide';c.querySelector('[data-contog]').setAttribute('aria-expanded','true');if(tab)ptab(c,tab)};
+$$('[data-ide]').forEach(ide=>{
+  const body=ide.querySelector('.ibody'),right=ide.querySelector('[data-right]'),vs=ide.querySelector('.vsplit'),hs=ide.querySelector('.hsplit'),con=consoleOf(ide);
+  const setV=v=>{v=Math.max(25,Math.min(60,Math.round(v)));body.style.setProperty('--left',v+'%');vs.setAttribute('aria-valuenow',v)};
+  const setH=v=>{v=Math.max(15,Math.min(70,Math.round(v)));right.style.setProperty('--con',v+'%');hs.setAttribute('aria-valuenow',v);con.classList.remove('min')};
+  const drag=(el,fn)=>el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);const mv=m=>fn(m),up=()=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up)};el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up)});
+  drag(vs,m=>{const r=body.getBoundingClientRect();setV((m.clientX-r.left)/r.width*100)});
+  drag(hs,m=>{const r=right.getBoundingClientRect();setH((r.bottom-m.clientY)/r.height*100)});
+  const keys=(el,get,set,dec,inc,lo,hi,def)=>{el.addEventListener('keydown',e=>{const v=+el.getAttribute('aria-valuenow');const k={[dec]:v-5,[inc]:v+5,Home:lo,End:hi}[e.key];if(k===undefined)return;e.preventDefault();set(k)});el.addEventListener('dblclick',()=>set(def))};
+  keys(vs,0,setV,'ArrowLeft','ArrowRight',25,60,38);keys(hs,0,setH,'ArrowDown','ArrowUp',15,70,30);
+  con.querySelector('[data-contog]').addEventListener('click',e=>{const m=con.classList.toggle('min');e.target.textContent=m?'Show':'Hide';e.target.setAttribute('aria-expanded',String(!m))});
+  ide.querySelectorAll('[data-nt-go]').forEach(b=>b.addEventListener('click',()=>{ide.dataset.ncur=b.dataset.ntGo;ide.querySelectorAll('[data-nt-go]').forEach(x=>x.setAttribute('aria-selected',String(x===b)))}));
+  const lang=ide.querySelector('[data-lang]');lang.addEventListener('change',()=>{ide.querySelector('[data-notsetup]').hidden=!/not set up/.test(lang.selectedOptions[0].text)});
+  const tx=ide.querySelector('[data-open-tx]');if(tx)tx.addEventListener('click',()=>{ptab(ide.querySelector('.ptop'),'tx');ide.dataset.ncur='problem'});
+  const ans=ide.querySelector('[data-answer]');if(ans)ans.addEventListener('click',e=>{const c=e.target.closest('[data-mode]');if(!c)return;ide.querySelectorAll('[data-input]').forEach(i=>i.hidden=i.dataset.input!==c.dataset.mode)});
+});
+/* round: phases in the header */
+$('#cphases').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const all=[...$('#cphases').children],i=all.indexOf(b);const base=['Clarify','Approach','Code','Test','Complexity','Wrap-up'],mins=[5,5,20,7,3,5];all.forEach((x,j)=>{x.classList.toggle('done',j<i);x.classList.toggle('cur',j===i);x.toggleAttribute('aria-current',j===i);x.innerHTML=j===i?`${base[j]} 0:00 / ${mins[j]}:00`:j<i?base[j]:`${base[j]} <span class="pt">${mins[j]}m</span>`})});
+/* hints (round and solo) */
 const HINTS=["Nudge: what if the intervals were sorted by start?","Approach: after sorting, each interval either extends the last merged one or starts a new one.","Pseudocode: sort; for each, if start ≤ last.end then last.end = max(...) else append."];
-let hi=0;$('#hintbtn').addEventListener('click',()=>{if(hi>=3)return;const d=document.createElement('div');d.textContent=`${hi+1}. ${HINTS[hi]}`;$('#hints').append(d);hi++;$('#hintbtn').textContent=hi<3?`Reveal hint ${hi+1} of 3`:'No more hints';$('#hintbtn').disabled=hi>=3});
-$('#runtests').addEventListener('click',()=>{$('#testres').innerHTML='<span class="lbl" style="margin:0">Tests <span class="n">3</span></span><div class="list sm"><div><span class="ok">✓</span> overlapping pair</div><div><span class="ok">✓</span> no overlap</div><div><span class="ok">✓</span> touching ends [1,4],[4,5]</div><div><span class="ok">✓</span> single interval</div><div><span class="bd">✗</span> 10⁴ intervals — 1.4 s, limit 1 s</div></div><b>4 of 5 passing</b>'});
+const SHINTS=["Instead of choosing what to cancel, choose the most reservations you can keep. Which one would you keep first?","Keep the reservation that ends first; it leaves the most room. Then keep the next one that starts at or after the last kept end.","Pseudocode: sort by end; kept = 0; last = -inf; for s, e: if s ≥ last: kept += 1; last = e; return n - kept"];
+const ladder=(btn,list,count,H,word)=>{let i=0;const one=()=>{if(i>=H.length)return;const d=document.createElement('div');d.textContent=`${i+1}. ${H[i]} · 12:${String(10+i*3)}`;$(list).append(d);i++;$(count).textContent=`${i} of ${H.length}`;$(btn).textContent=i<H.length?`${word} hint ${i+1} of ${H.length}`:'All hints shown';$(btn).disabled=i>=H.length};$(btn).addEventListener('click',one);return()=>{while(i<H.length)one()}};
+ladder('#hintbtn','#hints','#hintcount',HINTS,'Reveal');
+const allSolo=ladder('#shintbtn','#shints','#shintcount',SHINTS,'Show');
+/* runs */
+const rows=r=>'<div class="list sm">'+r.map(([ok,t])=>`<div><span class="${ok?'ok':'bd'}">${ok?'Pass':'Fail'}</span> ${t}</div>`).join('')+'</div>';
+const ideOf=id=>$(id).closest('[data-ide]');
+const setSum=(ide,t)=>{ide.querySelector('[data-consum]').textContent=t};
+$('#runtests').addEventListener('click',()=>{const ide=ideOf('#runtests');openConsole(ide,'tests');$('#testres').innerHTML=rows([[1,'overlapping pair · in [[1,3],[2,6],[8,10]] · expected [[1,6],[8,10]]'],[1,'no overlap'],[1,'touching ends [1,4],[4,5]'],[1,'single interval'],[0,'10⁴ intervals · 1.4 s, limit 1 s']]);setSum(ide,'Run: 4 of 5 passing')});
+$('#submittests').addEventListener('click',()=>{const ide=ideOf('#submittests');openConsole(ide,'tests');$('#testres').innerHTML=rows([[1,'example 1'],[1,'example 2']])+'<div class="sm">Hidden tests: 8 of 9 passed (hidden tests show counts only)</div>';setSum(ide,'Submit: 2 of 2 examples · hidden 8 of 9')});
+$('#sruntests').addEventListener('click',()=>{const ide=ideOf('#sruntests');openConsole(ide,'tests');$('#stestres').innerHTML=rows([[1,'example 1 · in [[1,2],[2,3],[3,4],[1,3]] · expected 1 · got 1'],[1,'example 2 · expected 2 · got 2']]);setSum(ide,'Run: 2 of 2 examples passed')});
+$('#ssubmit').addEventListener('click',()=>{const ide=ideOf('#ssubmit');$('#sresulttab').hidden=false;ide.querySelector('[data-right]').style.setProperty('--con','58%');ide.querySelector('.hsplit').setAttribute('aria-valuenow','58');openConsole(ide,'result');setSum(ide,'Solved · hidden 7 of 7');$('#sstatus').textContent='Solved';$('#sstatus').className='tag ok'});
+$('#sreview').addEventListener('click',()=>{const b=$('#sreview');b.textContent='Reviewing…';b.disabled=true;setTimeout(()=>{$('#sreviewtxt').hidden=false;b.textContent='Reviewed'},700)});
+$('#sref').addEventListener('click',()=>{$('#sreftxt').hidden=!$('#sreftxt').hidden});
+$('#sapproach').addEventListener('click',()=>{allSolo();ptab($('#coding-practice .ptop'),'hints')});
+$('[data-open-hints]').addEventListener('click',()=>{allSolo();ptab($('#coding-practice .ptop'),'hints')});
+let stId=null;$('[data-timer]').addEventListener('click',e=>{const c=e.target.closest('[data-t]');if(!c)return;clearInterval(stId);const out=$('#stimer');out.hidden=c.dataset.t==='off';if(out.hidden)return;let sec=c.dataset.t==='down'?1500:0;const show=()=>out.innerHTML=`<b>${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}</b>`;show();stId=setInterval(()=>{sec+=c.dataset.t==='down'?-1:1;show()},1000)});
+$('[data-go-solve]').addEventListener('click',()=>setTimeout(()=>$('#setup [data-tab="solve"]').click()));
+
+/* full window (wireframe only) */
+const fw=$('#fullwin');fw.addEventListener('change',()=>{document.body.classList.toggle('full',fw.checked);document.body.classList.remove('touched')});
+['pointerdown','keydown'].forEach(t=>addEventListener(t,e=>{if(fw.checked&&e.target!==fw)document.body.classList.add('touched')}));
+addEventListener('keydown',e=>{if(e.key==='Escape'&&fw.checked){fw.checked=false;document.body.classList.remove('full')}});
 
 /* feedback playback */
 $('#play').addEventListener('click',()=>{const b=$('#playbar'),on=b.style.width==='100%';b.style.width=on?'0':'100%';$('#play').textContent=on?'▶ Listen to feedback':'❚❚ Playing coach summary'});

@@ -97,7 +97,7 @@ describe('buildContext', () => {
   });
 
   it('sends a prep question with your newest 3 answers', () => {
-    const question = { id: 'q1', title: 'Disagreement', text: 'Tell me about a disagreement.', followUps: ['What happened next?'], signals: ['A result'] } as Question;
+    const question = { id: 'q1', title: 'Disagreement', text: 'Tell me about a disagreement.', followUps: ['What happened next?'], signals: ['A result'], pitfalls: [], references: [] } as unknown as Question;
     const attempt = (day: string, answer: string) => ({ startedAt: `${day}T10:00:00.000Z`, entries: [{ speaker: 'you', kind: 'answer', question: 1, text: answer }], review: { score: 3, comment: 'Add a number.', strengths: [], gaps: [], highlights: [] } }) as unknown as Attempt;
     const attempts = [attempt('2026-12-20', 'Newest'), attempt('2026-12-10', 'Middle'), attempt('2026-12-05', 'Older'), attempt('2026-12-01', 'Oldest')];
     const built = buildContext(contextInput({ mode: 'prep', sources: ALL_OFF, subject: { kind: 'question', id: 'q1', label: 'Disagreement', question, attempts } }));
@@ -106,6 +106,18 @@ describe('buildContext', () => {
     expect(built.text).not.toContain('Oldest');
     expect(part(built, 'subject').detail).toBe('and your 3 earlier answers');
     expect(buildContext(contextInput({ mode: 'prep', sources: ALL_OFF, subject: { kind: 'question', id: 'q1', label: 'D', question, attempts: [] } })).line).toBe('Sent with your next message: this question (no earlier answers).');
+  });
+
+  it('tells the coach why a prep question is asked and its pitfalls, when the question has them (032)', () => {
+    const base = { id: 'q1', title: 'Disagreement', text: 'Tell me about a disagreement.', followUps: [], signals: ['A result'], pitfalls: [], references: [] } as unknown as Question;
+    const subject = (question: Question) => ({ kind: 'question' as const, id: 'q1', label: 'Disagreement', question, attempts: [] });
+
+    const researched = buildContext(contextInput({ mode: 'prep', sources: ALL_OFF, subject: subject({ ...base, whyAsked: 'To see how you handle conflict.', pitfalls: ['Blames the other person', 'No outcome'] }) }));
+    const plain = buildContext(contextInput({ mode: 'prep', sources: ALL_OFF, subject: subject(base) }));
+
+    expect(researched.text).toContain('Strong answers show: A result\nWhy interviewers ask it: To see how you handle conflict.\nCommon pitfalls: Blames the other person; No outcome');
+    expect(plain.text).not.toContain('Why interviewers ask it');
+    expect(plain.text).not.toContain('Common pitfalls');
   });
 
   it('never passes the total budget, whatever the library holds (SC-004)', () => {

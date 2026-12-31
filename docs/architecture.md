@@ -52,6 +52,11 @@ built-in file overrides it.
   rendered text with the same parser and reference checks used at load, writes it atomically
   (temporary file, then rename) into the library folder, and reloads the index before answering.
   Editing a built-in question or collection writes a library copy with the same id.
+- Since feature 032 a question may also carry `why_asked`, `pitfalls` and `references` (title,
+  author or publisher, year, url, accessed date). The detail page shows them when present, the
+  coach's question context includes the why and pitfalls, the writer keeps them on a library copy,
+  and summaries leave them out. The built-in bank holds about 290 researched non-coding questions;
+  the plan catalog fills its 150-question cap round-robin by category (D-506 to D-510).
 - Imports (feature 004) go through the server's `apps/server/src/questionImport/` module. The
   browser reads the chosen files as text and posts them; the server parses them as plain data
   (YAML-only front matter, `yaml`, `JSON.parse`, `csv-parse`), with limits of 1 MB per file,
@@ -480,8 +485,9 @@ step if the text form misses something.
 
 ## Code editor and runner (M7)
 
-CodeMirror 6 is the editor (MIT, light). Tests run locally in a child process (Python or Node)
-with a timeout, a temporary directory and no network, decided in the M7 spec.
+CodeMirror 6 is the editor (MIT, light). Since feature 033, code runs in a container (rootless
+Podman, or Docker), one pinned image per language, never on the host (D-517). The 021 notes below
+describe the round; the runner paragraph there is replaced by "Feature 033 as built".
 
 ### Feature 021 as built
 
@@ -491,13 +497,14 @@ with a timeout, a temporary directory and no network, decided in the M7 spec.
   `compare: unordered`. The content index and the question API keep only a summary (hidden tests
   and hints stay in the file); a round reads the full block from the file when it starts. A
   library copy of a built-in question keeps the block when edited. Seven seed problems have it;
-  their reference solutions pass every test in both languages (`seedProblems.test.ts`).
+  their reference solutions pass every test in every language (`seedProblems.test.ts`). Since
+  033 a problem gives one neutral `signature:` instead of per-language blocks (see below).
 - **Round seam.** 006's live session takes an optional `Round` (`practice/round.ts`, D-348): the
   prompt id, the opening, the message after each answer, the turn kinds, the resume context,
   phases, the end hook and the extra front matter and view. 020's design round and 021's coding
   round both plug in there; phases share `packages/shared/src/phases.ts` and the web
   `PhaseTracker` (D-353: Clarify 5, Approach 5, Code 20, Test 7, Complexity 3, Wrap-up 5).
-- **Runner** (`apps/server/src/coding/`). Each run makes a fresh temp folder holding only the
+- **Runner (021, replaced by 033).** Each run made a fresh temp folder holding only the
   solution and a harness (`harness/harness.py`, `harness/harness.mjs`), spawns the language in
   its own process group with a minimal environment (`PATH`, `HOME` = the folder, `LANG`), and
   removes the folder afterwards. Limits come from `config/coding.yaml`: a wall-clock timeout
@@ -511,7 +518,8 @@ with a timeout, a temporary directory and no network, decided in the M7 spec.
   not a security boundary (D-350).** Python is found on `PATH` (3.8+) or via
   `INTERVIEW_PREP_PYTHON`; without it Python runs answer a typed "Python not found" status and
   TypeScript still works. The runner tests run real processes (Python must be installed, D-356).
-- **Session folder.** `solution.py` / `solution.ts` hold the code (D-349); `session.md` front
+- **Session folder.** `solution.py` / `solution.ts` (033: and `solution.js`, `Solution.java`,
+  `solution.cpp`, `solution.go`, `solution.rb`) hold the code (D-349); `session.md` front
   matter `coding:` holds the language, phase timeline, hints with times, nudge times, run count,
   the last run and the final evaluation (D-346). At the end the final code runs against every
   test unless that exact code was just submitted (D-354).
@@ -531,8 +539,85 @@ with a timeout, a temporary directory and no network, decided in the M7 spec.
   phases. The report adds tests, hints, the complexity verdict, comments by code line and the
   phase review; History shows the final code read-only and the final results.
 - **Bundle.** CodeMirror loads only through `React.lazy` (`coding/LazyEditor.tsx`): a separate
-  chunk of about 550 KB (minified, before gzip) fetched when a coding screen opens. Component tests
-  replace the editor with a textarea; the E2E journey types into the real editor.
+  chunk fetched when a coding screen opens. Component tests replace the editor with a textarea;
+  the E2E journey types into the real editor. Since 033 each language's mode is its own chunk
+  (`coding/editor/modes.ts`), see below.
+
+### Feature 033 as built
+
+- **Languages.** Python, TypeScript, JavaScript, Java, C++ (C++20), Go and Ruby
+  (`packages/shared/src/codingLanguages.ts`, D-518). Java and C++ solutions are a public method of
+  `class Solution`; the others are a top-level function (D-520).
+- **Neutral signature** (`codingTypes.ts`, D-524). A problem's `coding:` block gives
+  `signature: name(p: T, …) -> R` with `int`, `long`, `double`, `bool`, `string`, `T[]` and
+  `map<string, T>`, plus `todo:` for the starter comment; every language's signature and starter
+  are generated, and `starters:` may override one. Test arguments are checked against the types
+  when the file loads. The 021 form (`function:` plus `languages:` for Python and TypeScript)
+  still loads and offers those two languages only.
+- **Images** (`config/coding-images.yaml`, D-522). Python 3.13, Node 24 (TypeScript by type
+  stripping, and JavaScript), Eclipse Temurin 25 JDK and Ruby 3.4 are pulled by manifest digest;
+  C++ (GCC on Alpine with a precompiled `bits/stdc++.h`) and Go 1.25 (a pre-built standard
+  library cache) are built from `config/coding-images/*.Containerfile` on pinned bases and tagged
+  `localhost/interview-prep-<id>:<hash of the Containerfile and its files>`. About 1.27 GB in
+  all. Images are set up only by `npm run coding:images` or Settings › Code runner; a run or a
+  test never pulls or builds (`--pull=never`).
+- **Runtime detection** (`coding/detect.ts`). `runtime: auto` in `config/coding.yaml` tries
+  rootless Podman, then Docker; `podman` or `docker` forces one. `info` must answer without server
+  errors. Rootless Podman without the cpu cgroup controller cannot take `--cpus`, so the CPU is
+  then limited by the time limit only, and Settings says so.
+- **A run** (`coding/runner.ts`, `command.ts`, `languages.ts`, D-519, D-523). A fresh container
+  per run: `run --rm -i --pull=never --network=none --read-only`, `/tmp` a 128 MB tmpfs, the code
+  folder mounted read-only at `/src`, user 65534, `--cap-drop=ALL`, `no-new-privileges`, memory
+  (swap = 2×), pids 128, CPUs 1 where supported, labels with the server's pid, and an in-container
+  `timeout -s KILL` backstop. Compile time (20 s) and run time (5 s) are limited separately: the
+  run's clock starts at the harness's `started` marker. On a timeout or output overflow the
+  server removes the container (`rm -f`). At start the server removes labelled containers whose
+  owner process is gone. Harnesses per language (`harness/`) print one `@@<nonce> <json>` line
+  per test with the value; the server compares (`codingCompare.ts`, D-525) and formats values.
+  Compile errors name the line in the person's file, and a changed signature says which one to
+  keep.
+- **Latency** (fresh container, `add(1, 2)`, rootless Podman 5.7 on this machine): Python 0.3 s,
+  TypeScript 0.24 s, JavaScript 0.2 s, Java 0.63 s, C++ 1.27 s, Go 0.35 s, Ruby 0.23 s.
+- **API and Settings.** `GET /api/coding/runtimes` (tool, languages, images, setup),
+  `POST /api/coding/check`, `POST /api/coding/setup` (202, polled each second for progress;
+  409 `no_runtime`). Settings › Code runner shows the tool line, the image table and the setup
+  button with its size; the live round's language list offers the problem's languages and marks
+  those not set up, linking to Settings.
+- **Tests.** Command construction, detection, images, glue and comparison are unit-tested with a
+  fake tool. `runner.test.ts`, `seedProblems.test.ts` and `seedStarters.test.ts` run real
+  containers in parallel and fail (never skip) with the setup command when the tool or an image
+  is missing (`containerTesting.ts`). Route and round tests use a fake runner.
+- **Bundle.** The editor chunk is 408 KB (130 KB gzip; 550 KB and 190 KB before, with Python and
+  TypeScript built in). Modes load on first use: Ruby 5 KB, Go 31 KB, Python 44 KB, Java 53 KB,
+  TypeScript and JavaScript 84 KB, C++ 104 KB (minified, before gzip).
+
+### Feature 034 as built
+
+- **The bank.** 146 coding questions, 145 with a `coding:` block (138 new in 034; bounded
+  concurrency keeps none, D-538), in 15 subcategories (`content/taxonomy.yaml`, D-531): arrays and
+  strings, two pointers and sliding window, stacks and queues, binary search, intervals, heaps and
+  top-k, linked lists, trees (including tries), graphs, backtracking, greedy, dynamic programming,
+  bits and math, data-structure design, concurrency. 34 easy, 83 medium, 28 hard. Easy problems
+  are offered at Senior and Staff, medium and hard ones at all four IC levels, and the lighter EM
+  set (48 problems, easy or medium) at EM and Senior EM (D-535). Each has examples, 6 or more
+  hidden tests, constraints, 3 or 4 hints, reference complexity, `why_asked`, pitfalls and cited
+  references; problems and tests are written in our own words with our own data.
+- **Node types** (D-532, D-536). The neutral signature also takes `ListNode` and `TreeNode`, alone
+  or in one list level. Test values are plain JSON: a list is the array of its values, a tree is
+  level order with `null` for a missing child (trailing nulls trimmed), and `[]` is no node. Each
+  harness defines the classes, builds them from the arguments and serializes returned nodes, with
+  a 100,000-node cap that reports a cycle. Starters show the class definition as a comment.
+- **Design problems** (D-537) are functions over operation lists (`runLru(capacity, ops, args)`),
+  so they use the same harness and tests.
+- **Correctness** (D-533, D-534). Every problem has a Python reference solution in
+  `apps/server/src/coding/reference/<id>.py` (not shown to the user). `referenceSolutions.test.ts`
+  runs each one against all its tests in real containers in test:all; `nodeTypes.test.ts` runs
+  node problems in all seven languages; `seedCoding.test.ts` checks the bank's size, spread and
+  completeness. `npm run coding:verify` (`scripts/coding-verify.ts`) is the full on-demand check:
+  every reference against every test plus every language's starter against the examples.
+- **Loading.** Front matter is parsed once per file text per process (`content/parse.ts`, D-544), so
+  a snapshot rebuild over the larger bank takes about 120 ms; test inputs are kept to a few hundred
+  values so the coding folder stays under 1 MB.
 
 ## Trends and the readiness trend (feature 022)
 

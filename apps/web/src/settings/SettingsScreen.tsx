@@ -3,6 +3,7 @@ import { AiSection } from './AiSection.tsx';
 import { LibrarySection } from './LibrarySection.tsx';
 import { SpeechSection } from './SpeechSection.tsx';
 import { VoicesSection } from './VoicesSection.tsx';
+import { CodeRunnerSection } from './CodeRunnerSection.tsx';
 import { PrivacySection } from './PrivacySection.tsx';
 
 const settings = destinations.find((d) => d.id === 'settings')!;
@@ -16,6 +17,7 @@ export function SettingsScreen() {
       <AiSection />
       <SpeechSection />
       <VoicesSection />
+      <CodeRunnerSection />
       <PrivacySection />
       <LibrarySection />
     </section>

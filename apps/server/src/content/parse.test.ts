@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { stringify } from 'yaml';
-import { idFromFileName, parseCollection, parsePersona, parseQuestion, parseRubric, parseScale, parseTaxonomy, type SourceFile } from './parse.ts';
+import { idFromFileName, parseCollection, parseFrontMatter, parsePersona, parseQuestion, parseRubric, parseScale, parseTaxonomy, type SourceFile } from './parse.ts';
 import { markdown, questionMd, SCALE_YAML, TAXONOMY_YAML } from './testing.ts';
 
 function src(path: string, text: string, origin: SourceFile['origin'] = 'library'): SourceFile {
@@ -68,15 +68,55 @@ describe('parseQuestion', () => {
     const { value, issues } = parseQuestion(src('questions/coding/x/q.md', questionMd({ id: 'q-c', coding })));
 
     expect(issues).toEqual([]);
-    expect(value?.coding).toEqual({ function: 'f', languages: coding.languages, examples: coding.examples, constraints: [], hintCount: 3, hiddenCount: 1 });
+    expect(value?.coding).toEqual({ function: 'f', signature: null, languages: coding.languages, examples: coding.examples, constraints: [], hintCount: 3, hiddenCount: 1 });
     expect(JSON.stringify(value)).not.toContain('secret-case');
   });
 
   it('names the file and field of an invalid coding problem', () => {
-    const { value, issues } = parseQuestion(src('questions/coding/x/q.md', questionMd({ id: 'q-c', coding: { function: 'f' } })));
+    const tests = { examples: [{ args: [1], expected: 2 }], hidden: [{ args: [5], expected: 6 }], hints: ['first', 'second', 'third'] };
+    const { value, issues } = parseQuestion(src('questions/coding/x/q.md', questionMd({ id: 'q-c', coding: { function: 'f', ...tests } })));
 
     expect(value).toBeUndefined();
     expect(issues.map((i) => i.field)).toContain('coding.languages');
+  });
+
+  it('derives every language from a neutral signature and names a bad type (033)', () => {
+    const tests = { examples: [{ args: [1], expected: 2 }], hidden: [{ args: [5], expected: 6 }], hints: ['first', 'second', 'third'] };
+    const good = parseQuestion(src('questions/coding/x/q.md', questionMd({ id: 'q-c', coding: { signature: 'f(x: int) -> int', ...tests } })));
+    expect(Object.keys(good.value!.coding!.languages)).toHaveLength(7);
+    expect(good.value!.coding!.signature).toBe('f(x: int) -> int');
+
+    const bad = parseQuestion(src('questions/coding/x/q.md', questionMd({ id: 'q-c', coding: { signature: 'f(x: integer) -> int', ...tests } })));
+    expect(bad.value).toBeUndefined();
+    expect(bad.issues).toEqual([expect.objectContaining({ field: 'coding.signature', message: expect.stringMatching(/Unknown type "integer"/) })]);
+
+    const wrongArg = parseQuestion(src('questions/coding/x/q.md', questionMd({ id: 'q-c', coding: { signature: 'f(x: int) -> int', ...tests, examples: [{ args: ['one'], expected: 2 }] } })));
+    expect(wrongArg.issues.map((i) => i.field)).toContain('coding.examples.0.args.0');
+  });
+
+  it('reads why_asked as whyAsked with pitfalls and references (032)', () => {
+    const references = [{ title: 'Radical Candor', author: 'Kim Scott', year: 2017 }];
+    const text = questionMd({ id: 'q-w', why_asked: 'To see how you handle feedback.', pitfalls: ['Blames the giver'], references });
+
+    const { value, issues } = parseQuestion(src('questions/behavioral/conflict/q-w.md', text));
+
+    expect(issues).toEqual([]);
+    expect(value).toMatchObject({ whyAsked: 'To see how you handle feedback.', pitfalls: ['Blames the giver'], references });
+    expect(value).not.toHaveProperty('why_asked');
+  });
+
+  it('gives a question without research fields empty pitfalls and references and no whyAsked (032)', () => {
+    const { value } = parseQuestion(src('questions/behavioral/conflict/q.md', questionMd({ id: 'q-plain' })));
+
+    expect(value).toMatchObject({ pitfalls: [], references: [] });
+    expect(value).not.toHaveProperty('whyAsked');
+  });
+
+  it('names the file and field of a bad reference address (032)', () => {
+    const { value, issues } = parseQuestion(src('questions/behavioral/conflict/q.md', questionMd({ id: 'q-bad', references: [{ title: 'T', url: 'not a url' }] })));
+
+    expect(value).toBeUndefined();
+    expect(issues).toEqual([expect.objectContaining({ file: '/root/questions/behavioral/conflict/q.md', field: 'references.0.url' })]);
   });
 
   it('reads an unverified research question with its source address as sourceUrl', () => {
@@ -182,5 +222,23 @@ describe('parsePersona', () => {
     const text = markdown({ name: 'Bar raiser', kind: 'interviewer', pushback: 'high' }, 'Probes every claim.');
 
     expect(parsePersona(src('personas/bar-raiser.md', text)).value).toMatchObject({ id: 'bar-raiser', pushback: 'high', description: 'Probes every claim.' });
+  });
+});
+
+describe('parseFrontMatter memo (034: the larger coding bank loads in every snapshot)', () => {
+  it('gives the same values for the same text, never the same objects, so a caller cannot change a later result', () => {
+    const text = '---\nid: q\ntags: [a, b]\ncoding:\n  hidden: [{ args: [[1, 2]], expected: 3 }]\n---\nBody';
+    const first = parseFrontMatter(text);
+    const second = parseFrontMatter(text);
+    expect(second).toEqual(first);
+    if (!first.ok || !second.ok) throw new Error('expected front matter');
+    expect(second.data).not.toBe(first.data);
+    (first.data.tags as string[]).push('changed');
+    expect(parseFrontMatter(text)).toEqual({ ok: true, data: { id: 'q', tags: ['a', 'b'], coding: { hidden: [{ args: [[1, 2]], expected: 3 }] } }, body: 'Body' });
+  });
+
+  it('still reports bad YAML each time', () => {
+    expect(parseFrontMatter('---\nid: [\n---\nx')).toMatchObject({ ok: false });
+    expect(parseFrontMatter('---\nid: [\n---\nx')).toMatchObject({ ok: false });
   });
 });

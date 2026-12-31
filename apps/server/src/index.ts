@@ -3,7 +3,7 @@ import { serve } from '@hono/node-server';
 import { createAiRuntime, personalAiFile } from './ai/index.ts';
 import { createApp } from './app.ts';
 import { appClock } from './clock.ts';
-import { loadCodingConfig } from './coding/index.ts';
+import { createCodingService, loadCodingConfig, loadCodingImages } from './coding/index.ts';
 import { inboxWatchSource } from './inbox/index.ts';
 import { resolveConfigPath } from './config/appConfig.ts';
 import { BUILT_IN_CONTENT_DIR, chokidarWatchSource, createContentLibrary } from './content/index.ts';
@@ -28,10 +28,13 @@ const ai = await createAiRuntime({ env, personalFile: personalAiFile(resolveConf
 const stt = await createSttRuntime({ env, homeDir, personalFile: personalSttFile(resolveConfigPath(env, homeDir)) });
 const tts = await createTtsRuntime({ env, homeDir, personalFile: personalTtsFile(resolveConfigPath(env, homeDir)) });
 const codingConfig = await loadCodingConfig();
+// Code runs in containers (033): leftovers of an earlier server are removed in the background.
+const coding = createCodingService({ config: codingConfig, images: await loadCodingImages() });
+void coding.cleanup().then((n) => n > 0 && console.log(`Removed ${n} leftover code-run container(s)`), () => undefined);
 // The real clock, or the screenshot run's fixed one (fake provider only, 031).
 const { now } = appClock({ env, testMode: ai.testMode });
 const app = createApp({
-  env, homeDir, content, ai, stt, tts, coding: { config: codingConfig },
+  env, homeDir, content, ai, stt, tts, coding: { config: codingConfig, service: coding },
   practice: { now }, roles: { now }, plan: { now }, coach: { now }, inbox: { now, watchSource: inboxWatchSource },
 });
 

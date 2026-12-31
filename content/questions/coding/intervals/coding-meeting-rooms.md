@@ -7,6 +7,7 @@ tracks: [ic]
 levels: [senior, staff, senior_staff, principal]
 difficulty: medium
 tags: [intervals, heap, sweep-line]
+why_asked: "A step up from merging meetings: the answer is the peak number of overlaps, found with a sweep or a heap of end times."
 signals:
   - Recognizes the answer as the maximum number of overlapping meetings
   - Uses a sweep over sorted starts and ends, or a min-heap of end times
@@ -18,22 +19,22 @@ follow_ups:
   - What if rooms have different capacities?
   - How does it change if bookings arrive one at a time?
   - Can you beat O(n log n) if times are small integers?
+pitfalls:
+  - "Counts a meeting that starts exactly when another ends as an overlap"
+  - "Merges meetings and counts the groups instead"
+  - "Sorts only the starts and loses the ends"
+references:
+  - title: "Interval scheduling"
+    publisher: "Wikipedia"
+    url: https://en.wikipedia.org/wiki/Interval_scheduling
+    accessed: 2026-12-31
+  - title: "Heap (data structure)"
+    publisher: "Wikipedia"
+    url: https://en.wikipedia.org/wiki/Heap_(data_structure)
+    accessed: 2026-12-31
 coding:
-  function: minRooms
-  languages:
-    python:
-      signature: "def minRooms(meetings: list[list[int]]) -> int"
-      starter: |
-        def minRooms(meetings):
-            # Return the fewest rooms so no overlapping meetings share one.
-            return 0
-    typescript:
-      signature: "function minRooms(meetings: number[][]): number"
-      starter: |
-        export function minRooms(meetings: number[][]): number {
-          // Return the fewest rooms so no overlapping meetings share one.
-          return 0;
-        }
+  signature: "minRooms(meetings: int[][]) -> int"
+  todo: "Return the fewest rooms so no overlapping meetings share one."
   examples:
     - { args: [[[0, 30], [5, 10], [15, 20]]], expected: 2 }
     - { args: [[[7, 10], [2, 4]]], expected: 1 }

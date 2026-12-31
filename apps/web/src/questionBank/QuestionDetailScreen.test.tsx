@@ -42,6 +42,43 @@ describe('QuestionDetailScreen (US1)', () => {
     expect(within(followUps).getByText('What if the plan had not worked?')).toBeInTheDocument();
   });
 
+  it('shows why the question is asked, its pitfalls and its references (032)', async () => {
+    const researched = question({
+      id: 'growth',
+      title: 'Feedback that changed you',
+      whyAsked: 'Interviewers want to see whether you act on criticism.',
+      pitfalls: ['Picks praise disguised as criticism'],
+      references: [
+        { title: 'Thanks for the Feedback', author: 'Douglas Stone and Sheila Heen', publisher: 'Viking', year: 2014 },
+        { title: 'Interviewing at senior levels', author: 'Lara Hogan', url: 'https://larahogan.me/blog/interviewing-at-senior-levels/', accessed: '2026-12-31' },
+      ],
+    });
+    stubApi(undefined, { questions: [researched] });
+    open('growth');
+
+    const why = await screen.findByRole('region', { name: 'Why interviewers ask this' });
+    expect(within(why).getByText('Interviewers want to see whether you act on criticism.')).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Common pitfalls' })).getByText('Picks praise disguised as criticism')).toBeInTheDocument();
+    const references = screen.getByRole('region', { name: 'References' });
+    expect(within(references).getByText(/Thanks for the Feedback/)).toBeInTheDocument();
+    expect(within(references).getByText(/Douglas Stone and Sheila Heen · Viking, 2014/)).toBeInTheDocument();
+    const link = within(references).getByRole('link', { name: 'Interviewing at senior levels' });
+    expect(link).toHaveAttribute('href', 'https://larahogan.me/blog/interviewing-at-senior-levels/');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noreferrer');
+    expect(within(references).getByText(/Lara Hogan · read 2026-12-31/)).toBeInTheDocument();
+  });
+
+  it('leaves out why, pitfalls and references when the question has none (032)', async () => {
+    stubApi(undefined, { questions: [question()] });
+    open('peer');
+
+    await screen.findByRole('heading', { level: 1, name: 'Peer conflict' });
+    expect(screen.queryByRole('region', { name: 'Why interviewers ask this' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Common pitfalls' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'References' })).not.toBeInTheDocument();
+  });
+
   it('marks a reported research question unverified with its source (018)', async () => {
     stubApi(undefined, { questions: [question({ id: 'r1', title: 'Why Northwind?', source: 'research', origin: 'library', verified: false, sourceUrl: 'https://reports.example/q' })] });
     open('r1');
@@ -97,7 +134,7 @@ describe('QuestionDetailScreen (US1)', () => {
   });
 
   it('offers Practice this question for a coding problem with tests (021)', async () => {
-    const coding = { function: 'f', languages: { python: { signature: 'def f()', starter: 'def f():\n    pass\n' }, typescript: { signature: 'function f()', starter: 'export function f() {}\n' } }, examples: [], constraints: [], hintCount: 3, hiddenCount: 2 };
+    const coding = { function: 'f', signature: null, languages: { python: { signature: 'def f()', starter: 'def f():\n    pass\n' }, typescript: { signature: 'function f()', starter: 'export function f() {}\n' } }, examples: [], constraints: [], hintCount: 3, hiddenCount: 2 };
     stubApi(undefined, { questions: [question({ id: 'graph', category: 'coding', subcategory: 'graphs', coding })] });
     open('graph');
 

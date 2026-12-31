@@ -4,9 +4,10 @@ title: Compress repeated characters
 category: coding
 subcategory: arrays-strings
 tracks: [ic]
-levels: [senior]
+levels: [senior, staff]
 difficulty: easy
 tags: [strings, two-pointers]
+why_asked: "A warm-up that shows whether you clarify the rules (when is compressing worth it?) and build strings efficiently."
 signals:
   - "Clarifies the input: character set, empty string, very long runs"
   - Single pass with a running count, O(n) time
@@ -18,22 +19,23 @@ follow_ups:
   - How would you compress a file too big for memory?
   - What is the longest the output can be?
   - How would you test it?
+pitfalls:
+  - "Concatenates strings in a loop, which is quadratic in some languages"
+  - "Forgets the last run after the loop"
+  - "Returns the compressed form even when it is longer"
+references:
+  - title: "Why Can't Programmers.. Program?"
+    author: "Jeff Atwood"
+    year: 2007
+    url: https://blog.codinghorror.com/why-cant-programmers-program/
+    accessed: 2026-12-31
+  - title: "Cracking the Coding Interview, 6th edition"
+    author: "Gayle Laakmann McDowell"
+    publisher: "CareerCup"
+    year: 2015
 coding:
-  function: compress
-  languages:
-    python:
-      signature: "def compress(s: str) -> str"
-      starter: |
-        def compress(s):
-            # Return the run-length form when it is shorter, else s.
-            pass
-    typescript:
-      signature: "function compress(s: string): string"
-      starter: |
-        export function compress(s: string): string {
-          // Return the run-length form when it is shorter, else s.
-          return s;
-        }
+  signature: "compress(s: string) -> string"
+  todo: "Return the run-length form when it is shorter, else s."
   examples:
     - { args: ["aaabccdddd"], expected: "a3b1c2d4" }
     - { args: ["abc"], expected: "abc" }

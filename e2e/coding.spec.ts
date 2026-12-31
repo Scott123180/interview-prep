@@ -5,8 +5,9 @@ import { expect, type Page, test } from '@playwright/test';
 import { answerByTyping } from './support/live.ts';
 
 // A coding round (021) against the fake interviewer, coach and grader in e2e/fixtures/ai-script.yaml.
-// The code runs for real in the local runner (Python), so Run and Submit show real results. No AI
-// CLI is ever started (constitution II, III).
+// The code runs for real in a container (033: rootless Podman here, images from `npm run
+// coding:images`), so Run and Submit show real results in Python and Go. No AI CLI is ever started
+// (constitution II, III).
 
 const SOLUTION = [
   'def twoPayments(payments, refund):',
@@ -19,20 +20,40 @@ const SOLUTION = [
   '',
 ].join('\n');
 
+const GO_SOLUTION = [
+  'import "fmt"',
+  '',
+  'func twoPayments(payments []int, refund int) []int {',
+  '\tfmt.Println("checked in Go")',
+  '\tseen := map[int]int{}',
+  '\tfor j, x := range payments {',
+  '\t\tif i, ok := seen[refund-x]; ok {',
+  '\t\t\treturn []int{i, j}',
+  '\t\t}',
+  '\t\tseen[x] = j',
+  '\t}',
+  '\treturn []int{}',
+  '}',
+  '',
+].join('\n');
+
 async function seriousViolations(page: Page): Promise<string[]> {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
   return violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
 }
 
 /** Replace the editor's text the way typing does (CodeMirror's own input handling). */
-async function typeCode(page: Page, code: string) {
-  const editor = page.getByRole('textbox', { name: 'Code editor, Python' });
+async function typeCode(page: Page, code: string, language = 'Python') {
+  const editor = page.getByRole('textbox', { name: `Code editor, ${language}` });
   await editor.click();
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.insertText(code);
 }
 
 test('write code, run the examples, take a hint, submit, end, read the coding report and see the code in History', async ({ page }) => {
+  // Runs start real containers while the unit tests start theirs; under that load the container tool
+  // check and a cold start can take tens of seconds (M10 gate).
+  test.setTimeout(150_000);
   await page.goto('/question-bank/questions/coding-two-payments');
   await page.getByRole('link', { name: 'Practice this question' }).click();
   await expect(page.getByRole('radio', { name: /^Coding/ })).toBeChecked();
@@ -44,7 +65,7 @@ test('write code, run the examples, take a hint, submit, end, read the coding re
   await expect(interviewer).toContainText('find two payments that add up to a refund');
   await expect(page.getByText('Phase: Clarify')).toBeVisible();
   await expect(page.getByRole('region', { name: /Find two payments/ })).toContainText('twoPayments([1250, 399, 5000, 850, 2100], 2100) → [0, 3]');
-  await expect(page.getByRole('textbox', { name: 'Code editor, Python' })).toContainText('def twoPayments(payments, refund):');
+  await expect(page.getByRole('textbox', { name: 'Code editor, Python' })).toContainText('def twoPayments(payments: list[int], refund: int) -> list[int]:');
 
   // Escape then Tab leaves the editor (keyboard access, contracts/ui.md).
   await page.getByRole('textbox', { name: 'Code editor, Python' }).click();
@@ -55,10 +76,23 @@ test('write code, run the examples, take a hint, submit, end, read the coding re
   await typeCode(page, SOLUTION);
   await page.getByRole('button', { name: 'Run tests' }).click();
   const tests = page.getByRole('region', { name: 'Tests', exact: true });
-  await expect(tests.getByText('Run: 2 of 2 examples passed')).toBeVisible({ timeout: 15_000 });
+  await expect(tests.getByText('Run: 2 of 2 examples passed')).toBeVisible({ timeout: 45_000 });
 
   await page.getByRole('button', { name: 'Reveal hint 1 of 3' }).click();
   await expect(page.getByRole('region', { name: 'Hints' })).toContainText('which other amount would complete the refund?');
+
+  // Go in its own container (033), then back to Python with its code kept.
+  const picker = page.getByRole('combobox', { name: 'Language' });
+  await expect(picker.getByRole('option')).toHaveText(['Python', 'TypeScript', 'JavaScript', 'Java', 'C++', 'Go', 'Ruby']);
+  await picker.selectOption('go');
+  await expect(page.getByRole('region', { name: /Find two payments/ })).toContainText('func twoPayments(payments []int, refund int) []int');
+  await typeCode(page, GO_SOLUTION, 'Go');
+  await page.getByRole('button', { name: 'Run tests' }).click();
+  await tests.getByText('Printed').first().click({ timeout: 45_000 });
+  await expect(tests.getByText('checked in Go').first()).toBeVisible();
+  await expect(tests.getByText('Run: 2 of 2 examples passed')).toBeVisible();
+  await picker.selectOption('python');
+  await expect(page.getByRole('textbox', { name: 'Code editor, Python' })).toContainText('seen[x] = j');
 
   await page.getByRole('button', { name: 'Submit' }).click();
   await expect(tests.getByText('Submit: 2 of 2 visible tests passed · hidden tests: 7 of 7 passed')).toBeVisible({ timeout: 15_000 });

@@ -8,6 +8,7 @@ import {
   PushbackLevels,
   QuestionFilterSchema,
   QuestionSourceSchema,
+  ReferenceSchema,
   RubricDimensionSchema,
   TrackSchema,
 } from './content.ts';
@@ -33,6 +34,10 @@ export const QuestionSchema = z.object({
   tags: z.array(z.string()),
   followUps: z.array(z.string()),
   signals: z.array(z.string()),
+  /** Why interviewers ask it, common pitfalls and cited sources (032). */
+  whyAsked: z.string().optional(),
+  pitfalls: z.array(z.string()),
+  references: z.array(ReferenceSchema),
   rubric: z.string().optional(),
   starterCode: z.string().optional(),
   tests: z.array(z.object({ input: z.string(), expected: z.string() })).optional(),
@@ -46,7 +51,7 @@ export const QuestionSchema = z.object({
 });
 export type Question = z.infer<typeof QuestionSchema>;
 
-export const QuestionSummarySchema = QuestionSchema.omit({ text: true, followUps: true, signals: true, rubric: true, starterCode: true, tests: true, coding: true });
+export const QuestionSummarySchema = QuestionSchema.omit({ text: true, followUps: true, signals: true, whyAsked: true, pitfalls: true, references: true, rubric: true, starterCode: true, tests: true, coding: true });
 export type QuestionSummary = z.infer<typeof QuestionSummarySchema>;
 
 /** GET /api/questions query. */

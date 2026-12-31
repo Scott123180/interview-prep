@@ -4,9 +4,10 @@ title: Fewest API calls to fetch exactly N items
 category: coding
 subcategory: dp
 tracks: [ic]
-levels: [senior, staff]
+levels: [senior, staff, senior_staff, principal]
 difficulty: hard
 tags: [dynamic-programming]
+why_asked: "The change-making problem in disguise: it tests showing that greedy fails and building a bottom-up table instead."
 signals:
   - Shows why the greedy approach fails, with a counterexample
   - Defines the subproblem and the recurrence clearly
@@ -18,22 +19,22 @@ follow_ups:
   - What if each batch size has a different cost?
   - What if N is a billion?
   - How would you count the number of different ways instead?
+pitfalls:
+  - "Takes the largest batch first, which fails for sizes like 1, 3 and 4"
+  - "Recurses without memoizing"
+  - "Returns 0 instead of -1 for an impossible target"
+references:
+  - title: "Change-making problem"
+    publisher: "Wikipedia"
+    url: https://en.wikipedia.org/wiki/Change-making_problem
+    accessed: 2026-12-31
+  - title: "Introduction to Algorithms, 4th edition"
+    author: "Thomas H. Cormen, Charles E. Leiserson, Ronald L. Rivest and Clifford Stein"
+    publisher: "MIT Press"
+    year: 2022
 coding:
-  function: fewestCalls
-  languages:
-    python:
-      signature: "def fewestCalls(sizes: list[int], n: int) -> int"
-      starter: |
-        def fewestCalls(sizes, n):
-            # Return the fewest calls to fetch exactly n items, or -1.
-            return -1
-    typescript:
-      signature: "function fewestCalls(sizes: number[], n: number): number"
-      starter: |
-        export function fewestCalls(sizes: number[], n: number): number {
-          // Return the fewest calls to fetch exactly n items, or -1.
-          return -1;
-        }
+  signature: "fewestCalls(sizes: int[], n: int) -> int"
+  todo: "Return the fewest calls to fetch exactly n items, or -1."
   examples:
     - { args: [[1, 5, 12, 25], 29], expected: 3 }
     - { args: [[5, 12], 7], expected: -1 }

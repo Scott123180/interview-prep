@@ -9,7 +9,7 @@ const STATE_LABEL = { done: 'done', current: 'last phase', skipped: 'skipped', u
 const clip = (text: string, max = CODE_COMMENT_MAX) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
 
 /** The final code: the saved code of the last language, else its starter code. */
-export const finalCode = (coding: CodingView) => coding.code[coding.language] ?? coding.problem?.languages[coding.language].starter ?? '';
+export const finalCode = (coding: CodingView) => coding.code[coding.language] ?? coding.problem?.languages[coding.language]?.starter ?? '';
 /** The run the report and the grader judge: the final evaluation, else the last run. */
 const judgedRun = (coding: CodingView): RunResult | null => coding.final ?? coding.lastRun;
 

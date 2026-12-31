@@ -74,8 +74,27 @@ function notMapping(src: SourceFile, what: string): LoadIssue {
 
 export type FrontMatterResult = { ok: true; data: Record<string, unknown>; body: string } | { ok: false; message: string };
 
+/**
+ * Parsed front matter by file text (034, D-544). Every snapshot rebuild re-reads the whole bank, and
+ * the coding problems' test data makes YAML parsing most of a rebuild; unchanged files now parse
+ * once per process. Callers get a structured clone, so a change to one result never reaches another.
+ */
+const FRONT_MATTER_MEMO = new Map<string, { data: Record<string, unknown>; body: string }>();
+const FRONT_MATTER_MEMO_MAX = 4000;
+
 /** Split a Markdown file into its YAML front matter (empty values dropped) and trimmed body. */
 export function parseFrontMatter(raw: string): FrontMatterResult {
+  const known = FRONT_MATTER_MEMO.get(raw);
+  if (known) return { ok: true, data: structuredClone(known.data), body: known.body };
+  const result = parseFrontMatterText(raw);
+  if (result.ok) {
+    if (FRONT_MATTER_MEMO.size >= FRONT_MATTER_MEMO_MAX) FRONT_MATTER_MEMO.delete(FRONT_MATTER_MEMO.keys().next().value!);
+    FRONT_MATTER_MEMO.set(raw, { data: structuredClone(result.data), body: result.body });
+  }
+  return result;
+}
+
+function parseFrontMatterText(raw: string): FrontMatterResult {
   // Editors on Windows may save a byte-order mark; matter.test does not skip it.
   const text = raw.replace(BOM, '');
   if (!matter.test(text)) return { ok: false, message: 'Missing front matter: start the file with a block between two "---" lines.' };
@@ -133,7 +152,7 @@ function titleFrom(text: string): string {
 }
 
 function toQuestion(src: SourceFile, id: string, fm: QuestionFrontMatter, text: string): Question {
-  const { follow_ups, starter_code, title, source_url, coding, ...rest } = fm;
+  const { follow_ups, starter_code, title, source_url, coding, why_asked, ...rest } = fm;
   const question: Question = {
     ...rest,
     id,
@@ -143,6 +162,7 @@ function toQuestion(src: SourceFile, id: string, fm: QuestionFrontMatter, text: 
     source: fm.source ?? (src.origin === 'built-in' ? 'built-in' : 'mine'),
     ...located(src),
   };
+  if (why_asked !== undefined) question.whyAsked = why_asked;
   if (starter_code !== undefined) question.starterCode = starter_code;
   if (source_url !== undefined) question.sourceUrl = source_url;
   // Hidden tests and hints stay in the file; the session reads them when it starts (021).
