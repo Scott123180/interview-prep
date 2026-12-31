@@ -94,3 +94,12 @@ do today.
 | 022 | trends | History Trends tab, readiness model, delivery trends | history (Trends tab) | done (suite 35.7 s) |
 | 023 | full-loop | Multi-round sessions, as a role's real loop | setup | done (suite 37.0 s) |
 | 024 | offers | Offers comparison, priorities, negotiation coach (drafts, role-play) | offers | done (suite 38.3 s) |
+
+## M9 — Polish · status: todo
+
+**Outcome:** rough edges from using the app are smoothed. Items are collected from your feedback
+(rows with source `M9 input` in `docs/decisions.md`) until you run `/orchestrate`.
+
+| # | Feature | Scope | Screens | Status |
+|---|---------|-------|---------|--------|
+| 025 | polish | English-only voices: offer and list only English interviewer and coach voices (no other-language voices in Settings, setup or downloads) | app-settings, setup | todo |
