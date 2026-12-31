@@ -4,6 +4,7 @@ import { DeliveryEntrySchema, TimeToStartEntrySchema } from './delivery.ts';
 import { CodingFrontMatterSchema } from './coding.ts';
 import { DesignFrontMatterSchema } from './design.ts';
 import { AnswerNoteFileSchema, CoachHintFileSchema } from './liveFeedback.ts';
+import { SoloFrontMatterSchema } from './solo.ts';
 import {
   AiUsedSchema,
   AnswerBySchema,
@@ -28,6 +29,9 @@ export const FileLengthSchema = z.union(
   { error: 'Use { questions: 1 | 3 | 5 } or { minutes: 15 | 35 | 45 | 60 }.' },
 );
 
+/** Fields every interview session has; a solo attempt (036) has none of them (D-560). */
+const INTERVIEW_FIELDS = ['persona', 'pushback', 'feedback', 'length', 'ai'] as const;
+
 export const SessionFrontMatterSchema = z.object({
   id: EntityIdSchema,
   started: IsoTime,
@@ -35,12 +39,12 @@ export const SessionFrontMatterSchema = z.object({
   status: z.enum(FILE_SESSION_STATUSES),
   type: EntityIdSchema,
   level: LevelIdSchema,
-  persona: EntityIdSchema,
-  pushback: PushbackSchema,
-  feedback: FeedbackTimingSchema,
-  length: FileLengthSchema,
+  persona: EntityIdSchema.optional(),
+  pushback: PushbackSchema.optional(),
+  feedback: FeedbackTimingSchema.optional(),
+  length: FileLengthSchema.optional(),
   source: PracticeSourceSchema,
-  ai: AiUsedSchema,
+  ai: AiUsedSchema.optional(),
   paused_ms: z.number().int().min(0).default(0),
   questions: z.array(EntityIdSchema).default([]),
   /** The role the session was for and its round (011). */
@@ -66,8 +70,16 @@ export const SessionFrontMatterSchema = z.object({
   /** Notes after each answer and coach hints (029); written only when non-empty. */
   answer_notes: z.array(AnswerNoteFileSchema).default([]),
   coach_hints: z.array(CoachHintFileSchema).default([]),
+  /** A solo coding attempt (036): language, timer, time, runs, hints, result, review. */
+  solo: SoloFrontMatterSchema.optional(),
+}).superRefine((fm, ctx) => {
+  if (fm.solo) return;
+  for (const field of INTERVIEW_FIELDS) if (fm[field] === undefined) ctx.addIssue({ code: 'custom', path: [field], message: `Give the ${field} of the interview.` });
 });
 export type SessionFrontMatter = z.infer<typeof SessionFrontMatterSchema>;
+/** An interview session's front matter: the interview fields are always there (D-560). */
+export type InterviewFrontMatter = SessionFrontMatter & Required<Pick<SessionFrontMatter, (typeof INTERVIEW_FIELDS)[number]>>;
+export const isInterviewFrontMatter = (fm: SessionFrontMatter): fm is InterviewFrontMatter => fm.solo === undefined && INTERVIEW_FIELDS.every((f) => fm[f] !== undefined);
 
 const CLOSING = '## Closing';
 const SMALL_TALK = '## Small talk';

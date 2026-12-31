@@ -8,7 +8,7 @@ const role = (slug: string, extra: Partial<RoleSummary> = {}): RoleSummary => ({
 });
 const entry = (id: string, extra: Partial<HistoryEntry> = {}): HistoryEntry => ({
   id, startedAt: '2026-12-21T10:00:00.000Z', endedAt: null, status: 'completed', type: { id: 'behavioral', name: 'Behavioral' }, level: { id: 'senior_em', name: 'Senior EM' }, persona: { id: 'p', name: 'P' },
-  questionCount: 1, durationMs: null, report: { state: 'ready', signal: 'lean-hire' }, match: null, role: null, round: null, loop: null, planWeek: null, planItems: [], ...extra,
+  questionCount: 1, durationMs: null, report: { state: 'ready', signal: 'lean-hire' }, match: null, role: null, round: null, loop: null, planWeek: null, planItems: [], solo: null, ...extra,
 });
 const input = (extra: Partial<TodayInput> = {}): TodayInput => ({ library: true, today: TODAY, plan: null, roles: [], rounds: [], sessions: [], inboxNew: 0, lastCheckIn: null, ...extra });
 
@@ -53,6 +53,12 @@ describe('todayView', () => {
     const sessions = [entry('running', { status: 'active' }), entry('s2', { report: { state: 'none', signal: null } }), entry('s1')];
     expect(todayView(input({ sessions })).lastSession).toEqual({ id: 's2', startedAt: '2026-12-21T10:00:00.000Z', type: 'Behavioral', signal: null, graded: false });
     expect(todayView(input()).lastSession).toBeNull();
+  });
+
+  it('skips a solo coding attempt, which has no report to open (036)', () => {
+    const solo = { problem: 'Two payments', result: 'solved', language: 'python', timeMs: 60_000, hints: 0 } as const;
+    const sessions = [entry('solo-1', { solo }), entry('s1')];
+    expect(todayView(input({ sessions })).lastSession?.id).toBe('s1');
   });
 
   it('lists active roles whose level is not confirmed, and passes the inbox count and readiness', () => {

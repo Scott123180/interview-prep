@@ -76,6 +76,13 @@ complete:
   coach/live-hint:
     hint: "Pick a story where you changed someone's mind with data, and end with what shipped and when."
     story: launch-date-disagreement
+  # Review my solution in solo coding practice (036): the grader explains and checks the code.
+  grader/solo-review:
+    summary: "Correct: one pass keeps a candidate and a count, so the majority survives."
+    verdict: correct
+    complexity: { time: "O(n)", space: "O(1)", matches: true, note: "" }
+    comments:
+      - { line: 2, text: "Name the pair for what it holds: candidate and lead." }
   # A note after each answer (029): a grader request per interview answer.
   grader/answer-note:
     score: 3

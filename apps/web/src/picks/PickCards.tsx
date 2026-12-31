@@ -14,7 +14,10 @@ function Card({ pick, first }: { pick: PickView; first: boolean }) {
       <h3>{pick.title}</h3>
       <p className="hint">{pick.facts}</p>
       <Reasons pick={pick} why />
-      <Link to={practicePath(pick)} className={first ? 'button button-primary' : 'button'} aria-label={`Start: ${pick.title}`}>Start</Link>
+      <div className="actions">
+        <Link to={practicePath(pick)} className={first ? 'button button-primary' : 'button'} aria-label={`Start: ${pick.title}`}>Start</Link>
+        {pick.solo && <Link to={pick.solo} className="button-ghost" aria-label={`Solve on your own: ${pick.title}`}>Solve on your own</Link>}
+      </div>
     </li>
   );
 }

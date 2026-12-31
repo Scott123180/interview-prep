@@ -38,6 +38,21 @@ describe('SessionFrontMatterSchema', () => {
     expect(fieldOf({ ...frontMatter, questions: ['Not An Id'] })).toBe('questions.0');
     expect(fieldOf({ ...frontMatter, started: 'yesterday' })).toBe('started');
   });
+
+  it('requires the interview fields of an interview session, naming the field (036)', () => {
+    const { persona: _p, ...noPersona } = frontMatter;
+    expect(fieldOf(noPersona)).toBe('persona');
+    const { ai: _a, ...noAi } = frontMatter;
+    expect(fieldOf(noAi)).toBe('ai');
+  });
+
+  it('accepts a solo attempt without persona, pushback, feedback, length or AI (036, D-560)', () => {
+    const solo = {
+      id: '2026-12-31-solo-coding-merge-meetings', started: '2026-12-31T09:00:00.000Z', status: 'active', type: 'solo-coding', level: 'staff',
+      source: { kind: 'question', question: 'coding-merge-meetings' }, questions: ['coding-merge-meetings'], solo: { language: 'python' },
+    };
+    expect(SessionFrontMatterSchema.parse(solo).solo).toMatchObject({ language: 'python', timer: 'off', time_ms: 0 });
+  });
 });
 
 const entries: TranscriptEntry[] = [

@@ -46,7 +46,8 @@ export function createSources(deps: SourceDeps) {
   async function recentSessions(): Promise<HistoryEntry[]> {
     const [list, facts] = await Promise.all([deps.history.list({} as HistoryQuery), deps.history.facts()]);
     const answered = new Set(facts.filter((f) => f.answered && f.status !== 'active').map((f) => f.id));
-    return list.sessions.filter((e) => answered.has(e.id)).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+    // A solo coding attempt (036) is not an interview: there is no transcript or report to debrief.
+    return list.sessions.filter((e) => answered.has(e.id) && !e.solo).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
   }
 
   async function offersData(): Promise<OffersData | null> {

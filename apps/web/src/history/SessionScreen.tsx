@@ -1,5 +1,5 @@
 import { type CodingView, type DesignView, HIRING_SIGNAL_LABELS, type FeedbackView, type LoopLink } from '@interview-prep/shared';
-import { Link, useParams } from 'react-router';
+import { Link, Navigate, useParams } from 'react-router';
 import { useApi } from '../api/useApi.ts';
 import { CodeView, TestResults } from '../coding/index.ts';
 import { DiagramView } from '../design/index.ts';
@@ -108,7 +108,9 @@ export function SessionScreen() {
     <section className="screen" aria-labelledby="screen-title">
       <Link to="/history" className="back-link">← History</Link>
       {state.kind === 'loading' && <p className="hint">Loading the session…</p>}
-      {state.kind === 'error' && <NotFound message={state.error.message} />}
+      {/* A solo coding attempt (036) has its own read-only view; links that only know the id land here. */}
+      {state.kind === 'error' && state.error.code === 'not_interview' && <Navigate to={`/history/solo/${encodeURIComponent(id)}`} replace />}
+      {state.kind === 'error' && state.error.code !== 'not_interview' && <NotFound message={state.error.message} />}
       {state.kind === 'ok' && <Loaded view={state.data} />}
     </section>
   );

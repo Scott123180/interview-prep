@@ -1,5 +1,5 @@
 import { answerRecordings, type Attempt, type AttemptReview } from '@interview-prep/shared';
-import { labelsOf, type RecordContext, reportSummary, statusOf } from './entries.ts';
+import { labelsOf, type RecordContext, reportSummary, soloSummaryOf, statusOf } from './entries.ts';
 import type { ValidSession } from './sessionIndex.ts';
 
 function reviewOf(session: ValidSession, number: number): AttemptReview | null {
@@ -13,7 +13,7 @@ function reviewOf(session: ValidSession, number: number): AttemptReview | null {
 function sessionAttempts(questionId: string, session: ValidSession, ctx: RecordContext): Attempt[] {
   const { frontMatter: fm, entries, titles } = session.read.record;
   const recorded = answerRecordings(entries, fm.delivery);
-  const shared = { sessionId: session.id, startedAt: fm.started, status: statusOf(fm, ctx.running), ...labelsOf(fm, ctx.snapshot), report: reportSummary(session.report) };
+  const shared = { sessionId: session.id, startedAt: fm.started, status: statusOf(fm, ctx.running), ...labelsOf(fm, ctx.snapshot), report: reportSummary(session.report), solo: soloSummaryOf(session, ctx.snapshot) };
   return fm.questions.flatMap((id, i) => {
     if (id !== questionId) return [];
     const number = i + 1;

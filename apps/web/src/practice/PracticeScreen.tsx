@@ -5,6 +5,7 @@ import { useLocation, useSearchParams } from 'react-router';
 import { dataOf, useApi } from '../api/useApi.ts';
 import { PickCards, usePicks } from '../picks/index.ts';
 import { useDocumentTitle } from '../shell/index.ts';
+import { SolveProblems } from '../solo/index.ts';
 import { Tabs } from '../ui/Tabs.tsx';
 import { getCollections, getPersonas, getQuestion, getRole, getRoles, getScale, getTaxonomy } from './api.ts';
 import { activeRoles } from './PracticeFor.tsx';
@@ -14,6 +15,7 @@ import type { Prefill, SetupOptions } from './setupForm.ts';
 const TABS = [
   { id: 'pick', label: "Coach's pick" },
   { id: 'all', label: 'All options' },
+  { id: 'solve', label: 'Solve problems' },
 ];
 
 /** Address keys that prefill All options (a plan link, a pick's Start, `tab=all`). */
@@ -78,12 +80,14 @@ export function PracticeScreen() {
   const location = useLocation();
   const earlier = (location.state as { setup?: PracticeSetup } | null)?.setup;
   const prefilled = params.get('tab') === 'all' || PREFILL_KEYS.some((k) => params.has(k)) || earlier !== undefined;
-  const [chosen, setChosen] = useState<string | null>(prefilled ? 'all' : null);
+  // `?tab=solve` (with `pattern=`) opens Solve problems (036, FR-020).
+  const asked = params.get('tab') === 'solve' ? 'solve' : prefilled ? 'all' : null;
+  const [chosen, setChosen] = useState<string | null>(asked);
   // A new address on this screen (a pick's Start, See all options) picks the tab again.
   const [seenKey, setSeenKey] = useState(location.key);
   if (seenKey !== location.key) {
     setSeenKey(location.key);
-    setChosen(prefilled ? 'all' : null);
+    setChosen(asked);
   }
   const picks = usePicks();
   const hasPlan = picks.state.kind === 'ok' && picks.state.data.hasPlan;
@@ -99,7 +103,7 @@ export function PracticeScreen() {
         <>
           <Tabs label="Practice" idPrefix="practice" tabs={TABS} selected={tab} onSelect={setChosen} />
           <div role="tabpanel" id={`practice-panel-${tab}`} aria-labelledby={`practice-tab-${tab}`}>
-            {tab === 'pick' ? <CoachsPick picks={picks} onSeeAll={seeAll} /> : <AllOptions />}
+            {tab === 'pick' ? <CoachsPick picks={picks} onSeeAll={seeAll} /> : tab === 'solve' ? <SolveProblems /> : <AllOptions />}
           </div>
         </>
       )}

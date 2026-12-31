@@ -185,7 +185,8 @@ function Live({ id }: { id: string }) {
   }
   if (view.coding) {
     // A coding round (021): problem, hints, editor and tests around the same 006 session.
-    return <CodingLayout view={{ ...view, coding: view.coding }} viewAt={viewAt} live={live} header={header} voice={voiceControls} problem={problem} ending={<Ending view={view} />} answerArea={answerArea} hideText={hideText} answerDraft={draft} recording={controls.recording} />;
+    const round = { busy: streaming !== null || view.busy, onPause: () => { voice.stop(); void live.pause(); }, onResume: () => void live.resume(), onEnd: (beforeEnd?: () => Promise<void>) => void end(beforeEnd) };
+    return <CodingLayout view={{ ...view, coding: view.coding }} viewAt={viewAt} live={live} controls={round} voice={voiceControls} problem={problem} ending={<Ending view={view} />} answerArea={answerArea} hideText={hideText} answerDraft={draft} recording={controls.recording} />;
   }
   return (
     <>

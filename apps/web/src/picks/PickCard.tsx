@@ -48,6 +48,7 @@ export function PickCard({ view, busy, actionError, onNotToday, onRetry }: PickC
           <Reasons pick={pick} />
           <div className="actions">
             <Link to={practicePath(pick)} className="button button-primary" aria-label={`Start: ${pick.title}`}>Start</Link>
+            {pick.solo && <Link to={pick.solo} className="button" aria-label={`Solve on your own: ${pick.title}`}>Solve on your own</Link>}
             <button type="button" className="button" disabled={busy} aria-label={`Not today: ${pick.title}`} onClick={() => onNotToday(pick.key)}>Not today</button>
             <Link to="/practice?tab=all">See all options</Link>
           </div>

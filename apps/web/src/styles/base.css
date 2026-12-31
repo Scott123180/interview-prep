@@ -3467,3 +3467,728 @@ details > summary {
 .answer-notes .hint-list {
   overflow-wrap: anywhere;
 }
+
+/* Coding workspace (036): one window, no page scroll; each pane scrolls inside (D-426, D-557). */
+.live-screen:has(> .ws),
+.solo-screen {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  gap: 0;
+}
+
+.ws {
+  container: ws / inline-size;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--color-surface);
+}
+
+.ws .spacer {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.ws-compact {
+  min-height: 2.125rem;
+  padding: var(--space-1) var(--space-3);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+select.ws-compact {
+  width: auto;
+  padding: var(--space-1) var(--space-2);
+}
+
+.ws-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 3.25rem;
+  padding: var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  flex: none;
+}
+
+.ws-head > * {
+  flex-shrink: 0;
+}
+
+.ws-head .tag,
+.ws-head .badge,
+.ws-time,
+.ws-ai {
+  white-space: nowrap;
+}
+
+.ws-title {
+  font-size: var(--text-lg);
+  white-space: nowrap;
+}
+
+.ws-ai {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.phase-stepper {
+  display: flex;
+  gap: var(--space-1);
+  flex: 1 1 auto;
+  justify-content: center;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.phase-pill {
+  flex-shrink: 0;
+  min-height: 2rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.phase-pill:disabled {
+  cursor: default;
+}
+
+.phase-pill-done {
+  color: var(--color-text-muted);
+}
+
+.phase-pill-done::before {
+  content: '✓ ';
+}
+
+.phase-pill-skipped {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+.phase-pill-current {
+  border-color: var(--color-text);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-soft-text);
+  font-weight: var(--weight-bold);
+}
+
+.phase-budget {
+  color: var(--color-text-muted);
+}
+
+.phase-menu {
+  display: none;
+}
+
+.ws-time {
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.ws-areas {
+  display: none;
+  flex: none;
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.tabs-bar {
+  display: flex;
+  width: 100%;
+}
+
+.tabs-bar .tab {
+  flex: 1;
+  padding: var(--space-2);
+}
+
+.ws-body {
+  display: grid;
+  grid-template-columns: var(--ws-left, 38%) 0.625rem minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+
+.ws-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.ws-problem,
+.ws-code {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.ws-problem:focus,
+.ws-code:focus,
+.ws-console:focus,
+.ws-dock:focus {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.tabs-pane {
+  display: flex;
+  flex: none;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2) 0;
+  background: transparent;
+  border-radius: 0;
+  border-bottom: 1px solid var(--color-border);
+  overflow-x: auto;
+}
+
+.tabs-pane .tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+  min-height: 2.25rem;
+  padding: var(--space-1) var(--space-3);
+  border-radius: 0;
+  border-bottom: 3px solid transparent;
+  white-space: nowrap;
+}
+
+.tabs-pane .tab[aria-selected='true'] {
+  background: transparent;
+  box-shadow: none;
+  border-bottom-color: var(--color-accent);
+  color: var(--color-text);
+}
+
+.tab-badge {
+  white-space: nowrap;
+}
+
+.ws-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-3) var(--space-4);
+}
+
+.ws-scroll .coding-problem,
+.ws-scroll .coding-hints {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ws-dock {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: 55%;
+  overflow: auto;
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface-muted);
+}
+
+.ws-dock-talk,
+.ws-dock-input {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ws-dock-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ws-dock-row .hint {
+  margin: 0;
+}
+
+.ws-dock-title {
+  font-size: var(--text-md);
+}
+
+.ws-said {
+  max-height: 6em;
+  overflow: auto;
+  margin: 0;
+}
+
+.ws-dock .card {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.ws-dock .choice-group {
+  margin: 0;
+}
+
+.ws-dock textarea {
+  min-height: 3rem;
+}
+
+.ws-split {
+  position: relative;
+  flex: none;
+  background: var(--color-surface-muted);
+  touch-action: none;
+}
+
+.ws-split::after {
+  content: '';
+  position: absolute;
+  border: 0 dotted var(--color-border-strong);
+}
+
+.ws-split-vertical {
+  cursor: col-resize;
+  border-inline: 1px solid var(--color-border);
+}
+
+.ws-split-vertical::after {
+  inset: calc(50% - 1rem) 0.1875rem;
+  border-inline-width: 2px;
+}
+
+.ws-split-horizontal {
+  height: 0.625rem;
+  cursor: row-resize;
+  border-block: 1px solid var(--color-border);
+}
+
+.ws-split-horizontal::after {
+  inset: 0.1875rem calc(50% - 1rem);
+  border-block-width: 2px;
+}
+
+.ws-split:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.ws-code-inner {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.ws-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  flex: none;
+}
+
+.ws-save {
+  margin: 0;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+}
+
+.ws-notice {
+  flex: none;
+  border-radius: 0;
+}
+
+.code-editor-fill {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.code-editor-fill .code-editor-host {
+  flex: 1;
+  min-height: 0;
+}
+
+.code-editor-fill .cm-editor {
+  height: 100%;
+}
+
+.ws-console {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  height: var(--ws-console, 30%);
+  min-height: 2.5rem;
+}
+
+.ws-console-folded {
+  height: auto;
+  border-top: 1px solid var(--color-border);
+}
+
+.ws-console-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.5rem;
+  padding: 0 var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  flex: none;
+  min-width: 0;
+}
+
+.ws-console-head .tabs-pane {
+  border: 0;
+  padding: 0;
+}
+
+.ws-summary {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.ws-console-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-2) var(--space-3);
+}
+
+.ws-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.35);
+}
+
+.ws-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: min(32rem, calc(100vw - 2rem));
+  padding: var(--space-4);
+}
+
+.ws-shortcuts {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.ws-shortcuts div {
+  display: grid;
+  grid-template-columns: 11rem 1fr;
+  gap: var(--space-2);
+}
+
+.ws-shortcuts dd {
+  margin: 0;
+}
+
+kbd {
+  padding: 0 var(--space-1);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+/* A little narrow: upcoming phases drop their times, the AI line moves to the tooltip (D-557). */
+@container ws (max-width: 1279.98px) {
+  .phase-budget,
+  .ws-ai,
+  .ws-head .ws-hide-mid {
+    display: none;
+  }
+
+  .ws-title {
+    min-width: 5rem;
+    flex-shrink: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+@container ws (max-width: 1079.98px) {
+  .phase-stepper {
+    display: none;
+  }
+
+  .phase-menu {
+    display: inline-block;
+  }
+}
+
+@container ws (max-width: 899.98px) {
+  .ws-head {
+    flex-wrap: wrap;
+    row-gap: var(--space-1);
+  }
+}
+
+/* Narrow windows and phones: one column with a tab bar; the answer input stays pinned (wireframe note 11). */
+@media (max-width: 1023.98px), (max-height: 639.98px) {
+  .ws-areas {
+    display: block;
+  }
+
+  .ws-body {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ws-pane {
+    display: contents;
+  }
+
+  .ws-split {
+    display: none;
+  }
+
+  .ws [data-area-of] {
+    display: none;
+  }
+
+  .ws[data-area='problem'] [data-area-of='problem'],
+  .ws[data-area='code'] [data-area-of='code'],
+  .ws[data-area='tests'] [data-area-of='tests'],
+  .ws[data-area='talk'] [data-area-of='talk'] {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .ws[data-area='talk'] .ws-dock {
+    flex: 1;
+    max-height: none;
+  }
+
+  .ws-dock {
+    order: 9;
+    max-height: 45%;
+  }
+
+  .ws-console,
+  .ws-console-folded {
+    height: auto;
+  }
+
+  .ws-console-body[hidden] {
+    display: block;
+  }
+}
+
+/* Solo coding (036): Solve problems and the solving screen's extras. */
+.ws-segment {
+  display: inline-flex;
+  flex-shrink: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.ws-chip {
+  min-height: 2rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ws-segment .ws-chip {
+  border: 0;
+  border-radius: 0;
+}
+
+.ws-segment .ws-chip + .ws-chip {
+  border-left: 1px solid var(--color-border);
+}
+
+.ws-chip-on {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent);
+  color: var(--color-accent-soft-text);
+  font-weight: var(--weight-bold);
+}
+
+.tag-success {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.ws-label {
+  margin: 0;
+}
+
+.solo-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+
+.solo-card h3,
+.solo-result h3 {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.solo-result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.solo-again {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.solo-home,
+.solo-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.solo-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16rem;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.solo-toolbar,
+.solo-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.solo-toolbar input[type='search'] {
+  flex: 1 1 12rem;
+  min-width: 10rem;
+}
+
+.solo-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.solo-inline select {
+  width: auto;
+}
+
+.solo-filter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.solo-filter-label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-muted);
+}
+
+.solo-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.solo-table-wrap {
+  overflow-x: auto;
+}
+
+.solo-attempted {
+  color: var(--color-warning);
+  font-weight: var(--weight-medium);
+}
+
+.solo-bars {
+  padding: 0;
+  list-style: none;
+}
+
+.solo-bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 7rem) minmax(0, 1fr) 2.75rem;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.solo-bars meter {
+  width: 100%;
+}
+
+.solo-progress h2 {
+  font-size: var(--text-lg);
+}
+
+@media (max-width: 767.98px) {
+  .solo-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.setup-mode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+
+.trend-facts {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.trend-facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.trend-facts dd {
+  margin: 0;
+  font-weight: var(--weight-bold);
+}

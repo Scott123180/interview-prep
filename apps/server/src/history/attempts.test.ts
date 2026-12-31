@@ -4,7 +4,7 @@ import { createContentLibrary } from '../content/index.ts';
 import { useTempDir } from '../test-helpers.ts';
 import { attemptsOf } from './attempts.ts';
 import { createSessionIndex, isValid } from './sessionIndex.ts';
-import { ENTRIES, feedbackMd, sessionMd, writeHistoryContent, writeSessions } from './testing.ts';
+import { ENTRIES, feedbackMd, sessionMd, soloMd, writeHistoryContent, writeSessions } from './testing.ts';
 
 const tempDir = useTempDir();
 const OLD = '2026-11-30-behavioral-bar-raiser';
@@ -53,5 +53,12 @@ describe('attemptsOf', () => {
 
   it('has no attempts for a question nobody asked', async () => {
     expect(await attempts({ [`${NEW}/session.md`]: sessionMd({ id: NEW }) }, 'q-graph')).toEqual([]);
+  });
+
+  it('includes solo attempts at the question with their summary (036)', async () => {
+    const S = '2026-12-20-solo-q-graph';
+    const list = await attempts({ [`${S}/session.md`]: soloMd({ id: S }) }, 'q-graph');
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ sessionId: S, status: 'ended-early', solo: { problem: 'Shortest path', result: 'not-solved' } });
   });
 });

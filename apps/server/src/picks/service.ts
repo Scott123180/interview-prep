@@ -55,7 +55,9 @@ export function createPickService(options: PickServiceOptions) {
     const dir = libraryDir === undefined ? undefined : join(libraryDir, ...PLAN_DIR);
     if (!planView.plan || dir === undefined) return { dir, today: planView.today, ctx: null };
     const [rounds, facts, stories] = await Promise.all([activeRoleRounds(roles), history.facts(), options.stories?.picks().catch(() => undefined)]);
-    return { dir, today: planView.today, ctx: { today: planView.today, plan: planView.plan, roles: rounds, facts, catalog: catalogOf(content.snapshot()), stories } };
+    // Solo coding attempts (036) never rescore the picks (FR-044, FR-045); their plan items reach the picks through the plan.
+    const interviews = facts.filter((f) => !f.solo);
+    return { dir, today: planView.today, ctx: { today: planView.today, plan: planView.plan, roles: rounds, facts: interviews, catalog: catalogOf(content.snapshot()), stories } };
   }
 
   const readFileIn = async (dir: string) => readPicks(await readFile(join(dir, PICKS_FILE), 'utf8').catch(() => undefined));

@@ -15,6 +15,16 @@ function TestRow({ test }: { test: RunTestResult }) {
   );
 }
 
+/** The console's Tests tab: per-test results for the examples, counts only for hidden tests (036 wireframe note 6). */
+export function TestList({ run, running, empty }: { run: RunResult | null; running: boolean; empty: string }) {
+  if (running) return <p className="hint">Running tests…</p>;
+  if (!run) return <p className="hint">{empty}</p>;
+  return run.tests.length > 0 ? <ul className="plain-list test-list">{run.tests.map((t) => <TestRow key={t.name} test={t} />)}</ul> : <p className="hint">No example results.</p>;
+}
+
+/** The console's summary line: "Run: 2 of 2 examples passed". */
+export const runLine = (run: RunResult | null, running: boolean) => (running ? 'Running tests…' : run ? `${run.mode === 'submit' ? 'Submit' : 'Run'}: ${runSummary(run)}` : 'Not run yet');
+
 /** The latest run: per-test results for the examples, counts only for hidden tests (wireframe note 3, FR-009, FR-012). */
 export function TestResults({ run, running, title = 'Tests' }: { run: RunResult | null; running: boolean; title?: string }) {
   return (

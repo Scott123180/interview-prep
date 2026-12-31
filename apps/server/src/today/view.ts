@@ -50,7 +50,8 @@ function nextOf(active: readonly RoleSummary[], today: string): TodayView['roles
 }
 
 function lastOf(sessions: readonly HistoryEntry[]): TodayView['lastSession'] {
-  const last = sessions.find((s) => s.status !== 'active');
+  // A solo coding attempt (036) has no report to open or get, so the card skips it.
+  const last = sessions.find((s) => s.status !== 'active' && !s.solo);
   return last ? { id: last.id, startedAt: last.startedAt, type: last.type.name, signal: last.report.signal, graded: last.report.state === 'ready' } : null;
 }
 

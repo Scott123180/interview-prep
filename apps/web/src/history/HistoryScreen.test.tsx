@@ -52,6 +52,16 @@ describe('History screen: the sessions list', () => {
     expect(within(row).getByRole('link', { name: 'Loop round 2 of 4' })).toHaveAttribute('href', '/loops/x-loop');
   });
 
+  it('shows a solo coding attempt with its problem and result, linking to the read-only attempt (036)', async () => {
+    const solo = entry({ id: 's1', type: { id: 'solo-coding', name: 'Solo coding' }, solo: { problem: 'Find two payments', result: 'solved-with-help', language: 'go', timeMs: 845_000, hints: 1 } });
+    api(historyList([solo]));
+    open();
+    const row = await screen.findByRole('listitem');
+    expect(row).toHaveTextContent('Solo coding · Find two payments · Go · 14:05 · 1 hint');
+    expect(within(row).getByText('Solved with help')).toBeInTheDocument();
+    expect(within(row).getByRole('link')).toHaveAttribute('href', '/history/solo/s1');
+  });
+
   it('points to Practice when there are no sessions yet', async () => {
     api(historyList([]));
     open();

@@ -4,7 +4,7 @@ import { createContentLibrary } from '../content/index.ts';
 import { useTempDir } from '../test-helpers.ts';
 import { listOptions, roleNamesOf, toEntry } from './entries.ts';
 import { createSessionIndex, isValid, type ValidSession } from './sessionIndex.ts';
-import { feedbackMd, sessionMd, writeHistoryContent, writeSessions } from './testing.ts';
+import { feedbackMd, sessionMd, SOLVED, soloMd, writeHistoryContent, writeSessions } from './testing.ts';
 
 const tempDir = useTempDir();
 const A = '2026-12-09-behavioral-hiring-manager';
@@ -40,6 +40,7 @@ describe('toEntry', () => {
       loop: null,
       planWeek: null,
       planItems: [],
+      solo: null,
     });
   });
 
@@ -106,4 +107,22 @@ describe('role sessions (011)', () => {
     ]);
     expect([...names.values()]).toEqual(['Acme · EM', 'Acme · Staff Engineer', 'Northwind Robotics']);
   });
+
+describe('solo attempts in History (036)', () => {
+  const S = '2026-12-20-solo-q-graph';
+
+  it('lists a solo attempt as Solo coding with its problem and result in place of a status', async () => {
+    const { snapshot, sessions } = await setup({ [`${S}/session.md`]: soloMd({ id: S, solo: { solved: SOLVED, reference_at_ms: 1000, hints: [{ rung: 1, at_ms: 5, text: 'Use a queue.' }] } }) });
+    const entry = toEntry(sessions[0]!, { snapshot, running: () => true });
+    expect(entry).toMatchObject({ type: { id: 'solo-coding', name: 'Solo coding' }, persona: { id: '', name: 'No interviewer' }, status: 'completed', questionCount: 1 });
+    expect(entry.solo).toEqual({ problem: 'Shortest path', result: 'solved-with-help', language: 'python', timeMs: 600_000, hints: 1 });
+  });
+
+  it('offers Solo coding as a type and leaves it out of the personas', async () => {
+    const { snapshot, sessions } = await setup({ [`${S}/session.md`]: soloMd({ id: S }), [`${A}/session.md`]: sessionMd({ id: A }) });
+    const options = listOptions(sessions, snapshot);
+    expect(options.types.map((t) => t.name)).toEqual(['Behavioral', 'Solo coding']);
+    expect(options.personas.map((p) => p.id)).toEqual(['hiring-manager']);
+  });
+});
 });

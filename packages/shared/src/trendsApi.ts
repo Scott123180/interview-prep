@@ -48,6 +48,19 @@ export const StartTrendSchema = z.object({
 });
 export type StartTrend = z.infer<typeof StartTrendSchema>;
 
+/** Solo coding over the window (036, FR-043): apart from the rubric averages. */
+export const SoloTrendSchema = z.object({
+  attempts: z.number().int().min(1),
+  /** Distinct problems solved. */
+  solved: z.number().int().min(0),
+  byPattern: z.array(z.object({ id: z.string(), name: z.string(), solved: z.number().int().min(1) })),
+  /** Share of attempts with a Submit whose first Submit passed, 0-1. */
+  firstSubmitRate: z.number().min(0).max(1).nullable(),
+  medianSolveMs: z.number().int().min(0).nullable(),
+  hintsPerSolve: z.number().min(0).nullable(),
+});
+export type SoloTrend = z.infer<typeof SoloTrendSchema>;
+
 export const TrendsViewSchema = z.object({
   library: z.boolean(),
   today: Day,
@@ -56,5 +69,6 @@ export const TrendsViewSchema = z.object({
   weakest: z.array(ItemTrendSchema).max(WEAKEST_ITEMS),
   delivery: DeliveryTrendSchema.nullable(),
   start: StartTrendSchema.nullable(),
+  solo: SoloTrendSchema.nullable().default(null),
 });
 export type TrendsView = z.infer<typeof TrendsViewSchema>;

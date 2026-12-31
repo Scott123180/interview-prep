@@ -1,4 +1,4 @@
-import { type AnswerBy, type FeedbackTiming, FULL_LOOP, liveFeedbackUnavailable, SMALL_TALK_UNAVAILABLE, type PracticeSetup, type PracticeSource, type Pushback, type Question, type RoleSummary } from '@interview-prep/shared';
+import { type AnswerBy, CODING_TYPE, type FeedbackTiming, FULL_LOOP, liveFeedbackUnavailable, SMALL_TALK_UNAVAILABLE, type PracticeSetup, type PracticeSource, type Pushback, type Question, type RoleSummary } from '@interview-prep/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import type { RequestError } from '../api/request.ts';
@@ -31,6 +31,20 @@ function TypeChoice({ options, setup, change }: PartProps) {
   // A full loop starts at 45 minutes per round (D-381); other types keep the length, timed rounds by phase.
   const onChange = (type: string) => change({ type, source, feedback: feedbackFor(type, setup.feedback), length: type === FULL_LOOP ? { kind: 'minutes', minutes: defaultMinutes(type) } : lengthForType(type, setup.length) });
   return <ChoiceGroup legend="Interview type" name="type" value={setup.type} choices={choices} onChange={onChange} wide />;
+}
+
+/** Coding mode: this form is the mock interview; Solo practice opens Solve problems on the chosen pattern (036, FR-040). */
+function CodingMode({ setup }: Pick<PartProps, 'setup'>) {
+  if (setup.type !== CODING_TYPE) return null;
+  const pattern = setup.source.kind === 'category' ? setup.source.subcategory : undefined;
+  const to = `/practice?${new URLSearchParams({ tab: 'solve', ...(pattern ? { pattern } : {}) }).toString()}`;
+  return (
+    <div className="setup-mode" role="group" aria-label="Coding mode">
+      <span className="solo-filter-label">Mode</span>
+      <span className="ws-chip ws-chip-on" aria-current="true">Mock interview</span>
+      <Link className="button-ghost" to={to}>Solo practice: no interviewer →</Link>
+    </div>
+  );
 }
 
 function LevelChoice({ options, setup, change }: PartProps) {
@@ -289,6 +303,7 @@ export function SetupForm({ options, prefill, roles }: { options: SetupOptions; 
   return (
     <form className="setup-form" onSubmit={(e) => { e.preventDefault(); void start(); }}>
       <TypeChoice {...parts} />
+      <CodingMode setup={setup} />
       <div className="setup-pair">
         <LevelChoice {...parts} />
         <PracticeFor roles={roles} {...role} hideRound={isLoop} />

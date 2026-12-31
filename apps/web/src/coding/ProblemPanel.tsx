@@ -1,4 +1,5 @@
 import { type CodingProblemView, type Language, LANGUAGE_NAMES } from '@interview-prep/shared';
+import type { ReactNode } from 'react';
 
 /** The statement's paragraphs and fenced code blocks (the question file is Markdown). */
 function Statement({ text }: { text: string }) {
@@ -15,12 +16,12 @@ function Statement({ text }: { text: string }) {
 }
 
 /** The problem: statement, signature, examples and constraints from the question file (wireframe note 1). */
-export function ProblemPanel({ problem, language }: { problem: CodingProblemView | null; language: Language }) {
-  if (!problem) return <section className="card" aria-label="Problem"><p className="hint">The problem file is no longer in the library.</p></section>;
+export function ProblemPanel({ problem, language, tags = [], children }: { problem: CodingProblemView | null; language: Language; tags?: readonly string[]; children?: ReactNode }) {
+  if (!problem) return <div className="coding-problem"><p className="hint">The problem file is no longer in the library.</p></div>;
   return (
-    <section className="card coding-problem" aria-labelledby="problem-title">
+    <div className="coding-problem">
       <h2 id="problem-title">
-        {problem.title} {problem.difficulty && <span className="badge">{problem.difficulty}</span>}
+        {problem.title} {problem.difficulty && <span className="badge">{problem.difficulty}</span>} {tags.map((t) => <span key={t} className="badge">{t}</span>)}
       </h2>
       <Statement text={problem.statement} />
       {problem.languages[language] && <p className="hint">{LANGUAGE_NAMES[language]}: <code>{problem.languages[language].signature}</code></p>}
@@ -36,6 +37,7 @@ export function ProblemPanel({ problem, language }: { problem: CodingProblemView
           <ul className="plain-list">{problem.constraints.map((c) => <li key={c}>{c}</li>)}</ul>
         </>
       )}
-    </section>
+      {children}
+    </div>
   );
 }

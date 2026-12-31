@@ -15,9 +15,10 @@ class EditorBoundary extends Component<{ children: ReactNode }, { failed: boolea
 }
 
 /** The code editor, loaded on demand, with a loading line and a plain failure message. */
-export function LazyEditor(props: EditorProps) {
+export function LazyEditor({ fill = false, ...props }: EditorProps & { fill?: boolean }) {
+  const kind = fill ? 'code-editor code-editor-fill' : props.readOnly ? 'code-editor code-editor-view' : 'code-editor';
   return (
-    <div className={props.readOnly ? 'code-editor code-editor-view' : 'code-editor'}>
+    <div className={kind}>
       <EditorBoundary>
         <Suspense fallback={<p className="hint">Loading the editor…</p>}>
           <CodeMirrorEditor {...props} />
