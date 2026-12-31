@@ -95,7 +95,7 @@ do today.
 | 023 | full-loop | Multi-round sessions, as a role's real loop | setup | done (suite 37.0 s) |
 | 024 | offers | Offers comparison, priorities, negotiation coach (drafts, role-play) | offers | done (suite 38.3 s) |
 
-## M9 — Polish · status: in-progress
+## M9 — Polish · status: awaiting-review
 
 **Outcome:** rough edges from using the app are smoothed. Items are collected from your feedback
 (rows with source `M9 input` in `docs/decisions.md`) until you run `/orchestrate`.
