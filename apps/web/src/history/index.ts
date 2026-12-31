@@ -2,3 +2,4 @@
 export { AttemptsCard } from './AttemptsCard.tsx';
 export { HistoryScreen } from './HistoryScreen.tsx';
 export { SessionScreen } from './SessionScreen.tsx';
+export { DeleteSession } from './DeleteSession.tsx';

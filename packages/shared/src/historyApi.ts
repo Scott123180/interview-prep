@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { CoachModeSchema } from './coach.ts';
 import { HIRING_SIGNALS, HighlightSchema, HiringSignalSchema } from './feedback.ts';
 import { LoopLinkSchema, SessionStatusSchema, TranscriptEntrySchema } from './practiceApi.ts';
+import { LanguageSchema } from './codingLanguages.ts';
+import { SoloResultSchema } from './solo.ts';
 
 /** Session record, filters, search and attempts (specs/008-history/data-model.md). */
 
@@ -61,6 +63,10 @@ export const SearchMatchSchema = z.object({
 });
 export type SearchMatch = z.infer<typeof SearchMatchSchema>;
 
+/** A solo coding attempt in History and in a question's attempts (036). */
+export const SoloSummarySchema = z.object({ problem: z.string(), result: SoloResultSchema, language: LanguageSchema, timeMs: z.number().int().min(0), hints: z.number().int().min(0) });
+export type SoloSummary = z.infer<typeof SoloSummarySchema>;
+
 export const HistoryEntrySchema = z.object({
   id: z.string(),
   startedAt: z.string(),
@@ -82,6 +88,8 @@ export const HistoryEntrySchema = z.object({
   planWeek: z.number().int().min(1).nullable().default(null),
   /** Plan items the plan marks done by this session (030). */
   planItems: z.array(z.object({ id: z.string(), title: z.string() })).default([]),
+  /** A solo coding attempt (036): the problem, the result in place of an interview status. */
+  solo: SoloSummarySchema.nullable().default(null),
 });
 export type HistoryEntry = z.infer<typeof HistoryEntrySchema>;
 
@@ -149,6 +157,8 @@ export const AttemptSchema = z.object({
   review: AttemptReviewSchema.nullable(),
   /** Kept answer audio (017): the index into `entries` and the file in the session's audio folder. */
   recordings: z.array(z.object({ entry: z.number().int().min(0), file: z.string() })).default([]),
+  /** A solo coding attempt (036): opens read-only from History. */
+  solo: SoloSummarySchema.nullable().default(null),
 });
 export type Attempt = z.infer<typeof AttemptSchema>;
 

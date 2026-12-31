@@ -4,3 +4,5 @@ export { createPracticeService, type PracticeService, type PracticeServiceOption
 export { readSessionText, type SessionIssue, type SessionRecord } from './sessionFile.ts';
 export { type Channel, createChannel } from './channel.ts';
 export { AUDIO_FILE, createSavedAudio, type SavedAudioStore } from './audio.ts';
+export { createSessionStore, type SessionStore } from './store.ts';
+export { numberedCode, problemText, resultsText } from './codingPrompts.ts';

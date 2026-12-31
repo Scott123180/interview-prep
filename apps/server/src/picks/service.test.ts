@@ -67,6 +67,16 @@ describe('pick service', () => {
     expect(calls()).toBe(4);
   });
 
+  it('is not reworded or rescored by a solo coding attempt (036, FR-044)', async () => {
+    const { picks, state, calls } = await setup();
+    await picks.refresh();
+    const solo = { question: 'behavioral-led-incident', language: 'python', solved: true, withHelp: false, solveMs: 1000, timeMs: 1000, hints: 0, firstSubmit: true, submitted: true, hidden: null } as unknown as SessionFact['solo'];
+    state.facts = [fact('solo-1', { day: '2026-12-22', started: '2026-12-22T07:00:00.000Z', type: 'solo-coding', questions: ['behavioral-led-incident'], solo })];
+    expect((await picks.view()).wording).toBe('coach');
+    await picks.refresh();
+    expect(calls()).toBe(1);
+  });
+
   it('keeps the template reasons with the failure when the coach fails or answers unusably', async () => {
     for (const script of [{ fail: 'not_signed_in' }, { picks: [{ number: 1, reasons: ['Only one.'] }] }]) {
       const { picks, file, calls } = await setup({ script });

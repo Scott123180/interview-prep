@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { useTempDir } from '../test-helpers.ts';
 import { factsOf } from './facts.ts';
 import { createSessionIndex, isValid } from './sessionIndex.ts';
-import { feedbackMd, sessionMd, writeSessions } from './testing.ts';
+import { feedbackMd, sessionMd, SOLVED, soloMd, writeSessions } from './testing.ts';
 
 const tempDir = useTempDir();
 const ID = '2026-12-09-behavioral-hiring-manager';
@@ -65,5 +65,24 @@ describe('factsOf', () => {
   it('keeps a running session active', async () => {
     const [fact] = await facts({ [`${ID}/session.md`]: sessionMd({ id: ID, status: 'active', ended: null }) }, () => true);
     expect(fact!.status).toBe('active');
+  });
+
+  it('sums up a solved solo attempt: answered, completed, its problem and solve time (036)', async () => {
+    const id = '2026-12-20-solo-q-graph';
+    const [fact] = await facts({ [`${id}/session.md`]: soloMd({ id, solo: { solved: SOLVED, submits: 1, time_ms: 700_000, hints: [{ rung: 1, at_ms: 5, text: 'Use a queue.' }] } }) });
+    expect(fact).toMatchObject({ type: 'solo-coding', status: 'completed', answered: true, score: null, dimensions: [], questions: ['q-graph'] });
+    expect(fact!.solo).toEqual({ question: 'q-graph', language: 'python', solved: true, withHelp: false, solveMs: 600_000, timeMs: 700_000, hints: 1, firstSubmit: true, submitted: true, hidden: null });
+  });
+
+  it('marks an unsolved solo attempt as not answered and never interrupted (D-559)', async () => {
+    const id = '2026-12-20-solo-q-graph';
+    const [fact] = await facts({ [`${id}/session.md`]: soloMd({ id }) });
+    expect(fact).toMatchObject({ status: 'ended-early', answered: false });
+    expect(fact!.solo).toMatchObject({ solved: false, solveMs: null, submitted: false });
+  });
+
+  it('gives interviews no solo summary', async () => {
+    const [fact] = await facts({ [`${ID}/session.md`]: sessionMd({ id: ID }) });
+    expect(fact!.solo).toBeNull();
   });
 });

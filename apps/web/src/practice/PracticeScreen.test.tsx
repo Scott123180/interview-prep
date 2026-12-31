@@ -29,6 +29,19 @@ describe('Practice screen', () => {
     expect(within(cards[2]!).getByRole('link', { name: 'Start: A question' })).not.toHaveClass('button-primary');
   });
 
+  it('opens Solve problems on ?tab=solve, and All options › Coding offers Solo practice on the chosen pattern (036)', async () => {
+    stubApi(undefined, { '/api/picks': picksView(), '/api/solo/problems': { library: true, level: null, patterns: [], problems: [] } });
+    const { user } = open('/practice?tab=solve');
+    expect(await screen.findByRole('tab', { name: 'Solve problems' })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByText(/No coding problems with tests yet/)).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'All options' }));
+    await user.click(await screen.findByRole('radio', { name: /^Coding/ }));
+    const mode = screen.getByRole('group', { name: 'Coding mode' });
+    await user.click(within(mode).getByRole('link', { name: 'Solo practice: no interviewer →' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('/practice?tab=solve');
+    expect(await screen.findByRole('tab', { name: 'Solve problems' })).toHaveAttribute('aria-selected', 'true');
+  });
+
   it("a pick's Start on the Coach's pick tab opens All options prefilled", async () => {
     stubApi(undefined, { '/api/picks': picksView() });
     const { user } = open();

@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import type { FeedbackView } from '@interview-prep/shared';
 import { describe, expect, it, vi } from 'vitest';
 import type { EditorProps } from '../coding/editorProps.ts';
@@ -175,6 +175,12 @@ describe('Session page: the report', () => {
     open();
     expect(await screen.findByRole('heading', { level: 1, name: 'Session not found' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to History' })).toHaveAttribute('href', '/history');
+  });
+
+  it('forwards a solo coding attempt to its own read-only page (036)', async () => {
+    api({ status: 409, body: { error: { code: 'not_interview', message: 'This is a solo coding attempt.' } } });
+    open();
+    await waitFor(() => expect(location()).toHaveTextContent('/history/solo/s-1'));
   });
 });
 

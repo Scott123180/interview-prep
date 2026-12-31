@@ -1,4 +1,4 @@
-import { durationText, FOUNDATION, PICK_LIMITS, type PicksFile, type PicksView, type PickView, PLAN_KIND_LABELS } from '@interview-prep/shared';
+import { CODING_TYPE, durationText, FOUNDATION, PICK_LIMITS, type PicksFile, type PicksView, type PickView, PLAN_KIND_LABELS } from '@interview-prep/shared';
 import type { PickContext } from './context.ts';
 import type { Ranked } from './score.ts';
 
@@ -31,6 +31,12 @@ function layerName(ctx: PickContext, id: string): string {
   return ctx.plan.layers.find((l) => l.id === id)?.name ?? ctx.roles.find((r) => r.slug === id)?.company ?? id;
 }
 
+/** A coding drill can be done alone (036, FR-045): the problem itself, or Solve problems. */
+function soloPath(r: Ranked): string | undefined {
+  if (r.kind !== 'drill' || r.type !== CODING_TYPE) return undefined;
+  return r.practice.question ? `/solo/${encodeURIComponent(r.practice.question)}` : '/practice?tab=solve';
+}
+
 /** One card (data-model.md PickView). */
 export function pickView(r: Ranked, ctx: PickContext): PickView {
   return {
@@ -39,5 +45,6 @@ export function pickView(r: Ranked, ctx: PickContext): PickView {
     forRole: r.layer === FOUNDATION ? null : { slug: r.layer, name: layerName(ctx, r.layer) },
     counts: r.also.filter((l) => l !== r.layer).map((l) => layerName(ctx, l)),
     fromPlan: r.source === 'plan', round: r.round, reasons: r.reasons, practice: r.practice, ...(r.start ? { start: r.start } : {}), score: r.score,
+    ...(soloPath(r) ? { solo: soloPath(r) } : {}),
   };
 }

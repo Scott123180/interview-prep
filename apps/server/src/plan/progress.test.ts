@@ -46,4 +46,23 @@ describe('progressOf', () => {
     expect(progress.get('i1')).toEqual({ status: 'skipped', doneBy: null, session: null });
     expect(progress.get('i5')).toEqual({ status: 'done', doneBy: 'you', session: null });
   });
+
+  describe('solo attempts (036, D-558 answer 4)', () => {
+    const solo = (id: string, solved: boolean) => fact(id, { type: 'solo-coding', questions: ['q-graph'], answered: solved, solo: { question: 'q-graph', language: 'python', solved, withHelp: false, solveMs: solved ? 1 : null, timeMs: 1, hints: 0, firstSubmit: solved, submitted: true, hidden: null } });
+
+    it('counts a solved attempt for a coding drill and for a drill of its problem', () => {
+      const plan = planWith([[planItem('i1', { kind: 'drill', category: 'coding' }), planItem('i2', { kind: 'drill', question: 'q-graph' })]]);
+      const progress = progressOf(plan, [solo('a', true), solo('b', true)]);
+      expect(progress.get('i1')).toMatchObject({ status: 'done', session: 'a' });
+      expect(progress.get('i2')).toMatchObject({ status: 'done', session: 'b' });
+    });
+
+    it('never counts for a mock, another category or an unsolved attempt', () => {
+      const plan = planWith([[planItem('i1', { kind: 'mock', category: 'coding' }), planItem('i2', { kind: 'drill', category: 'behavioral' }), planItem('i3', { kind: 'drill', category: 'coding' })]]);
+      const progress = progressOf(plan, [solo('a', true), solo('b', false)]);
+      expect(progress.get('i1')?.status).toBe('todo');
+      expect(progress.get('i2')?.status).toBe('todo');
+      expect(progress.get('i3')).toMatchObject({ status: 'done', session: 'a' });
+    });
+  });
 });

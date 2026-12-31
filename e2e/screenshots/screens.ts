@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, type Page } from '@playwright/test';
 import { answerByTyping } from '../support/live.ts';
 
@@ -127,7 +129,7 @@ async function liveDesignRound(page: Page) {
 
 /** A live coding round (021) with fixture code, its example results and one hint shown. */
 async function liveCodingRound(page: Page) {
-  await page.getByRole('link', { name: 'Practice this question' }).click();
+  await page.getByRole('link', { name: 'Practice in a mock interview' }).click();
   await page.getByRole('button', { name: 'Start interview' }).click();
   await expect(page.getByRole('region', { name: 'Interviewer', exact: true })).toContainText('find two payments');
   await page.getByRole('textbox', { name: 'Code editor, Python' }).click();
@@ -135,13 +137,14 @@ async function liveCodingRound(page: Page) {
   await page.keyboard.insertText(CODING_SOLUTION);
   await page.getByRole('button', { name: 'Run tests' }).click();
   await expect(page.getByText('Run: 2 of 2 examples passed')).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('tab', { name: /^Hints/ }).click();
   await page.getByRole('button', { name: 'Reveal hint 1 of 3' }).click();
-  await expect(page.getByRole('region', { name: 'Hints' })).toContainText('Hint 1');
+  await expect(page.getByRole('region', { name: 'Problem', exact: true })).toContainText('Hint 1');
 }
 
 /** A live coding round in Go (033): the language list, the Go signature and a passing run in its container. */
 async function liveCodingGo(page: Page) {
-  await page.getByRole('link', { name: 'Practice this question' }).click();
+  await page.getByRole('link', { name: 'Practice in a mock interview' }).click();
   await page.getByRole('button', { name: 'Start interview' }).click();
   await expect(page.getByRole('region', { name: 'Interviewer', exact: true })).toContainText('find two payments');
   await page.getByRole('combobox', { name: 'Language' }).selectOption('go');
@@ -150,6 +153,47 @@ async function liveCodingGo(page: Page) {
   await page.keyboard.insertText('func twoPayments(payments []int, refund int) []int {\n\tseen := map[int]int{}\n\tfor j, x := range payments {\n\t\tif i, ok := seen[refund-x]; ok {\n\t\t\treturn []int{i, j}\n\t\t}\n\t\tseen[x] = j\n\t}\n\treturn []int{}\n}\n');
   await page.getByRole('button', { name: 'Run tests' }).click();
   await expect(page.getByText('Run: 2 of 2 examples passed')).toBeVisible({ timeout: 15_000 });
+}
+
+/** The Python reference of a built-in problem (034), typed in as a passing solution. */
+const reference = (id: string) => readFileSync(join(import.meta.dirname, '..', '..', 'apps', 'server', 'src', 'coding', 'reference', `${id}.py`), 'utf8');
+
+async function typeSolo(page: Page, code: string) {
+  await page.getByRole('textbox', { name: 'Code editor, Python' }).click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.insertText(code);
+}
+
+/** The coding round in a phone-sized window (036): one column with a tab bar, the answer input pinned. */
+async function liveCodingNarrow(page: Page) {
+  await page.getByRole('link', { name: 'Practice in a mock interview' }).click();
+  await page.getByRole('button', { name: 'Start interview' }).click();
+  await expect(page.getByRole('region', { name: 'Interviewer', exact: true })).toContainText('find two payments');
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(page.getByRole('tablist', { name: 'Round areas' })).toBeVisible();
+}
+
+/** Solving on my own (036): a first run with a failing example. */
+async function soloSolving(page: Page) {
+  await typeSolo(page, 'def majority(votes):\n    return votes[0]\n');
+  await page.getByRole('button', { name: 'Run tests' }).click();
+  await expect(page.getByRole('region', { name: 'Test results', exact: true }).getByRole('status')).toContainText(/^Run: /, { timeout: 45_000 });
+}
+
+/** A solved attempt's Result with the grader's review (036). */
+async function soloResult(page: Page) {
+  await typeSolo(page, reference('coding-first-unique-char'));
+  await page.getByRole('button', { name: 'Submit' }).click();
+  const results = page.getByRole('region', { name: 'Test results', exact: true });
+  await expect(results.getByRole('heading', { name: 'Solved' })).toBeVisible({ timeout: 45_000 });
+  await results.getByRole('button', { name: 'Review my solution' }).click();
+  await expect(results.getByText(/^Line 2:/)).toBeVisible();
+}
+
+/** The solved attempt read-only in History (036). */
+async function historySolo(page: Page) {
+  await page.getByRole('main').getByRole('listitem').filter({ hasText: 'Solo coding · ' }).first().getByRole('link').click();
+  await expect(page.getByRole('heading', { level: 1, name: /^Solo coding — / })).toBeVisible();
 }
 
 /** A behavioral mock opened with small talk (028): the interviewer's warm-up and the Small talk card. */
@@ -325,4 +369,11 @@ export const subScreens: SubScreen[] = [
   // M9: History grouped by plan week with a plan tag and a coach conversation, and the Coach chats filter (030).
   { id: 'history-plan-weeks', path: '/history', heading: 'History', prepare: historyPlanWeek },
   { id: 'history-coach-chats', path: '/history?type=coach-chats', heading: 'History', prepare: (page) => expect(page.getByText(/^Coach · Weekly check-in · /).first()).toBeVisible() },
+  // M11: the one-window coding round (the live-coding shot above) on a phone, Solve problems, solving on my own,
+  // a solved result with the review, and the attempt in History (036).
+  { id: 'live-coding-narrow', path: '/question-bank/questions/coding-two-payments', heading: 'Find two payments that add up to a refund', prepare: liveCodingNarrow },
+  { id: 'solve-problems', path: '/practice?tab=solve', heading: 'Practice', prepare: (page) => expect(page.getByRole('table', { name: 'Problems' })).toBeVisible() },
+  { id: 'solo-solving', path: '/solo/coding-majority-vote', heading: 'The value with a majority', prepare: soloSolving },
+  { id: 'solo-result', path: '/solo/coding-first-unique-char', heading: 'First character that appears once', prepare: soloResult },
+  { id: 'history-solo', path: '/history?type=solo-coding', heading: 'History', prepare: historySolo },
 ];

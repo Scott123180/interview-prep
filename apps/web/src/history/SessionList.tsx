@@ -1,4 +1,4 @@
-import { type CoachChatEntry, type HistoryEntry, loopRoundLabel, type PlanSpan, type SearchMatch } from '@interview-prep/shared';
+import { type CoachChatEntry, formatClock, type HistoryEntry, LANGUAGE_NAMES, loopRoundLabel, type PlanSpan, type SearchMatch, SOLO_RESULT_LABELS } from '@interview-prep/shared';
 import { Fragment } from 'react';
 import { Link } from 'react-router';
 import { dayLabel, reportLabel, statusLabel } from './format.ts';
@@ -25,7 +25,25 @@ function PlanTag({ items }: { items: HistoryEntry['planItems'] }) {
   return <span className="tag tag-plan" title={detail}>Plan ✓<span className="visually-hidden">{` ${detail}`}</span></span>;
 }
 
+/** A solo coding attempt (036): the problem and its result, no persona or report (FR-042, FR-046). */
+function SoloRow({ entry, solo }: { entry: HistoryEntry; solo: NonNullable<HistoryEntry['solo']> }) {
+  const hints = `${solo.hints} ${solo.hints === 1 ? 'hint' : 'hints'}`;
+  const facts = [entry.type.name, solo.problem, LANGUAGE_NAMES[solo.language], formatClock(solo.timeMs), hints].join(' · ');
+  return (
+    <li className="history-row">
+      <div className="history-row-main">
+        <Link className="history-link" to={`/history/solo/${encodeURIComponent(entry.id)}`}>{dayLabel(entry.startedAt)}</Link>
+        <span className="history-facts">{facts}</span>
+        <PlanTag items={entry.planItems} />
+        <span className={solo.result === 'not-solved' ? 'tag' : 'tag tag-signal'}>{SOLO_RESULT_LABELS[solo.result]}</span>
+      </div>
+      {entry.match && <Snippet match={entry.match} />}
+    </li>
+  );
+}
+
 function SessionRow({ entry }: { entry: HistoryEntry }) {
+  if (entry.solo) return <SoloRow entry={entry} solo={entry.solo} />;
   const count = `${entry.questionCount} ${entry.questionCount === 1 ? 'question' : 'questions'}`;
   const facts = [entry.role ? `for ${entry.role.name}` : '', entry.type.name, entry.level.name, entry.persona.name, count, statusLabel(entry)].filter(Boolean).join(' · ');
   return (

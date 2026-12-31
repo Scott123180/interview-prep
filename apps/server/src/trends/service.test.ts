@@ -5,7 +5,7 @@ import { fact } from '../plan/testing.ts';
 import { createTrendsService } from './service.ts';
 
 const ROW: ReadinessView = { layer: 'foundation', layerName: 'Foundation', round: null, category: 'behavioral', categoryName: 'Behavioral', target: 3.5, mean: 3, sessions: 1, label: 'almost', previous: null, trend: null };
-const content = { snapshot: () => ({ taxonomy: { categories: [{ id: 'behavioral', name: 'Behavioral' }] } }), roots: () => ({ libraryDir: '/lib' }) } as unknown as ContentLibrary;
+const content = { snapshot: () => ({ taxonomy: { categories: [{ id: 'behavioral', name: 'Behavioral', subcategories: [] }] }, questionsById: new Map() }), roots: () => ({ libraryDir: '/lib' }) } as unknown as ContentLibrary;
 const planView = (plan: unknown) => ({ today: '2026-12-22', plan }) as unknown as PlanView;
 const history = { facts: async () => [fact('a', { score: 3 })] };
 

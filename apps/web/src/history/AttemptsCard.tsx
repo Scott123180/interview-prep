@@ -1,4 +1,4 @@
-import type { Attempt, Highlight } from '@interview-prep/shared';
+import { type Attempt, type Highlight, LANGUAGE_NAMES, SOLO_RESULT_LABELS } from '@interview-prep/shared';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useApi } from '../api/useApi.ts';
@@ -24,7 +24,21 @@ interface RowProps {
   compare: { checked: boolean; disabled: boolean; toggle: () => void } | null;
 }
 
+/** A solo coding attempt (036): opens read-only; nothing to compare (FR-041). */
+function SoloAttemptRow({ attempt, solo }: { attempt: Attempt; solo: NonNullable<Attempt['solo']> }) {
+  const day = dayLabel(attempt.startedAt);
+  return (
+    <li className="attempt" aria-label={`Attempt ${day}`}>
+      <div className="attempt-main">
+        <Link to={`/history/solo/${encodeURIComponent(attempt.sessionId)}`}>{`${day} · Solo coding · ${LANGUAGE_NAMES[solo.language]}`}</Link>
+        <span className="tag">{SOLO_RESULT_LABELS[solo.result]}</span>
+      </div>
+    </li>
+  );
+}
+
 function AttemptRow({ attempt, compare }: RowProps) {
+  if (attempt.solo) return <SoloAttemptRow attempt={attempt} solo={attempt.solo} />;
   const day = dayLabel(attempt.startedAt);
   const sessionLink = `/history/${encodeURIComponent(attempt.sessionId)}`;
   return (
@@ -45,7 +59,7 @@ function AttemptRow({ attempt, compare }: RowProps) {
 function AttemptList({ attempts }: { attempts: readonly Attempt[] }) {
   const [selected, setSelected] = useState<string[]>([]);
   const toggle = (key: string) => setSelected((s) => (s.includes(key) ? s.filter((k) => k !== key) : [...s, key].slice(-2)));
-  const canCompare = attempts.length >= 2;
+  const canCompare = attempts.filter((a) => !a.solo).length >= 2;
   const pair = attempts.filter((a) => selected.includes(keyOf(a)));
   return (
     <>

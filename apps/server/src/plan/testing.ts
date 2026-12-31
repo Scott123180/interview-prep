@@ -24,7 +24,7 @@ export const PLAN: PlanFile = {
 export const planWith = (weeks: PlanItemFile[][], extra: Partial<PlanFile> = {}): PlanFile => ({ ...PLAN, weeks: weeks.map((items, i) => ({ theme: `Week ${i + 1}`, items })), ...extra });
 
 export function fact(id: string, extra: Partial<SessionFact> = {}): SessionFact {
-  return { id, day: '2026-12-22', started: '2026-12-22T10:00:00.000Z', status: 'completed', type: 'behavioral', questions: [], role: null, round: null, story: null, answered: true, score: null, dimensions: [], delivery: [], starts: [], signal: null, loop: null, ...extra };
+  return { id, day: '2026-12-22', started: '2026-12-22T10:00:00.000Z', status: 'completed', type: 'behavioral', questions: [], role: null, round: null, story: null, answered: true, score: null, dimensions: [], delivery: [], starts: [], signal: null, loop: null, solo: null, ...extra };
 }
 
 export function roleDetail(slug: string, extra: Partial<RoleDetail['role']> = {}, more: Partial<RoleDetail> = {}): RoleDetail {

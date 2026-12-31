@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router';
+import { SoloAttemptScreen, SoloScreen } from './solo/index.ts';
 import { QuestionBankScreen, QuestionDetailScreen, QuestionFormScreen } from './questionBank/index.ts';
 import { FeedbackScreen } from './feedback/index.ts';
 import { HistoryScreen, SessionScreen } from './history/index.ts';
@@ -22,6 +23,7 @@ export function App() {
     <Routes>
       {/* Live interviews run in focus mode, without the app navigation (README, FR-012). */}
       <Route path="/live/:id" element={<LiveSessionScreen />} />
+      <Route path="/solo/:questionId" element={<SoloScreen />} />
       <Route element={<AppLayout />}>
         <Route index element={<Navigate to="/today" replace />} />
         {placeholders.map((d) => (
@@ -37,6 +39,7 @@ export function App() {
         <Route path="/feedback/:id" element={<FeedbackScreen />} />
         <Route path="/loops/:id" element={<LoopScreen />} />
         <Route path="/history" element={<HistoryScreen />} />
+        <Route path="/history/solo/:id" element={<SoloAttemptScreen />} />
         <Route path="/history/:id" element={<SessionScreen />} />
         <Route path="/roles" element={<RolesScreen />} />
         <Route path="/roles/new" element={<RoleFormScreen />} />

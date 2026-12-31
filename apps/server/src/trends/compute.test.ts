@@ -2,7 +2,7 @@ import type { DeliveryMetrics, ReadinessView } from '@interview-prep/shared';
 import { describe, expect, it } from 'vitest';
 import type { SessionFact } from '../history/index.ts';
 import { fact } from '../plan/testing.ts';
-import { deliveryTrend, startTrend, trendsOf, typeTrends, weakestItems, windowsOf } from './compute.ts';
+import { deliveryTrend, soloTrend, startTrend, trendsOf, typeTrends, weakestItems, windowsOf } from './compute.ts';
 
 const TODAY = '2026-12-30';
 const CATEGORIES = [
@@ -123,5 +123,33 @@ describe('trendsOf', () => {
   it('builds the whole view for the day', () => {
     const view = trendsOf({ today: TODAY, facts: [graded('a', TODAY, 3, { dimensions: dims(['x', 'X', 3]), delivery: [voice(60, 150, 3)] })], categories: CATEGORIES, readiness: [] });
     expect(view).toMatchObject({ today: TODAY, from: '2026-11-30', types: [{ type: 'behavioral', mean: 3 }], weakest: [{ id: 'x' }], delivery: { answers: 1, fillersPerMinute: 3, wpm: 150 }, start: null });
+  });
+});
+
+describe('soloTrend (036)', () => {
+  const patterns: Record<string, { id: string; name: string }> = { a: { id: 'intervals', name: 'Intervals' }, b: { id: 'intervals', name: 'Intervals' }, c: { id: 'trees', name: 'Trees' } };
+  const patternOf = (q: string) => patterns[q];
+  const solo = (id: string, question: string, over: Partial<NonNullable<SessionFact['solo']>> = {}) =>
+    fact(id, { type: 'solo-coding', solo: { question, language: 'python', solved: true, withHelp: false, solveMs: 600_000, timeMs: 700_000, hints: 1, firstSubmit: true, submitted: true, hidden: null, ...over } });
+
+  it('is null without a solo attempt', () => expect(soloTrend([fact('x')], patternOf)).toBeNull());
+
+  it('counts distinct solved problems by pattern, the first-Submit rate, the median and hints per solve', () => {
+    const facts = [
+      solo('1', 'a', { solveMs: 300_000, hints: 0 }),
+      solo('2', 'a', { solveMs: 900_000, hints: 2, firstSubmit: false }),
+      solo('3', 'b', { solveMs: 600_000, hints: 1 }),
+      solo('4', 'c', { solved: false, solveMs: null, firstSubmit: false, hints: 3 }),
+      solo('5', 'c', { solved: false, solveMs: null, firstSubmit: false, submitted: false }),
+    ];
+    expect(soloTrend(facts, patternOf)).toEqual({
+      attempts: 5, solved: 2, byPattern: [{ id: 'intervals', name: 'Intervals', solved: 2 }], firstSubmitRate: 0.5, medianSolveMs: 600_000, hintsPerSolve: 1,
+    });
+  });
+
+  it('is part of the Trends view for the window only', () => {
+    const view = trendsOf({ today: TODAY, facts: [solo('old', 'a', { }), solo('new', 'c')].map((f, i) => (i === 0 ? { ...f, day: '2026-10-01' } : { ...f, day: TODAY })), categories: CATEGORIES, readiness: [], patternOf });
+    expect(view.solo).toMatchObject({ attempts: 1, byPattern: [{ id: 'trees', solved: 1 }] });
+    expect(view.types).toEqual([]);
   });
 });

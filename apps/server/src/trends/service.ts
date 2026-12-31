@@ -16,7 +16,13 @@ export function createTrendsService(options: TrendsServiceOptions) {
   const { content, history, plans } = options;
   async function view(): Promise<TrendsView> {
     const [planView, facts] = await Promise.all([plans.view(), history.facts()]);
-    const trends = trendsOf({ today: planView.today, facts, categories: content.snapshot().taxonomy.categories, readiness: planView.plan?.readiness ?? [] });
+    const snapshot = content.snapshot();
+    const subcategories = new Map(snapshot.taxonomy.categories.flatMap((c) => c.subcategories.map((s) => [s.id, s.name] as const)));
+    const patternOf = (question: string) => {
+      const sub = snapshot.questionsById.get(question)?.subcategory;
+      return sub === undefined ? undefined : { id: sub, name: subcategories.get(sub) ?? sub };
+    };
+    const trends = trendsOf({ today: planView.today, facts, categories: snapshot.taxonomy.categories, readiness: planView.plan?.readiness ?? [], patternOf });
     return { library: content.roots().libraryDir !== undefined, ...trends };
   }
   return { view };

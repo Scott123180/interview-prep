@@ -1,9 +1,10 @@
-import { coachHintFromFile, DEFAULT_CODING_CONFIG, designPhases, type PracticeSetup, problemView, type SessionView } from '@interview-prep/shared';
+import { coachHintFromFile, DEFAULT_CODING_CONFIG, designPhases, type InterviewFrontMatter, type PracticeSetup, problemView, type SessionView } from '@interview-prep/shared';
 import type { ContentLibrary } from '../content/index.ts';
 import { codingFromFile } from './codingRound.ts';
 import type { StoredSession } from './store.ts';
 
-type FrontMatter = (StoredSession & { ok: true })['record']['frontMatter'];
+/** Only interview sessions get a session view; the practice service refuses solo attempts first (036). */
+type FrontMatter = InterviewFrontMatter;
 
 /** The setup a session file records, in the shape Practice uses. */
 function setupOf(fm: FrontMatter): PracticeSetup {
@@ -48,7 +49,8 @@ function codingOf(fm: FrontMatter, setup: PracticeSetup, stored: StoredSession &
 
 /** A session read back from its file (no live session): status `interrupted` without an end (FR-027). */
 export function fileView(stored: StoredSession & { ok: true }, content: ContentLibrary): SessionView {
-  const { frontMatter: fm, entries, titles } = stored.record;
+  const { entries, titles } = stored.record;
+  const fm = stored.record.frontMatter as FrontMatter;
   const asked = fm.questions.length;
   const setup = setupOf(fm);
   const design = designOf(fm, setup, stored.notes);

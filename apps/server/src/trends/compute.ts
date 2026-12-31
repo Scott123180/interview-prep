@@ -9,6 +9,7 @@ import {
   type ReadinessView,
   SCORE_STEADY,
   START_STEADY,
+  type SoloTrend,
   type StartTrend,
   summarizeDelivery,
   TREND_WINDOW_DAYS,
@@ -25,6 +26,8 @@ export interface TrendsInput {
   facts: readonly SessionFact[];
   categories: readonly { id: string; name: string }[];
   readiness: readonly ReadinessView[];
+  /** A problem's pattern (its coding subcategory), for the solo card (036). */
+  patternOf?: (question: string) => { id: string; name: string } | undefined;
 }
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
@@ -125,6 +128,41 @@ export function startTrend(current: readonly SessionFact[], earlier: readonly Se
   return { answers: now.answers, averageSeconds: now.mean, previousAverageSeconds: before, change: changeOf(now.mean, before, START_STEADY) };
 }
 
+const median = (values: readonly number[]) => {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1 ? sorted[mid]! : Math.round((sorted[mid - 1]! + sorted[mid]!) / 2);
+};
+
+/** Solved problems by pattern, in order of most solved, then name. */
+function solvedByPattern(solved: readonly NonNullable<SessionFact['solo']>[], patternOf: NonNullable<TrendsInput['patternOf']>): SoloTrend['byPattern'] {
+  const counts = new Map<string, { id: string; name: string; problems: Set<string> }>();
+  for (const s of solved) {
+    const pattern = patternOf(s.question) ?? { id: 'other', name: 'Other' };
+    const entry = counts.get(pattern.id) ?? { ...pattern, problems: new Set<string>() };
+    entry.problems.add(s.question);
+    counts.set(pattern.id, entry);
+  }
+  return [...counts.values()].map((c) => ({ id: c.id, name: c.name, solved: c.problems.size })).sort((a, b) => b.solved - a.solved || a.name.localeCompare(b.name));
+}
+
+/** The solo card (036, FR-043), or null without a solo attempt in the window. */
+export function soloTrend(current: readonly SessionFact[], patternOf: NonNullable<TrendsInput['patternOf']>): SoloTrend | null {
+  const attempts = current.flatMap((f) => (f.solo ? [f.solo] : []));
+  if (attempts.length === 0) return null;
+  const solved = attempts.filter((a) => a.solved);
+  const submitted = attempts.filter((a) => a.submitted);
+  const times = solved.flatMap((a) => (a.solveMs === null ? [] : [a.solveMs]));
+  return {
+    attempts: attempts.length,
+    solved: new Set(solved.map((a) => a.question)).size,
+    byPattern: solvedByPattern(solved, patternOf),
+    firstSubmitRate: submitted.length > 0 ? round1(submitted.filter((a) => a.firstSubmit).length / submitted.length * 10) / 10 : null,
+    medianSolveMs: times.length > 0 ? median(times) : null,
+    hintsPerSolve: solved.length > 0 ? round1(mean(solved.map((a) => a.hints))) : null,
+  };
+}
+
 /** The Trends view for the day (without the library flag, which the service adds). */
 export function trendsOf(input: TrendsInput): Omit<TrendsView, 'library'> {
   const { from, current, earlier } = windowsOf(input.today, input.facts);
@@ -135,5 +173,6 @@ export function trendsOf(input: TrendsInput): Omit<TrendsView, 'library'> {
     weakest: weakestItems(current, earlier),
     delivery: deliveryTrend(current, earlier),
     start: startTrend(current, earlier),
+    solo: soloTrend(current, input.patternOf ?? (() => undefined)),
   };
 }

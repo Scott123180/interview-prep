@@ -51,4 +51,13 @@ describe('pickView', () => {
     const roleCtx = context({ plan: planBody([item('i1', { layer: 'kestrel', also: ['foundation'], kind: 'mock', minutes: 45 })], { layers: [layer('foundation'), layer('kestrel')] }) });
     expect(pickView(rank(roleCtx)[0]!, roleCtx)).toMatchObject({ forRole: { slug: 'kestrel', name: 'Kestrel Health' }, counts: ['Foundation'], facts: 'Mock · 45 min', fromPlan: true });
   });
+
+  it('offers Solve on your own for a coding drill, not for a coding mock or other drills (036, FR-045)', () => {
+    const drill = context({ plan: planBody([item('i1', { kind: 'drill', category: 'coding' })]) });
+    expect(pickView(rank(drill)[0]!, drill).solo).toBe('/practice?tab=solve');
+    const mock = context({ plan: planBody([item('i1', { kind: 'mock', category: 'coding' })]) });
+    expect(pickView(rank(mock)[0]!, mock).solo).toBeUndefined();
+    const behavioral = context({ plan: planBody([item('i1', { kind: 'drill', category: 'behavioral' })]) });
+    expect(pickView(rank(behavioral)[0]!, behavioral).solo).toBeUndefined();
+  });
 });

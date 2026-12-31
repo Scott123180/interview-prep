@@ -63,6 +63,27 @@ export function sessionMd(spec: SessionSpec): string {
   return `---\n${stringify(front)}---\n${renderTranscript('Behavioral', entries, titles)}`;
 }
 
+export interface SoloSpec {
+  id: string;
+  question?: string;
+  started?: string;
+  /** The `solo:` block (036 data-model.md); `language` defaults to python. */
+  solo?: Record<string, unknown>;
+}
+
+/** A valid solo coding attempt (036, D-560): no interview fields. */
+export function soloMd(spec: SoloSpec): string {
+  const question = spec.question ?? 'q-graph';
+  const solved = spec.solo?.solved !== undefined;
+  const front = {
+    id: spec.id, started: spec.started ?? '2026-12-20T10:00:00.000Z', status: solved ? 'completed' : 'active', type: 'solo-coding', level: 'staff',
+    source: { kind: 'question', question }, questions: [question], solo: { language: 'python', ...spec.solo },
+  };
+  return `---\n${stringify(front)}---\n# Solo coding · ${question}\n`;
+}
+
+export const SOLVED = { at_ms: 600_000, language: 'python', first_submit: true, passed: 2, total: 2, hidden_passed: 7, hidden_total: 7 };
+
 /** A valid `feedback.md` for `session` with the given signal and per-question scores. */
 export function feedbackMd(session: string, signal = 'lean-hire', scores: number[] = [4, 3], ids = ['q-incident', 'q-unclear']): string {
   const front = {
