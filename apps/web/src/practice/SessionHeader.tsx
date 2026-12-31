@@ -29,15 +29,13 @@ interface HeaderProps {
   onPause: () => void;
   onResume: () => void;
   onEnd: () => void;
-  /** Replaces "Question N of M" (a system design round shows its phase, 020). */
-  tag?: string | undefined;
 }
 
 /** Live header: type · persona, question N of M, time, Pause/Resume, End (FR-012, FR-020, FR-021). */
-export function SessionHeader({ view, viewAt, busy, onPause, onResume, onEnd, tag }: HeaderProps) {
+export function SessionHeader({ view, viewAt, busy, onPause, onResume, onEnd }: HeaderProps) {
   const time = useClockText(view, viewAt);
   const active = view.status === 'active';
-  const own = tag ?? (inSmallTalk(view) ? 'Small talk' : view.questionNumber === 0 ? 'Starting…' : `Question ${view.questionNumber} of ${view.questionCount}`);
+  const own = inSmallTalk(view) ? 'Small talk' : view.questionNumber === 0 ? 'Starting…' : `Question ${view.questionNumber} of ${view.questionCount}`;
   // A loop round says where it is in the loop first (023, FR-012).
   const progress = view.setup.loop ? `${loopRoundLabel(view.setup.loop)} · ${own}` : own;
   return (

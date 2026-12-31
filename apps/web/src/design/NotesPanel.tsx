@@ -1,25 +1,19 @@
-import { useState } from 'react';
-
 interface NotesPanelProps {
-  initial: string;
+  value: string;
   onChange: (text: string) => void;
-  status: string;
   disabled: boolean;
 }
 
-/** Markdown notes: requirements, numbers, decisions; saved with the session and sent to the interviewer and grader (wireframe note 3, FR-016). */
-export function NotesPanel({ initial, onChange, status, disabled }: NotesPanelProps) {
-  const [text, setText] = useState(initial);
+/** Markdown notes: requirements, numbers, decisions; saved with the session and sent to the interviewer and grader (wireframe note 4, FR-016). The text is held by the round, so switching tabs keeps it. */
+export function NotesPanel({ value, onChange, disabled }: NotesPanelProps) {
   return (
-    <section className="card design-notes" aria-labelledby="notes-title">
-      <h2 id="notes-title">Notes</h2>
+    <div className="design-notes">
       <label htmlFor="design-notes" className="visually-hidden">Notes</label>
       <textarea
-        id="design-notes" className="input textarea" rows={10} value={text} readOnly={disabled} aria-describedby="design-notes-help"
-        onChange={(e) => { setText(e.target.value); onChange(e.target.value); }}
+        id="design-notes" className="input textarea" value={value} readOnly={disabled} aria-describedby="design-notes-help"
+        placeholder="Requirements, numbers and decisions" onChange={(e) => onChange(e.target.value)}
       />
-      <p id="design-notes-help" className="hint">Requirements, numbers and decisions. Sent to the interviewer and the grader.</p>
-      <p className="hint" aria-live="polite">{status}</p>
-    </section>
+      <p id="design-notes-help" className="hint">Sent to the interviewer and the grader.</p>
+    </div>
   );
 }

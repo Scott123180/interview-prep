@@ -1,7 +1,11 @@
 import { type RefObject, useLayoutEffect, useRef } from 'react';
 
-/** The header's layouts, widest first: all pills with times; shorter (no upcoming times, AI line, tags); phase menu; wrapping. */
-export type HeaderFit = 'full' | 'mid' | 'menu' | 'tight';
+/**
+ * The header's layouts, widest first: all pills with times; shorter (no upcoming times, AI line,
+ * tags); short (also the persona leaves the title for its accessible name and tighter pills, 037);
+ * phase menu; wrapping.
+ */
+export type HeaderFit = 'full' | 'mid' | 'short' | 'menu' | 'tight';
 
 interface Measured {
   dataset: DOMStringMap | Record<string, string | undefined>;

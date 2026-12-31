@@ -122,18 +122,19 @@ export function CodingLayout({ view, viewAt, live, controls, voice, problem, end
         talk: <InterviewerDock view={view} live={live} voice={voice} hideText={hideText} silence={tag} suggested={suggested} onPhase={(p) => void live.setPhase(p)} onTranscript={() => setPane('transcript')} />,
         input: <>{problem}{active ? answerArea(send) : ending}</>,
       }}
-      code={<CodePanel draft={draft} running={act.running || coding.running} disabled={!active || view.paused} onRun={(mode) => void act.run(mode)} />}
-      consoleOpen={act.consoleOpen}
-      console={
-        <Console
-          idPrefix="round-console" selected={act.consoleTab} onSelect={act.setConsoleTab} open={act.consoleOpen} onToggle={act.toggleConsole}
-          summary={runLine(last, act.running)} failed={last !== null && last.status !== 'completed'}
-          tabs={[
-            { id: 'tests', label: 'Tests', content: <TestList run={last} running={act.running} empty="Run tests checks the examples. Submit also runs hidden tests and shows only how many pass. Ctrl+Enter runs, Ctrl+Shift+Enter submits." /> },
-            { id: 'output', label: 'Output', content: <pre className="test-output">{last?.output || '(nothing printed)'}</pre> },
-          ]}
-        />
-      }
+      main={{ area: 'code', label: 'Code', node: <CodePanel draft={draft} running={act.running || coding.running} disabled={!active || view.paused} onRun={(mode) => void act.run(mode)} /> }}
+      lower={{
+        area: 'tests', label: 'Test results', open: act.consoleOpen, node: (
+          <Console
+            idPrefix="round-console" selected={act.consoleTab} onSelect={act.setConsoleTab} open={act.consoleOpen} onToggle={act.toggleConsole}
+            summary={runLine(last, act.running)} failed={last !== null && last.status !== 'completed'}
+            tabs={[
+              { id: 'tests', label: 'Tests', content: <TestList run={last} running={act.running} empty="Run tests checks the examples. Submit also runs hidden tests and shows only how many pass. Ctrl+Enter runs, Ctrl+Shift+Enter submits." /> },
+              { id: 'output', label: 'Output', content: <pre className="test-output">{last?.output || '(nothing printed)'}</pre> },
+            ]}
+          />
+        ),
+      }}
     />
   );
 }

@@ -65,6 +65,21 @@ describe('push to talk', () => {
     outside.remove();
   });
 
+  it('leaves Space on the drawing canvas to the canvas, where Ctrl+Shift+M still starts (037)', async () => {
+    const { mic: fake, user } = setup();
+    const canvas = document.createElement('div');
+    canvas.className = 'excalidraw';
+    canvas.tabIndex = 0;
+    document.body.append(canvas);
+    canvas.focus();
+    await user.keyboard('[Space>]');
+    await user.keyboard('[/Space]');
+    expect(fake.log.starts).toBe(0);
+    await user.keyboard('{Control>}{Shift>}M{/Shift}{/Control}');
+    expect(fake.log.starts).toBe(1);
+    canvas.remove();
+  });
+
   it('starts and stops with Ctrl+Shift+M, also from inside a text field such as the editor (036)', async () => {
     const { mic: fake, user } = setup();
     const editor = document.createElement('textarea');
