@@ -38,3 +38,5 @@ export * from './change.ts';
 export * from './trendsApi.ts';
 export * from './loops.ts';
 export * from './offers.ts';
+export * from './liveFeedback.ts';
+export * from './text.ts';

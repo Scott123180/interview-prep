@@ -5,13 +5,15 @@ import { PersonaSchema } from './contentApi.ts';
 import { DeliveryEntrySchema, MAX_START_MS, TimeToStartEntrySchema } from './delivery.ts';
 import { CodingViewSchema, RunResultSchema } from './coding.ts';
 import { DesignViewSchema } from './design.ts';
+import { AnswerNoteSchema, CoachHintSchema } from './liveFeedback.ts';
 
 /** Practice setup, live session view and turn events (specs/006-text-mock-interview/data-model.md). */
 
 export const PushbackSchema = z.enum(PushbackLevels);
 export type Pushback = z.infer<typeof PushbackSchema>;
 
-export const FEEDBACK_TIMINGS = ['end', 'after-each'] as const;
+/** `after-each` and `hints` only for conversation interviews (029, D-475). */
+export const FEEDBACK_TIMINGS = ['end', 'after-each', 'hints'] as const;
 export const FeedbackTimingSchema = z.enum(FEEDBACK_TIMINGS);
 export type FeedbackTiming = z.infer<typeof FeedbackTimingSchema>;
 
@@ -95,6 +97,16 @@ export const SMALL_TALK_MAX_REPLIES = 2;
 export const allowsSmallTalk = (type: string) => SMALL_TALK_TYPES.includes(type);
 export const SMALL_TALK_UNAVAILABLE = 'Small talk is offered before behavioral, people management and open-ended interviews.';
 
+/** Notes after each answer and live coach hints (029): the same conversation interviews (D-475). */
+export const allowsLiveFeedback = (type: string) => SMALL_TALK_TYPES.includes(type);
+export const LIVE_FEEDBACK_REFUSED = 'After each answer and live coach hints are for behavioral, people management and open-ended interviews.';
+/** Why a setup cannot pick "After each answer" or "Live coach hints"; undefined when it can. */
+export function liveFeedbackUnavailable(type: string, loop: boolean): string | undefined {
+  if (loop) return 'A full loop is graded at the end, like a real interview day.';
+  if (type === 'coding') return 'Coding rounds have their own hint ladder.';
+  return allowsLiveFeedback(type) ? undefined : 'Design rounds are graded at the end.';
+}
+
 export const SPEAKERS = ['interviewer', 'you'] as const;
 /** `small-talk`: an interviewer line of the warm-up (028); the candidate's warm-up replies are answers at question 0. */
 export const ENTRY_KINDS = ['question', 'follow-up', 'answer', 'closing', 'small-talk'] as const;
@@ -158,8 +170,19 @@ export const SessionViewSchema = z.object({
   design: DesignViewSchema.optional(),
   /** The problem, code, phases, hints and runs of a coding session (021); absent for other types. */
   coding: CodingViewSchema.optional(),
+  /** Notes after each answer (029); absent or empty when none was given. */
+  answerNotes: z.array(AnswerNoteSchema).optional(),
+  /** Coach hints given during questions (029); absent or empty when none was used. */
+  coachHints: z.array(CoachHintSchema).optional(),
 });
 export type SessionView = z.infer<typeof SessionViewSchema>;
+
+/** POST /api/sessions/:id/coach-hints (029); `hint` is null for an automatic request the question already had. */
+export const CoachHintResponseSchema = z.object({ hint: CoachHintSchema.nullable(), session: SessionViewSchema });
+export type CoachHintResponse = z.infer<typeof CoachHintResponseSchema>;
+/** POST /api/sessions/:id/answer-notes (029). */
+export const AnswerNoteResponseSchema = z.object({ note: AnswerNoteSchema, session: SessionViewSchema });
+export type AnswerNoteResponse = z.infer<typeof AnswerNoteResponseSchema>;
 
 /** POST /api/sessions/:id/run (021). */
 export const RunResponseSchema = z.object({ result: RunResultSchema, session: SessionViewSchema });

@@ -5,9 +5,11 @@ import { useDocumentTitle } from '../shell/index.ts';
 import { InterviewerVoice, lastInterviewerTurn, useInterviewerVoice, useTtsAvailability } from '../speech/index.ts';
 import { effectiveMode, sessionTranscriber, type SttAvailability, useSttAvailability, voiceChoices, VoicePanel, type VoiceReview } from '../voice/index.ts';
 import { AnswerBox } from './AnswerBox.tsx';
+import { AnswerNotesPanel } from './AnswerNotesPanel.tsx';
 import { AnswerShapePanel } from './AnswerShapePanel.tsx';
 import { answerContext } from './answerShape.ts';
 import { ChoiceGroup } from '../ui/ChoiceGroup.tsx';
+import { CoachPanel } from './CoachPanel.tsx';
 import { CodingLayout } from './CodingLayout.tsx';
 import { Conversation } from './Conversation.tsx';
 import { DesignLayout } from './DesignLayout.tsx';
@@ -197,6 +199,8 @@ function Live({ id }: { id: string }) {
         </div>
         <aside className="live-side" aria-label="Your notes">
           {inSmallTalk(view) ? <SmallTalkCard /> : <AnswerShapePanel answered={answeredSoFar(view)} draft={review?.text ?? draft} star={STAR_TYPES.has(view.setup.type)} delivery={deliveryOf(view, review)} lastStart={lastStart(view)} />}
+          {view.setup.feedback === 'after-each' && <AnswerNotesPanel view={view} />}
+          <CoachPanel view={view} draft={review?.text ?? draft} waiting={streaming !== null || view.busy} />
           <ScratchpadPanel id={view.id} initial={view.scratchpad} />
         </aside>
       </div>

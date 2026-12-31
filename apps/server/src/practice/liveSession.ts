@@ -1,5 +1,10 @@
 import {
   type AiUsedInfo,
+  type AnswerNote,
+  type CoachHint,
+  coachHintToFile,
+  hintsFor,
+  MAX_HINTS_PER_QUESTION,
   computeDelivery,
   type DeliveryEntry,
   type TimeToStartEntry,
@@ -53,6 +58,15 @@ export interface LiveSessionDeps {
   round?: Round | undefined;
 }
 
+/** What a coach hint is about (029): the question waiting for an answer and its transcript so far. */
+export interface HintContext {
+  number: number;
+  question: PlannedQuestion;
+  entries: TranscriptEntry[];
+  hints: CoachHint[];
+  elapsedMs: number;
+}
+
 /** A 006 step, or a round's own step name. */
 type AnyStep = Step | string;
 
@@ -71,6 +85,7 @@ type FileStatus = SessionFrontMatter['status'];
 
 const iso = (ms: number) => new Date(ms).toISOString();
 const fileLength = (length: PracticeSetup['length']): SessionFrontMatter['length'] => (length.kind === 'questions' ? { questions: length.count } : { minutes: length.minutes });
+const hintRefused = (message: string) => new PracticeError('hint_refused', message, 409);
 const refuse = (code: 'session_busy' | 'session_ended' | 'session_paused' | 'invalid_request', message: string) => new PracticeError(code, message, code === 'invalid_request' ? 400 : 409);
 
 /** One session's state machine around one interviewer conversation (data-model.md, research R2-R4). */
@@ -96,6 +111,9 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
   let recording: PendingRecording | undefined;
   const delivery: DeliveryEntry[] = [];
   const starts: TimeToStartEntry[] = [];
+  /** Notes after each answer and coach hints (029). */
+  const notes: AnswerNote[] = [];
+  const hints: CoachHint[] = [];
   /** Session time when the interviewer's last turn was applied: the earliest an answer can start (026). */
   let readyAt: number | undefined;
   /** Small talk before question 1 (028): on until question 1 is asked; the candidate's replies so far. */
@@ -133,6 +151,8 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
       ...(setup.smallTalk ? { small_talk: true } : {}),
       delivery: [...delivery],
       time_to_start: [...starts],
+      answer_notes: [...notes],
+      coach_hints: hints.map(coachHintToFile),
       ...(round ? round.frontMatter() : {}),
     };
   }
@@ -163,6 +183,8 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
       failure,
       delivery: [...delivery],
       timeToStart: [...starts],
+      answerNotes: [...notes],
+      coachHints: [...hints],
       ...(round ? round.view(elapsed()) : {}),
     };
   }
@@ -438,13 +460,56 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
     return view();
   }
 
+  /** The question a coach hint is about; refused when no hint can be given now (029, FR-015, FR-016). */
+  function hintContext(): HintContext {
+    if (status !== 'active') throw hintRefused('The interview has ended.');
+    if (round) throw hintRefused('Coach hints are for behavioral, people management and open-ended interviews.');
+    if (pausedAt !== undefined) throw hintRefused('Paused. Resume the interview to ask for a hint.');
+    if (warming || asked === 0) throw hintRefused('Hints start with question 1.');
+    if (busy || phase !== 'answer') throw hintRefused("Wait for the interviewer's question.");
+    const given = hintsFor(hints, asked);
+    if (given.length >= MAX_HINTS_PER_QUESTION) throw new PracticeError('no_more_hints', `You have had ${MAX_HINTS_PER_QUESTION} hints for this question.`, 409);
+    return { number: asked, question: questions[asked - 1]!, entries: entries.filter((e) => e.question === asked), hints: given, elapsedMs: elapsed() };
+  }
+
+  /** Save a hint the coach gave (029); kept even if the interview moved on or ended meanwhile. */
+  async function addHint(hint: CoachHint): Promise<SessionView> {
+    hints.push(hint);
+    if (status === 'active') await persist();
+    else await saveHelpOnly();
+    return view();
+  }
+
+  /** Save a note on an answer, replacing an earlier one for it (029); also after the interview ended. */
+  async function addNote(note: AnswerNote): Promise<SessionView> {
+    const at = notes.findIndex((n) => n.answer === note.answer);
+    if (at === -1) notes.push(note);
+    else notes[at] = note;
+    notes.sort((a, b) => a.answer - b.answer);
+    if (status === 'active') await persist();
+    else await saveHelpOnly();
+    return view();
+  }
+
+  /**
+   * After the end, only the notes and hints change in the file on disk: it may have changed since
+   * (Delete saved audio drops the audio references), and a note can arrive minutes later. A file
+   * that is gone or unreadable is left alone; the note or hint stays in this view.
+   */
+  async function saveHelpOnly(): Promise<void> {
+    const read = await deps.store.read(init.id);
+    if (!read.ok) return;
+    const { frontMatter: saved, entries: lines, titles } = read.record;
+    await deps.store.write(init.id, renderSessionFile({ frontMatter: { ...saved, answer_notes: [...notes], coach_hints: hints.map(coachHintToFile) }, entries: lines, titles, typeName: init.labels.type }));
+  }
+
   async function saveScratchpad(text: string): Promise<string> {
     scratchpad = text;
     await deps.store.writeScratchpad(init.id, text);
     return iso(deps.now());
   }
 
-  return { view, persist, startTurn, pause, resume, end, saveScratchpad, update, interject, setPhase, checkCanRecord, holdRecording, elapsed, idle: () => running };
+  return { view, persist, hintContext, addHint, addNote, startTurn, pause, resume, end, saveScratchpad, update, interject, setPhase, checkCanRecord, holdRecording, elapsed, idle: () => running };
 }
 
 export type LiveSession = ReturnType<typeof createLiveSession>;

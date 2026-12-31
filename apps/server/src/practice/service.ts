@@ -1,12 +1,13 @@
-import { allowsSmallTalk, isInterviewAnswer, SMALL_TALK_UNAVAILABLE, type CodeSaveRequest, type CodingConfig, DEFAULT_CODING_CONFIG, type CodingProblem, type DesignSaveRequest, isCodingType, isDesignType, type RunRequest, LATER_TYPES, type Level, localDay, type RecordingView, type Persona, type PracticeSetup, type Question, type SessionView, type TurnEvent } from '@interview-prep/shared';
+import { allowsLiveFeedback, allowsSmallTalk, LIVE_FEEDBACK_REFUSED, isInterviewAnswer, SMALL_TALK_UNAVAILABLE, type CodeSaveRequest, type CodingConfig, DEFAULT_CODING_CONFIG, type CodingProblem, type DesignSaveRequest, isCodingType, isDesignType, type RunRequest, LATER_TYPES, type Level, localDay, type RecordingView, type Persona, type PracticeSetup, type Question, type SessionView, type TurnEvent, type AnswerNote, type CoachHint, type CoachHintRequest, type Story } from '@interview-prep/shared';
 import type { RoleService } from '../roles/index.ts';
 import type { StoryService } from '../stories/index.ts';
-import type { AiRuntime } from '../ai/index.ts';
+import { type AiRuntime, isAiFailure } from '../ai/index.ts';
 import type { SttRuntime } from '../stt/index.ts';
 import { randomUUID } from 'node:crypto';
 import type { ContentLibrary } from '../content/index.ts';
 import { practicedQuestionIds } from '../questionBank/index.ts';
 import { type CodeRunner, readCodingProblem } from '../coding/index.ts';
+import { createCoachHints, type HintStory } from './coachHints.ts';
 import { createCodingPrompts } from './codingPrompts.ts';
 import { type CodingRound, createCodingRound } from './codingRound.ts';
 import { createDesignState } from './design.ts';
@@ -30,7 +31,7 @@ export interface PracticeServiceOptions {
   /** Roles for "Practice for" (011): read a role, and record a practiced session on its timeline. */
   roles?: Pick<RoleService, 'get' | 'recordPractice'>;
   /** The story bank (019): the rehearsed story, and its last rehearsed day when the session ends. */
-  stories?: Pick<StoryService, 'story' | 'competencies' | 'markRehearsed'>;
+  stories?: Pick<StoryService, 'story' | 'competencies' | 'markRehearsed' | 'list'>;
   /** Speech to text for voice answers (016). */
   stt?: Pick<SttRuntime, 'transcribe' | 'keepAudio' | 'fillers'> | undefined;
   /** The local test runner and its settings for coding rounds (021). */
@@ -56,7 +57,7 @@ function resolveSetup(content: ContentLibrary, setup: PracticeSetup): Resolved {
   if (!persona) throw invalidSetup('persona', `There is no interviewer persona "${setup.persona}".`);
   // A persona built from research belongs to one role (018, D-291).
   if (persona.role !== undefined && persona.role !== setup.role?.slug) throw invalidSetup('persona', `${persona.name} is from research and only for practice for its role.`);
-  if (setup.feedback === 'after-each') throw invalidSetup('feedback', 'Feedback after each answer arrives in a later feature.');
+  if (setup.feedback !== 'end' && !allowsLiveFeedback(setup.type)) throw invalidSetup('feedback', LIVE_FEEDBACK_REFUSED);
   if (setup.smallTalk && !allowsSmallTalk(setup.type)) throw invalidSetup('smallTalk', SMALL_TALK_UNAVAILABLE);
   return { typeName: category.name, level, persona };
 }
@@ -76,6 +77,9 @@ export function createPracticeService(options: PracticeServiceOptions) {
   const rounds = new Map<string, DesignRound | CodingRound>();
   const interviewer = ai.forJob('interviewer');
   const coach = ai.forJob('coach');
+  const coachHints = createCoachHints({ coach, prompts: ai.prompts });
+  /** Sessions with a coach hint on its way: one at a time per session (029, FR-016). */
+  const hinting = new Set<string>();
 
   /** After a role session ends with an answer, its role's timeline says so (FR-021, D-155); never fails the session. */
   async function recordPractice(view: SessionView): Promise<void> {
@@ -228,6 +232,45 @@ export function createPracticeService(options: PracticeServiceOptions) {
     return session.holdRecording({ id: randomUUID(), bytes, mime, transcript });
   }
 
+  /** The stories a hint may suggest: finished ones, or only the rehearsed story (029, FR-013). */
+  async function hintStories(setup: PracticeSetup): Promise<{ stories: HintStory[]; rehearsal: boolean }> {
+    if (!options.stories) return { stories: [], rehearsal: false };
+    const names = new Map((await options.stories.competencies()).map((c) => [c.id, c.name]));
+    const toHint = (s: Story): HintStory => ({ slug: s.slug, title: s.title, competencies: s.competencies.map((id) => names.get(id) ?? id), result: s.result, lastRehearsed: s.lastRehearsed });
+    if (!setup.story) return { stories: (await options.stories.list()).filter((s) => !s.draft).map(toHint), rehearsal: false };
+    const story = await options.stories.story(setup.story.slug);
+    return { stories: story ? [toHint(story)] : [], rehearsal: true };
+  }
+
+  /** A coach hint for the question waiting for an answer (029, FR-013 to FR-019); a failed request records nothing. */
+  async function coachHint(id: string, request: CoachHintRequest): Promise<{ hint: CoachHint | null; session: SessionView }> {
+    const session = await live(id);
+    const view = session.view();
+    if (request.auto && view.setup.feedback !== 'hints') throw invalidSetup('feedback', 'Hints are offered by themselves only with live coach hints.');
+    if (hinting.has(id)) throw new PracticeError('busy', 'A hint is on its way.', 409);
+    const context = session.hintContext();
+    // One automatic hint per question, even across reloads (FR-019).
+    if (request.auto && context.hints.some((h) => h.auto)) return { hint: null, session: view };
+    hinting.add(id);
+    try {
+      const { stories, rehearsal } = await hintStories(view.setup);
+      const hint = await coachHints.give({ typeName: view.labels.type, levelName: view.labels.level, context, stories, draft: request.draft, rehearsal, auto: request.auto === true });
+      return { hint, session: await session.addHint(hint) };
+    } catch (error) {
+      if (isAiFailure(error)) throw new PracticeError('ai_failed', `The coach could not give a hint: ${error.userMessage}`, 502);
+      throw error;
+    } finally {
+      hinting.delete(id);
+    }
+  }
+
+  /** Save a note on an answer (029); the session must still be in memory (it may have ended meanwhile). */
+  async function saveAnswerNote(id: string, note: AnswerNote): Promise<SessionView> {
+    const session = sessions.get(id);
+    if (!session) throw new PracticeError('session_ended', 'This session is not running (the app restarted or it ended). Its transcript is saved.', 409);
+    return session.addNote(note);
+  }
+
   const isRunning = (id: string) => sessions.get(id)?.view().status === 'active';
 
   /** Before the session's folder is deleted: refuse while it runs, forget it once ended (D-112). */
@@ -246,6 +289,8 @@ export function createPracticeService(options: PracticeServiceOptions) {
     release,
     saveScratchpad,
     recordAnswer,
+    coachHint,
+    saveAnswerNote,
     turn: async (id: string, answer?: string, recording?: string, startMs?: number): Promise<AsyncIterable<TurnEvent>> => (await live(id)).startTurn(answer, recording, startMs),
     pause: async (id: string) => (await live(id)).pause(),
     /** Save a design round's scene and/or notes (020); only while it runs. */

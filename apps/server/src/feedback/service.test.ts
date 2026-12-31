@@ -96,7 +96,7 @@ async function setup(options: { script?: FakeScript; live?: boolean; gate?: bool
   const forDesign = { get: async (id: string) => ({ ...(await sessions.get(id)), design: options.design }) };
   const practice = options.forRole ? forRole : options.design ? forDesign : live;
   const roleValues = async (slug: string) => (slug === 'northwind' ? NORTHWIND : undefined);
-  const service = createFeedbackService({ content, ai, practice, roleValues, now: options.now ?? (() => NOW) });
+  const service = createFeedbackService({ content, ai, practice: { saveAnswerNote: sessions.saveAnswerNote, ...practice }, roleValues, now: options.now ?? (() => NOW) });
   return { service, fake, release: gate.release, file: join(folder, 'feedback.md') };
 }
 

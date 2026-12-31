@@ -110,3 +110,43 @@ test('open with small talk, then answer question 1, and see the small talk rated
   expect(text).toContain('small_talk: true');
   expect(text).toContain('## Small talk\n\n**Interviewer:** Hi, good to meet you!');
 });
+
+test('get a note after each answer and a coach hint on request, both listed in the report (029)', async ({ page }) => {
+  await page.goto('/practice?tab=all');
+  await page.getByRole('radio', { name: '1 question' }).check();
+  await page.getByRole('combobox', { name: 'Subcategory' }).selectOption({ label: 'Conflict' });
+  await page.getByRole('radio', { name: 'After each answer' }).check();
+  await expect(page.getByText(/Notes after each answer send the question and your answers/)).toBeVisible();
+  await page.getByRole('button', { name: 'Start interview' }).click();
+
+  const log = page.getByRole('log', { name: 'Conversation' });
+  await expect(log).toContainText('Tell me about a time you strongly disagreed');
+  const coach = page.getByRole('region', { name: 'Coach' });
+  await coach.getByRole('button', { name: 'Ask the coach for a hint' }).click();
+  await expect(coach).toContainText('Pick a story where you changed someone\'s mind with data');
+  await expect(log).not.toContainText('Pick a story where you changed');
+
+  await answerByTyping(page);
+  const answer = page.getByRole('textbox', { name: 'Your answer' });
+  await answer.fill('The situation was a disagreement about a launch date. I decided to bring data.');
+  await page.getByRole('button', { name: 'Send answer' }).click();
+  await expect(log).toContainText('What would you do differently next time?');
+  const notes = page.getByRole('region', { name: 'Answer notes' });
+  await expect(notes).toContainText('Question 1 · 3/5');
+  await expect(notes).toContainText('close with the result and a number');
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([]);
+
+  await answer.fill('I would involve the team earlier. As a result we would ship sooner.');
+  await page.getByRole('button', { name: 'Send answer' }).click();
+  await expect(page.getByText('Interview complete.')).toBeVisible();
+  await page.getByRole('link', { name: 'See your feedback' }).click();
+
+  await expect(page.getByRole('list', { name: 'About this session' })).toContainText('Coach hints used: 1', { timeout: 15_000 });
+  await expect(page.getByRole('list', { name: 'Notes during the interview' }).first()).toContainText('3/5 · A clear situation');
+  await expect(page.getByRole('list', { name: 'Coach hints used' }).first()).toContainText('Pick a story where you changed');
+  const { text } = await savedSession(page);
+  expect(text).toContain('feedback: after-each');
+  expect(text).toContain('answer_notes:');
+  expect(text).toContain('coach_hints:');
+});

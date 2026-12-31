@@ -585,3 +585,41 @@ describe('Live session screen — interviewer voice (017)', () => {
     await waitFor(() => expect(output.playing()).toBe(false));
   });
 });
+
+describe('coach hints and answer notes on the live screen (029)', () => {
+  const hint = { question: 1, atMs: 5_000, text: 'Use your launch story.', story: null, auto: false };
+
+  it('keeps the time to start running when a hint is asked for, and keeps the hint out of the conversation', async () => {
+    let now = 1_000;
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const { calls } = api({
+      get: asking,
+      turn: () => turnReply('Next?', asking),
+      other: (call) => (call.url.endsWith('/coach-hints') ? { body: { hint, session: { ...asking, coachHints: [hint] } } } : undefined),
+    });
+    const { user } = open();
+    const box = await screen.findByRole('textbox', { name: 'Your answer' });
+    now = 3_000;
+    await user.click(screen.getByRole('button', { name: 'Ask the coach for a hint' }));
+    expect(await within(screen.getByRole('region', { name: 'Coach' })).findByText('Use your launch story.')).toBeInTheDocument();
+    now = 6_000;
+    await user.type(box, 'I listened.');
+    await user.click(screen.getByRole('button', { name: 'Send answer' }));
+
+    await waitFor(() => expect(calls.find((c) => c.url.endsWith('/turns'))?.body).toEqual({ answer: 'I listened.', startMs: 5_000 }));
+    expect(within(screen.getByRole('log', { name: 'Conversation' })).queryByText('Use your launch story.')).toBeNull();
+  });
+
+  it('shows Answer notes with notes after each answer', async () => {
+    api({ get: { ...asking, setup: { ...asking.setup, feedback: 'after-each' } } });
+    open();
+    expect(await screen.findByRole('region', { name: 'Answer notes' })).toBeInTheDocument();
+  });
+
+  it('shows the Coach panel without Answer notes at other timings', async () => {
+    api({ get: asking });
+    open();
+    expect(await screen.findByRole('region', { name: 'Coach' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Answer notes' })).toBeNull();
+  });
+});

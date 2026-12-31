@@ -81,6 +81,8 @@ export const ApiErrorCodes = [
   'nudge_refused',
   'round_running',
   'loop_finished',
+  'hint_refused',
+  'note_refused',
 ] as const;
 export type ApiErrorCode = (typeof ApiErrorCodes)[number];
 

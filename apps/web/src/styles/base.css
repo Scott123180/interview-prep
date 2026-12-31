@@ -3426,3 +3426,27 @@ details > summary {
   gap: var(--space-3);
   min-width: 0;
 }
+
+/* Live feedback and coach hints (029): the Coach and Answer notes panels in the live side column. */
+.coach-panel,
+.answer-notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.coach-panel h2,
+.answer-notes h2 {
+  margin: 0;
+}
+
+.coach-panel .button {
+  align-self: flex-start;
+  max-width: 100%;
+}
+
+.coach-panel .hint-list,
+.answer-notes .hint-list {
+  overflow-wrap: anywhere;
+}

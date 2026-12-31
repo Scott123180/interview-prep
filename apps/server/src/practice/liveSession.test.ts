@@ -1,4 +1,4 @@
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { PracticeSetup, SessionView, TurnEvent } from '@interview-prep/shared';
 import { describe, expect, it } from 'vitest';
@@ -569,5 +569,92 @@ describe('a small talk session read back from its file (028)', () => {
 
     expect(view.setup.smallTalk).toBe(true);
     expect(view.transcript[0]).toMatchObject({ kind: 'small-talk', question: 0 });
+  });
+});
+
+describe('coach hints and answer notes on a live session (029)', () => {
+  const hint = (question: number) => ({ question, atMs: 1000, text: 'Try your launch story.', story: { slug: 'launch', title: 'Launch' }, auto: false });
+  const refusedWith = (fn: () => unknown) => {
+    try {
+      fn();
+    } catch (error) {
+      return (error as { code: string; message: string });
+    }
+    throw new Error('not refused');
+  };
+
+  it('gives the hint context of the question waiting for an answer', async () => {
+    const { live } = await session(['Hi. Tell me about thing 1.']);
+    await turn(live);
+
+    const context = live.hintContext();
+
+    expect(context).toMatchObject({ number: 1, question: { id: 'q-1', text: 'Tell me about thing 1.' }, hints: [] });
+    expect(context.entries).toEqual([{ speaker: 'interviewer', kind: 'question', question: 1, text: 'Hi. Tell me about thing 1.' }]);
+  });
+
+  it('refuses a hint during small talk, while paused, while the interviewer replies and after the end', async () => {
+    const warm = await session(['Hi! How is your week?'], { smallTalk: true });
+    await turn(warm.live);
+    expect(refusedWith(() => warm.live.hintContext())).toMatchObject({ code: 'hint_refused', message: expect.stringMatching(/question 1/) });
+
+    const { live } = await session(['Q1?', '[[FOLLOW_UP]] Why?']);
+    expect(refusedWith(() => live.hintContext())).toMatchObject({ code: 'hint_refused' });
+    await turn(live);
+    await live.pause();
+    expect(refusedWith(() => live.hintContext())).toMatchObject({ code: 'hint_refused', message: expect.stringMatching(/Paused/) });
+    await live.resume();
+    await live.end();
+    expect(refusedWith(() => live.hintContext())).toMatchObject({ code: 'hint_refused', message: expect.stringMatching(/ended/) });
+  });
+
+  it('refuses a fourth hint for the same question', async () => {
+    const { live } = await session(['Q1?']);
+    await turn(live);
+    for (let i = 0; i < 3; i += 1) await live.addHint(hint(1));
+
+    expect(refusedWith(() => live.hintContext())).toMatchObject({ code: 'no_more_hints' });
+  });
+
+  it('saves hints and notes in the file and the view, and reads them back', async () => {
+    const { live, file, fileRecord } = await session(['Q1?', '[[FOLLOW_UP]] Why?']);
+    await turn(live);
+    await turn(live, 'My answer.');
+    await live.addHint(hint(1));
+    await live.addNote({ answer: 1, question: 1, score: 2, text: 'First try.' });
+    await live.addNote({ answer: 1, question: 1, score: 3, text: 'Clear start; add the result.' });
+
+    expect(live.view()).toMatchObject({ coachHints: [hint(1)], answerNotes: [{ answer: 1, score: 3, text: 'Clear start; add the result.' }] });
+    const record = await fileRecord();
+    expect(record.frontMatter.coach_hints).toEqual([{ question: 1, at_ms: 1000, text: 'Try your launch story.', story: { slug: 'launch', title: 'Launch' }, auto: false }]);
+    expect(record.frontMatter.answer_notes).toEqual([{ answer: 1, question: 1, score: 3, text: 'Clear start; add the result.' }]);
+    const content = await createContentLibrary({ builtInDir: join(file, 'none'), libraryDir: undefined });
+    const view = fileView({ ok: true, file, record, scratchpad: '', notes: '', code: {} }, content);
+    expect(view).toMatchObject({ coachHints: [hint(1)], answerNotes: [{ answer: 1, score: 3 }] });
+  });
+
+  it('still saves a note that arrives after the interview ended, changing only the notes in the file', async () => {
+    const { live, file, fileRecord } = await session(['Q1?', '[[FOLLOW_UP]] Why?']);
+    await turn(live);
+    await turn(live, 'My answer.');
+    await live.end();
+    // Something else changed the file after the end (as Delete saved audio does).
+    await writeFile(file, (await readFile(file, 'utf8')).replace('pushback: high', 'pushback: low'));
+
+    await live.addNote({ answer: 1, question: 1, score: 4, text: 'Good.' });
+
+    const record = await fileRecord();
+    expect(record.frontMatter.answer_notes).toHaveLength(1);
+    expect(record.frontMatter.pushback).toBe('low');
+    expect(record.entries.map((e) => e.text)).toContain('My answer.');
+  });
+
+  it('writes no empty notes or hints lists to the file', async () => {
+    const { live, file } = await session(['Q1?']);
+    await turn(live);
+
+    const text = await readFile(file, 'utf8');
+    expect(text).not.toContain('answer_notes');
+    expect(text).not.toContain('coach_hints');
   });
 });

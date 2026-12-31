@@ -629,6 +629,31 @@ An optional warm-up before question 1 of a behavioral, people management or open
   (in place of Answer shape), the report's `SmallTalkPanel` and the session page's "Small talk"
   transcript section. Contracts: `specs/028-small-talk/contracts/`.
 
+## Live feedback and coach hints (feature 029)
+
+The Feedback timing is `end`, `after-each` or `hints`; the last two only for behavioral, people
+management and open-ended interviews (refused with field `feedback` otherwise; loops always use
+`end`; D-475). Both run beside 006's turn stream as separate requests, never inside it (D-478):
+
+- **Notes after each answer.** The live screen asks `POST /api/sessions/:id/answer-notes
+  { answer }` for each interview answer once its turn is done (never small talk, never after the
+  interview ended). `apps/server/src/feedback/answerNotes.ts` sends one `grader/answer-note`
+  request with the `grader` job against the session's rubric (`gradingContext`) and the question's
+  transcript up to that answer, retries once on an unusable answer, cuts the text to 300
+  characters and saves it through `practice.saveAnswerNote`. Concurrent requests share one call.
+- **Coach hints.** `POST /api/sessions/:id/coach-hints { auto?, draft? }`:
+  `apps/server/src/practice/coachHints.ts` sends one `coach/live-hint` request with the `coach`
+  job (question, the interviewer's latest words, the answers so far, the draft, finished stories'
+  titles, competencies and results). The live session refuses hints during small talk, while
+  paused, while the interviewer replies, after the end and past 3 per question; one runs at a time;
+  one automatic hint per question with `hints`. A story id the coach invents is dropped.
+- **Storage.** `answer_notes` and `coach_hints` in `session.md` front matter (written only when
+  non-empty, D-479); the report reads them from the session view, so the grader request is
+  unchanged and hints do not change scores (D-473). Time to start is unaffected (D-476).
+- **Web.** `CoachPanel` (every conversation interview) and `AnswerNotesPanel` (`after-each`) in
+  the live side column; the report's per-question "Notes during the interview" and "Coach hints
+  used" lists and a "Coach hints used: N" fact. Contracts: `specs/029-live-feedback-and-hints/contracts/`.
+
 ## Testing setup (constitution II and III)
 
 | Command | What it runs | When |

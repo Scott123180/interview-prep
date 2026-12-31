@@ -294,3 +294,14 @@ describe('Feedback screen: small talk (028)', () => {
     expect(screen.queryByRole('region', { name: 'Small talk' })).toBeNull();
   });
 });
+
+describe('Feedback screen: coach hints (029)', () => {
+  it('counts the coach hints used in the session facts', async () => {
+    const view = ready();
+    const hint = { question: 1, atMs: 1000, text: 'Try your on-call story.', story: null, auto: false };
+    api({ ...view, session: { ...view.session, coachHints: [hint, { ...hint, atMs: 2000 }] } });
+    open();
+
+    expect(await screen.findByRole('list', { name: 'About this session' })).toHaveTextContent('Coach hints used: 2');
+  });
+});

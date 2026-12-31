@@ -190,4 +190,15 @@ describe('small talk in the transcript (028)', () => {
     expect(SessionFrontMatterSchema.parse({ ...frontMatter, small_talk: true }).small_talk).toBe(true);
     expect(SessionFrontMatterSchema.parse(frontMatter).small_talk).toBeUndefined();
   });
+
+  it('reads notes and coach hints, empty when absent (029)', () => {
+    const parsed = SessionFrontMatterSchema.parse({
+      ...frontMatter,
+      answer_notes: [{ answer: 1, question: 1, score: 4, text: 'Clear result.' }],
+      coach_hints: [{ question: 1, at_ms: 1000, text: 'Try your launch story.', story: { slug: 'launch', title: 'Launch' } }],
+    });
+    expect(parsed.answer_notes).toEqual([{ answer: 1, question: 1, score: 4, text: 'Clear result.' }]);
+    expect(parsed.coach_hints).toEqual([{ question: 1, at_ms: 1000, text: 'Try your launch story.', story: { slug: 'launch', title: 'Launch' }, auto: false }]);
+    expect(SessionFrontMatterSchema.parse(frontMatter)).toMatchObject({ answer_notes: [], coach_hints: [] });
+  });
 });

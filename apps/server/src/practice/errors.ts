@@ -1,7 +1,7 @@
 import type { ApiErrorCode } from '@interview-prep/shared';
 import { BankError } from '../questionBank/index.ts';
 
-type Status = 400 | 404 | 409 | 422 | 500 | 503;
+type Status = 400 | 404 | 409 | 422 | 500 | 502 | 503;
 
 /** An expected practice failure; the shared route helpers turn it into an ApiError (contracts/api.md). */
 export class PracticeError extends BankError {

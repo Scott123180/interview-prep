@@ -33,6 +33,8 @@ const frontMatter: SessionFrontMatter = {
   questions: ['q-1'],
   delivery: [],
   time_to_start: [],
+  answer_notes: [],
+  coach_hints: [],
 };
 const entries: TranscriptEntry[] = [{ speaker: 'interviewer', kind: 'question', question: 1, text: 'Hello. Tell me…' }];
 const record = { frontMatter, entries, titles: ['Q one'], typeName: 'Behavioral' };

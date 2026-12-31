@@ -83,7 +83,7 @@ describe('POST /api/sessions', () => {
       [{ level: 'cto' }, 'level', /no level/],
       [{ persona: 'coach' }, 'persona', /no interviewer persona/],
       [{ persona: 'northwind-safety-hm' }, 'persona', /only for practice for its role/],
-      [{ feedback: 'after-each' }, 'feedback', /later feature/],
+      [{ type: 'coding', feedback: 'after-each' }, 'feedback', /behavioral, people management and open-ended/],
       [{ source: { kind: 'category', subcategory: 'failure' } }, 'source', /No questions match/],
     ];
     for (const [change, field, message] of cases) {
