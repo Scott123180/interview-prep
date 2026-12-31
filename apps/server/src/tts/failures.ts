@@ -16,7 +16,7 @@ export class TtsFailure extends Error {
 
 export const isTtsFailure = (error: unknown): error is TtsFailure => error instanceof TtsFailure;
 
-export const notInstalled = (command: string) => new TtsFailure('not_installed', `Voices aren't set up yet. Run this in a terminal, then press Restart in Settings › Voices: ${command}`);
-export const crashed = (detail: string) => new TtsFailure('crashed', 'The voice engine stopped unexpectedly. Try again, or press Restart in Settings › Voices.', detail);
+export const notInstalled = (command: string) => new TtsFailure('not_installed', `Voices aren't set up yet. Run this in a terminal, then press Check again in Settings › Voices: ${command}`);
+export const crashed = (detail: string) => new TtsFailure('crashed', 'The voice engine stopped unexpectedly. Try again, or press Restart voices in Settings › Voices.', detail);
 export const timedOut = (what: 'start' | 'answer') => new TtsFailure('timeout', `The voice engine didn't ${what} in time. Try again.`);
 export const badText = (message: string) => new TtsFailure('bad_text', message);

@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { OFFERED_VOICES, type SpeakRequest, speakableText, TTS_ENGINE_STATES, type TtsSettings, type TtsSettingsPatch, type TtsStatus, type TtsView } from '@interview-prep/shared';
+import { OFFERED_VOICES, type SpeakRequest, speakableText, type SpeechRole, TTS_ENGINE_STATES, type TtsSettings, type TtsSettingsPatch, type TtsStatus, type TtsView } from '@interview-prep/shared';
 import type { AppEnv } from '../app.ts';
 import { findUv, hasPackage, processLauncher, type SidecarFailures, type SidecarLauncher, sidecarPython, uvSyncCommand } from '../sidecar/index.ts';
 import { createSpeechCache, speechCacheDir } from './cache.ts';
@@ -9,7 +9,7 @@ import { createFakeTts, type FakeTtsScript, loadFakeTtsScript } from './fake.ts'
 import { badText, crashed, TtsFailure, timedOut } from './failures.ts';
 import { createLocalTts } from './local.ts';
 import type { TtsEngineStatus, TtsProvider } from './provider.ts';
-import { expandHome, loadTtsSettings, saveTtsSettings, TTS_DEFAULTS_FILE } from './settings.ts';
+import { expandHome, loadTtsSettings, resetTtsSettings, saveTtsSettings, TTS_DEFAULTS_FILE, ttsDefaults } from './settings.ts';
 import { resolveRoles } from './voices.ts';
 
 export const TTS_SIDECAR_DIR = fileURLToPath(new URL('../../../../sidecars/tts', import.meta.url));
@@ -32,7 +32,10 @@ export interface TtsRuntimeOptions {
 export interface TtsRuntime {
   readonly testMode: boolean;
   view(): Promise<TtsView>;
+  /** Save a patch; a role voice that is offered but not installed is downloaded first and saved when it arrives (025, D-433). */
   save(patch: TtsSettingsPatch): Promise<TtsView>;
+  /** Voices, speed and start at launch back to the defaults; the voices folder stays (025). */
+  restoreDefaults(): Promise<TtsView>;
   restart(): Promise<TtsView>;
   /** Start downloading one offered voice in the background (one at a time). */
   download(voice: string): Promise<TtsView>;
@@ -42,6 +45,15 @@ export interface TtsRuntime {
   idle(): Promise<void>;
   close(): Promise<void>;
 }
+
+/** A pick of a voice to download while a different voice is downloading (409 `download_running`). */
+export class DownloadRunningError extends Error {
+  constructor() {
+    super('Another voice is downloading. Wait for it to finish.');
+  }
+}
+
+const ROLE_KEYS = { interviewer: 'interviewerVoice', coach: 'coachVoice' } as const satisfies Record<SpeechRole, keyof TtsSettings>;
 
 const TTS_FAILURES: SidecarFailures = { notInstalled: (message, detail) => new TtsFailure('not_installed', message, detail), crashed, timedOut };
 const MB = 1024 * 1024;
@@ -74,18 +86,22 @@ export async function createTtsRuntime(options: TtsRuntimeOptions): Promise<TtsR
   const voicesDir = async () => expandHome((await settings()).voicesDir, options.homeDir);
   const provider = await chooseProvider(options, voicesDir);
   const cache = createSpeechCache(options.cacheDir ?? speechCacheDir(options.env, options.homeDir));
-  const downloads = createDownloads(provider);
+  const downloads = createDownloads(provider, (voice, roles) => saveTtsSettings(files.personalFile, Object.fromEntries(roles.map((r) => [ROLE_KEYS[r], voice]))));
 
-  async function status(current: TtsSettings): Promise<{ status: TtsStatus; voices: TtsView['voices'] }> {
+  async function status(current: TtsSettings, download: DownloadState = { progress: downloads.progress(), error: downloads.error() }): Promise<{ status: TtsStatus; voices: TtsView['voices'] }> {
     const [engine, voices] = await Promise.all([provider.status(), provider.voices()]);
-    return { status: combineStatus(engine, voices, current, { progress: downloads.progress(), error: downloads.error() }), voices };
+    return { status: combineStatus(engine, voices, current, download), voices };
   }
 
   async function view(): Promise<TtsView> {
+    // The download is read before the settings: one that ends meanwhile still shows (and keeps the
+    // screen polling) rather than leaving settings read before its voice was saved (025).
+    const download = { progress: downloads.progress(), error: downloads.error() };
     const loaded = await loadTtsSettings(files);
-    const { status: current, voices } = await status(loaded.settings);
+    const { status: current, voices } = await status(loaded.settings, download);
     const offered = OFFERED_VOICES.map((v) => ({ ...v, installed: voices.some((i) => i.id === v.id) }));
-    return { testMode: provider.id === 'fake', status: current, settings: loaded.settings, voices, offered, personalFile: files.personalFile, configErrors: loaded.errors };
+    const english = voices.filter((v) => v.english);
+    return { testMode: provider.id === 'fake', status: current, settings: loaded.settings, defaults: await ttsDefaults(files), voices: english, offered, personalFile: files.personalFile, configErrors: loaded.errors };
   }
 
   async function speak(request: SpeakRequest): Promise<Uint8Array> {
@@ -103,10 +119,36 @@ export async function createTtsRuntime(options: TtsRuntimeOptions): Promise<TtsR
     return audio;
   }
 
+  /** Split off the role voices that must be downloaded first; refuse a second, different download. */
+  async function pendingPicks(patch: TtsSettingsPatch): Promise<{ voice: string; roles: SpeechRole[] } | undefined> {
+    const installed = await provider.voices();
+    const wanted = (Object.keys(ROLE_KEYS) as SpeechRole[]).filter((r) => {
+      const id = patch[ROLE_KEYS[r]];
+      return OFFERED_VOICES.some((v) => v.id === id) && !installed.some((v) => v.id === id);
+    });
+    if (wanted.length === 0) return undefined;
+    const voices = new Set(wanted.map((r) => patch[ROLE_KEYS[r]] as string));
+    const running = downloads.progress()?.voice;
+    if (voices.size > 1 || (running && !voices.has(running))) throw new DownloadRunningError();
+    return { voice: [...voices][0]!, roles: wanted };
+  }
+
   async function save(patch: TtsSettingsPatch): Promise<TtsView> {
+    const pick = await pendingPicks(patch);
+    const rest: TtsSettingsPatch = { ...patch };
+    for (const role of pick?.roles ?? []) delete rest[ROLE_KEYS[role]];
+    // A role saved directly now no longer waits for a download: the newer pick wins.
+    downloads.dropRoles((Object.keys(ROLE_KEYS) as SpeechRole[]).filter((r) => rest[ROLE_KEYS[r]] !== undefined));
     const before = await voicesDir();
-    await saveTtsSettings(files.personalFile, patch);
+    await saveTtsSettings(files.personalFile, rest);
     if ((await voicesDir()) !== before) await provider.stop();
+    if (pick) downloads.start(pick.voice, pick.roles);
+    return view();
+  }
+
+  async function restoreDefaults(): Promise<TtsView> {
+    downloads.forgetRoles();
+    await resetTtsSettings(files.personalFile);
     return view();
   }
 
@@ -114,9 +156,10 @@ export async function createTtsRuntime(options: TtsRuntimeOptions): Promise<TtsR
     testMode: provider.id === 'fake',
     view,
     save,
+    restoreDefaults,
     speak,
     restart: async () => (await provider.restart(), view()),
-    download: async (voice) => (downloads.start(voice), view()),
+    download: async (voice) => (downloads.start(voice, []), view()),
     startIfWanted: async () => void ((await settings()).startAtLaunch && (await provider.start())),
     idle: () => downloads.idle(),
     close: () => provider.stop(),
@@ -134,31 +177,44 @@ function combineStatus(engine: TtsEngineStatus, voices: TtsView['voices'], curre
   let state: TtsStatus['state'] = engine.state;
   let message = engine.message;
   if (engine.state === 'not_installed') state = 'not_installed';
-  else if (progress) [state, message] = ['downloading', `Downloading ${progress.voice}… ${progress.receivedMb} of ${progress.totalMb} MB`];
-  else if (noVoice) [state, message] = ['no_voice', `${failed}No English voice is installed. Download one below.`];
+  else if (progress) [state, message] = ['downloading', `Downloading ${OFFERED_VOICES.find((v) => v.id === progress.voice)?.label ?? progress.voice}… ${progress.receivedMb} of ${progress.totalMb} MB`];
+  else if (noVoice) [state, message] = ['no_voice', `${failed}No English voice is installed. Pick a voice below to download it.`];
   else message = `${failed}${message}`;
   const available = TTS_ENGINE_STATES.includes(state) && roles.interviewer.voice !== null;
   return { state, message, ...(engine.command ? { command: engine.command } : {}), ...(progress ? { download: progress } : {}), roles, available };
 }
 
-/** One background voice download at a time, its progress and its last error. */
-function createDownloads(provider: TtsProvider) {
+type Assign = (voice: string, roles: SpeechRole[]) => Promise<void>;
+type Progress = NonNullable<TtsStatus['download']>;
+
+/** One background voice download at a time, its progress, the roles waiting for it and its last error. */
+function createDownloads(provider: TtsProvider, assign: Assign) {
   let running: Promise<void> | undefined;
-  let progress: { voice: string; receivedMb: number; totalMb: number } | undefined;
+  let progress: Progress | undefined;
   let error: string | undefined;
+  const run = async (voice: string) => {
+    await provider.download(voice, (received, total) => progress && (progress = { ...progress, receivedMb: mb(received), totalMb: mb(total) }));
+    if (progress && progress.roles.length > 0) await assign(voice, progress.roles);
+  };
   return {
-    start(voice: string) {
-      if (running) return;
+    start(voice: string, roles: SpeechRole[]) {
+      if (running) {
+        if (progress?.voice === voice) progress = { ...progress, roles: [...new Set([...progress.roles, ...roles])] };
+        return;
+      }
       error = undefined;
-      progress = { voice, receivedMb: 0, totalMb: OFFERED_VOICES.find((v) => v.id === voice)?.sizeMb ?? 0 };
-      running = provider
-        .download(voice, (received, total) => (progress = { voice, receivedMb: mb(received), totalMb: mb(total) }))
+      progress = { voice, receivedMb: 0, totalMb: OFFERED_VOICES.find((v) => v.id === voice)?.sizeMb ?? 0, roles };
+      running = run(voice)
         .catch((e: unknown) => void (error = (e as Error).message))
         .finally(() => {
           running = undefined;
           progress = undefined;
         });
     },
+    /** A restore of the defaults: the voice still downloads but no role takes it. */
+    forgetRoles: () => void (progress &&= { ...progress, roles: [] }),
+    /** Roles given another voice while this one downloads stop waiting for it. */
+    dropRoles: (roles: SpeechRole[]) => void (progress &&= { ...progress, roles: progress.roles.filter((r) => !roles.includes(r)) }),
     progress: () => progress,
     error: () => error,
     idle: async () => void (await running),

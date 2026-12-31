@@ -1,10 +1,15 @@
 import { type RoleVoiceSetting, type SpeechRole, TTS_SPEED_MAX, TTS_SPEED_MIN, type TtsSettingsPatch, type TtsStatus, type TtsView } from '@interview-prep/shared';
 import { useEffect, useState } from 'react';
 import type { RequestError } from '../api/request.ts';
-import { downloadVoice, getTts, restartTts, saveTts, useSpeech } from '../speech/index.ts';
+import { getTts, restartTts, restoreTts, saveTts, useSpeech } from '../speech/index.ts';
+import { DownloadProgress } from './DownloadProgress.tsx';
+import { EngineActions } from './EngineActions.tsx';
+import { type DefaultChange, RestoreDefaults } from './RestoreDefaults.tsx';
 
 type Announcement = { text: string; tone: 'success' | 'error' | 'neutral' };
 type Result = { ok: true; data: TtsView } | { ok: false; error: RequestError };
+/** Save a patch; `what` names it for "Saved: …", `downloading` is said instead while a picked voice downloads. */
+type Save = (patch: TtsSettingsPatch, what: string, downloading?: string) => void;
 
 const BUSY_STATES = new Set<TtsStatus['state']>(['starting', 'downloading']);
 const POLL_MS = 1000;
@@ -14,6 +19,22 @@ const SAMPLES: Record<SpeechRole, string> = {
   coach: 'Good answer. Next time, lead with the result, then explain how you got there.',
 };
 const ROLE_NAMES: Record<SpeechRole, string> = { interviewer: 'Interviewer', coach: 'Coach' };
+const ROLE_KEYS = { interviewer: 'interviewerVoice', coach: 'coachVoice' } as const;
+const TEST_HINT = 'Plays a sample sentence in that voice at the chosen speed.';
+
+/** An installed voice's label, else an offered voice's label, else the id. */
+function labelOf(view: TtsView, id: string): string {
+  return view.voices.find((v) => v.id === id)?.label ?? view.offered.find((o) => o.id === id)?.label ?? id;
+}
+
+/** What to say when a download the screen was waiting for has ended (025: picking downloads, D-433). */
+function arrival(before: TtsView, after: TtsView): Announcement | undefined {
+  const waited = before.status.download;
+  if (!waited || waited.roles.length === 0 || after.status.download) return undefined;
+  const saved = waited.roles.filter((r) => after.settings[ROLE_KEYS[r]] === waited.voice);
+  if (saved.length === 0) return { text: after.status.message, tone: 'error' };
+  return { text: `Saved: ${saved.join(' and ')} voice ${labelOf(after, waited.voice)}.`, tone: 'success' };
+}
 
 /** Load the view, poll while starting or downloading, and apply saves and actions. */
 function useVoiceSettings() {
@@ -33,8 +54,13 @@ function useVoiceSettings() {
   }, []);
   const busy = view !== undefined && BUSY_STATES.has(view.status.state);
   useEffect(() => {
-    if (!busy) return;
-    const timer = setTimeout(() => void getTts().then((result) => result.ok && setView(result.data)), POLL_MS);
+    if (!busy || !view) return;
+    const timer = setTimeout(() => void getTts().then((result) => {
+      if (!result.ok) return;
+      const said = arrival(view, result.data);
+      if (said) setAnnouncement(said);
+      setView(result.data);
+    }), POLL_MS);
     return () => clearTimeout(timer);
   }, [busy, view]);
 
@@ -49,9 +75,10 @@ function useVoiceSettings() {
     loadError,
     announcement,
     setAnnouncement,
-    save: (patch: TtsSettingsPatch, what: string) => apply(() => saveTts(patch), () => `Saved: ${what}.`),
+    save: (patch: TtsSettingsPatch, what: string, downloading?: string) =>
+      apply(() => saveTts(patch), (v) => (downloading && v.status.download?.roles.length ? downloading : `Saved: ${what}.`)),
     restart: () => apply(restartTts, (v) => `Restarted. ${v.status.message}`),
-    download: (voice: string) => apply(() => downloadVoice(voice), (v) => v.status.message),
+    restore: (changed: DefaultChange[]) => apply(restoreTts, () => `Defaults restored: ${changed.map((c) => c.label).join(', ')}.`),
   };
 }
 
@@ -71,46 +98,44 @@ function StatusLine({ status }: { status: TtsStatus }) {
   );
 }
 
-/** Download voice: the offered English voices not installed yet, one at a time, only on press (D-262). */
-function DownloadVoice({ view, onDownload }: { view: TtsView; onDownload: (voice: string) => void }) {
-  const missing = view.offered.filter((v) => !v.installed);
-  const [choice, setChoice] = useState(missing[0]?.id ?? '');
-  const picked = missing.find((v) => v.id === choice) ?? missing[0];
-  if (!picked) return null;
-  const downloading = view.status.state === 'downloading';
+/** Automatic, the installed English voices, then the offered voices to download (025, D-409, D-415). */
+function RoleOptions({ role, view, value }: { role: SpeechRole; view: TtsView; value: RoleVoiceSetting }) {
+  const resolved = view.status.roles[role];
+  const running = view.status.download?.voice;
+  const toDownload = view.offered.filter((o) => !o.installed);
+  const known = value === 'auto' || view.voices.some((v) => v.id === value) || toDownload.some((o) => o.id === value);
+  const note = resolved.problem?.includes('English') ? 'not English' : 'not installed';
   return (
-    <div className="speech-selects">
-      <div className="field">
-        <label htmlFor="voice-download">Voice to download</label>
-        <select id="voice-download" className="input select" value={picked.id} onChange={(e) => setChoice(e.target.value)}>
-          {missing.map((v) => <option key={v.id} value={v.id}>{`${v.label} · about ${v.sizeMb} MB`}</option>)}
-        </select>
-        <p className="hint">Downloaded from the Piper voices collection into <code>{view.settings.voicesDir}</code>.</p>
-      </div>
-      <div className="actions">
-        <button type="button" className={view.voices.some((v) => v.english) ? 'button' : 'button-primary'} disabled={downloading} onClick={() => onDownload(picked.id)}>{`Download voice (about ${picked.sizeMb} MB)`}</button>
-      </div>
-    </div>
+    <>
+      <option value="auto">{`Automatic (${resolved.voice && value === 'auto' ? labelOf(view, resolved.voice) : 'none installed'})`}</option>
+      {view.voices.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
+      {toDownload.map((o) => <option key={o.id} value={o.id} disabled={running !== undefined && running !== o.id}>{`${o.label} · download, about ${o.sizeMb} MB`}</option>)}
+      {!known && <option value={value}>{`${value} (${note})`}</option>}
+    </>
   );
 }
 
-function RoleSelect({ role, view, onSave }: { role: SpeechRole; view: TtsView; onSave: (patch: TtsSettingsPatch, what: string) => void }) {
-  const key = role === 'interviewer' ? 'interviewerVoice' : 'coachVoice';
-  const value: RoleVoiceSetting = view.settings[key];
+function RoleSelect({ role, view, onSave }: { role: SpeechRole; view: TtsView; onSave: Save }) {
+  const download = view.status.download;
+  const waiting = download?.roles.includes(role) ? download : undefined;
+  const value: RoleVoiceSetting = waiting?.voice ?? view.settings[ROLE_KEYS[role]];
   const resolved = view.status.roles[role];
-  const labelOf = (id: string) => view.voices.find((v) => v.id === id)?.label ?? id;
-  const gone = value !== 'auto' && !view.voices.some((v) => v.id === value);
   const id = `voice-${role}`;
+  const pick = (voice: string) => {
+    const label = voice === 'auto' ? 'automatic' : labelOf(view, voice);
+    onSave({ [ROLE_KEYS[role]]: voice }, `${role} voice ${label}`, `Downloading ${label}… it becomes the ${role} voice when it arrives.`);
+  };
   return (
     <div className="field">
       <label htmlFor={id}>{`${ROLE_NAMES[role]} voice`}</label>
-      <select id={id} className="input select" value={value} aria-describedby={resolved.problem ? `${id}-problem` : undefined}
-        onChange={(e) => onSave({ [key]: e.target.value }, `${role} voice ${e.target.value === 'auto' ? 'automatic' : labelOf(e.target.value)}`)}>
-        <option value="auto">{`Automatic (${resolved.voice && value === 'auto' ? labelOf(resolved.voice) : 'none installed'})`}</option>
-        {view.voices.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
-        {gone && <option value={value}>{`${value} (not installed)`}</option>}
+      <select id={id} className="input select" value={value} aria-describedby={resolved.problem && !waiting ? `${id}-problem` : undefined} onChange={(e) => pick(e.target.value)}>
+        <RoleOptions role={role} view={view} value={value} />
       </select>
-      {resolved.problem && <p id={`${id}-problem`} className="hint status-error">{resolved.problem}</p>}
+      {waiting && (
+        <DownloadProgress label={`${ROLE_NAMES[role]} voice download`} receivedMb={waiting.receivedMb} totalMb={waiting.totalMb}
+          text={`Downloading ${labelOf(view, waiting.voice)}… ${waiting.receivedMb} of ${waiting.totalMb} MB`} />
+      )}
+      {resolved.problem && !waiting && <p id={`${id}-problem`} className="hint status-error">{resolved.problem}</p>}
     </div>
   );
 }
@@ -118,7 +143,7 @@ function RoleSelect({ role, view, onSave }: { role: SpeechRole; view: TtsView; o
 const SPEED_SAVE_MS = 250;
 
 /** The slider shows the value at once and saves once it settles, not on every step of a drag. */
-function SpeedSlider({ value, onSave }: { value: number; onSave: (patch: TtsSettingsPatch, what: string) => void }) {
+function SpeedSlider({ value, onSave }: { value: number; onSave: Save }) {
   // The moved value, and the saved value it was moved from: a new saved value replaces the draft.
   const [draft, setDraft] = useState<{ speed: number; from: number }>();
   const current = draft && draft.from === value ? draft.speed : value;
@@ -146,10 +171,15 @@ function TestButtons({ view, announce }: { view: TtsView; announce: (a: Announce
   useEffect(() => {
     if (error) announce({ text: `Couldn't speak: ${error}`, tone: 'error' });
   }, [error, announce]);
+  const play = (role: SpeechRole) => {
+    const voice = view.status.roles[role].voice;
+    speech.speak([SAMPLES[role]], role);
+    if (voice) announce({ text: `Playing a sample in ${labelOf(view, voice)}.`, tone: 'neutral' });
+  };
   return (
     <>
       {(['interviewer', 'coach'] as const).map((role) => (
-        <button key={role} type="button" className="button" disabled={view.status.roles[role].voice === null} onClick={() => speech.speak([SAMPLES[role]], role)}>{`Test ${role} voice`}</button>
+        <button key={role} type="button" className="button" aria-describedby="voices-test-hint" disabled={view.status.roles[role].voice === null} onClick={() => play(role)}>{`Test ${role} voice`}</button>
       ))}
     </>
   );
@@ -166,11 +196,42 @@ function VoiceFiles({ view }: { view: TtsView }) {
   );
 }
 
-/** Settings › Voices (wireframe app-settings note 3; specs/017-spoken-voice/contracts/ui.md). */
+const voiceName = (view: TtsView, v: RoleVoiceSetting) => (v === 'auto' ? 'Automatic' : labelOf(view, v));
+
+/** The restorable voice settings that differ from the defaults; the voices folder stays (025). */
+function changedVoices(view: TtsView): DefaultChange[] {
+  const { settings: s, defaults: d } = view;
+  return [
+    s.interviewerVoice !== d.interviewerVoice && { label: 'Interviewer voice', from: voiceName(view, s.interviewerVoice), to: voiceName(view, d.interviewerVoice) },
+    s.coachVoice !== d.coachVoice && { label: 'Coach voice', from: voiceName(view, s.coachVoice), to: voiceName(view, d.coachVoice) },
+    s.speed !== d.speed && { label: 'Speech speed', from: `${s.speed.toFixed(1)}×`, to: `${d.speed.toFixed(1)}×` },
+    s.startAtLaunch !== d.startAtLaunch && { label: 'Start voices when the app starts', from: s.startAtLaunch ? 'on' : 'off', to: d.startAtLaunch ? 'on' : 'off' },
+  ].filter((c): c is DefaultChange => Boolean(c));
+}
+
+function VoicesForm({ view, voices, save }: { view: TtsView; voices: ReturnType<typeof useVoiceSettings>; save: Save }) {
+  return (
+    <div className="speech-form">
+      <div className="speech-selects">
+        <RoleSelect role="interviewer" view={view} onSave={save} />
+        <RoleSelect role="coach" view={view} onSave={save} />
+      </div>
+      <SpeedSlider value={view.settings.speed} onSave={save} />
+      <EngineActions engine="voices" state={view.status.state} onRestart={() => void voices.restart()} />
+      <div className="actions">
+        <TestButtons view={view} announce={voices.setAnnouncement} />
+        <RestoreDefaults changes={changedVoices(view)} upToDate="Voices use the defaults." onRestore={() => voices.restore(changedVoices(view))} />
+      </div>
+      <p id="voices-test-hint" className="hint">{TEST_HINT}</p>
+    </div>
+  );
+}
+
+/** Settings › Voices (wireframe app-settings note 3; specs/017-spoken-voice/contracts/ui.md, specs/025-settings-polish/contracts/ui.md). */
 export function VoicesSection() {
   const voices = useVoiceSettings();
   const { view, announcement } = voices;
-  const save = (patch: TtsSettingsPatch, what: string) => void voices.save(patch, what);
+  const save: Save = (patch, what, downloading) => void voices.save(patch, what, downloading);
   const statusText = announcement?.text ?? (view ? '' : (voices.loadError ?? 'Checking voices…'));
   const tone = announcement?.tone ?? (voices.loadError ? 'error' : 'neutral');
   return (
@@ -178,20 +239,7 @@ export function VoicesSection() {
       <h2 id="voices-title" tabIndex={-1}>Voices</h2>
       {view?.testMode && <p className="notice-warning">Test mode: voices use the fake provider.</p>}
       {view && <StatusLine status={view.status} />}
-      {view && <DownloadVoice view={view} onDownload={(voice) => void voices.download(voice)} />}
-      {view && (
-        <div className="speech-form">
-          <div className="speech-selects">
-            <RoleSelect role="interviewer" view={view} onSave={save} />
-            <RoleSelect role="coach" view={view} onSave={save} />
-          </div>
-          <SpeedSlider value={view.settings.speed} onSave={save} />
-          <div className="actions">
-            <TestButtons view={view} announce={voices.setAnnouncement} />
-            <button type="button" className="button" onClick={() => void voices.restart()}>Restart</button>
-          </div>
-        </div>
-      )}
+      {view && <VoicesForm view={view} voices={voices} save={save} />}
       <p className="hint">{VOICES_PRIVACY}</p>
       <p role="status" className={tone === 'error' ? 'status status-error' : tone === 'success' ? 'status status-success' : 'status'}>{statusText}</p>
       {view && <VoiceFiles view={view} />}

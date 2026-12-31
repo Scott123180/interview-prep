@@ -3,5 +3,5 @@ export { ANSWER_CHOICES, effectiveMode, type SttAvailability, useSttAvailability
 export { DeliveryCard, DeliveryLines, deliveryLines, formatSeconds, SessionDelivery, summaryLine } from './DeliveryPanel.tsx';
 export { browserRecorder, type Recorder, RecorderContext } from './recorder.ts';
 export { VoicePanel, type VoicePanelProps, type VoiceReview } from './VoicePanel.tsx';
-export { downloadSttModel, getStt, restartStt, saveStt, transcribeTest } from './api.ts';
+export { downloadSttModel, getStt, restartStt, restoreStt, saveStt, transcribeTest } from './api.ts';
 export { MicError, useRecorder } from './recorder.ts';

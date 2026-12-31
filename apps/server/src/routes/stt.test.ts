@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ApiErrorSchema, DEFAULT_STT_SETTINGS, MAX_RECORDING_BYTES, SttViewSchema, TranscriptSchema } from '@interview-prep/shared';
 import { describe, expect, it } from 'vitest';
@@ -21,6 +21,18 @@ const audio = (bytes: Uint8Array) => ({ method: 'POST', headers: { 'content-type
 const errorOf = async (res: Response) => ApiErrorSchema.parse(await res.json()).error;
 
 describe('speech settings routes', () => {
+  it('POST restore-defaults resets model, device and start at launch, keeps keep-audio; an invalid file answers 409 (025)', async () => {
+    const { app, personalFile } = await setup();
+    await app.request('/api/settings/stt', json('PUT', { model: 'base', keepAudio: true }));
+    const res = await app.request('/api/settings/stt/restore-defaults', { method: 'POST' });
+    expect(res.status).toBe(200);
+    expect(SttViewSchema.parse(await res.json()).settings).toEqual({ ...DEFAULT_STT_SETTINGS, keepAudio: true });
+    await writeFile(personalFile, 'model: [\n');
+    const broken = await app.request('/api/settings/stt/restore-defaults', { method: 'POST' });
+    expect(broken.status).toBe(409);
+    expect((await errorOf(broken)).code).toBe('config_invalid');
+  });
+
   it('GET returns the view', async () => {
     const { app, personalFile } = await setup();
     const view = SttViewSchema.parse(await (await app.request('/api/settings/stt')).json());

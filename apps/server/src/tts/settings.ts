@@ -24,6 +24,11 @@ export const personalTtsFile = (configFile: string) => join(dirname(configFile),
 export const loadTtsSettings = (paths: SettingsFiles) => files.load(paths);
 export const saveTtsSettings = (file: string, patch: Partial<TtsSettings>) => files.save(file, patch);
 
+/** The keys Restore defaults resets; the voices folder (and the voices in it) stays (025, D-434). */
+export const RESTORABLE_TTS_KEYS = ['interviewerVoice', 'coachVoice', 'speed', 'startAtLaunch'] as const satisfies ReadonlyArray<keyof TtsSettings>;
+export const ttsDefaults = (paths: SettingsFiles) => files.defaults(paths);
+export const resetTtsSettings = (file: string) => files.reset(file, RESTORABLE_TTS_KEYS);
+
 /** `~` and `~/…` point into the home folder. */
 export function expandHome(path: string, homeDir: string): string {
   return path === '~' || path.startsWith('~/') ? resolve(join(homeDir, path.slice(1))) : resolve(path);

@@ -1,3 +1,4 @@
+import { lstat, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { exists, findUv, hasPackage, list, sidecarPython, UV_INSTALL, uvSyncCommand } from '../sidecar/index.ts';
@@ -32,3 +33,21 @@ export async function isModelCached(model: string, env: Env, homeDir: string): P
   }
   return false;
 }
+
+/** Bytes of the regular files under a folder (symlinks skipped); anything unreadable counts as 0. */
+async function folderBytes(dir: string): Promise<number> {
+  const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
+  let total = 0;
+  for (const entry of entries) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) total += await folderBytes(path);
+    else if (entry.isFile()) total += await lstat(path).then((s) => s.size, () => 0);
+  }
+  return total;
+}
+
+/**
+ * How much of a model has arrived (025, research R2): huggingface_hub writes the files into the
+ * model's `blobs/` (as `.incomplete` while they download), so the folder's size is the progress.
+ */
+export const downloadedBytes = (model: string, env: Env, homeDir: string) => folderBytes(join(hubCacheDir(env, homeDir), `models--Systran--faster-whisper-${model}`));

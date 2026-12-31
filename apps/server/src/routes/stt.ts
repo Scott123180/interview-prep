@@ -44,6 +44,14 @@ export function sttRoutes(stt: SttRuntime | undefined): Hono {
         throw error;
       }
     })
+    .post('/settings/stt/restore-defaults', async (c) => {
+      try {
+        return c.json(await stt!.restoreDefaults());
+      } catch (error) {
+        if (error instanceof SttSettingsError) return c.json(apiError('config_invalid', error.message), 409);
+        throw error;
+      }
+    })
     .post('/settings/stt/restart', async (c) => c.json(await stt!.restart()))
     .post('/settings/stt/download', async (c) => c.json(await stt!.download()))
     .post('/stt/transcribe', async (c) => {

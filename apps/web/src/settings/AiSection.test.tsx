@@ -14,7 +14,7 @@ function viewWith(overrides: Partial<AiSettingsView> = {}, settings = DEFAULT_JO
   return {
     testMode: false,
     providers: [provider('claude'), provider('antigravity')],
-    jobs: AI_JOBS.map((job) => ({ job, label: JOB_LABELS[job], setting: settings[job], webTools: job === 'research', status: { state: 'ready', message: 'ready' } })),
+    jobs: AI_JOBS.map((job) => ({ job, label: JOB_LABELS[job], setting: settings[job], defaultSetting: DEFAULT_JOB_SETTINGS[job], webTools: job === 'research', status: { state: 'ready', message: 'ready' } })),
     claudeModels: [...CLAUDE_MODELS],
     personalFile: '/home/me/.config/interview-prep/ai.yaml',
     defaultsFile: '/repo/config/ai.yaml',
@@ -65,6 +65,17 @@ describe('AiSection', () => {
     const voices = screen.getByRole('row', { name: /Voices/ });
     expect(within(voices).getByRole('link', { name: 'see Voices below' })).toHaveAttribute('href', '#voices-title');
     expect(voices).toHaveTextContent('Piper');
+  });
+
+  it('keeps table semantics and labels every cell for the stacked layout on narrow screens (025)', async () => {
+    await renderLoaded();
+    const table = screen.getByRole('table', { name: 'AI provider, model and effort per job' });
+    expect(table).toHaveAttribute('role', 'table');
+    const row = within(table).getByRole('row', { name: /Grader/ });
+    expect(row).toHaveAttribute('role', 'row');
+    expect(within(row).getByRole('rowheader')).toHaveTextContent('Grader');
+    expect([...row.querySelectorAll('[role="cell"]')].map((c) => c.getAttribute('data-label'))).toEqual(['Provider', 'Model', 'Effort', 'Status', 'Test']);
+    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Job', 'Provider', 'Model', 'Effort', 'Status', 'Test']);
   });
 
   it('states what leaves the machine and that there is no silent fallback', async () => {
@@ -126,11 +137,12 @@ describe('AiSection saving', () => {
     expect(within(effort).getAllByRole('option').map((o) => o.textContent)).toEqual(['low', 'medium', 'high', 'xhigh']);
   });
 
-  it('keeps Gemini disabled for research with the reason', async () => {
+  it('keeps Gemini disabled for research with the reason beside the list', async () => {
     await renderLoaded();
     const option = within(screen.getByRole('combobox', { name: 'Company research provider' })).getByRole('option', { name: /Gemini/ });
     expect(option).toBeDisabled();
-    expect(option).toHaveTextContent('Claude only for research');
+    expect(option).toHaveTextContent(/^Gemini \(agy\)$/);
+    expect(screen.getByRole('combobox', { name: 'Company research provider' })).toHaveAccessibleDescription('Research runs on Claude only.');
   });
 
   it('puts the row back and shows the error when a save fails', async () => {
@@ -143,15 +155,23 @@ describe('AiSection saving', () => {
 });
 
 describe('AiSection testing', () => {
-  it('tests one job: Testing…, then works with the time taken', async () => {
+  it('says what a test sends and what it costs, and names each button for what it tests (025)', async () => {
+    await renderLoaded();
+    expect(screen.getByText(/Test model sends one short prompt to the job's provider and model at its effort/)).toHaveTextContent('uses a little of that CLI');
+    const button = screen.getByRole('button', { name: 'Test model for Grader' });
+    expect(button).toHaveTextContent(/^Test model$/);
+    expect(screen.getByRole('button', { name: 'Test all models' })).toBeInTheDocument();
+  });
+
+  it('tests one job: Testing…, then says what passed and how long it took', async () => {
     let finish: (r: Response) => void = () => undefined;
     const { user } = await renderLoaded((url) => (url.endsWith('/test') ? new Promise<Response>((r) => (finish = r)) : viewWith()));
-    await user.click(screen.getByRole('button', { name: 'Test Grader' }));
+    await user.click(screen.getByRole('button', { name: 'Test model for Grader' }));
     const row = screen.getByRole('row', { name: /Grader/ });
     expect(row).toHaveTextContent('Testing…');
-    expect(screen.getByRole('button', { name: 'Test Grader' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Test model for Grader' })).toBeDisabled();
     finish(json(testResult('grader')));
-    expect(await within(row).findByText('works · 1.2 s')).toBeInTheDocument();
+    expect(await within(row).findByText('Passed: Claude · Opus 5.5 answered in 1.2 s')).toBeInTheDocument();
   });
 
   it('drops a test answer that arrives after the row was changed', async () => {
@@ -161,19 +181,19 @@ describe('AiSection testing', () => {
       if (url.endsWith('/test')) return new Promise<Response>((r) => (finish = r));
       return init?.method === 'PUT' ? saved : viewWith();
     });
-    await user.click(screen.getByRole('button', { name: 'Test Grader' }));
+    await user.click(screen.getByRole('button', { name: 'Test model for Grader' }));
     await user.selectOptions(screen.getByRole('combobox', { name: 'Grader model' }), 'Haiku 5.5');
     await screen.findByText(/Saved: Grader uses/);
     finish(json(testResult('grader', false)));
     await new Promise((r) => setTimeout(r, 20));
     expect(within(screen.getByRole('row', { name: /Grader/ })).queryByText(/usage limit/)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Test Grader' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Test model for Grader' })).toBeEnabled();
   });
 
   it('shows a failed test with its plain message', async () => {
     const { user } = await renderLoaded((url) => (url.endsWith('/test') ? testResult('grader', false) : viewWith()));
-    await user.click(screen.getByRole('button', { name: 'Test Grader' }));
-    expect(await within(screen.getByRole('row', { name: /Grader/ })).findByText(/usage limit/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Test model for Grader' }));
+    expect(await within(screen.getByRole('row', { name: /Grader/ })).findByText("Failed: You've reached your usage limit on the Claude Code CLI.")).toBeInTheDocument();
   });
 
   it('tests every job one at a time and announces the summary', async () => {
@@ -188,10 +208,31 @@ describe('AiSection testing', () => {
       const job = url.split('/').at(-2) as AiTestResult['job'];
       return testResult(job, job !== 'planner');
     });
-    await user.click(screen.getByRole('button', { name: 'Test all' }));
-    expect(await screen.findByText('Tested 7 jobs: 6 work, 1 failed.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Test all models' }));
+    expect(await screen.findByText('Tested 7 jobs: 6 passed, 1 failed.')).toBeInTheDocument();
     expect(calls.filter((c) => c.url.endsWith('/test')).map((c) => c.url.split('/').at(-2))).toEqual([...AI_JOBS]);
     expect(maxInFlight).toBe(1);
-    expect(screen.getByRole('button', { name: 'Test all' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Test all models' })).toBeEnabled();
+  });
+});
+
+describe('AiSection restore defaults (025)', () => {
+  const changed = { ...DEFAULT_JOB_SETTINGS, grader: { provider: 'claude' as const, model: 'claude-sonnet-5-5', effort: 'high' as const } };
+
+  it('says every job uses the defaults when none was changed', async () => {
+    await renderLoaded();
+    expect(screen.getByText('Every job uses the defaults.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Restore defaults' })).toBeNull();
+  });
+
+  it('lists the changed jobs, restores them on confirm and announces it', async () => {
+    const { calls, user } = await renderLoaded((url) => (url.endsWith('/restore-defaults') ? viewWith() : viewWith({}, changed)));
+    await user.click(screen.getByRole('button', { name: 'Restore defaults' }));
+    const confirm = screen.getByRole('group', { name: 'Restore defaults?' });
+    expect(within(confirm).getByRole('listitem')).toHaveTextContent('Grader: Claude · Sonnet 5.5 · effort high → Claude · Opus 5.5 · effort high');
+    await user.click(within(confirm).getByRole('button', { name: 'Restore defaults' }));
+    expect(await screen.findByText('Defaults restored: Grader.')).toBe(screen.getByRole('status'));
+    expect(calls.at(-1)).toMatchObject({ url: '/api/settings/ai/restore-defaults', method: 'POST' });
+    expect(screen.getByRole('combobox', { name: 'Grader model' })).toHaveDisplayValue('Opus 5.5');
   });
 });

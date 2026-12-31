@@ -26,6 +26,14 @@ export function aiRoutes(ai: AiRuntime): Hono {
   return new Hono()
     .get('/settings/ai', async (c) => c.json(await ai.view()))
     .post('/settings/ai/refresh', async (c) => c.json(await ai.refresh()))
+    .post('/settings/ai/restore-defaults', async (c) => {
+      try {
+        return c.json(await ai.restoreDefaults());
+      } catch (error) {
+        if (error instanceof AiSettingsError) return c.json(apiError('config_invalid', error.message), 409);
+        throw error;
+      }
+    })
     .put('/settings/ai/jobs/:job', async (c) => {
       const job = jobOf(c);
       if (!job) return unknownJob(c);

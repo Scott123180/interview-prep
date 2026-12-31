@@ -25,14 +25,17 @@ export function geminiModels(view: AiSettingsView): GeminiModel[] | null {
   return models && models.length > 0 ? models : null;
 }
 
+/** Why Gemini cannot be picked for this job now, shown beside the list (025: the option label stays short). */
+export function providerHint(job: AiJob, setting: JobSetting, view: AiSettingsView): string | undefined {
+  if (CLAUDE_ONLY_JOBS.includes(job)) return 'Research runs on Claude only.';
+  if (!geminiModels(view) && setting.provider !== 'antigravity') return 'Antigravity CLI not available.';
+  return undefined;
+}
+
 export function providerOptions(job: AiJob, setting: JobSetting, view: AiSettingsView): Option[] {
   const claude = { value: 'claude', label: PROVIDER_LABELS.claude };
   const gemini = { value: 'antigravity', label: PROVIDER_LABELS.antigravity };
-  if (CLAUDE_ONLY_JOBS.includes(job)) return [claude, { ...gemini, label: `${gemini.label}: Claude only for research`, disabled: true }];
-  if (!geminiModels(view) && setting.provider !== 'antigravity') {
-    return [claude, { ...gemini, label: `${gemini.label}: Antigravity CLI not available`, disabled: true }];
-  }
-  return [claude, gemini];
+  return [claude, providerHint(job, setting, view) ? { ...gemini, disabled: true } : gemini];
 }
 
 /** The list, plus the current value marked when it is not in it, so a select always shows what is saved. */
@@ -75,8 +78,13 @@ export function switchModel(setting: JobSetting, model: string, view: AiSettings
   return setting.provider === 'claude' ? next : { ...next, effort: nearestEffort(setting.effort, offeredEfforts(next, view)) };
 }
 
+/** "Claude · Sonnet 5.5" */
+export function describeModel(setting: JobSetting, view: AiSettingsView): string {
+  const model = modelOptions(setting, view).find((o) => o.value === setting.model)?.label ?? setting.model;
+  return `${PROVIDER_LABELS[setting.provider]} · ${model}`;
+}
+
 /** "Claude · Sonnet 5.5 · effort high" */
 export function describeSetting(setting: JobSetting, view: AiSettingsView): string {
-  const model = modelOptions(setting, view).find((o) => o.value === setting.model)?.label ?? setting.model;
-  return `${PROVIDER_LABELS[setting.provider]} · ${model} · effort ${setting.effort}`;
+  return `${describeModel(setting, view)} · effort ${setting.effort}`;
 }

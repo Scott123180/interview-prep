@@ -34,6 +34,8 @@ export interface AiSettingsFiles {
 
 export interface LoadedAiSettings {
   jobs: Record<AiJob, JobSetting>;
+  /** The repo defaults over the built-in ones: what Restore defaults returns to (025). */
+  defaults: Record<AiJob, JobSetting>;
   errors: ConfigError[];
 }
 
@@ -101,7 +103,7 @@ async function overlayFile(file: string, base: Record<AiJob, JobSetting>, requir
 export async function loadAiSettings({ defaultsFile, personalFile }: AiSettingsFiles): Promise<LoadedAiSettings> {
   const defaults = await overlayFile(defaultsFile, DEFAULT_JOB_SETTINGS, true);
   const personal = await overlayFile(personalFile, defaults.jobs, false);
-  return { jobs: personal.jobs, errors: [...defaults.errors, ...personal.errors] };
+  return { jobs: personal.jobs, defaults: defaults.jobs, errors: [...defaults.errors, ...personal.errors] };
 }
 
 async function personalDocument(file: string): Promise<Document> {
@@ -129,5 +131,16 @@ export async function saveJobSetting(file: string, job: AiJob, setting: JobSetti
   const document = await personalDocument(file);
   const node = document.createNode({ provider: setting.provider, model: setting.model, effort: setting.effort }, { flow: true });
   document.setIn(['jobs', job], node);
+  await writeAppConfig(file, document);
+}
+
+/** Remove every job override from the personal file, keeping comments and other keys (025 Restore defaults). */
+export async function resetJobSettings(file: string): Promise<void> {
+  if ((await readText(file)) === undefined) return;
+  const document = await personalDocument(file);
+  // An empty file, or one with no `jobs`, has no overrides to remove.
+  const jobs = document.get('jobs', true);
+  if (!isMap(jobs)) return;
+  for (const job of AI_JOBS) jobs.delete(job);
   await writeAppConfig(file, document);
 }

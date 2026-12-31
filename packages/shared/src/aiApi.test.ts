@@ -7,6 +7,7 @@ import {
   CLAUDE_MODELS,
   DEFAULT_JOB_SETTINGS,
   JOB_LABELS,
+  JobRowSchema,
   JobSettingSchema,
   jobSettingProblem,
   ProviderStatusSchema,
@@ -108,6 +109,7 @@ describe('view schemas', () => {
           job: 'research',
           label: 'Company research',
           setting: DEFAULT_JOB_SETTINGS.research,
+          defaultSetting: DEFAULT_JOB_SETTINGS.research,
           webTools: true,
           status: { state: 'ready', message: 'ready' },
         },
@@ -118,6 +120,12 @@ describe('view schemas', () => {
       configErrors: [],
     };
     expect(AiSettingsViewSchema.parse(view).jobs[0]?.webTools).toBe(true);
+  });
+
+  it('needs each row to carry the job default that Restore defaults returns to (025)', () => {
+    const row = { job: 'grader', label: 'Grader', setting: DEFAULT_JOB_SETTINGS.grader, webTools: false, status: { state: 'ready', message: 'ready' } };
+    expect(JobRowSchema.safeParse(row).success).toBe(false);
+    expect(JobRowSchema.safeParse({ ...row, defaultSetting: DEFAULT_JOB_SETTINGS.grader }).success).toBe(true);
   });
 
   it('parses a test result and an update request', () => {

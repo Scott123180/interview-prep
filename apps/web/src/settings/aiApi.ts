@@ -8,3 +8,4 @@ export const getAi = () => request(AiSettingsViewSchema, BASE);
 export const refreshAi = () => request(AiSettingsViewSchema, `${BASE}/refresh`, { method: 'POST' });
 export const saveJob = (job: AiJob, setting: JobSetting) => request(AiSettingsViewSchema, `${BASE}/jobs/${job}`, jsonBody('PUT', setting));
 export const testJob = (job: AiJob) => request(AiTestResultSchema, `${BASE}/jobs/${job}/test`, { method: 'POST' });
+export const restoreAi = () => request(AiSettingsViewSchema, `${BASE}/restore-defaults`, { method: 'POST' });

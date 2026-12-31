@@ -33,6 +33,11 @@ export const loadSttSettings = (paths: SttSettingsFiles) => files.load(paths);
 /** Write the given settings (a patch: other keys stay as they are, D-267). */
 export const saveSttSettings = (file: string, settings: Partial<SttSettings>) => files.save(file, settings);
 
+/** The keys Restore defaults resets; keep-audio is a privacy choice and stays (025, D-434). */
+export const RESTORABLE_STT_KEYS = ['model', 'device', 'startAtLaunch'] as const satisfies ReadonlyArray<keyof SttSettings>;
+export const sttDefaults = (paths: SttSettingsFiles) => files.defaults(paths);
+export const resetSttSettings = (file: string) => files.reset(file, RESTORABLE_STT_KEYS);
+
 export async function loadFillers(file: string): Promise<{ fillers: readonly string[]; errors: ConfigError[] }> {
   const errors: ConfigError[] = [];
   const raw = await readYamlMap(file, errors);

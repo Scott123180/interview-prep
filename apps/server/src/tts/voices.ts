@@ -32,12 +32,16 @@ export async function scanVoices(dir: string): Promise<InstalledVoice[]> {
   return voices;
 }
 
-const NO_ENGLISH = 'No English voice is installed. Download one in Settings › Voices.';
+const NO_ENGLISH = 'No English voice is installed. Pick a voice in Settings › Voices to download it.';
 const missing = (role: string, id: string) => `The ${role} voice ${id} isn't installed. Pick another in Settings › Voices.`;
+const notEnglish = (role: string, id: string) => `The ${role} voice ${id} isn't an English voice. Pick another in Settings › Voices.`;
 const found = (voice: string): RoleVoice => ({ voice, problem: null });
 
+/** A voice picked for a role: used only when installed and English (025, D-409). */
 function picked(role: string, id: string, installed: readonly InstalledVoice[]): RoleVoice {
-  return installed.some((v) => v.id === id) ? found(id) : { voice: null, problem: missing(role, id) };
+  const voice = installed.find((v) => v.id === id);
+  if (!voice) return { voice: null, problem: missing(role, id) };
+  return voice.english ? found(id) : { voice: null, problem: notEnglish(role, id) };
 }
 
 /** Automatic interviewer: the default voice, else the first English voice. Never a non-English voice. */

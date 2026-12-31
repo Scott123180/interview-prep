@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_TTS_SETTINGS, OFFERED_VOICES, SavedAudioSchema, SpeakRequestSchema, TtsSettingsPatchSchema, TtsSettingsSchema, TtsViewSchema, VoiceIdSchema } from './tts.ts';
+import { DEFAULT_TTS_SETTINGS, OFFERED_VOICES, SavedAudioSchema, SpeakRequestSchema, TtsStatusSchema, TtsSettingsPatchSchema, TtsSettingsSchema, TtsViewSchema, VoiceIdSchema } from './tts.ts';
 
 describe('tts schemas', () => {
+  it('a voice download names the roles waiting for it (025)', () => {
+    const roles = { interviewer: { voice: 'en_US-lessac-medium', problem: null }, coach: { voice: 'en_US-lessac-medium', problem: null } };
+    const status = { state: 'downloading', message: 'Downloading', roles, available: true, download: { voice: 'en_US-ryan-medium', receivedMb: 3, totalMb: 63, roles: ['interviewer'] } };
+    expect(TtsStatusSchema.parse(status).download?.roles).toEqual(['interviewer']);
+    expect(TtsStatusSchema.safeParse({ ...status, download: { ...status.download, roles: ['grader'] } }).success).toBe(false);
+  });
+
   it('documents the defaults: automatic voices, normal speed, the Piper voices folder', () => {
     expect(DEFAULT_TTS_SETTINGS).toEqual({ interviewerVoice: 'auto', coachVoice: 'auto', speed: 1, voicesDir: '~/.local/share/piper-voices', startAtLaunch: false });
   });
@@ -37,8 +44,9 @@ describe('tts schemas', () => {
 
   it('parses a view and a saved-audio summary', () => {
     const status = { state: 'no_voice', message: 'No English voice is installed.', roles: { interviewer: { voice: null, problem: 'No English voice' }, coach: { voice: null, problem: 'No English voice' } }, available: false };
-    const view = { testMode: true, status, settings: DEFAULT_TTS_SETTINGS, voices: [], offered: OFFERED_VOICES.map((v) => ({ ...v, installed: false })), personalFile: '/x/tts.yaml', configErrors: [] };
+    const view = { testMode: true, status, settings: DEFAULT_TTS_SETTINGS, defaults: DEFAULT_TTS_SETTINGS, voices: [], offered: OFFERED_VOICES.map((v) => ({ ...v, installed: false })), personalFile: '/x/tts.yaml', configErrors: [] };
     expect(TtsViewSchema.safeParse(view).success).toBe(true);
+    expect(TtsViewSchema.safeParse({ ...view, defaults: undefined }).success).toBe(false);
     expect(SavedAudioSchema.safeParse({ recordings: 2, sessions: 1, bytes: 300 }).success).toBe(true);
   });
 });

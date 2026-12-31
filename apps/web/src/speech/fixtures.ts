@@ -16,6 +16,7 @@ export function ttsView(status: Partial<TtsStatus> = {}, overrides: Partial<TtsV
       ...status,
     },
     settings: DEFAULT_TTS_SETTINGS,
+    defaults: DEFAULT_TTS_SETTINGS,
     voices,
     offered: OFFERED_VOICES.map((v) => ({ ...v, installed: voices.some((i) => i.id === v.id) })),
     personalFile: '/home/me/.config/interview-prep/tts.yaml',
@@ -24,8 +25,14 @@ export function ttsView(status: Partial<TtsStatus> = {}, overrides: Partial<TtsV
   };
 }
 
+const NO_ENGLISH = 'No English voice is installed. Pick a voice in Settings › Voices to download it.';
+
+/** Ryan downloading for the given roles (025: picking a voice downloads it). */
+export const downloadingView = (roles: Array<'interviewer' | 'coach'> = ['interviewer'], receivedMb = 20) =>
+  ttsView({ state: 'downloading', message: `Downloading Ryan (US English, medium)… ${receivedMb} of 63 MB`, download: { voice: 'en_US-ryan-medium', receivedMb, totalMb: 63, roles } });
+
 export const noVoiceView = () =>
   ttsView(
-    { state: 'no_voice', message: 'No English voice is installed. Download one below.', available: false, roles: { interviewer: { voice: null, problem: 'No English voice is installed. Download one in Settings › Voices.' }, coach: { voice: null, problem: 'No English voice is installed. Download one in Settings › Voices.' } } },
+    { state: 'no_voice', message: 'No English voice is installed. Pick a voice below to download it.', available: false, roles: { interviewer: { voice: null, problem: NO_ENGLISH }, coach: { voice: null, problem: NO_ENGLISH } } },
     { voices: [] },
   );
