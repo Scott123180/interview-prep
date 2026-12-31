@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { DEFAULT_JOB_SETTINGS } from '@interview-prep/shared';
 import { describe, expect, it } from 'vitest';
 import { useTempDir } from '../test-helpers.ts';
-import { AiSettingsError, DEFAULTS_FILE, loadAiSettings, personalAiFile, saveJobSetting } from './settings.ts';
+import { AiSettingsError, DEFAULTS_FILE, loadAiSettings, personalAiFile, resetJobSettings, saveJobSetting } from './settings.ts';
 
 const tempDir = useTempDir();
 
@@ -113,5 +113,39 @@ describe('saveJobSetting', () => {
     const text = await readFile(personalFile, 'utf8');
     expect(text).toContain('theme: dark');
     expect(text).toContain('grader: { provider: claude, model: claude-sonnet-5-5, effort: high }');
+  });
+});
+
+describe('defaults and resetJobSettings (025)', () => {
+  it('returns the defaults beside the effective settings, unaffected by the personal file', async () => {
+    const settings = await loadAiSettings(await files('jobs:\n  grader: { model: claude-sonnet-5-5 }\n'));
+    expect(settings.defaults).toEqual(DEFAULT_JOB_SETTINGS);
+    expect(settings.jobs.grader.model).toBe('claude-sonnet-5-5');
+  });
+
+  it('removes every job override and keeps comments and other keys', async () => {
+    const { personalFile } = await files('# mine\n\ntheme: dark\njobs:\n  grader: { model: claude-sonnet-5-5 }\n  coach: { effort: low }\n');
+    await resetJobSettings(personalFile);
+    const text = await readFile(personalFile, 'utf8');
+    expect(text).toContain('# mine');
+    expect(text).toContain('theme: dark');
+    expect(text).not.toMatch(/grader|coach/);
+    expect((await loadAiSettings({ defaultsFile: DEFAULTS_FILE, personalFile })).jobs).toEqual(DEFAULT_JOB_SETTINGS);
+  });
+
+  it('leaves a personal file with no jobs, or an empty one, as it is', async () => {
+    for (const text of ['theme: dark\n', '# only a comment\n']) {
+      const { personalFile } = await files(text);
+      await resetJobSettings(personalFile);
+      expect(await readFile(personalFile, 'utf8')).toBe(text);
+    }
+  });
+
+  it('writes nothing when there is no personal file, and refuses one that is not valid YAML', async () => {
+    const missing = await files();
+    await resetJobSettings(missing.personalFile);
+    await expect(readFile(missing.personalFile, 'utf8')).rejects.toMatchObject({ code: 'ENOENT' });
+    const broken = await files('jobs: [unclosed\n');
+    await expect(resetJobSettings(broken.personalFile)).rejects.toBeInstanceOf(AiSettingsError);
   });
 });

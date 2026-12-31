@@ -101,6 +101,8 @@ export const JobRowSchema = z.object({
   job: AiJobSchema,
   label: z.string(),
   setting: JobSettingSchema,
+  /** The setting from the repo defaults, which Restore defaults returns to (025). */
+  defaultSetting: JobSettingSchema,
   webTools: z.boolean(),
   status: JobStatusSchema,
 });

@@ -47,6 +47,8 @@ export const SttStatusSchema = z.object({
   device: z.enum(['cuda', 'cpu']).nullable(),
   command: z.string().optional(),
   downloadMb: z.number().optional(),
+  /** While the model downloads: MB arrived in the model cache and the model's listed size (025). */
+  download: z.object({ receivedMb: z.number().min(0), totalMb: z.number().min(0) }).optional(),
   available: z.boolean(),
 });
 export type SttStatus = z.infer<typeof SttStatusSchema>;
@@ -59,6 +61,8 @@ export const SttViewSchema = z.object({
   personalFile: z.string(),
   configErrors: z.array(ConfigErrorSchema),
   fillers: z.array(z.string()),
+  /** The values Restore defaults returns to: config/stt.yaml over the built-in defaults (025). */
+  defaults: SttSettingsSchema,
 });
 export type SttView = z.infer<typeof SttViewSchema>;
 

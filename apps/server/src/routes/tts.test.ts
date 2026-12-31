@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ApiErrorSchema, TtsViewSchema } from '@interview-prep/shared';
 import { describe, expect, it } from 'vitest';
@@ -18,6 +18,34 @@ async function setup(provider = createFakeTts({ voices: ['en_US-lessac-medium'] 
 
 const json = (method: string, body: unknown) => ({ method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 const errorOf = async (res: Response) => ApiErrorSchema.parse(await res.json()).error;
+
+describe('voice settings routes (025)', () => {
+  it('PUT with a voice that is not installed starts its download for that role; a different voice meanwhile is refused', async () => {
+    const fake = createFakeTts({ voices: ['en_US-lessac-medium'] });
+    let finish: () => void = () => undefined;
+    const { app, tts } = await setup({ ...fake, download: async (voice, onProgress) => { await new Promise<void>((r) => (finish = r)); await fake.download(voice, onProgress); } });
+    const res = await app.request('/api/settings/tts', json('PUT', { interviewerVoice: 'en_US-ryan-medium' }));
+    expect(res.status).toBe(200);
+    expect(TtsViewSchema.parse(await res.json()).status.download).toMatchObject({ voice: 'en_US-ryan-medium', roles: ['interviewer'] });
+    const second = await app.request('/api/settings/tts', json('PUT', { coachVoice: 'en_US-amy-medium' }));
+    expect(second.status).toBe(409);
+    expect(await errorOf(second)).toMatchObject({ code: 'download_running', message: 'Another voice is downloading. Wait for it to finish.' });
+    finish();
+    await tts.idle();
+  });
+
+  it('POST restore-defaults resets the voice settings; an invalid file answers 409', async () => {
+    const { app, personalFile } = await setup();
+    await app.request('/api/settings/tts', json('PUT', { speed: 1.2 }));
+    const res = await app.request('/api/settings/tts/restore-defaults', { method: 'POST' });
+    expect(res.status).toBe(200);
+    expect(TtsViewSchema.parse(await res.json()).settings.speed).toBe(1);
+    await writeFile(personalFile, 'speed: [\n');
+    const broken = await app.request('/api/settings/tts/restore-defaults', { method: 'POST' });
+    expect(broken.status).toBe(409);
+    expect((await errorOf(broken)).code).toBe('config_invalid');
+  });
+});
 
 describe('voice settings routes', () => {
   it('GET returns the view', async () => {

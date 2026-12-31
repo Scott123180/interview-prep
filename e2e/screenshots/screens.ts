@@ -145,6 +145,11 @@ export const subScreens: SubScreen[] = [
     await expect(section).toContainText('Ready (test mode)');
     await section.scrollIntoViewIfNeeded();
   } },
+  // Settings polish (025): the AI table stacked into labeled job blocks on a phone (Settings itself is captured at 1280 px with the nav screens).
+  { id: 'settings-ai-narrow', path: '/settings', heading: 'Settings', prepare: async (page) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await expect(page.getByRole('button', { name: 'Test model for Grader' })).toBeVisible();
+  } },
   // Spoken voice (017): the live voice controls, Settings › Voices and Privacy, a kept answer replay.
   { id: 'live-interviewer-voice', path: '/practice?tab=all', heading: 'Practice', prepare: interviewerSpeaking },
   { id: 'settings-voices', path: '/settings#voices-title', heading: 'Settings', prepare: async (page) => {

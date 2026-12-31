@@ -11,7 +11,7 @@ import { type CliSpawner, nodeSpawner } from './process/spawner.ts';
 import { WORKSPACE_ROOT } from './process/workspace.ts';
 import { createPromptLoader, type PromptLoader, PROMPTS_DIR } from './prompts.ts';
 import { type LlmConversation, type LlmProvider, TIME_LIMITS } from './provider.ts';
-import { DEFAULTS_FILE, loadAiSettings, saveJobSetting } from './settings.ts';
+import { DEFAULTS_FILE, loadAiSettings, resetJobSettings, saveJobSetting } from './settings.ts';
 import { createStatusService, fakeStatuses, type StatusService } from './status.ts';
 import { jobRows } from './view.ts';
 
@@ -38,6 +38,8 @@ export interface AiRuntime {
   view(): Promise<AiSettingsView>;
   refresh(): Promise<AiSettingsView>;
   saveJob(job: AiJob, setting: JobSetting): Promise<AiSettingsView>;
+  /** Every job back to the repo defaults (025). */
+  restoreDefaults(): Promise<AiSettingsView>;
   test(job: AiJob): Promise<AiTestResult>;
 }
 
@@ -140,7 +142,7 @@ export async function createAiRuntime(options: AiRuntimeOptions): Promise<AiRunt
     return {
       testMode,
       providers: current,
-      jobs: jobRows(settings.jobs, current, testMode),
+      jobs: jobRows(settings.jobs, current, testMode, settings.defaults),
       claudeModels: [...CLAUDE_MODELS],
       personalFile: files.personalFile,
       defaultsFile: files.defaultsFile,
@@ -152,6 +154,13 @@ export async function createAiRuntime(options: AiRuntimeOptions): Promise<AiRunt
     const problem = jobSettingProblem(job, setting);
     if (problem) throw new AiJobSettingError(problem.field, problem.message);
     const write = saving.then(() => saveJobSetting(files.personalFile, job, setting));
+    saving = write.catch(() => undefined);
+    await write;
+    return render(statuses.get());
+  }
+
+  async function restoreDefaults(): Promise<AiSettingsView> {
+    const write = saving.then(() => resetJobSettings(files.personalFile));
     saving = write.catch(() => undefined);
     await write;
     return render(statuses.get());
@@ -171,5 +180,5 @@ export async function createAiRuntime(options: AiRuntimeOptions): Promise<AiRunt
     }
   }
 
-  return { testMode, fake, prompts, forJob, view: () => render(statuses.get()), refresh: () => render(statuses.refresh()), saveJob, test };
+  return { testMode, fake, prompts, forJob, view: () => render(statuses.get()), refresh: () => render(statuses.refresh()), saveJob, restoreDefaults, test };
 }

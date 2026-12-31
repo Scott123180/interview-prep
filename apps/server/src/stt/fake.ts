@@ -37,7 +37,7 @@ export async function loadFakeSttScript(file: string): Promise<FakeSttScript> {
 }
 
 function fakeStatus(state: SttStatus['state']): SttStatus {
-  const extra = state === 'not_installed' ? { command: 'uv sync --project sidecars/stt' } : {};
+  const extra = state === 'not_installed' ? { command: 'uv sync --project sidecars/stt' } : state === 'downloading' ? { download: { receivedMb: 120, totalMb: 480 } } : {};
   return { state, message: state === 'ready' ? 'Ready (test mode)' : `Test mode: ${state.replace('_', ' ')}`, model: DEFAULT_STT_SETTINGS.model, device: null, available: STT_AVAILABLE_STATES.includes(state), ...extra };
 }
 

@@ -33,7 +33,7 @@ export type TtsSettingsPatch = z.infer<typeof TtsSettingsPatchSchema>;
 
 export const DEFAULT_TTS_SETTINGS: TtsSettings = { interviewerVoice: 'auto', coachVoice: 'auto', speed: 1, voicesDir: '~/.local/share/piper-voices', startAtLaunch: false };
 
-/** The English voices Settings can download, one at a time and only on press (D-262). */
+/** The English voices Settings can download, one at a time, when you pick one (D-262, D-438). */
 export const OFFERED_VOICES = [
   { id: 'en_US-lessac-medium', label: 'Lessac (US English, medium)', sizeMb: 63, default: true },
   { id: 'en_US-ryan-medium', label: 'Ryan (US English, medium)', sizeMb: 63, default: false },
@@ -62,7 +62,8 @@ export const TtsStatusSchema = z.object({
   state: TtsStateSchema,
   message: z.string(),
   command: z.string().optional(),
-  download: z.object({ voice: z.string(), receivedMb: z.number().min(0), totalMb: z.number().min(0) }).optional(),
+  /** A running voice download; `roles` get the voice when it arrives (025, D-433). */
+  download: z.object({ voice: z.string(), receivedMb: z.number().min(0), totalMb: z.number().min(0), roles: z.array(SpeechRoleSchema) }).optional(),
   roles: z.object({ interviewer: RoleVoiceSchema, coach: RoleVoiceSchema }),
   available: z.boolean(),
 });
@@ -72,6 +73,9 @@ export const TtsViewSchema = z.object({
   testMode: z.boolean(),
   status: TtsStatusSchema,
   settings: TtsSettingsSchema,
+  /** The values Restore defaults returns to: config/tts.yaml over the built-in defaults (025). */
+  defaults: TtsSettingsSchema,
+  /** Installed English voices only (025, D-409). */
   voices: z.array(InstalledVoiceSchema),
   offered: z.array(z.object({ id: z.string(), label: z.string(), sizeMb: z.number(), default: z.boolean(), installed: z.boolean() })),
   personalFile: z.string(),

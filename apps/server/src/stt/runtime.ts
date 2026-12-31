@@ -3,9 +3,9 @@ import { STT_MODELS, type SttSettings, type SttSettingsPatch, type SttView, type
 import type { AppEnv } from '../app.ts';
 import { createFakeStt, type FakeSttScript, loadFakeSttScript } from './fake.ts';
 import { createLocalStt } from './local.ts';
-import { findUv, hasNvidiaDriver, isInstalled, isModelCached, SIDECAR_DIR, setupCommand, sidecarPython } from './probe.ts';
+import { downloadedBytes, findUv, hasNvidiaDriver, isInstalled, isModelCached, SIDECAR_DIR, setupCommand, sidecarPython } from './probe.ts';
 import type { SttProvider } from './provider.ts';
-import { FILLERS_FILE, loadFillers, loadSttSettings, saveSttSettings, STT_DEFAULTS_FILE } from './settings.ts';
+import { FILLERS_FILE, loadFillers, loadSttSettings, resetSttSettings, saveSttSettings, STT_DEFAULTS_FILE, sttDefaults } from './settings.ts';
 import { processLauncher, type SidecarLauncher } from './sidecar.ts';
 
 export interface SttRuntimeOptions {
@@ -28,6 +28,8 @@ export interface SttRuntime {
   save(patch: SttSettingsPatch): Promise<SttView>;
   restart(): Promise<SttView>;
   download(): Promise<SttView>;
+  /** Model, device and start at launch back to the defaults; keep-audio stays (025). */
+  restoreDefaults(): Promise<SttView>;
   /** Start the engine at app launch when the setting says so. */
   startIfWanted(): Promise<void>;
   transcribe(audio: Uint8Array): Promise<Transcript>;
@@ -55,6 +57,7 @@ async function chooseProvider(options: SttRuntimeOptions, settings: () => Promis
   const probe = {
     installed: () => isInstalled(dir),
     cached: (model: string) => isModelCached(model, options.env, options.homeDir),
+    downloadedBytes: (model: string) => downloadedBytes(model, options.env, options.homeDir),
     command: async () => setupCommand(dir, { uv: (await findUv(options.env, options.homeDir)) !== undefined, nvidia: await hasNvidiaDriver() }),
   };
   return createLocalStt({ settings, launcher: options.launcher ?? sidecarLauncher(dir, options.env), probe });
@@ -78,12 +81,14 @@ export async function createSttRuntime(options: SttRuntimeOptions): Promise<SttR
       personalFile: files.personalFile,
       configErrors: [...loaded.errors, ...fillers.errors],
       fillers: [...fillers.fillers],
+      defaults: await sttDefaults(files),
     };
   }
 
-  async function save(patch: SttSettingsPatch): Promise<SttView> {
+  /** Write, then stop a running engine when the model or the device changed (it relaunches on next use). */
+  async function change(write: () => Promise<void>): Promise<SttView> {
     const before = await settings();
-    await saveSttSettings(files.personalFile, patch);
+    await write();
     const next = await settings();
     if (before.model !== next.model || before.device !== next.device) await provider.stop();
     return view();
@@ -92,7 +97,8 @@ export async function createSttRuntime(options: SttRuntimeOptions): Promise<SttR
   return {
     testMode,
     view: () => view(),
-    save,
+    save: (patch) => change(() => saveSttSettings(files.personalFile, patch)),
+    restoreDefaults: () => change(() => resetSttSettings(files.personalFile)),
     restart: async () => view(await provider.restart()),
     download: async () => view(await provider.download()),
     startIfWanted: async () => void ((await settings()).startAtLaunch && (await provider.start())),

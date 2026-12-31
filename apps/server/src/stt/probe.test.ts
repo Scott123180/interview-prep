@@ -1,8 +1,8 @@
-import { chmod, mkdir, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { useTempDir } from '../test-helpers.ts';
-import { findUv, hubCacheDir, isInstalled, isModelCached, setupCommand } from './probe.ts';
+import { downloadedBytes, findUv, hubCacheDir, isInstalled, isModelCached, setupCommand } from './probe.ts';
 
 const tempDir = useTempDir();
 
@@ -63,5 +63,21 @@ describe('model cache', () => {
     await touch(join(cache, 'models--Systran--faster-whisper-small/snapshots/abc/model.bin'));
     expect(await isModelCached('small', env, '/nowhere')).toBe(true);
     expect(await isModelCached('base', env, '/nowhere')).toBe(false);
+  });
+});
+
+describe('downloadedBytes (025)', () => {
+  it('sums the files arriving in the model folder, half-downloaded ones included, skipping snapshot links', async () => {
+    const cache = await tempDir();
+    const env = { HF_HUB_CACHE: cache };
+    expect(await downloadedBytes('small', env, '/nowhere')).toBe(0);
+    const model = join(cache, 'models--Systran--faster-whisper-small');
+    await mkdir(join(model, 'blobs'), { recursive: true });
+    await writeFile(join(model, 'blobs', 'aaa'), Buffer.alloc(1000));
+    await writeFile(join(model, 'blobs', 'bbb.incomplete'), Buffer.alloc(500));
+    await mkdir(join(model, 'snapshots', 'abc'), { recursive: true });
+    await symlink(join(model, 'blobs', 'aaa'), join(model, 'snapshots', 'abc', 'model.bin'));
+    expect(await downloadedBytes('small', env, '/nowhere')).toBe(1500);
+    expect(await downloadedBytes('base', env, '/nowhere')).toBe(0);
   });
 });

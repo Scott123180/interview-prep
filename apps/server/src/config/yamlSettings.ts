@@ -61,6 +61,19 @@ async function personalDocument(file: string, header: string): Promise<Document>
 export function yamlSettings<T extends object>(options: { keys: Keys<T>; defaults: T; header: string }) {
   const { keys } = options;
   return {
+    /** What Restore defaults returns to: the repo defaults file over the built-in values (025). */
+    async defaults(files: SettingsFiles): Promise<T> {
+      return overlay(keys, files.defaultsFile, await readYamlMap(files.defaultsFile, []), options.defaults, []);
+    },
+    /** Remove the given keys from the personal file, keeping its comments and other keys (025). */
+    async reset(file: string, names: ReadonlyArray<keyof T & string>): Promise<void> {
+      if ((await readText(file)) === undefined) return;
+      const document = await personalDocument(file, options.header);
+      // An empty or comment-only file has no keys to remove.
+      if (!isMap(document.contents)) return;
+      for (const key of names) document.delete(keys[key].file);
+      await writeAppConfig(file, document);
+    },
     async load(files: SettingsFiles): Promise<{ settings: T; errors: ConfigError[] }> {
       const errors: ConfigError[] = [];
       const defaults = overlay(keys, files.defaultsFile, await readYamlMap(files.defaultsFile, errors), options.defaults, errors);

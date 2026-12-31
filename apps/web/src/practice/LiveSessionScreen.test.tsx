@@ -284,7 +284,7 @@ describe('Live session screen', () => {
 });
 
 describe('Live session screen — voice answers (016)', () => {
-  const ready = { testMode: true, status: { state: 'ready', message: 'Ready (test mode)', model: 'fake', device: null, available: true }, settings: { model: 'small', device: 'auto', startAtLaunch: false, keepAudio: false }, models: [], personalFile: '/x/stt.yaml', configErrors: [], fillers: ['um', 'you know'] };
+  const ready = { testMode: true, status: { state: 'ready', message: 'Ready (test mode)', model: 'fake', device: null, available: true }, settings: { model: 'small', device: 'auto', startAtLaunch: false, keepAudio: false }, defaults: { model: 'small', device: 'auto', startAtLaunch: false, keepAudio: false }, models: [], personalFile: '/x/stt.yaml', configErrors: [], fillers: ['um', 'you know'] };
   const voiceSession = sessionView({ ...asking, setup: { ...asking.setup, answerBy: 'push-to-talk' } });
 
   function voiceApi(stt: unknown, session = voiceSession, turn?: (call: Call) => Reply) {
@@ -350,7 +350,7 @@ describe('Live session screen — voice answers (016)', () => {
 
 describe('Live session screen — interviewer voice (017)', () => {
   const voiceOn = sessionView({ ...asking, setup: { ...asking.setup, interviewerVoice: true } });
-  const sttReady = { testMode: true, status: { state: 'ready', message: 'Ready', model: 'fake', device: null, available: true }, settings: { model: 'small', device: 'auto', startAtLaunch: false, keepAudio: false }, models: [], personalFile: '/x/stt.yaml', configErrors: [], fillers: [] };
+  const sttReady = { testMode: true, status: { state: 'ready', message: 'Ready', model: 'fake', device: null, available: true }, settings: { model: 'small', device: 'auto', startAtLaunch: false, keepAudio: false }, defaults: { model: 'small', device: 'auto', startAtLaunch: false, keepAudio: false }, models: [], personalFile: '/x/stt.yaml', configErrors: [], fillers: [] };
 
   function voiceApi(options: { session?: SessionView; tts?: unknown; speak?: () => Reply; turn?: (call: Call) => Reply } = {}) {
     const spoken: string[] = [];

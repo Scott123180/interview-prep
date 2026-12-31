@@ -356,6 +356,12 @@ run outside `test:all`.
   `packages/shared/src/delivery.ts` from the transcript and word timings, and saved per voice
   answer in the session file's front matter (`delivery:`).
 - **Settings.** Defaults in `config/stt.yaml`, personal values in `stt.yaml` beside the app config.
+  While the model downloads, its progress is the size of the model's Hugging Face cache folder
+  against the model's listed size (025, D-438); the sidecar is unchanged.
+- **Restore defaults (025).** AI per job, Speech to text and Voices each expose their defaults in
+  their view and a `POST …/restore-defaults` that removes the restorable keys from the personal
+  file (AI: every job; speech: model, device, start at launch; voices: both voices, speed, start
+  at launch). Keep-audio, the voices folder and the library folder are never restored (D-434).
 - **Tests.** pytest tests mock the engine and run in `test:all` in a throwaway environment holding
   only pytest; Node tests use a fake sidecar process and the fake provider; E2E uses the fake
   provider and Chromium's fake microphone, headless. `npm run smoke:stt` is the opt-in live check
@@ -379,7 +385,10 @@ run outside `test:all`.
   English voice only; a picked voice that is gone is reported, never replaced), cleans the text,
   caches the WAV under `$XDG_CACHE_HOME/interview-prep/tts/` keyed by voice, speed and text
   (pruned above 100 MB, D-268), and turns every problem into a typed `TtsFailure`. A voice is
-  downloaded only when "Download voice" is pressed (D-262, D-266). No cloud TTS, no fallback.
+  downloaded only when you pick it in a role's voice list (D-262, D-266, D-438): the download runs
+  in the background with its progress in the view, and the role's setting is saved only when it
+  arrives (D-433). Only English voices are listed or used; a non-English voice set by hand is
+  reported (D-409). No cloud TTS, no fallback.
 - **Browser.** `apps/web/src/speech/` plays every spoken sentence through one shared audio
   element (D-269). The interviewer's turns are split into sentences while they stream and fetched
   ahead (D-265); the microphone opens only after playback is stopped, and hands-free waits for it

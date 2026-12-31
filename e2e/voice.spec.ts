@@ -65,7 +65,7 @@ test('Settings › Speech to text: status, test microphone, save a setting', asy
   await expect(section.getByRole('status')).toContainText('Recording for up to 5 seconds');
   await page.waitForTimeout(700);
   await section.getByRole('button', { name: 'Stop' }).click();
-  await expect(section.getByRole('status')).toContainText(`Heard: “${HEARD}”`);
+  await expect(section.getByRole('status')).toContainText(`Passed: heard “${HEARD}”`);
 
   const launch = section.getByRole('checkbox', { name: 'Start speech to text when the app starts' });
   await launch.check();

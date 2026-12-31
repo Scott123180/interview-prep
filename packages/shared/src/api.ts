@@ -41,6 +41,7 @@ export const ApiErrorCodes = [
   'not_writable',
   'cannot_create',
   'config_invalid',
+  'download_running',
   'forbidden_host',
   'internal_error',
   'validation_failed',

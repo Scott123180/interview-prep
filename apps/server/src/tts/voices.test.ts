@@ -62,14 +62,19 @@ describe('resolveRoles', () => {
 
   it('never picks a non-English voice automatically', () => {
     const roles = resolveRoles(settings, installed('de_DE-thorsten-medium'));
-    expect(roles.interviewer).toEqual({ voice: null, problem: 'No English voice is installed. Download one in Settings › Voices.' });
+    expect(roles.interviewer).toEqual({ voice: null, problem: 'No English voice is installed. Pick a voice in Settings › Voices to download it.' });
     expect(roles.coach.voice).toBeNull();
   });
 
-  it('uses a picked voice, any language, and reports one that is gone instead of replacing it', () => {
-    const roles = resolveRoles({ ...settings, interviewerVoice: 'de_DE-thorsten-medium', coachVoice: 'en_US-amy-medium' }, installed('de_DE-thorsten-medium', 'en_US-lessac-medium'));
-    expect(roles.interviewer.voice).toBe('de_DE-thorsten-medium');
+  it('uses a picked English voice and reports one that is gone instead of replacing it', () => {
+    const roles = resolveRoles({ ...settings, interviewerVoice: 'en_US-lessac-medium', coachVoice: 'en_US-amy-medium' }, installed('de_DE-thorsten-medium', 'en_US-lessac-medium'));
+    expect(roles.interviewer.voice).toBe('en_US-lessac-medium');
     expect(roles.coach).toEqual({ voice: null, problem: "The coach voice en_US-amy-medium isn't installed. Pick another in Settings › Voices." });
+  });
+
+  it('never uses a picked non-English voice and says why (025, D-409)', () => {
+    const roles = resolveRoles({ ...settings, interviewerVoice: 'de_DE-thorsten-medium' }, installed('de_DE-thorsten-medium', 'en_US-lessac-medium'));
+    expect(roles.interviewer).toEqual({ voice: null, problem: "The interviewer voice de_DE-thorsten-medium isn't an English voice. Pick another in Settings › Voices." });
   });
 
   it('gives the automatic coach a voice other than a picked interviewer voice', () => {

@@ -110,7 +110,7 @@ describe('Practice screen', () => {
   });
 
   it('offers voice answers when speech to text is available, push to talk first, and sends the choice (016)', async () => {
-    const stt = { testMode: true, status: { state: 'stopped', message: 'Stopped.', model: 'small', device: null, available: true }, settings: { model: 'small', device: 'auto', startAtLaunch: false, keepAudio: false }, models: [], personalFile: '/x', configErrors: [], fillers: [] };
+    const stt = { testMode: true, status: { state: 'stopped', message: 'Stopped.', model: 'small', device: null, available: true }, settings: { model: 'small', device: 'auto', startAtLaunch: false, keepAudio: false }, defaults: { model: 'small', device: 'auto', startAtLaunch: false, keepAudio: false }, models: [], personalFile: '/x', configErrors: [], fillers: [] };
     const { calls } = stubApi((call) => (call.method === 'POST' ? { status: 201, body: sessionView({ id: 's-9' }) } : undefined), { '/api/settings/stt': stt });
     const { user } = open();
 

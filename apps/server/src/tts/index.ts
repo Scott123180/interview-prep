@@ -4,6 +4,6 @@ export { isTtsFailure, TtsFailure, type TtsFailureKind } from './failures.ts';
 export type { TtsProvider } from './provider.ts';
 export { personalTtsFile } from './settings.ts';
 export { SettingsFileError as TtsSettingsError } from '../config/yamlSettings.ts';
-export { createTtsRuntime, type FakeTtsScript, type TtsRuntime, type TtsRuntimeOptions } from './runtime.ts';
+export { createTtsRuntime, DownloadRunningError, type FakeTtsScript, type TtsRuntime, type TtsRuntimeOptions } from './runtime.ts';
 export { createFakeTts } from './fake.ts';
 export { silentWav } from './wav.ts';
