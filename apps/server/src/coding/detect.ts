@@ -48,11 +48,37 @@ function interpret(tool: ContainerTool, result: ExecResult): Parsed {
   }
 }
 
-export async function detectRuntime(preference: 'auto' | ContainerTool, exec: Exec): Promise<Detection> {
+export interface DetectOptions {
+  /** How to wait between tries; tests pass one that returns at once. */
+  wait?: (ms: number) => Promise<void>;
+}
+
+/** Waits before the 2nd and 3rd try of a tool whose info exited with an error. */
+const RETRY_WAITS_MS = [250, 750];
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * `podman info` reads the whole storage and can take over 10 s while many containers start (the full
+ * test suite measured it; M10 gate), so it gets 30 s.
+ */
+const INFO_TIMEOUT_MS = 30_000;
+
+/** `<tool> info`, tried again when it exits with an error; a missing tool or a timeout is not retried. */
+async function infoOf(tool: ContainerTool, exec: Exec, wait: (ms: number) => Promise<void>): Promise<Parsed> {
+  let result = await exec(tool, INFO_ARGS[tool], { timeoutMs: INFO_TIMEOUT_MS });
+  for (const ms of RETRY_WAITS_MS) {
+    if (result.code === 0 || result.code === null) break;
+    await wait(ms);
+    result = await exec(tool, INFO_ARGS[tool], { timeoutMs: INFO_TIMEOUT_MS });
+  }
+  return interpret(tool, result);
+}
+
+export async function detectRuntime(preference: 'auto' | ContainerTool, exec: Exec, options: DetectOptions = {}): Promise<Detection> {
   const tools: ContainerTool[] = preference === 'auto' ? ['podman', 'docker'] : [preference];
   const problems: { tool: ContainerTool; message: string }[] = [];
   for (const tool of tools) {
-    const parsed = interpret(tool, await exec(tool, INFO_ARGS[tool], { timeoutMs: 10_000 }));
+    const parsed = await infoOf(tool, exec, options.wait ?? sleep);
     if (parsed.ok) return { ok: true, info: { tool, bin: tool, version: parsed.version, rootless: parsed.rootless, cpuLimit: parsed.cpuLimit } };
     problems.push({ tool, message: parsed.message });
   }

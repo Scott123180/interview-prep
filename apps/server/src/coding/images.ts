@@ -12,9 +12,9 @@ import type { Exec } from './exec.ts';
 const SETUP_TIMEOUT_MS = 30 * 60 * 1000;
 const firstLine = (text: string) => text.trim().split('\n')[0]?.trim() ?? '';
 
-/** Whether each image is on this machine, by id. */
+/** Whether each image is on this machine, by id (30 s each: Podman is slow while many containers start, M10 gate). */
 export async function imagesPresent(exec: Exec, runtime: RuntimeInfo, images: readonly ImageSpec[]): Promise<Map<string, boolean>> {
-  const found = await Promise.all(images.map(async (i) => [i.id, (await exec(runtime.bin, ['image', 'inspect', '--format', '{{.Id}}', imageRef(i)], { timeoutMs: 10_000 })).code === 0] as const));
+  const found = await Promise.all(images.map(async (i) => [i.id, (await exec(runtime.bin, ['image', 'inspect', '--format', '{{.Id}}', imageRef(i)], { timeoutMs: 30_000 })).code === 0] as const));
   return new Map(found);
 }
 

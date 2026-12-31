@@ -1362,6 +1362,11 @@ details > summary {
   margin: 0 0 var(--space-2);
 }
 
+/* Tool errors can carry long unbroken text (a Docker socket URL), which must not widen a phone screen. */
+.speech-status p {
+  overflow-wrap: anywhere;
+}
+
 .speech-command code {
   overflow-wrap: anywhere;
 }

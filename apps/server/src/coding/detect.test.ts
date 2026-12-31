@@ -57,4 +57,37 @@ describe('detectRuntime', () => {
     const found = await detectRuntime('podman', fakeExec({ podman: { code: 125, stdout: '', stderr: 'Error: cannot connect\nmore' } }));
     expect(runtimeView(found).message).toContain('Podman: Error: cannot connect');
   });
+
+  it('tries a tool again when its info fails for a moment, as Podman can under load (M10 gate)', async () => {
+    const answers: ExecResult[] = [{ code: 1, stdout: '', stderr: '' }, ok(PODMAN_INFO)];
+    const calls: string[] = [];
+    const exec: Exec = async (bin) => {
+      calls.push(bin);
+      return bin === 'podman' ? answers.shift()! : MISSING;
+    };
+    const waits: number[] = [];
+    const found = await detectRuntime('auto', exec, { wait: async (ms) => void waits.push(ms) });
+    expect(found).toMatchObject({ ok: true, info: { tool: 'podman' } });
+    expect(calls).toEqual(['podman', 'podman']);
+    expect(waits).toHaveLength(1);
+  });
+
+  it('gives up on a failing tool after three tries and does not retry a missing one', async () => {
+    const exec = fakeExec({ podman: { code: 1, stdout: '', stderr: '' } });
+    const found = await detectRuntime('auto', exec, { wait: async () => {} });
+    expect(found.ok).toBe(false);
+    expect(exec.calls.filter((c) => c.startsWith('podman'))).toHaveLength(3);
+    expect(exec.calls.filter((c) => c.startsWith('docker'))).toHaveLength(1);
+  });
+
+  it('does not try again after a timed-out info, and waits long enough for a loaded machine', async () => {
+    const timeouts: (number | undefined)[] = [];
+    const exec: Exec = async (bin, _args, options) => {
+      timeouts.push(options?.timeoutMs);
+      return bin === 'podman' ? { code: null, stdout: '', stderr: 'timed out after 30 s.' } : MISSING;
+    };
+    const found = await detectRuntime('podman', exec, { wait: async () => {} });
+    expect(timeouts).toEqual([30_000]);
+    expect(runtimeView(found).message).toContain('Podman: timed out after 30 s.');
+  });
 });

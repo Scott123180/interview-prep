@@ -51,6 +51,9 @@ async function typeCode(page: Page, code: string, language = 'Python') {
 }
 
 test('write code, run the examples, take a hint, submit, end, read the coding report and see the code in History', async ({ page }) => {
+  // Runs start real containers while the unit tests start theirs; under that load the container tool
+  // check and a cold start can take tens of seconds (M10 gate).
+  test.setTimeout(150_000);
   await page.goto('/question-bank/questions/coding-two-payments');
   await page.getByRole('link', { name: 'Practice this question' }).click();
   await expect(page.getByRole('radio', { name: /^Coding/ })).toBeChecked();
@@ -73,7 +76,7 @@ test('write code, run the examples, take a hint, submit, end, read the coding re
   await typeCode(page, SOLUTION);
   await page.getByRole('button', { name: 'Run tests' }).click();
   const tests = page.getByRole('region', { name: 'Tests', exact: true });
-  await expect(tests.getByText('Run: 2 of 2 examples passed')).toBeVisible({ timeout: 15_000 });
+  await expect(tests.getByText('Run: 2 of 2 examples passed')).toBeVisible({ timeout: 45_000 });
 
   await page.getByRole('button', { name: 'Reveal hint 1 of 3' }).click();
   await expect(page.getByRole('region', { name: 'Hints' })).toContainText('which other amount would complete the refund?');
@@ -85,7 +88,7 @@ test('write code, run the examples, take a hint, submit, end, read the coding re
   await expect(page.getByRole('region', { name: /Find two payments/ })).toContainText('func twoPayments(payments []int, refund int) []int');
   await typeCode(page, GO_SOLUTION, 'Go');
   await page.getByRole('button', { name: 'Run tests' }).click();
-  await tests.getByText('Printed').first().click({ timeout: 15_000 });
+  await tests.getByText('Printed').first().click({ timeout: 45_000 });
   await expect(tests.getByText('checked in Go').first()).toBeVisible();
   await expect(tests.getByText('Run: 2 of 2 examples passed')).toBeVisible();
   await picker.selectOption('python');

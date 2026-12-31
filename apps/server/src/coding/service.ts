@@ -32,6 +32,8 @@ export interface CodingServiceOptions {
   tempRoot?: () => string;
   /** For the command-line script: called before each setup step. */
   onStep?: (image: ImageSpec, index: number, total: number) => void;
+  /** How the tool check waits between tries (detect.ts); tests pass one that returns at once. */
+  wait?: (ms: number) => Promise<void>;
 }
 
 export const notSetUpMessage = (language: Language) =>
@@ -66,7 +68,12 @@ export function createCodingService(options: CodingServiceOptions): CodingServic
   const images = options.images;
   let detection: Promise<Detection> | undefined;
   let present: Promise<Map<string, boolean>> | undefined;
-  const detect = () => (detection ??= detectRuntime(options.config.runtime, exec));
+  // A working tool is remembered; a failed check is not, so the next request checks again (M10 gate).
+  const detect = () =>
+    (detection ??= detectRuntime(options.config.runtime, exec, options.wait ? { wait: options.wait } : {}).then((d) => {
+      if (!d.ok) detection = undefined;
+      return d;
+    }));
   const runtime = async (): Promise<RuntimeInfo | undefined> => {
     const d = await detect();
     return d.ok ? d.info : undefined;

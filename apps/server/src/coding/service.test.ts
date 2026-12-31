@@ -75,4 +75,14 @@ describe('createCodingService', () => {
     expect((await service.view()).languages.ruby.available).toBe(false);
     expect((await service.check()).languages.ruby.available).toBe(true);
   });
+
+  it('does not keep a failed tool check, so the next view checks again without Check again (M10 gate)', async () => {
+    let failing = true;
+    const base = fakeExec(new Set(['ruby@sha256:1']));
+    const exec: Exec = async (bin, args, options) => (failing && args[0] === 'info' && bin === 'podman' ? { code: 1, stdout: '', stderr: '' } : base(bin, args, options));
+    const service = createCodingService({ config: DEFAULT_CODING_CONFIG, images: IMAGES, exec, wait: async () => {} });
+    expect((await service.view()).languages.ruby.available).toBe(false);
+    failing = false;
+    expect((await service.view()).languages.ruby.available).toBe(true);
+  });
 });

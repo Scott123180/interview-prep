@@ -12,7 +12,11 @@ export type Exec = (bin: string, args: readonly string[], options?: { timeoutMs?
 
 export const execTool: Exec = (bin, args, options = {}) =>
   new Promise((resolve) => {
-    execFile(bin, [...args], { timeout: options.timeoutMs ?? 10_000, maxBuffer: 16 * 1024 * 1024 }, (error, stdout, stderr) => {
+    const timeoutMs = options.timeoutMs ?? 10_000;
+    execFile(bin, [...args], { timeout: timeoutMs, maxBuffer: 16 * 1024 * 1024 }, (error, stdout, stderr) => {
+      // A command stopped at the time limit is a timeout, whatever it exits with: Podman exits 1, with
+      // no message, when the SIGTERM reaches it (M10 gate).
+      if (error && (error as { killed?: boolean }).killed) return resolve({ code: null, stdout: String(stdout), stderr: `timed out after ${timeoutMs / 1000} s.` });
       const code = error ? (typeof (error as { code?: unknown }).code === 'number' ? ((error as { code: number }).code) : null) : 0;
       resolve({ code, stdout: String(stdout), stderr: String(stderr) || (error && code === null ? error.message : '') });
     });
