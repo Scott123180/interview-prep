@@ -1,36 +1,30 @@
 // Test harness for coding rounds in Go (033 research R5).
 //
-// Built with the person's solution.go and the generated call.go inside the run's container. Reads
-// {"fn", "tests"} from stdin and calls the function once per test through call(). Each result is one
-// line on stdout, "@@<NONCE> <json>" with the value as JSON; the server compares it. The container
-// is the isolation boundary (docs/decisions.md D-523, D-525). ListNode and TreeNode (034) are
-// defined here; call.go builds them from arrays and returned nodes are written back as arrays.
+// Built with the person's solution.go and the generated call.go and nodes.go inside the run's
+// container. Reads {"fn", "tests"} from stdin and calls the function once per test through
+// ipharness_call(). Each result is one line on stdout, "@@<NONCE> <json>" with the value as JSON;
+// the server compares it. The container is the isolation boundary (docs/decisions.md D-523,
+// D-525). ListNode and TreeNode (034) are declared in nodes.go unless the solution declares its
+// own; call.go builds them from arrays and returned nodes are written back as arrays.
+//
+// The solution shares this package, and Go lets no package-level name repeat a file's import
+// name, so every import and top-level name here starts with ipharness_ (038): a solution may
+// declare json, fmt, os, call or any other name.
 package main
 
 import (
-	"encoding/json"
-	"fmt"
-	"io"
-	"os"
-	"reflect"
-	"regexp"
-	"runtime/debug"
-	"time"
+	ipharness_json "encoding/json"
+	ipharness_fmt "fmt"
+	ipharness_io "io"
+	ipharness_os "os"
+	ipharness_reflect "reflect"
+	ipharness_regexp "regexp"
+	ipharness_debug "runtime/debug"
+	ipharness_time "time"
 )
 
 const ipharness_stdoutMax = 4096
 const ipharness_nodeMax = 100000
-
-type ListNode struct {
-	Val  int
-	Next *ListNode
-}
-
-type TreeNode struct {
-	Val   int
-	Left  *TreeNode
-	Right *TreeNode
-}
 
 // ipharness_nodeLimit is the panic value when a returned list or tree is too large or loops.
 type ipharness_nodeLimit string
@@ -83,7 +77,7 @@ func ipharness_listValues(head *ListNode) []any {
 	out := []any{}
 	for n := head; n != nil; n = n.Next {
 		if len(out) >= ipharness_nodeMax {
-			panic(ipharness_nodeLimit(fmt.Sprintf("The returned list has a cycle or more than %d nodes.", ipharness_nodeMax)))
+			panic(ipharness_nodeLimit(ipharness_fmt.Sprintf("The returned list has a cycle or more than %d nodes.", ipharness_nodeMax)))
 		}
 		out = append(out, n.Val)
 	}
@@ -95,7 +89,7 @@ func ipharness_treeValues(root *TreeNode) []any {
 	queue := []*TreeNode{root}
 	for q := 0; q < len(queue); q++ {
 		if len(queue) > 2*ipharness_nodeMax+1 {
-			panic(ipharness_nodeLimit(fmt.Sprintf("The returned tree has a cycle or more than %d nodes.", ipharness_nodeMax)))
+			panic(ipharness_nodeLimit(ipharness_fmt.Sprintf("The returned tree has a cycle or more than %d nodes.", ipharness_nodeMax)))
 		}
 		if queue[q] == nil {
 			out = append(out, nil)
@@ -110,15 +104,15 @@ func ipharness_treeValues(root *TreeNode) []any {
 	return out
 }
 
-var ipharness_solutionLine = regexp.MustCompile(`solution\.go:(\d+)`)
+var ipharness_solutionLine = ipharness_regexp.MustCompile(`solution\.go:(\d+)`)
 
 type ipharness_harnessConfig struct {
-	Tests [][]json.RawMessage `json:"tests"`
+	Tests [][]ipharness_json.RawMessage `json:"tests"`
 }
 
 // ipharness_normalize turns a result into plain JSON values: nil slices and maps become empty, map keys strings.
-func ipharness_normalize(v reflect.Value) any {
-	if v.IsValid() && v.Kind() == reflect.Pointer && !v.IsNil() {
+func ipharness_normalize(v ipharness_reflect.Value) any {
+	if v.IsValid() && v.Kind() == ipharness_reflect.Pointer && !v.IsNil() {
 		switch n := v.Interface().(type) {
 		case *ListNode:
 			return ipharness_listValues(n)
@@ -127,30 +121,30 @@ func ipharness_normalize(v reflect.Value) any {
 		}
 	}
 	switch v.Kind() {
-	case reflect.Invalid:
+	case ipharness_reflect.Invalid:
 		return nil
-	case reflect.Pointer, reflect.Interface:
+	case ipharness_reflect.Pointer, ipharness_reflect.Interface:
 		if v.IsNil() {
 			return nil
 		}
 		return ipharness_normalize(v.Elem())
-	case reflect.Slice, reflect.Array:
+	case ipharness_reflect.Slice, ipharness_reflect.Array:
 		out := make([]any, 0, v.Len())
 		for i := 0; i < v.Len(); i++ {
 			out = append(out, ipharness_normalize(v.Index(i)))
 		}
 		return out
-	case reflect.Map:
+	case ipharness_reflect.Map:
 		out := make(map[string]any, v.Len())
 		for _, k := range v.MapKeys() {
-			out[fmt.Sprint(k.Interface())] = ipharness_normalize(v.MapIndex(k))
+			out[ipharness_fmt.Sprint(k.Interface())] = ipharness_normalize(v.MapIndex(k))
 		}
 		return out
-	case reflect.Bool, reflect.String, reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
-		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Float32, reflect.Float64:
+	case ipharness_reflect.Bool, ipharness_reflect.String, ipharness_reflect.Int, ipharness_reflect.Int8, ipharness_reflect.Int16, ipharness_reflect.Int32, ipharness_reflect.Int64,
+		ipharness_reflect.Uint, ipharness_reflect.Uint8, ipharness_reflect.Uint16, ipharness_reflect.Uint32, ipharness_reflect.Uint64, ipharness_reflect.Float32, ipharness_reflect.Float64:
 		return v.Interface()
 	default:
-		return fmt.Sprintf("%v", v.Interface())
+		return ipharness_fmt.Sprintf("%v", v.Interface())
 	}
 }
 
@@ -162,15 +156,15 @@ func ipharness_cut(text string, max int) string {
 }
 
 // ipharness_runTest calls the solution with stdout and stderr sent to a scratch file, and recovers a panic.
-func ipharness_runTest(args []json.RawMessage) (value any, failure string, printed string, ms float64) {
-	scratch, err := os.CreateTemp("/tmp", "out-")
+func ipharness_runTest(args []ipharness_json.RawMessage) (value any, failure string, printed string, ms float64) {
+	scratch, err := ipharness_os.CreateTemp("/tmp", "out-")
 	if err != nil {
 		return nil, "the harness could not capture output: " + err.Error(), "", 0
 	}
-	defer os.Remove(scratch.Name())
-	realOut, realErr := os.Stdout, os.Stderr
-	os.Stdout, os.Stderr = scratch, scratch
-	start := time.Now()
+	defer ipharness_os.Remove(scratch.Name())
+	realOut, realErr := ipharness_os.Stdout, ipharness_os.Stderr
+	ipharness_os.Stdout, ipharness_os.Stderr = scratch, scratch
+	start := ipharness_time.Now()
 	func() {
 		defer func() {
 			r := recover()
@@ -179,41 +173,41 @@ func ipharness_runTest(args []json.RawMessage) (value any, failure string, print
 				return
 			}
 			if r != nil {
-				failure = fmt.Sprintf("panic: %v", r)
-				if m := ipharness_solutionLine.FindAllStringSubmatch(string(debug.Stack()), -1); len(m) > 0 {
+				failure = ipharness_fmt.Sprintf("panic: %v", r)
+				if m := ipharness_solutionLine.FindAllStringSubmatch(string(ipharness_debug.Stack()), -1); len(m) > 0 {
 					failure += " (line " + m[0][1] + ")"
 				}
 			}
 		}()
-		result, callErr := call(args)
+		result, callErr := ipharness_call(args)
 		if callErr != nil {
 			failure = "The test's arguments could not be read: " + callErr.Error()
 			return
 		}
-		value = ipharness_normalize(reflect.ValueOf(result))
+		value = ipharness_normalize(ipharness_reflect.ValueOf(result))
 	}()
-	ms = float64(time.Since(start).Microseconds()) / 1000
-	os.Stdout, os.Stderr = realOut, realErr
-	scratch.Seek(0, io.SeekStart)
-	data, _ := io.ReadAll(io.LimitReader(scratch, ipharness_stdoutMax+1))
+	ms = float64(ipharness_time.Since(start).Microseconds()) / 1000
+	ipharness_os.Stdout, ipharness_os.Stderr = realOut, realErr
+	scratch.Seek(0, ipharness_io.SeekStart)
+	data, _ := ipharness_io.ReadAll(ipharness_io.LimitReader(scratch, ipharness_stdoutMax+1))
 	scratch.Close()
 	return value, failure, ipharness_cut(string(data), ipharness_stdoutMax), ms
 }
 
 func main() {
-	debug.SetMaxStack(256 << 20)
-	nonce := os.Getenv("NONCE")
-	out := os.Stdout
+	ipharness_debug.SetMaxStack(256 << 20)
+	nonce := ipharness_os.Getenv("NONCE")
+	out := ipharness_os.Stdout
 	emit := func(payload map[string]any) {
-		line, err := json.Marshal(payload)
+		line, err := ipharness_json.Marshal(payload)
 		if err != nil {
-			payload["value"] = fmt.Sprintf("%v", payload["value"])
-			line, _ = json.Marshal(payload)
+			payload["value"] = ipharness_fmt.Sprintf("%v", payload["value"])
+			line, _ = ipharness_json.Marshal(payload)
 		}
-		fmt.Fprintf(out, "@@%s %s\n", nonce, line)
+		ipharness_fmt.Fprintf(out, "@@%s %s\n", nonce, line)
 	}
 	var config ipharness_harnessConfig
-	if err := json.NewDecoder(os.Stdin).Decode(&config); err != nil {
+	if err := ipharness_json.NewDecoder(ipharness_os.Stdin).Decode(&config); err != nil {
 		emit(map[string]any{"load": "The harness could not read its tests: " + err.Error()})
 		return
 	}

@@ -427,6 +427,24 @@ describe('Live session screen — voice answers (016)', () => {
     expect(screen.getByRole('radio', { name: 'Typing' })).toBeChecked();
   });
 
+  it('keeps the typed box when Typing was picked while speech to text was still being checked (038)', async () => {
+    // During the check Typing shows as chosen (the fallback); picking it again is still a choice.
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    api({ get: voiceSession, other: (call) => (call.url === '/api/settings/stt' ? { body: ready, gate } : undefined) });
+    const { user } = renderWithMic();
+    const typing = await screen.findByRole('radio', { name: 'Typing' });
+    expect(typing).toBeChecked();
+
+    await user.click(typing);
+    release();
+
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Push to talk' })).toBeEnabled());
+    expect(screen.getByRole('textbox', { name: 'Your answer' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Typing' })).toBeChecked();
+    expect(screen.queryByRole('region', { name: 'Voice answer' })).toBeNull();
+  });
+
   it('switches to typing, which hides the voice panel and shows the typed box', async () => {
     voiceApi(ready);
     const { user } = renderWithMic();

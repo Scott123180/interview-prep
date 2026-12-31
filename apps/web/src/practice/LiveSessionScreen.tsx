@@ -84,11 +84,15 @@ function lastStart(view: SessionView): number | undefined {
   return view.timeToStart?.find((s) => s.answer === answers)?.seconds;
 }
 
-/** Answer by: Typing, Push to talk or Hands-free; voice needs speech to text (016, FR-008). */
+/**
+ * Answer by: Typing, Push to talk or Hands-free; voice needs speech to text (016, FR-008). While
+ * speech to text is checked Typing shows as chosen; picking it then keeps it when the check ends (038).
+ */
 function AnswerModeSwitch({ mode, stt, onChange }: { mode: AnswerBy; stt: SttAvailability; onChange: (mode: AnswerBy) => void }) {
   const choices = voiceChoices(stt.available);
   const hint = stt.available === false ? <>{stt.reason} <Link to="/settings#speech-title">Settings</Link></> : undefined;
-  return <ChoiceGroup legend="Answer by" name="live-answer-by" value={mode} choices={choices} onChange={(v) => onChange(v as AnswerBy)} hint={hint} />;
+  const pick = (v: string) => onChange(v as AnswerBy);
+  return <ChoiceGroup legend="Answer by" name="live-answer-by" value={mode} choices={choices} onChange={pick} onReselect={pick} hint={hint} />;
 }
 
 type Voice = ReturnType<typeof useInterviewerVoice>;

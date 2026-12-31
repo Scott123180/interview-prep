@@ -3,6 +3,9 @@
 #
 # `keywords` (optional) help the importer guess a category for questions that do not name one:
 # a keyword matches the start of a word, so "underperform" also matches "underperforming".
+# A keyword whose last word has four letters or fewer matches only that whole word or the word
+# with a plain ending (s, es, d, ed, er, ers, ing): "exec" matches "execs" but not "execution",
+# and "grow" would match "growing" but not "growth".
 # A category's name, a subcategory's name and its id count as keywords too.
 #
 # `rounds` (optional) name this interview type in a role's round names ("Onsite: behavioral
@@ -32,7 +35,7 @@ categories:
     subcategories:
       - { id: hiring, name: Hiring, keywords: [hire, hiring, recruit, interview loop, candidate, onboard] }
       - { id: performance, name: Performance, keywords: [underperform, performance, low performer, feedback, pip] }
-      - { id: growth-mentoring, name: Growth & mentoring, keywords: [mentor, coach, career growth, promot, grow] }
+      - { id: growth-mentoring, name: Growth & mentoring, keywords: [mentor, coach, career growth, promot, grow engineer, grow people, grow your, grow a, grow an, grow them, grow someone, people grow, engineers grow, them grow, team grow, reports grow, growing a, growing an, into a tech lead, into a staff, into a senior, into a manager] }
       - { id: org-design, name: Org design, keywords: [reorg, org structure, team structure, span of control, split the team, headcount] }
       - { id: strategy, name: Strategy, keywords: [strategy, roadmap, planning, prioriti, tech debt, technical debt] }
       - { id: stakeholders, name: Stakeholders, keywords: [stakeholder, executive, exec, product manager, expectation, saying no] }

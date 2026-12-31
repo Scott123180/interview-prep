@@ -20,8 +20,33 @@ const findNamed = <T extends Named>(items: readonly T[], value: string): T | und
 /** The item's name, its id and its keywords, as normalized phrases. */
 const phrasesOf = (item: Named) => [item.name, item.id, ...(item.keywords ?? [])].map(normalizeText).filter(Boolean);
 
-/** How many of the phrases start a word in the (normalized, space-prefixed) haystack. */
-const hits = (haystack: string, item: Named) => phrasesOf(item).filter((p) => haystack.includes(` ${p}`)).length;
+/** A last word this short is a whole word, not a stem: "exec" must not match "execution" (038). */
+const SHORT_WORD = 4;
+const ENDINGS = '(?:s|es|d|ed|er|ers|ing)?';
+const matchers = new Map<string, (haystack: string) => boolean>();
+
+/**
+ * Whether the normalized phrase starts a word of the (normalized, space-prefixed) haystack. A
+ * phrase whose last word has five letters or more may run on ("underperform" matches
+ * "underperforming"); a shorter last word takes only a plain ending ("exec" matches "execs", not
+ * "execution"; "grow" matches "growing", not "growth").
+ */
+function matcherOf(phrase: string): (haystack: string) => boolean {
+  let match = matchers.get(phrase);
+  if (!match) {
+    const last = phrase.slice(phrase.lastIndexOf(' ') + 1);
+    if (last.length > SHORT_WORD) match = (h) => h.includes(` ${phrase}`);
+    else {
+      const re = new RegExp(` ${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}${ENDINGS}(?= |$)`, 'u');
+      match = (h) => re.test(h);
+    }
+    matchers.set(phrase, match);
+  }
+  return match;
+}
+
+/** How many of the item's phrases match in the haystack. */
+const hits = (haystack: string, item: Named) => phrasesOf(item).filter((p) => matcherOf(p)(haystack)).length;
 
 /** The best subcategory by keywords: 2 per subcategory phrase, 1 per category phrase; first wins ties. */
 function bestByKeywords(categories: readonly Category[], haystack: string): { category: Category; subcategory: string } | undefined {
