@@ -31,7 +31,7 @@ async function ferrousTerms(page: Page) {
   await page.getByRole('radio', { name: 'Options' }).check();
   await page.getByLabel('Percent of company').fill('0.08');
   await page.getByLabel('Strike price').fill('4.10');
-  await page.getByLabel('Decide by').fill('2027-01-24');
+  await page.getByLabel('Decide by').fill('2099-01-24');
 }
 
 async function northwindTerms(page: Page) {
@@ -41,7 +41,7 @@ async function northwindTerms(page: Page) {
   await page.getByLabel('Grant value').fill('600000');
   await page.getByLabel('Sign-on').fill('40000');
   await page.getByRole('checkbox', { name: 'Team match still to come' }).check();
-  await page.getByLabel('Decide by').fill('2027-01-30');
+  await page.getByLabel('Decide by').fill('2099-01-30');
 }
 
 test('add two offers, compare them, save a priority, and role-play the recruiter call with the coach', async ({ page }) => {
