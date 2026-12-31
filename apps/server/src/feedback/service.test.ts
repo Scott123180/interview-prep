@@ -1,6 +1,6 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import type { DesignView, GradeEvent } from '@interview-prep/shared';
+import type { DesignView, GradeEvent, TranscriptEntry } from '@interview-prep/shared';
 import { stringify } from 'yaml';
 import { describe, expect, it, vi } from 'vitest';
 import { AiFailure, type AiRuntime, createAiRuntime, type FakeScript } from '../ai/index.ts';
@@ -9,7 +9,7 @@ import { questionMd, writeBuiltIn } from '../content/testing.ts';
 import { createPracticeService } from '../practice/index.ts';
 import { useTempDir } from '../test-helpers.ts';
 import { createFeedbackService } from './service.ts';
-import { grade, sessionFileText } from './testing.ts';
+import { grade, sessionFileText, transcript } from './testing.ts';
 
 const tempDir = useTempDir();
 const ID = '2026-12-21-behavioral-hiring-manager';
@@ -60,14 +60,28 @@ function failingFirst(ai: AiRuntime, kinds: AiFailure['kind'][]) {
 
 const NORTHWIND = { company: 'Northwind Robotics', values: [{ name: 'Safety first', description: 'Stop the line.', sources: ['https://x.example/v'] }] };
 
-async function setup(options: { script?: FakeScript; live?: boolean; gate?: boolean; now?: () => number; forRole?: boolean; design?: DesignView; failFirst?: AiFailure['kind'][] } = {}) {
+const SMALL_TALK_RUBRIC = stringify({
+  name: 'Small talk',
+  categories: ['behavioral'],
+  dimensions: [
+    { id: 'warmth', name: 'Warmth and rapport', description: 'Friendly.', signals: ['Returns the greeting'] },
+    { id: 'brevity', name: 'Brevity', description: 'Short.', signals: ['Short'] },
+  ],
+});
+const SMALL_TALK: TranscriptEntry[] = [
+  { speaker: 'interviewer', kind: 'small-talk', question: 0, text: 'Hi! Did you have a good weekend?' },
+  { speaker: 'you', kind: 'answer', question: 0, text: 'I went sailing on the lake, thanks.' },
+];
+const SMALL_TALK_GRADE = { dimensions: [{ id: 'warmth', score: 4, comment: 'Friendly.' }, { id: 'brevity', score: 5, comment: 'Short.' }], summary: 'Warm and brief.', tip: 'Ask something back.' };
+
+async function setup(options: { script?: FakeScript; live?: boolean; gate?: boolean; now?: () => number; forRole?: boolean; design?: DesignView; failFirst?: AiFailure['kind'][]; smallTalk?: boolean } = {}) {
   const dir = await tempDir();
   const builtInDir = join(dir, 'content');
-  await writeBuiltIn(builtInDir, { 'questions/people-underperformer.md': questionMd({ id: 'people-underperformer', title: 'Managing an underperformer' }), 'rubrics/behavioral-em.yaml': RUBRIC });
+  await writeBuiltIn(builtInDir, { 'questions/people-underperformer.md': questionMd({ id: 'people-underperformer', title: 'Managing an underperformer' }), 'rubrics/behavioral-em.yaml': RUBRIC, 'rubrics/small-talk.yaml': SMALL_TALK_RUBRIC });
   const libraryDir = join(dir, 'library');
   const folder = join(libraryDir, 'sessions', ID);
   await mkdir(folder, { recursive: true });
-  await writeFile(join(folder, 'session.md'), sessionFileText(ID));
+  await writeFile(join(folder, 'session.md'), sessionFileText(ID, 'completed', options.smallTalk ? [...SMALL_TALK, ...transcript] : transcript));
   await writeFile(join(folder, 'scratchpad.md'), 'secret scratchpad notes');
   const content = await createContentLibrary({ builtInDir, libraryDir });
   const fake = await createAiRuntime({ env: { AI_PROVIDER: 'fake' }, personalFile: join(dir, 'ai.yaml'), fakeScript: options.script ?? { complete: { 'grader/system': grade() } } });
@@ -94,6 +108,46 @@ async function collect(events: AsyncIterable<GradeEvent>): Promise<GradeEvent[]>
 
 const graderCalls = (fake: AiRuntime) => fake.fake!.calls.filter((c) => c.kind === 'complete');
 const fileExists = (file: string) => readFile(file).then(() => true, () => false);
+
+describe('small-talk rating (028)', () => {
+  const doneReport = (events: GradeEvent[]) => {
+    const last = events.at(-1);
+    return last?.type === 'done' ? last.feedback.report : null;
+  };
+
+  it('rates the small talk in a separate request and saves it with the report', async () => {
+    const { service, fake, file } = await setup({ smallTalk: true, script: { complete: { 'grader/system': grade(), 'grader/small-talk': SMALL_TALK_GRADE } } });
+
+    const report = doneReport(await collect(await service.grade(ID, false)));
+
+    expect(report?.smallTalk).toMatchObject({ rating: 4.5, summary: 'Warm and brief.', tip: 'Ask something back.' });
+    expect(report?.dimensions.map((d) => d.id)).toEqual(['structure', 'specifics']);
+    const calls = graderCalls(fake);
+    expect(calls.map((c) => c.promptId).sort()).toEqual(['grader/small-talk', 'grader/system']);
+    expect(calls.find((c) => c.promptId === 'grader/system')?.prompt).not.toContain('sailing');
+    expect(calls.find((c) => c.promptId === 'grader/small-talk')?.prompt).toContain('sailing');
+    expect(await readFile(file, 'utf8')).toContain('small_talk:');
+  });
+
+  it('keeps the main report when the small-talk rating fails, with the reason', async () => {
+    const { service, file } = await setup({ smallTalk: true, script: { complete: { 'grader/system': grade(), 'grader/small-talk': { fail: 'usage_limit' } } } });
+
+    const report = doneReport(await collect(await service.grade(ID, false)));
+
+    expect(report?.signal).toBe('lean-hire');
+    expect(report?.smallTalk).toEqual({ failure: expect.any(String) });
+    expect(await fileExists(file)).toBe(true);
+  });
+
+  it('makes no small-talk request for a session without small talk', async () => {
+    const { service, fake } = await setup();
+
+    const report = doneReport(await collect(await service.grade(ID, false)));
+
+    expect(report?.smallTalk).toBeUndefined();
+    expect(graderCalls(fake).map((c) => c.promptId)).toEqual(['grader/system']);
+  });
+});
 
 describe('feedback view', () => {
   it('has no report before grading, with the rubric and grader it would use', async () => {

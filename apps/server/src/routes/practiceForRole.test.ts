@@ -143,6 +143,17 @@ describe('the role timeline when a role session ends', () => {
     expect((await timeline()).at(-1)).toEqual({ at: '2026-12-21T09:30:00.000Z', kind: 'practiced', session: view.id, mock: 'Behavioral', round: 'Onsite: behavioral' });
   });
 
+  it('adds no practiced event when only the small talk was answered (028)', async () => {
+    const { send, role, timeline } = await setupApp();
+    const view = await start(send, { ...setup({ slug: role.slug }), smallTalk: true });
+    await turn(send, view.id);
+    await turn(send, view.id, 'Good, thanks. How are you?');
+
+    await send('POST', `/sessions/${view.id}/end`);
+
+    expect((await timeline()).some((e) => e.kind === 'practiced')).toBe(false);
+  });
+
   it('still ends the session when the timeline cannot be written', async () => {
     const { send, role, libraryDir } = await setupApp();
     const view = await start(send, setup({ slug: role.slug }));

@@ -5,6 +5,7 @@ import { Blocked, FailurePanel, GradeAgain, GradePrompt, GradingPanel } from './
 import { CodingReview } from './CodingReview.tsx';
 import { DesignReview } from './DesignReview.tsx';
 import { QuestionReview } from './QuestionReview.tsx';
+import { SmallTalkPanel } from './SmallTalkPanel.tsx';
 import { NextSteps, ReportSource, RubricPanel, SignalPanel } from './ReportPanels.tsx';
 import { screenTitle, SessionFacts } from './SessionFacts.tsx';
 import { ListenToFeedback } from '../speech/index.ts';
@@ -24,6 +25,7 @@ function Report({ view, retryPrimary, grade }: { view: FeedbackView; retryPrimar
         <SignalPanel report={report} />
         <RubricPanel report={report} />
       </div>
+      {report.smallTalk && <SmallTalkPanel smallTalk={report.smallTalk} />}
       <ListenToFeedback report={report} />
       {report.story && <RehearsalPanel report={report} session={view.session} />}
       {report.design && <DesignReview design={report.design} />}

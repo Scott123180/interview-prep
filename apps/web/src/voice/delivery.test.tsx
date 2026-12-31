@@ -1,7 +1,7 @@
-import type { DeliveryMetrics } from '@interview-prep/shared';
+import type { DeliveryMetrics, SessionView } from '@interview-prep/shared';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { DeliveryCard, DeliveryLines, deliveryLines, formatSeconds, summaryLine } from './DeliveryPanel.tsx';
+import { DeliveryCard, DeliveryLines, deliveryLines, formatSeconds, SessionDelivery, summaryLine } from './DeliveryPanel.tsx';
 
 const metrics: DeliveryMetrics = { seconds: 104.2, words: 251, wpm: 145, fillers: { total: 3, counts: { um: 2, 'you know': 1 } }, pauses: { count: 1, longest: 4.2 } };
 
@@ -55,5 +55,19 @@ describe('Delivery card (report and session page)', () => {
     render(<DeliveryCard delivery={[]} answers={2} starts={[{ answer: 1, seconds: 3 }]} />);
     expect(screen.getByRole('heading', { name: 'Delivery' })).toBeInTheDocument();
     expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Average time to start 3 s · longest 3 s']);
+  });
+});
+
+describe('SessionDelivery (028)', () => {
+  it('counts interview answers only, not small-talk replies', () => {
+    const transcript: SessionView['transcript'] = [
+      { speaker: 'interviewer', kind: 'small-talk', question: 0, text: 'Hi!' },
+      { speaker: 'you', kind: 'answer', question: 0, text: 'Hello.' },
+      { speaker: 'interviewer', kind: 'question', question: 1, text: 'Q?' },
+      { speaker: 'you', kind: 'answer', question: 1, text: 'Answer.' },
+    ];
+    const delivery = [{ answer: 2, seconds: 30, words: 60, wpm: 120, fillers: { total: 0, counts: {} }, pauses: { count: 0, longest: 0 } }];
+    render(<SessionDelivery session={{ transcript, delivery, timeToStart: [] } as unknown as SessionView} />);
+    expect(screen.getByText(/Answered by voice: 1 of 1 answer/)).toBeInTheDocument();
   });
 });

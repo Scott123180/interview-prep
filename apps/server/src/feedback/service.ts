@@ -14,6 +14,7 @@ import { capGrade } from './limits.ts';
 import { capIndependence, checkCoding } from './codingReview.ts';
 import { checkDesign } from './designReview.ts';
 import { checkStoryPoints, type GradingStory } from './storyPoints.ts';
+import { rateSmallTalk, smallTalkContext } from './smallTalk.ts';
 
 /** One grader call may take minutes at high effort (D-094). */
 export const GRADING_TIMEOUT_MS = 300_000;
@@ -121,8 +122,11 @@ export function createFeedbackService(options: FeedbackServiceOptions) {
   async function produce(ctx: GradingContext, step: (s: GradingStep) => void): Promise<FeedbackReport> {
     const [system, prompt] = await Promise.all([prompts.system(), prompts.request(ctx)]);
     step('grading');
-    const { setting, graded, checked } = await gradeOnce(ctx, { system, prompt }, step);
-    return reportOf(ctx, setting, graded, checked);
+    // The small talk is rated alongside, in its own request: the main grade never sees it (028, D-467).
+    const talk = smallTalkContext(ctx.view, content.snapshot().rubrics);
+    const [main, smallTalk] = await Promise.all([gradeOnce(ctx, { system, prompt }, step), talk ? rateSmallTalk(grader, ai.prompts, talk) : undefined]);
+    const report = reportOf(ctx, main.setting, main.graded, main.checked);
+    return smallTalk ? { ...report, smallTalk } : report;
   }
 
   function reportOf(ctx: GradingContext, setting: FeedbackReport['ai'], graded: Grade, checked: CheckedGrade): FeedbackReport {

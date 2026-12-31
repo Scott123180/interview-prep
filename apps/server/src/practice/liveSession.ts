@@ -23,7 +23,7 @@ import { SYSTEM_PROMPT_ID } from './interviewerPrompts.ts';
 import { createMarkerFilter } from './markers.ts';
 import type { PlannedQuestion, Round, RoundTurn } from './round.ts';
 import { renderSessionFile } from './sessionFile.ts';
-import { type InterviewerTurnKind, type Marker, nextStep, type Step, turnKind } from './steps.ts';
+import { type InterviewerTurnKind, type Marker, nextStep, smallTalkStep, type Step, turnKind } from './steps.ts';
 import type { SessionStore } from './store.ts';
 
 export type { PlannedQuestion } from './round.ts';
@@ -98,6 +98,9 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
   const starts: TimeToStartEntry[] = [];
   /** Session time when the interviewer's last turn was applied: the earliest an answer can start (026). */
   let readyAt: number | undefined;
+  /** Small talk before question 1 (028): on until question 1 is asked; the candidate's replies so far. */
+  let warming = setup.smallTalk === true && !round;
+  let smallTalkReplies = 0;
 
   const elapsed = () => {
     const end = endedAt ?? deps.now();
@@ -127,6 +130,7 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
       ...(setup.interviewerVoice !== undefined ? { interviewer_voice: setup.interviewerVoice } : {}),
       ...(setup.story ? { story: setup.story.slug } : {}),
       ...(setup.loop ? { loop: setup.loop } : {}),
+      ...(setup.smallTalk ? { small_talk: true } : {}),
       delivery: [...delivery],
       time_to_start: [...starts],
       ...(round ? round.frontMatter() : {}),
@@ -205,6 +209,7 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
     if (kind === 'question') {
       asked += 1;
       followUps = 0;
+      warming = false;
       // A round's replies are all follow-ups of its one question; the 006 limit does not apply.
     } else if (kind === 'follow-up' && !round) followUps += 1;
     round?.onReply(kind, marker);
@@ -290,7 +295,18 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
   }
 
   const clock = () => ({ elapsedMs: elapsed(), timeLeftMs: limit === null ? null : Math.max(0, limit - elapsed()), timeUp: timeUp() });
-  const openMessage = () => (round ? round.open(questions[0]!) : deps.prompts.open(questions[0]!));
+  /** The opening: small talk first when the session has it (028), else question 1. */
+  async function opening(): Promise<{ step: AnyStep; message: string }> {
+    if (warming) return { step: 'small-talk-open', message: await deps.prompts.smallTalkOpen() };
+    return { step: 'open', message: await (round ? round.open(questions[0]!) : deps.prompts.open(questions[0]!)) };
+  }
+
+  /** After a small-talk reply: chat once more or move on, then move on (028, research R3). */
+  async function smallTalkMessage(answer: string): Promise<{ step: AnyStep; message: string; commit: RoundTurn['commit'] }> {
+    const step = smallTalkStep(smallTalkReplies + 1);
+    const message = await deps.prompts.afterSmallTalk(answer, { step, question: questions[0]! });
+    return { step, message, commit: () => void (smallTalkReplies += 1) };
+  }
 
   /** The browser's time to start, capped at the session time since the interviewer finished (026, D-448). */
   function recordStart(answerNumber: number, startMs: number | undefined): void {
@@ -302,16 +318,18 @@ export function createLiveSession(init: LiveSessionInit, deps: LiveSessionDeps) 
   /** Record the answer and decide the message for the interviewer's next turn. */
   async function prepare(answer: string | undefined, recordingId?: string, startMs?: number): Promise<{ step: AnyStep; message: string }> {
     const held = heldRecording(recordingId);
-    if (answer === undefined) return pending ?? { step: 'open', message: await openMessage() };
+    if (answer === undefined) return pending ?? (await opening());
+    const smallTalk = warming;
     // Render first: a prompt error must not leave the answer recorded while the client offers it again.
-    const next: { step: AnyStep; message: string; commit?: RoundTurn['commit'] } = round ? await round.afterAnswer(answer, clock()) : await answerMessage(answer);
+    const next: { step: AnyStep; message: string; commit?: RoundTurn['commit'] } = smallTalk ? await smallTalkMessage(answer) : round ? await round.afterAnswer(answer, clock()) : await answerMessage(answer);
     if (status !== 'active') throw refuse('session_ended', 'This interview has ended.');
     entries.push({ speaker: 'you', kind: 'answer', question: asked, text: answer });
     const answerNumber = entries.filter((e) => e.speaker === 'you').length;
     // Any answer ends the turn's recording: a typed answer must not leave one for the next question.
     recording = undefined;
-    if (held) delivery.push(await deliveryEntry(answer, held, answerNumber));
-    recordStart(answerNumber, startMs);
+    // Small-talk replies are not measured: delivery, time to start and audio are for interview answers (028, D-465).
+    if (held && !smallTalk) delivery.push(await deliveryEntry(answer, held, answerNumber));
+    if (!smallTalk) recordStart(answerNumber, startMs);
     next.commit?.(answerNumber);
     phase = 'interviewer';
     pending = { step: next.step, message: next.message };

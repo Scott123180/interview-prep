@@ -1,4 +1,4 @@
-import { type AnswerBy, FULL_LOOP, type PracticeSetup, type PracticeSource, type Pushback, type Question, type RoleSummary } from '@interview-prep/shared';
+import { type AnswerBy, FULL_LOOP, SMALL_TALK_UNAVAILABLE, type PracticeSetup, type PracticeSource, type Pushback, type Question, type RoleSummary } from '@interview-prep/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import type { RequestError } from '../api/request.ts';
@@ -10,7 +10,7 @@ import { ChoiceGroup } from '../ui/ChoiceGroup.tsx';
 import { GENERAL, nextRound, PracticeFor } from './PracticeFor.tsx';
 import { applyRole, clearRole } from './rolePrefill.ts';
 import { LoopRounds, loopRequest, useLoopPlan } from './LoopRounds.tsx';
-import { type Chosen, defaultMinutes, defaultSetup, LENGTH_OPTIONS, lengthForType, lengthKey, personasFor, type Prefill, type SetupOptions, typeOptions } from './setupForm.ts';
+import { type Chosen, smallTalkOffered, defaultMinutes, defaultSetup, LENGTH_OPTIONS, lengthForType, lengthKey, personasFor, type Prefill, type SetupOptions, typeOptions } from './setupForm.ts';
 
 type Change = (change: Partial<PracticeSetup>) => void;
 interface PartProps {
@@ -153,6 +153,20 @@ function InterviewerVoiceChoice({ value, tts, change }: { value: boolean; tts: T
   );
 }
 
+/** Small talk before the first question (028): unticked by default, offered before conversation interviews (D-463, D-464). */
+function SmallTalkChoice({ checked, offered, loop, change }: { checked: boolean; offered: boolean; loop: boolean; change: Change }) {
+  const hint = offered ? 'A minute or two of warm-up chat before the first question, rated separately.' : SMALL_TALK_UNAVAILABLE;
+  return (
+    <div className="field">
+      <label className="checkbox">
+        <input type="checkbox" checked={offered && checked} disabled={!offered} aria-describedby="small-talk-hint" onChange={(e) => change({ smallTalk: e.target.checked })} />
+        {loop ? 'Start round 1 with small talk' : 'Start with small talk'}
+      </label>
+      <p id="small-talk-hint" className="hint">{hint}</p>
+    </div>
+  );
+}
+
 /** Why Start was refused; with no library, the way to Settings (spec edge cases). */
 function Refusal({ error }: { error: RequestError }) {
   return (
@@ -238,9 +252,12 @@ export function SetupForm({ options, prefill, roles }: { options: SetupOptions; 
   const isLoop = setup.type === FULL_LOOP;
   const loop = useLoopPlan(options, setup.level, role.chosen);
   const included = loop.plan.rounds.filter((r) => r.type !== null).length;
+  const firstRound = loop.plan.rounds.find((r) => r.type !== null)?.type;
+  const smallTalk = smallTalkOffered(setup.type, firstRound) && setup.smallTalk === true;
   async function start() {
     setState({ busy: true });
-    const chosen = { ...setup, answerBy, interviewerVoice };
+    const { smallTalk: _wanted, ...rest } = setup;
+    const chosen = { ...rest, answerBy, interviewerVoice, ...(smallTalk ? { smallTalk: true } : {}) };
     if (isLoop) {
       const result = await createLoop(loopRequest(chosen, loop.plan.rounds));
       if (result.ok) return navigate(`/live/${encodeURIComponent(result.data.session.id)}`);
@@ -270,6 +287,7 @@ export function SetupForm({ options, prefill, roles }: { options: SetupOptions; 
       <Timing setup={setup} change={change} />
       <AnswerByChoice value={answerBy} stt={stt} change={change} />
       <InterviewerVoiceChoice value={interviewerVoice} tts={tts} change={change} />
+      <SmallTalkChoice checked={setup.smallTalk === true} offered={smallTalkOffered(setup.type, firstRound)} loop={isLoop} change={change} />
       <p className="hint">{role.chosen ? ROLE_PRIVACY : GENERAL_PRIVACY}{answerBy !== 'typing' && ` ${VOICE_PRIVACY}`}</p>
       <div className="actions">
         <button type="submit" className="button-primary" disabled={state.busy || !canStart} aria-describedby={isLoop && included === 0 ? 'loop-empty-hint' : undefined}>{isLoop ? 'Start loop' : 'Start interview'}</button>

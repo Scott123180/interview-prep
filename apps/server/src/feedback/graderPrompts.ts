@@ -21,7 +21,7 @@ export function rubricText(rubric: Rubric, level: GradingContext['level']): stri
   return [header, ...dimensions].join('\n\n');
 }
 
-const SPEAKER: Record<TranscriptEntry['kind'], string> = { question: 'Interviewer', 'follow-up': 'Interviewer (follow-up)', answer: 'Candidate', closing: 'Interviewer' };
+const SPEAKER: Record<TranscriptEntry['kind'], string> = { question: 'Interviewer', 'follow-up': 'Interviewer (follow-up)', answer: 'Candidate', closing: 'Interviewer', 'small-talk': 'Interviewer' };
 
 /** Each answered question with what a good answer shows and its transcript. */
 export function questionsText(answered: readonly AnsweredQuestion[]): string {

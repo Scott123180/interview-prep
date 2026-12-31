@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { codingStep, codingTurnKind, designStep, designTurnKind, nextStep, turnKind } from './steps.ts';
+import { codingStep, codingTurnKind, designStep, designTurnKind, nextStep, smallTalkStep, turnKind } from './steps.ts';
 
 describe('nextStep after an answer', () => {
   it('allows a follow-up or the next question while both remain', () => {
@@ -73,5 +73,21 @@ describe('coding steps (021)', () => {
     expect(codingTurnKind('coding', 'END')).toBe('follow-up');
     expect(codingTurnKind('coding-wrap-up', 'END')).toBe('closing');
     expect(codingTurnKind('close', undefined)).toBe('closing');
+  });
+});
+
+describe('small talk steps (028)', () => {
+  it('lets the interviewer chat once more after the first reply, then must move on', () => {
+    expect(smallTalkStep(1)).toBe('small-talk');
+    expect(smallTalkStep(2)).toBe('small-talk-end');
+  });
+
+  it('makes the opening small talk, keeps chatting unless the reply moves on, and always moves on at the end', () => {
+    expect(turnKind('small-talk-open', undefined)).toBe('small-talk');
+    expect(turnKind('small-talk', 'SMALL_TALK')).toBe('small-talk');
+    expect(turnKind('small-talk', undefined)).toBe('small-talk');
+    expect(turnKind('small-talk', 'NEXT')).toBe('question');
+    expect(turnKind('small-talk-end', 'SMALL_TALK')).toBe('question');
+    expect(turnKind('small-talk-end', undefined)).toBe('question');
   });
 });

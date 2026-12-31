@@ -1,4 +1,4 @@
-import { type DeliveryEntry, type DeliveryMetrics, type SessionView, summarizeDelivery, summarizeStarts, type TimeToStartEntry } from '@interview-prep/shared';
+import { type DeliveryEntry, type DeliveryMetrics, isInterviewAnswer, type SessionView, summarizeDelivery, summarizeStarts, type TimeToStartEntry } from '@interview-prep/shared';
 
 /** Delivery metrics as text: in the answer shape panel and as a card on the report (FR-016 to FR-018). */
 
@@ -82,6 +82,7 @@ export function answerQuestions(transcript: SessionView['transcript']): (answer:
 
 /** The Delivery card of a session view: its voice answers out of all its answers, and time to start. */
 export function SessionDelivery({ session }: { session: SessionView }) {
-  const answers = session.transcript.filter((e) => e.speaker === 'you' && e.kind === 'answer').length;
+  // Small-talk replies (028) are not interview answers and never carry delivery.
+  const answers = session.transcript.filter(isInterviewAnswer).length;
   return <DeliveryCard delivery={session.delivery ?? []} answers={answers} starts={session.timeToStart ?? []} questionOf={answerQuestions(session.transcript)} />;
 }

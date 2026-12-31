@@ -1,0 +1,34 @@
+# Small talk (028): the warm-up chat before the first question. Rated separately from the
+# interview; never chosen as a session's main rubric. Scores are 1-5: 3 is fine small talk.
+name: Small talk
+description: The short warm-up chat before the first question. Real interviewers form a first impression here; it does not count toward the interview score.
+categories: [behavioral, people-management, open-ended]
+dimensions:
+  - id: warmth
+    name: Warmth and rapport
+    description: Friendly, natural and at ease; sounds glad to be there.
+    signals:
+      - Returns the greeting warmly
+      - Sounds relaxed, not scripted or stiff
+      - Mirrors the interviewer's tone
+  - id: engagement
+    name: Engagement
+    description: Listens and responds to what the interviewer said; shows interest by asking back or adding a small personal touch.
+    signals:
+      - Answers what was actually asked
+      - Asks the interviewer something back
+      - Adds one small, genuine detail
+  - id: brevity
+    name: Brevity
+    description: Keeps it light and short, and lets the interviewer move on to the interview.
+    signals:
+      - One or two sentences per reply
+      - Does not launch into a pitch or the career story
+      - Follows the interviewer's lead to get started
+  - id: composure
+    name: Composure
+    description: Calm, positive and professional; no complaints, oversharing or visible nerves.
+    signals:
+      - Positive framing, no complaints
+      - No oversharing
+      - Steady, confident wording

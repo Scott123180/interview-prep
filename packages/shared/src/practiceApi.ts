@@ -68,6 +68,8 @@ export const PracticeSetupSchema = z.object({
   story: z.object({ slug: EntityIdSchema }).optional(),
   /** The full loop this session is a round of (023); set only by the loop service. */
   loop: LoopLinkSchema.optional(),
+  /** Open with a small-talk warm-up before question 1 (028); absent means off. */
+  smallTalk: z.boolean().optional(),
 });
 export type PracticeSetup = z.infer<typeof PracticeSetupSchema>;
 
@@ -87,18 +89,30 @@ export function timeLimitMs(length: SessionLength): number | null {
   return length.kind === 'minutes' ? length.minutes * 60_000 : null;
 }
 
+/** Small talk (028): the conversation interviews it may open, and the most replies before question 1. */
+export const SMALL_TALK_TYPES: readonly string[] = ['behavioral', 'people-management', 'open-ended'];
+export const SMALL_TALK_MAX_REPLIES = 2;
+export const allowsSmallTalk = (type: string) => SMALL_TALK_TYPES.includes(type);
+export const SMALL_TALK_UNAVAILABLE = 'Small talk is offered before behavioral, people management and open-ended interviews.';
+
 export const SPEAKERS = ['interviewer', 'you'] as const;
-export const ENTRY_KINDS = ['question', 'follow-up', 'answer', 'closing'] as const;
+/** `small-talk`: an interviewer line of the warm-up (028); the candidate's warm-up replies are answers at question 0. */
+export const ENTRY_KINDS = ['question', 'follow-up', 'answer', 'closing', 'small-talk'] as const;
 export const TranscriptEntrySchema = z
   .object({
     speaker: z.enum(SPEAKERS),
     kind: z.enum(ENTRY_KINDS),
-    question: z.number().int().min(1).nullable(),
+    /** 0 = the small talk before question 1 (028); null = the closing. */
+    question: z.number().int().min(0).nullable(),
     text: z.string().min(1),
   })
   .refine((e) => (e.kind === 'answer') === (e.speaker === 'you'), { message: 'Only the candidate answers; only the interviewer asks or closes.', path: ['kind'] })
-  .refine((e) => (e.kind === 'closing') === (e.question === null), { message: 'Only the closing has no question number.', path: ['question'] });
+  .refine((e) => (e.kind === 'closing') === (e.question === null), { message: 'Only the closing has no question number.', path: ['question'] })
+  .refine((e) => (e.kind === 'small-talk') === (e.question === 0 && e.speaker === 'interviewer'), { message: 'Question 0 holds only the small talk and the replies to it.', path: ['question'] });
 export type TranscriptEntry = z.infer<typeof TranscriptEntrySchema>;
+
+/** An answer to an interview question: small-talk replies (question 0) do not count (028). */
+export const isInterviewAnswer = (e: Pick<TranscriptEntry, 'kind' | 'question'>) => e.kind === 'answer' && e.question !== null && e.question > 0;
 
 export const AiUsedSchema = z.object({ provider: z.enum([...PROVIDER_IDS, 'fake']), model: z.string(), effort: EffortSchema });
 export type AiUsedInfo = z.infer<typeof AiUsedSchema>;

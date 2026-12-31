@@ -1,4 +1,4 @@
-import { FeedbackFrontMatterSchema, type FeedbackReport, formatClock, fromFrontMatter, HIRING_SIGNAL_LABELS, LANGUAGE_NAMES, type ReportCoding, type ReportDesign, type ReportQuestion, toFrontMatter } from '@interview-prep/shared';
+import { FeedbackFrontMatterSchema, type FeedbackReport, formatClock, fromFrontMatter, HIRING_SIGNAL_LABELS, LANGUAGE_NAMES, type ReportCoding, type ReportDesign, type ReportQuestion, type ReportSmallTalk, toFrontMatter } from '@interview-prep/shared';
 import { stringify } from 'yaml';
 import { parseFrontMatter } from '../content/index.ts';
 
@@ -44,6 +44,14 @@ function codingSections(coding: ReportCoding | undefined): string[] {
   ];
 }
 
+/** The small-talk rating (028): its rating, dimensions, summary and tip, or why it failed. */
+function smallTalkSections(smallTalk: ReportSmallTalk | undefined): string[] {
+  if (!smallTalk) return [];
+  if ('failure' in smallTalk) return ['## Small talk', `Could not be rated: ${smallTalk.failure}`];
+  const dimensions = smallTalk.dimensions.map((d) => `- ${d.name}: ${d.score}/5. ${d.comment}`.trim()).join('\n');
+  return [`## Small talk (${smallTalk.rating}/5)`, smallTalk.summary, dimensions, `**Tip:** ${smallTalk.tip}`];
+}
+
 /** The readable body (D-093): never read back. */
 function renderBody(report: FeedbackReport, typeName: string): string {
   const { ai } = report;
@@ -56,6 +64,7 @@ function renderBody(report: FeedbackReport, typeName: string): string {
     `AI-inferred with the ${report.rubric.name} rubric by ${ai.model} (${ai.provider}, ${ai.effort} effort) on ${report.graded.slice(0, 10)}.`,
     '## Rubric scores',
     ['| Dimension | Score |', '|---|---|', ...rows].join('\n'),
+    ...smallTalkSections(report.smallTalk),
     ...designSections(report.design),
     ...codingSections(report.coding),
     ...report.questions.map(questionSection),

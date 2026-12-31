@@ -6,7 +6,11 @@ const loader = createPromptLoader();
 const prompts = createInterviewerPrompts(loader);
 
 const FILES: Record<string, string[]> = {
-  'interviewer/system': ['persona_name', 'persona_description', 'pushback', 'type_name', 'type_guidance', 'level_name', 'level_summary', 'question_count', 'max_follow_ups', 'role_context', 'story_context'],
+  'interviewer/system': ['persona_name', 'persona_description', 'pushback', 'type_name', 'type_guidance', 'level_name', 'level_summary', 'question_count', 'max_follow_ups', 'role_context', 'story_context', 'small_talk'],
+  'interviewer/small-talk-context': ['style'],
+  'interviewer/small-talk-open': [],
+  'interviewer/step-small-talk': ['question_number', 'question'],
+  'interviewer/step-small-talk-end': ['question_number', 'question'],
   'interviewer/story-context': ['title', 'competencies'],
   'interviewer/role-context': ['company', 'title', 'company_level', 'level_name', 'themes', 'round'],
   'interviewer/open': ['question_number', 'question'],
@@ -43,6 +47,33 @@ describe('interviewer prompt files', () => {
       expect(file.job, id).toBe('interviewer');
       expect([...file.variables].sort(), id).toEqual([...variables].sort());
     }
+  });
+});
+
+describe('small talk prompts (028)', () => {
+  it('adds the small-talk block with the persona style only when the session opens with small talk', async () => {
+    expect(await prompts.system(setting)).not.toContain('[[SMALL_TALK]]');
+    const system = await prompts.system({ ...setting, smallTalk: { style: 'Polite and short.' } });
+    expect(system).toContain('Your style: Polite and short.');
+    expect(system).toContain('[[SMALL_TALK]]');
+  });
+
+  it('falls back to the persona description when the persona has no small-talk style', async () => {
+    const system = await prompts.system({ ...setting, smallTalk: { style: undefined } });
+    expect(system).toContain('Your style: in the manner of the persona described above.');
+  });
+
+  it('opens with small talk and no question, then offers chatting or question 1, then requires question 1', async () => {
+    expect(await prompts.smallTalkOpen()).toContain('Do not ask any interview\nquestion yet');
+    const chat = await prompts.afterSmallTalk('Good, thanks!', { step: 'small-talk', question: q1 });
+    expect(chat).toContain('Good, thanks!');
+    expect(chat).toContain('[[SMALL_TALK]]');
+    expect(chat).toContain('ask question 1');
+    expect(chat).toContain(q1.text);
+    const end = await prompts.afterSmallTalk('Yes, ready.', { step: 'small-talk-end', question: q1 });
+    expect(end).toContain('the small talk is over');
+    expect(end).not.toContain('[[SMALL_TALK]]');
+    expect(end).toContain(q1.text);
   });
 });
 

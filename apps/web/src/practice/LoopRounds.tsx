@@ -46,6 +46,7 @@ export function loopRequest(setup: PracticeSetup, rounds: readonly PlannedRound[
     length: setup.length,
     ...(setup.answerBy ? { answerBy: setup.answerBy } : {}),
     ...(setup.interviewerVoice !== undefined ? { interviewerVoice: setup.interviewerVoice } : {}),
+    ...(setup.smallTalk ? { smallTalk: true } : {}),
     ...(setup.role ? { role: { slug: setup.role.slug } } : {}),
     rounds: rounds.filter((r) => r.type !== null).map((r) => ({ name: r.name, type: r.type!, persona: r.persona, ...(r.roleRound ? { roleRound: r.roleRound } : {}) })),
   };

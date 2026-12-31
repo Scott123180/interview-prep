@@ -164,3 +164,30 @@ describe('system design sessions (020)', () => {
     expect(SessionFrontMatterSchema.parse(frontMatter).design).toBeUndefined();
   });
 });
+
+describe('small talk in the transcript (028)', () => {
+  const smallTalk: TranscriptEntry[] = [
+    { speaker: 'interviewer', kind: 'small-talk', question: 0, text: 'Hi! How has your week been?' },
+    { speaker: 'you', kind: 'answer', question: 0, text: 'Busy but good. Yours?' },
+    { speaker: 'interviewer', kind: 'question', question: 1, text: 'Great. Tell me about a disagreement.' },
+    { speaker: 'you', kind: 'answer', question: 1, text: 'We disagreed on scope.' },
+  ];
+
+  it('writes the small talk as its own section before question 1 and reads it back', () => {
+    const body = renderTranscript('Behavioral', smallTalk, ['Disagreement']);
+
+    expect(body).toContain('## Small talk\n\n**Interviewer:** Hi! How has your week been?\n\n**You:** Busy but good. Yours?\n\n## Question 1 · Disagreement');
+    expect(parseTranscript(body)).toEqual({ ok: true, entries: smallTalk, titles: ['Disagreement'] });
+  });
+
+  it('refuses a small talk section after a question', () => {
+    const result = parseTranscript('## Question 1 · Q\n\n**Interviewer:** Hi\n\n## Small talk\n\n**Interviewer:** Hello');
+
+    expect(result).toMatchObject({ ok: false, line: 5 });
+  });
+
+  it('records the small talk choice in the front matter', () => {
+    expect(SessionFrontMatterSchema.parse({ ...frontMatter, small_talk: true }).small_talk).toBe(true);
+    expect(SessionFrontMatterSchema.parse(frontMatter).small_talk).toBeUndefined();
+  });
+});

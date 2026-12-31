@@ -1,7 +1,7 @@
 import { MAX_FOLLOW_UPS, type TranscriptEntry } from '@interview-prep/shared';
 import { PromptError, type PromptLoader } from '../ai/index.ts';
 import type { RoleContext } from './roleContext.ts';
-import type { Step } from './steps.ts';
+import type { SmallTalkStep, Step } from './steps.ts';
 
 /** Interviewer behavior lives in prompts/interviewer/ (FR-015, contracts/files.md). */
 export const SYSTEM_PROMPT_ID = 'interviewer/system';
@@ -27,6 +27,8 @@ export interface InterviewSetting {
   role?: RoleContext | undefined;
   /** The story the session rehearses (019); absent otherwise. */
   story?: StoryContext | undefined;
+  /** The session opens with small talk, in the persona's style when it has one (028); absent otherwise. */
+  smallTalk?: { style: string | undefined } | undefined;
 }
 
 export interface PromptQuestion {
@@ -80,6 +82,12 @@ export function createInterviewerPrompts(loader: PromptLoader) {
     return loader.render(STORY_PROMPT_ID, { title: s.story.title, competencies: s.story.competencies.join(', ') || 'not tagged' });
   }
 
+  /** The small-talk block (prompts/interviewer/small-talk-context.md, 028); empty without small talk. */
+  function smallTalkContext(s: InterviewSetting): Promise<string> {
+    if (!s.smallTalk) return Promise.resolve('');
+    return loader.render('interviewer/small-talk-context', { style: s.smallTalk.style ?? 'in the manner of the persona described above.' });
+  }
+
   async function system(s: InterviewSetting): Promise<string> {
     return loader.render(SYSTEM_PROMPT_ID, {
       persona_name: s.personaName,
@@ -93,6 +101,7 @@ export function createInterviewerPrompts(loader: PromptLoader) {
       max_follow_ups: String(MAX_FOLLOW_UPS),
       role_context: await roleContext(s.role, s.levelName),
       story_context: await storyContext(s),
+      small_talk: await smallTalkContext(s),
     });
   }
 
@@ -111,6 +120,10 @@ export function createInterviewerPrompts(loader: PromptLoader) {
     roleContext,
     open: (question: PromptQuestion) => loader.render('interviewer/open', { question_number: '1', question: question.text }),
     afterAnswer: async (answer: string, a: AfterAnswer) => loader.render('interviewer/answer', { answer, instruction: await instruction(a) }),
+    smallTalkOpen: () => loader.render('interviewer/small-talk-open'),
+    /** After a small-talk reply: chat once more or ask question 1, or ask question 1 (028). */
+    afterSmallTalk: async (answer: string, a: { step: Exclude<SmallTalkStep, 'small-talk-open'>; question: PromptQuestion }) =>
+      loader.render('interviewer/answer', { answer, instruction: await loader.render(`interviewer/step-${a.step}`, { question_number: '1', question: a.question.text }) }),
     resume: (transcript: string, message: string) => loader.render('interviewer/resume', { transcript, message }),
   };
 }

@@ -43,3 +43,9 @@ describe('the system design marker (020)', () => {
     expect(run(['[[NEXT_', 'PHASE]] Shall we ', 'move on?'])).toMatchObject({ text: 'Shall we move on?', marker: 'NEXT_PHASE' });
   });
 });
+
+describe('the small talk marker (028)', () => {
+  it('strips [[SMALL_TALK]] and reports it', () => {
+    expect(run(['[[SMALL_', 'TALK]] Oh nice, ', 'me too.'])).toMatchObject({ text: 'Oh nice, me too.', marker: 'SMALL_TALK' });
+  });
+});

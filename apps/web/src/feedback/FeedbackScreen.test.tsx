@@ -262,3 +262,35 @@ describe('Feedback screen: coding round (021)', () => {
     expect(await screen.findByText('Your answers, final code, test results and hints used are sent to claude.')).toBeInTheDocument();
   });
 });
+
+describe('Feedback screen: small talk (028)', () => {
+  const rated = { rubric: { id: 'small-talk', name: 'Small talk' }, rating: 3.5, dimensions: [{ id: 'warmth', name: 'Warmth and rapport', score: 4, comment: 'Friendly.' }, { id: 'brevity', name: 'Brevity', score: 3, comment: 'A bit long.' }], summary: 'Easy and friendly.', tip: 'Ask something back.' };
+
+  it('shows the small-talk rating, its scores, summary and tip', async () => {
+    api(ready({ report: report({ smallTalk: rated }) }));
+    open();
+
+    const section = await screen.findByRole('region', { name: 'Small talk' });
+    expect(section).toHaveTextContent('Rating 3.5/5');
+    expect(within(section).getByRole('img', { name: 'Warmth and rapport: 4 out of 5' })).toBeInTheDocument();
+    expect(section).toHaveTextContent('A bit long.');
+    expect(section).toHaveTextContent('Easy and friendly.');
+    expect(section).toHaveTextContent('Tip: Ask something back.');
+    expect(section).toHaveTextContent(/AI-inferred · Rubric: Small talk · not part of the interview score/);
+  });
+
+  it('says why the small talk could not be rated', async () => {
+    api(ready({ report: report({ smallTalk: { failure: 'The Claude Code CLI did not answer in time. Try again.' } }) }));
+    open();
+
+    expect(await screen.findByRole('region', { name: 'Small talk' })).toHaveTextContent('Small talk could not be rated: The Claude Code CLI did not answer in time. Try again. Grade again to try once more.');
+  });
+
+  it('has no small-talk section without small talk', async () => {
+    api(ready());
+    open();
+
+    expect(await screen.findByRole('heading', { name: 'Hiring signal' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Small talk' })).toBeNull();
+  });
+});

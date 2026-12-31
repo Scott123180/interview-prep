@@ -60,10 +60,13 @@ export const SessionFrontMatterSchema = z.object({
   coding: CodingFrontMatterSchema.optional(),
   /** The full loop this session is a round of (023). */
   loop: LoopLinkSchema.optional(),
+  /** The session opened with small talk (028). */
+  small_talk: z.boolean().optional(),
 });
 export type SessionFrontMatter = z.infer<typeof SessionFrontMatterSchema>;
 
 const CLOSING = '## Closing';
+const SMALL_TALK = '## Small talk';
 const SECTION = /^## Question (\d+) · (.*)$/;
 const LABEL = /^\*\*(Interviewer|Interviewer \(follow-up\)|You):\*\*(?: (.*))?$/;
 
@@ -82,7 +85,7 @@ export function renderTranscript(typeName: string, entries: readonly TranscriptE
   for (const entry of entries) {
     if (entry.question !== section) {
       section = entry.question;
-      blocks.push(section === null ? CLOSING : `## Question ${section} · ${titles[section - 1] ?? `Question ${section}`}`);
+      blocks.push(section === null ? CLOSING : section === 0 ? SMALL_TALK : `## Question ${section} · ${titles[section - 1] ?? `Question ${section}`}`);
     }
     blocks.push(`${label(entry)} ${entry.text.split('\n').map(escapeLine).join('\n')}`);
   }
@@ -119,11 +122,17 @@ function startEntry(state: ParseState, who: string, first: string, line: number)
   if (state.section === undefined) throw new TranscriptError(line, 'A message must be inside a "## Question N · title" or "## Closing" section.');
   const closing = state.section === null;
   if (closing && who !== 'Interviewer') throw new TranscriptError(line, 'The closing section holds only the interviewer\'s closing words.');
-  const kind = who === 'You' ? 'answer' : who === 'Interviewer' ? (closing ? 'closing' : 'question') : 'follow-up';
+  if (state.section === 0 && who === 'Interviewer (follow-up)') throw new TranscriptError(line, 'The small talk section holds only **Interviewer:** and **You:** lines.');
+  const kind = who === 'You' ? 'answer' : who === 'Interviewer' ? (closing ? 'closing' : state.section === 0 ? 'small-talk' : 'question') : 'follow-up';
   state.open = { entry: { speaker: who === 'You' ? 'you' : 'interviewer', kind, question: state.section }, lines: [unescapeLine(first)], line };
 }
 
 function startSection(state: ParseState, text: string, line: number): void {
+  if (text === SMALL_TALK) {
+    if (state.section !== undefined) throw new TranscriptError(line, '"## Small talk" may only be the first section.');
+    state.section = 0;
+    return;
+  }
   if (text === CLOSING) {
     state.section = null;
     return;

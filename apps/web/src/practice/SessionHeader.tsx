@@ -1,5 +1,6 @@
 import { loopRoundLabel, type SessionView } from '@interview-prep/shared';
 import { useEffect, useState } from 'react';
+import { inSmallTalk } from './SmallTalkCard.tsx';
 
 const clock = (ms: number, round: (n: number) => number = Math.floor) => {
   const total = Math.max(0, round(ms / 1000));
@@ -36,7 +37,7 @@ interface HeaderProps {
 export function SessionHeader({ view, viewAt, busy, onPause, onResume, onEnd, tag }: HeaderProps) {
   const time = useClockText(view, viewAt);
   const active = view.status === 'active';
-  const own = tag ?? (view.questionNumber === 0 ? 'Starting…' : `Question ${view.questionNumber} of ${view.questionCount}`);
+  const own = tag ?? (inSmallTalk(view) ? 'Small talk' : view.questionNumber === 0 ? 'Starting…' : `Question ${view.questionNumber} of ${view.questionCount}`);
   // A loop round says where it is in the loop first (023, FR-012).
   const progress = view.setup.loop ? `${loopRoundLabel(view.setup.loop)} · ${own}` : own;
   return (

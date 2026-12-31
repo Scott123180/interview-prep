@@ -1,6 +1,6 @@
 import type { Marker } from './steps.ts';
 
-const MARKERS: readonly Marker[] = ['FOLLOW_UP', 'NEXT', 'END', 'NEXT_PHASE'];
+const MARKERS: readonly Marker[] = ['FOLLOW_UP', 'NEXT', 'END', 'NEXT_PHASE', 'SMALL_TALK'];
 const MAX_HELD = 16;
 
 export interface MarkerFilter {

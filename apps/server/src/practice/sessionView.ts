@@ -13,7 +13,8 @@ function setupOf(fm: FrontMatter): PracticeSetup {
   const voice = fm.interviewer_voice === undefined ? {} : { interviewerVoice: fm.interviewer_voice };
   const story = fm.story === undefined ? {} : { story: { slug: fm.story } };
   const loop = fm.loop === undefined ? {} : { loop: fm.loop };
-  return { type: fm.type, level: fm.level, persona: fm.persona, pushback: fm.pushback, source: fm.source, length, feedback: fm.feedback, ...role, ...answerBy, ...voice, ...story, ...loop };
+  const smallTalk = fm.small_talk === undefined ? {} : { smallTalk: fm.small_talk };
+  return { type: fm.type, level: fm.level, persona: fm.persona, pushback: fm.pushback, source: fm.source, length, feedback: fm.feedback, ...role, ...answerBy, ...voice, ...story, ...loop, ...smallTalk };
 }
 
 /** Display names for the type, level and persona; the id when one is gone from the content. */
